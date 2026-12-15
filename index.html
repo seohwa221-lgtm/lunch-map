@@ -705,7 +705,8 @@ function highlightBuilding(ll){
   fs.forEach(f=>{const d=bldDist(bhlAt,f.geometry);if(d<hd){hd=d;hit=f}});
   if(!hit){src.setData({type:'FeatureCollection',features:[]});return false}
   /* 타일 경계에서 잘린 같은 건물 조각도 함께 */
-  const parts=hit.id!=null?fs.filter(f=>f.id===hit.id):[hit];
+  /* 지도 자료에 따라 건물 번호(id)가 겹칠 수 있어, 같은 번호이면서 핀 근처(80m)에 있는 조각만 */
+  const parts=fs.filter(f=>f===hit||(hit.id!=null&&f.id===hit.id&&bldDist(bhlAt,f.geometry)<0.08));
   src.setData({type:'FeatureCollection',features:parts.map(f=>({type:'Feature',properties:{},geometry:f.geometry}))});return true;
  };
  if(!run())map.once('idle',run);
