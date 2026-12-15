@@ -701,13 +701,11 @@ function highlightBuilding(ll){
   if(!bhlAt)return;
   const vs=Object.keys(map.getStyle().sources).find(k=>map.getStyle().sources[k].type==='vector');
   let fs=[];try{fs=map.querySourceFeatures(vs,{sourceLayer:'building'})}catch(e){}
+  /* 지도 자료는 여러 건물을 한 덩어리(MultiPolygon)로 묶어 두기도 해서, 덩어리 안의 건물 하나하나를 따로 비교 */
   let hit=null,hd=0.04;
-  fs.forEach(f=>{const d=bldDist(bhlAt,f.geometry);if(d<hd){hd=d;hit=f}});
+  fs.forEach(f=>polysOf(f.geometry).forEach(poly=>{const d=bldDist(bhlAt,{type:'Polygon',coordinates:poly});if(d<hd){hd=d;hit=poly}}));
   if(!hit){src.setData({type:'FeatureCollection',features:[]});return false}
-  /* 타일 경계에서 잘린 같은 건물 조각도 함께 */
-  /* 지도 자료에 따라 건물 번호(id)가 겹칠 수 있어, 같은 번호이면서 핀 근처(80m)에 있는 조각만 */
-  const parts=fs.filter(f=>f===hit||(hit.id!=null&&f.id===hit.id&&bldDist(bhlAt,f.geometry)<0.08));
-  src.setData({type:'FeatureCollection',features:parts.map(f=>({type:'Feature',properties:{},geometry:f.geometry}))});return true;
+  src.setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:hit}}]});return true;
  };
  if(!run())map.once('idle',run);
 }
