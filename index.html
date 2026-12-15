@@ -535,6 +535,10 @@ map.on('load',()=>{
   const src=Object.keys(map.getStyle().sources).find(k=>map.getStyle().sources[k].type==='vector');
   if(src)map.addLayer({id:'b3d',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#f1dcc0','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.9}});
  }
+ /* 가게가 있는 건물 강조 */
+ map.addSource('bhl',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addLayer({id:'bhl-fill',type:'fill',source:'bhl',paint:{'fill-color':'#ff5a2c','fill-opacity':0.22}});
+ map.addLayer({id:'bhl-line',type:'line',source:'bhl',layout:{'line-join':'round'},paint:{'line-color':'#ff5a2c','line-width':3}});
  /* 경로 */
  map.addSource('route',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addLayer({id:'route-case',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':10}});
@@ -610,6 +614,7 @@ const tmpMk=new maplibregl.Marker({element:tmpEl});
    손가락으로 끌거나 지도를 눌러서 옮김 */
 const pickEl=document.createElement('div');pickEl.className='pickpin';pickEl.innerHTML=$('#cross').innerHTML;
 const pickMk=new maplibregl.Marker({element:pickEl,anchor:'bottom',draggable:true});
+pickMk.on('dragend',()=>{const l=pickMk.getLngLat();highlightBuilding([l.lng,l.lat])});
 
 /* 라벨 겹침 정리: 글자 폭을 미리 재서 계산 (깜빡임 방지) */
 const mctx=document.createElement('canvas').getContext('2d');
@@ -682,10 +687,33 @@ function frameSelected(){
  map.setPadding({top:0,right:0,bottom:0,left:0});const pd=pad();pd.right=isDesk()?260:120;pd.top=isDesk()?pd.top:130;pd.left=Math.max(pd.left,isDesk()?(folded()?60:420):40);map.fitBounds(b,{padding:pd,pitch:is3D?55:0,bearing:map.getBearing(),maxZoom:16.5,duration:1100});
 }
 
+/* ---------- 건물 강조: 핀이 놓인 건물을 지도 건물 모양 그대로 주황색 테두리로 표시 ----------
+ OpenFreeMap 지도 자료의 건물 윤곽을 써서, 핀이 안에 있는 건물(없으면 40m 안의 가장 가까운 건물)을 찾음 */
+let bhlAt=null;
+function inRing(pt,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if(((yi>pt[1])!==(yj>pt[1]))&&(pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi))c=!c}return c}
+function polysOf(g){return g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[]}
+function bldDist(pt,g){let best=Infinity;polysOf(g).forEach(poly=>{if(inRing(pt,poly[0])&&!poly.slice(1).some(h=>inRing(pt,h)))best=0;else poly[0].forEach(c=>{best=Math.min(best,hav({lng:pt[0],lat:pt[1]},{lng:c[0],lat:c[1]}))})});return best}
+function highlightBuilding(ll){
+ bhlAt=ll?[+ll[0],+ll[1]]:null;
+ const src=map.getSource('bhl');if(!src)return;
+ if(!bhlAt){src.setData({type:'FeatureCollection',features:[]});return}
+ const run=()=>{
+  if(!bhlAt)return;
+  const vs=Object.keys(map.getStyle().sources).find(k=>map.getStyle().sources[k].type==='vector');
+  let fs=[];try{fs=map.querySourceFeatures(vs,{sourceLayer:'building'})}catch(e){}
+  let hit=null,hd=0.04;
+  fs.forEach(f=>{const d=bldDist(bhlAt,f.geometry);if(d<hd){hd=d;hit=f}});
+  if(!hit){src.setData({type:'FeatureCollection',features:[]});return false}
+  /* 타일 경계에서 잘린 같은 건물 조각도 함께 */
+  const parts=hit.id!=null?fs.filter(f=>f.id===hit.id):[hit];
+  src.setData({type:'FeatureCollection',features:parts.map(f=>({type:'Feature',properties:{},geometry:f.geometry}))});return true;
+ };
+ if(!run())map.once('idle',run);
+}
 /* 지도 탭 */
 map.on('click',e=>{
  if(!picking)return;
- pickMk.setLngLat(e.lngLat);
+ pickMk.setLngLat(e.lngLat);highlightBuilding([e.lngLat.lng,e.lngLat.lat]);
 });
 function confirmPick(){
  const {lng,lat}=pickMk.getLngLat();
@@ -799,13 +827,13 @@ function select(id){
  if(picking)return;
  selected=places.find(p=>p.id===id);if(!selected)return;
  view='detail';rvStar=0;rvEdit=null;delArm=null;if(sheetState!=='mid')setSheet('mid');if(isDesk())setFold(false);
- kLive=null;render();kakaoLive(selected);want(selected,'car');want(selected,'walk');drawRoute(true);frameSelected();queueDeclutter();
+ kLive=null;render();kakaoLive(selected);highlightBuilding([selected.lng,selected.lat]);want(selected,'car');want(selected,'walk');drawRoute(true);frameSelected();queueDeclutter();
 }
 function back(){
- kLive=null;view='list';selected=null;rvEdit=null;delArm=null;if(draft.editId)draft=emptyDraft();dupWarn=null;clearRoute();tmpMk.remove();render();queueDeclutter();
+ highlightBuilding(null);kLive=null;view='list';selected=null;rvEdit=null;delArm=null;if(draft.editId)draft=emptyDraft();dupWarn=null;clearRoute();tmpMk.remove();render();queueDeclutter();
  fitNear(900);
 }
-function openHQ(){if(picking)return;if(isDesk())setFold(false);selected=null;clearRoute();view='hq';if(sheetState==='mini')setSheet('mid');render();map.flyTo({center:[HQ.lng,HQ.lat],zoom:16,padding:pad(),duration:900});queueDeclutter()}
+function openHQ(){if(picking)return;if(isDesk())setFold(false);highlightBuilding(null);selected=null;clearRoute();view='hq';if(sheetState==='mini')setSheet('mid');render();map.flyTo({center:[HQ.lng,HQ.lat],zoom:16,padding:pad(),duration:900});queueDeclutter()}
 function setMode(m){
  if(mode===m)return;mode=m;places.forEach(paintLabel);
  if(view==='detail'){const y=body.scrollTop;renderDetail();body.scrollTop=y;drawRoute(true);frameSelected()}else if(view==='list')renderList();
@@ -819,10 +847,11 @@ function startPick(kind,center){picking=kind;document.body.classList.add('pickin
  const c0=map.getCenter();
  const start=center||(kind==='place'?(draft.lng!=null?[draft.lng,draft.lat]:[c0.lng,c0.lat]):[HQ.lng,HQ.lat]);
  if(kind==='place')tmpMk.remove();
- pickMk.setLngLat(start).addTo(map);pickEl.style.zIndex=20;
+ pickMk.setLngLat(start).addTo(map);pickEl.style.zIndex=20;highlightBuilding(start);
  map.easeTo({center:start,zoom:Math.max(map.getZoom(),16),pitch:0,padding:pad(),duration:600});queueDeclutter()}
 function endPick(){picking=null;document.body.classList.remove('picking');pickMk.remove();
- if(view==='add'&&draft.lng!=null)tmpMk.setLngLat([draft.lng,draft.lat]).addTo(map);
+ if(view==='add'&&draft.lng!=null){tmpMk.setLngLat([draft.lng,draft.lat]).addTo(map);highlightBuilding([draft.lng,draft.lat])}
+ else if(view==='detail'&&selected)highlightBuilding([selected.lng,selected.lat]);else highlightBuilding(null);
  setSheet(view==='add'&&!isDesk()?'full':'mid');map.easeTo({pitch:is3D?55:0,padding:pad(),duration:600});if(view==='add'){renderAdd();const lb=body.querySelector('.locbtn');if(lb)body.scrollTop=lb.offsetTop-120}queueDeclutter()}
 $('#pickCancel').onclick=endPick;$('#pickOk').onclick=confirmPick;
 
@@ -852,7 +881,7 @@ body.addEventListener('click',e=>{
  if(act==='back')return back();
  if(act==='gotodup'){const id=dupWarn&&dupWarn.p.id;tmpMk.remove();draft=emptyDraft();dupWarn=null;kq='';kres=[];kmsg='';return select(id)}
  if(act==='editplace'){const p=selected;draft={...emptyDraft(),name:p.name,cat:p.cat,price:p.price||'',reserve:!!p.reserve,lng:p.lng,lat:p.lat,kid:p.kid||null,kurl:p.kurl||null,editId:p.id};dupWarn=null;
-  clearRoute();view='add';setSheet(isDesk()?'mid':'full');render();tmpMk.setLngLat([p.lng,p.lat]).addTo(map);return}
+  clearRoute();view='add';setSheet(isDesk()?'mid':'full');render();tmpMk.setLngLat([p.lng,p.lat]).addTo(map);highlightBuilding([p.lng,p.lat]);return}
  if(act==='editcancel'){const id=draft.editId;tmpMk.remove();draft=emptyDraft();dupWarn=null;return select(id)}
  if(act==='delplace'){
   const p=selected;if(!arm('p'+p.id,b,'한 번 더 누르면 삭제'))return;
@@ -963,7 +992,7 @@ function setFold(f){if(folded()===f)return;document.body.classList.toggle('folde
 /* 목록 패널 열기: 컴퓨터는 접힌 왼쪽 패널을 펴고, 휴대폰은 아래로 내려간 시트를 중간까지 올림 */
 function openPanel(){if(isDesk())setFold(false);else if(sheetState==='mini'&&!picking)setSheet('mid')}
 $('#foldBtn').onclick=()=>setFold(!folded());
-$('#addBtn').onclick=()=>{if(isDesk())setFold(false);if(draft.editId){draft=emptyDraft();tmpMk.remove()}dupWarn=null;rvEdit=null;selected=null;clearRoute();view='add';setSheet(isDesk()?'mid':'full');render()};
+$('#addBtn').onclick=()=>{if(isDesk())setFold(false);highlightBuilding(null);if(draft.editId){draft=emptyDraft();tmpMk.remove()}dupWarn=null;rvEdit=null;selected=null;clearRoute();view='add';setSheet(isDesk()?'mid':'full');render()};
 $('#homeBtn').onclick=()=>map.flyTo({center:[HQ.lng,HQ.lat],zoom:15.5,pitch:is3D?55:0,padding:pad(),duration:900});
 
 const _satNoop=e=>{sat=!sat;e.currentTarget.classList.toggle('on',sat);if(map.getLayer('sat'))map.setLayoutProperty('sat','visibility',sat?'visible':'none')};
