@@ -62,8 +62,9 @@ body.v-detail .dice,body.v-hq .dice,body.v-add .dice,body.picking .dice{display:
 .pickbar{display:none;margin-top:8px;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;background:var(--ink);color:#fff;font-weight:600;box-shadow:var(--shadow)}
 .pbtns{display:flex;gap:6px;flex:none}.pickbar .ok{background:var(--accent)!important;color:#fff}
 .cross{display:none;position:fixed;left:50%;z-index:4;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+.pickpin{cursor:grab;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25));touch-action:none}.pickpin:active{cursor:grabbing}.pickpin i{display:none}
 .cross i{position:absolute;left:50%;bottom:-4px;width:10px;height:4px;margin-left:-5px;border-radius:50%;background:rgba(0,0,0,.35)}
-body.picking .cross{display:block}
+
 .lbl.dim{opacity:.45}
 body.picking .lbl.dim{pointer-events:none}
 .mk:hover .lbl.dim{opacity:1}
@@ -595,6 +596,10 @@ const hqMk=new maplibregl.Marker({element:hqEl,anchor:'bottom-left',offset:[-21,
 hqEl.style.zIndex=5;
 const tmpEl=document.createElement('div');tmpEl.className='tmp';
 const tmpMk=new maplibregl.Marker({element:tmpEl});
+/* 위치 고르기용 핀: 화면이 아니라 지도 좌표에 붙어 있어서 확대·축소·이동해도 가리키는 곳이 그대로.
+   손가락으로 끌거나 지도를 눌러서 옮김 */
+const pickEl=document.createElement('div');pickEl.className='pickpin';pickEl.innerHTML=$('#cross').innerHTML;
+const pickMk=new maplibregl.Marker({element:pickEl,anchor:'bottom',draggable:true});
 
 /* 라벨 겹침 정리: 글자 폭을 미리 재서 계산 (깜빡임 방지) */
 const mctx=document.createElement('canvas').getContext('2d');
@@ -670,10 +675,10 @@ function frameSelected(){
 /* 지도 탭 */
 map.on('click',e=>{
  if(!picking)return;
- map.easeTo({center:e.lngLat,duration:350});
+ pickMk.setLngLat(e.lngLat);
 });
 function confirmPick(){
- const {lng,lat}=map.getCenter();
+ const {lng,lat}=pickMk.getLngLat();
  if(picking==='place'){draft.lng=+lng.toFixed(6);draft.lat=+lat.toFixed(6);tmpMk.setLngLat([lng,lat]).addTo(map);want(draft,'car');want(draft,'walk')}
  else{HQ={lng:+lng.toFixed(6),lat:+lat.toFixed(6),v2:true};store.hq=HQ;save();hqMk.setLngLat([HQ.lng,HQ.lat]);map.getSource('rings')&&map.getSource('rings').setData(ringsData());places.forEach(p=>{paintLabel(p);want(p,'car');want(p,'walk')});toast('출발 위치를 저장했어요. 이동 시간을 다시 계산합니다')}
  const was=picking;endPick();if(was==='hq')back();
@@ -727,7 +732,7 @@ function renderDetail(){
   <div class="ksrc">장소 정보: 카카오맵 오픈 API (화면을 열 때마다 새로 불러오고 저장하지 않음)</div></div>`:''}
  ${kinfo?`<a class="btn" style="margin-top:12px" href="${esc(kinfo)}" target="_blank" rel="noopener">카카오맵에서 영업시간·메뉴·사진 보기</a>`:''}
  ${p.tags&&p.tags.length?`<div class="tags">${p.tags.map(x=>`<span>#${esc(x)}</span>`).join('')}</div>`:''}
- <div class="acts"><a class="btn pri" href="${kakao}" target="_blank" rel="noopener">${IC.pin}카카오맵 길찾기</a><button class="btn" data-act="book" ${p.reserve?'':'disabled'}>예약</button><button class="btn" data-act="share">공유</button></div>
+ <div class="acts"><a class="btn pri" href="${kakao}" target="_blank" rel="noopener" data-kroute="1">${IC.pin}카카오맵 길찾기</a><button class="btn" data-act="book" ${p.reserve?'':'disabled'}>예약</button><button class="btn" data-act="share">공유</button></div>
  ${mine(p)?`<div class="own"><span>내가 등록한 가게</span><button data-act="editplace">정보 수정</button><button data-act="delplace" class="${delArm==='p'+p.id?'danger':''}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:''}
  <h3>리뷰 <small>${n}개</small></h3>
  ${n?`<div class="sum"><div class="big"><b>${a.toFixed(1)}</b><div>${starStr(a)}</div></div><div class="bars">${dist.map(([s,k])=>`<div>${s}<p><i style="width:${k/n*100}%"></i></p></div>`).join('')}</div></div>`:''}
@@ -787,16 +792,29 @@ function setMode(m){
 let tt;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),2400)}
 
 function startPick(kind,center){picking=kind;document.body.classList.add('picking');
- /* 위치 맞추는 동안 확대·축소는 화면 가운데(핀) 기준으로: 손가락·마우스 위치 기준이면 핀 아래 위치가 바뀜 */
- map.scrollZoom.disable();map.scrollZoom.enable({around:'center'});map.touchZoomRotate.disable();map.touchZoomRotate.enable({around:'center'});map.touchZoomRotate.disableRotation();$('#pickMsg').textContent=kind==='hq'?'핀을 출발 위치에 맞추세요':'핀을 가게 위치에 맞추세요';setSheet('mini');
- const pd=pad();$('#cross').style.top=((pd.top+(innerHeight-pd.bottom))/2+(isDesk()?0:0))+'px';$('#cross').style.left=isDesk()?((pd.left+(innerWidth-pd.right))/2)+'px':'50%';
+ $('#pickMsg').textContent='핀을 끌거나 지도를 눌러 '+(kind==='hq'?'출발 위치':'가게 입구')+'에 놓으세요';setSheet('mini');
  const start=center||(kind==='place'&&draft.lng!=null?[draft.lng,draft.lat]:[HQ.lng,HQ.lat]);
- map.easeTo({center:start,zoom:Math.max(map.getZoom(),16),pitch:0,padding:pd,duration:600});queueDeclutter()}
-function endPick(){picking=null;document.body.classList.remove('picking');
- map.scrollZoom.disable();map.scrollZoom.enable();map.touchZoomRotate.disable();map.touchZoomRotate.enable();if(is3D)map.touchZoomRotate.enableRotation();else map.touchZoomRotate.disableRotation();setSheet(view==='add'&&!isDesk()?'full':'mid');map.easeTo({pitch:is3D?55:0,padding:pad(),duration:600});if(view==='add'){renderAdd();const lb=body.querySelector('.locbtn');if(lb)body.scrollTop=lb.offsetTop-120}queueDeclutter()}
+ if(kind==='place')tmpMk.remove();
+ pickMk.setLngLat(start).addTo(map);pickEl.style.zIndex=20;
+ map.easeTo({center:start,zoom:Math.max(map.getZoom(),16),pitch:0,padding:pad(),duration:600});queueDeclutter()}
+function endPick(){picking=null;document.body.classList.remove('picking');pickMk.remove();
+ if(view==='add'&&draft.lng!=null)tmpMk.setLngLat([draft.lng,draft.lat]).addTo(map);
+ setSheet(view==='add'&&!isDesk()?'full':'mid');map.easeTo({pitch:is3D?55:0,padding:pad(),duration:600});if(view==='add'){renderAdd();const lb=body.querySelector('.locbtn');if(lb)body.scrollTop=lb.offsetTop-120}queueDeclutter()}
 $('#pickCancel').onclick=endPick;$('#pickOk').onclick=confirmPick;
 
+/* 카카오맵 길찾기: 휴대폰은 카카오맵 앱을 출발지(sp)·도착지(ep) 지정해서 열고,
+ 앱이 없으면 1.5초 뒤 웹 길찾기(출발지 포함)로 엽니다. 컴퓨터는 웹 길찾기 */
+const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function openKakaoRoute(p,web){
+ const app=`kakaomap://route?sp=${HQ.lat},${HQ.lng}&ep=${p.lat},${p.lng}&by=${mode==='walk'?'FOOT':'CAR'}`;
+ let left=false;const onHide=()=>{if(document.hidden)left=true};
+ document.addEventListener('visibilitychange',onHide);
+ setTimeout(()=>{document.removeEventListener('visibilitychange',onHide);if(!left&&!document.hidden)location.href=web},1500);
+ location.href=app;
+}
 body.addEventListener('click',e=>{
+ const kr=e.target.closest('[data-kroute]');
+ if(kr&&isMobile&&selected){e.preventDefault();return openKakaoRoute(selected,kr.href)}
  const b=e.target.closest('button,.item');if(!b)return;
  if(b.dataset.mode)return setMode(b.dataset.mode);
  if(b.classList.contains('item'))return select(b.dataset.id);
