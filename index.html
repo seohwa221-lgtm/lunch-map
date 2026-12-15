@@ -795,7 +795,7 @@ function renderAdd(){
  body.innerHTML=`<div class="dtop"><button class="back" data-act="${ed?'editcancel':'back'}" aria-label="닫기">${IC.back}</button><span>${ed?'가게 정보 수정':'맛집 등록'}</span></div>
  <h2>${ed?esc(draft.name)+' 정보 고치기':'동료들에게 알려줄 맛집'}</h2>
  ${dupWarn?`<div class="dupbox"><b>${dupWarn.sure?'이미 등록된 가게예요':'비슷한 가게가 이미 있어요'}</b><span>${esc(dupWarn.p.name)}${dupWarn.p.by?` · ${esc(dupWarn.p.by)} 등록`:''}${dupWarn.sure?'':' · 같은 이름이 150m 안에 있습니다. 다른 가게라면 [등록하기]를 한 번 더 누르세요'}</span><button data-act="gotodup">등록된 가게 보기</button></div>`:''}
- ${KAKAO_JS_KEY&&!ed?`<div class="ksearch"><div class="kbar"><input id="kq" maxlength="40" placeholder="카카오에서 가게 이름 검색" value="${esc(kq)}" enterkeyhint="search"><button data-act="ksearch">검색</button></div>
+ ${KAKAO_JS_KEY&&!ed?`<div class="ksearch"><div class="kbar"><input id="kq" maxlength="40" placeholder="카카오에서 음식점·카페 이름 검색" value="${esc(kq)}" enterkeyhint="search"><button data-act="ksearch">검색</button></div>
  ${kres.length?`<div class="kres">${kres.map((r,i)=>`<button data-kpick="${i}"><b>${esc(r.place_name)}${regd(r)?' <em class="regd">등록됨</em>':''}</b><small>${esc((r.category_name||'').split(' > ').slice(-1)[0])} · ${esc(r.road_address_name||r.address_name||'')}${r.distance?` · ${fmtKm(r.distance/1000)}`:''}</small></button>`).join('')}</div>`:''}
  <div class="khint">${esc(kmsg||'검색해서 고르면 이름·종류가 채워지고, 지도에서 위치를 확인합니다')}</div>
  ${draft.kurl?`<div class="kpicked">카카오맵 장소 연결됨 · <a href="${esc(draft.kurl)}" target="_blank" rel="noopener">장소 정보 보기</a></div>`:''}</div>`:''}
@@ -961,19 +961,25 @@ async function kakaoLive(p){
   if(view==='detail'&&selected&&String(selected.kid)===kid){const y=body.scrollTop,st=rvStar,ta=$('#rvText'),tv=ta?ta.value:'';renderDetail();rvStar=st;const t2=$('#rvText');if(t2&&tv)t2.value=tv;document.querySelectorAll('#rvStars button').forEach((x,i)=>x.classList.toggle('on',i<rvStar));body.scrollTop=y}
  },{location:new k.maps.LatLng(p.lat,p.lng),radius:1000,size:15});
 }
+let kSeq=0;
 async function kakaoSearch(){
+ const seq=++kSeq;
  const inp=$('#kq');kq=(inp?inp.value:kq).trim();
  if(kq.length<1){toast('검색할 가게 이름을 입력해 주세요');return}
  kmsg='검색 중…';kres=[];renderAddKeep();
  let k;try{k=await loadKakao()}catch(e){kmsg='카카오 지도를 불러오지 못했어요. 키와 등록한 사이트 주소를 확인해 주세요';renderAddKeep();return}
- const ps=new k.maps.services.Places();
- ps.keywordSearch(kq,(data,status)=>{
-  const S=k.maps.services.Status;
-  if(status===S.OK){kres=data;kmsg=`회사 근처 결과 ${data.length}곳 · 고르면 지도에서 위치를 확인해요`}
-  else if(status===S.ZERO_RESULT){kres=[];kmsg='검색 결과가 없어요. 다른 이름으로 찾거나 아래에서 직접 등록해 주세요'}
-  else{kres=[];kmsg='검색에 실패했어요. 잠시 후 다시 시도해 주세요'}
-  renderAddKeep();
- },{location:new k.maps.LatLng(HQ.lat,HQ.lng),radius:20000,size:10});
+ /* 음식점(FD6)·카페(CE7)만 보이게: 카카오 키워드 검색은 분류를 하나만 받으므로 두 번 검색해 합침.
+  각 결과의 정확도 순서를 살리려고 번갈아 섞고, 같은 가게는 한 번만 넣음 */
+ const ps=new k.maps.services.Places(),S=k.maps.services.Status,q=kq;
+ const one=code=>new Promise(res=>ps.keywordSearch(q,(data,status)=>res({data:status===S.OK?data:[],status}),{location:new k.maps.LatLng(HQ.lat,HQ.lng),radius:20000,size:10,category_group_code:code}));
+ const [fd,ce]=await Promise.all([one('FD6'),one('CE7')]);
+ if(seq!==kSeq||view!=='add')return;
+ const seen=new Set(),out=[];
+ for(let i=0;i<10;i++)[fd.data[i],ce.data[i]].forEach(r=>{if(r&&!seen.has(r.id)){seen.add(r.id);out.push(r)}});
+ if(out.length){kres=out;kmsg=`회사 근처 음식점·카페 ${out.length}곳 · 고르면 지도에서 위치를 확인해요`}
+ else if(fd.status===S.ERROR&&ce.status===S.ERROR){kres=[];kmsg='검색에 실패했어요. 잠시 후 다시 시도해 주세요'}
+ else{kres=[];kmsg='음식점·카페만 검색돼요. 결과가 없으면 이름을 바꿔 찾거나, 아래 [지도에서 가게 위치 찍기]로 직접 등록해 주세요'}
+ renderAddKeep();
 }
 function renderAddKeep(){if(view!=='add')return;const y=body.scrollTop;renderAdd();body.scrollTop=y}
 body.addEventListener('input',e=>{const id=e.target.id;if(id==='nick'){store.nick=e.target.value.slice(0,20);save()}if(id==='kq')kq=e.target.value;if(id==='fName')draft.name=e.target.value;if(id==='fPrice')draft.price=e.target.value;if(id==='fText')draft.t=e.target.value});
