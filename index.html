@@ -16,8 +16,8 @@ button{cursor:pointer;border:0;background:none}
 svg{display:block}
 #map{position:fixed;inset:0}
 .maplibregl-ctrl-attrib{font-size:10px}
-.maplibregl-ctrl-bottom-right{bottom:calc(var(--sheetH) + 2px)}
-@media(min-width:860px){.maplibregl-ctrl-bottom-right{bottom:0}}
+.maplibregl-ctrl-bottom-left{bottom:calc(var(--sheetH) + 2px)}
+@media(min-width:860px){.maplibregl-ctrl-bottom-left{bottom:0;left:auto;right:0}}
 
 .mk{cursor:pointer}
 .lbl{display:flex;align-items:center;height:38px;padding-right:2px;position:relative;transition:transform .18s cubic-bezier(.3,1.6,.5,1),opacity .15s;transform-origin:19px 100%}
@@ -222,11 +222,19 @@ textarea,.field input{border:1px solid var(--line)}
 .lbl.sel span{background:var(--lime);color:var(--ink);border:2px solid var(--edge)}
 .lbl.spin b{background:var(--lime)}
 .hq b{background:var(--ink);color:#fff;border-color:var(--edge)}
+.hq.far b{display:none}
 .hq .pin{--c:#3366e6}
 .hq em::before,.hq em::after{border:2px solid #3366e6}
 .runner{border:2px solid var(--edge);box-shadow:2px 2px 0 var(--edge)}
 /* PC 왼쪽 패널 접기 */
 .fold{display:none}
+.qa{display:none}
+@media(max-width:859px){
+ .fabs .dice,.fabs .add{display:none}
+ .qa{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 0 4px}
+ .qa button{height:40px;justify-content:center;font-size:14px}
+ .fabs{bottom:calc(var(--sheetH) + 12px)}
+}
 @media(min-width:860px){
  .sheet{width:340px;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
  .top{left:372px;transition:left .3s cubic-bezier(.2,.8,.2,1)}
@@ -376,8 +384,9 @@ const pad=()=>isDesk()?{top:110,bottom:60,left:folded()?60:400,right:110}:{top:1
 const map=new maplibregl.Map({
  container:'map',style:'https://tiles.openfreemap.org/styles/liberty',
  center:[HQ.lng,HQ.lat],zoom:14.2,pitch:0,bearing:0,maxPitch:75,
- attributionControl:{compact:true}
+ attributionControl:false
 });
+map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-left');
 map.dragRotate.disable();map.touchZoomRotate.disableRotation();map.touchPitch.disable();
 function set3D(on){is3D=on;
  if(on){map.dragRotate.enable();map.touchZoomRotate.enableRotation();map.touchPitch.enable();if(map.getSource('dem'))map.setTerrain({source:'dem',exaggeration:1.3})}
@@ -407,9 +416,9 @@ map.on('load',()=>{
  map.addLayer({id:'route-est',type:'line',source:'route',filter:['==',['get','est'],true],layout:{'line-cap':'round'},paint:{'line-color':'#fff','line-width':3,'line-dasharray':[1,2]}});
  /* 도보 반경 링 */
  map.addSource('rings',{type:'geojson',data:ringsData()});
- map.addLayer({id:'rings-fill',type:'fill',source:'rings',filter:['==',['get','k'],'area'],paint:{'fill-color':'#dcef9a','fill-opacity':0.16}},firstSym);
- map.addLayer({id:'rings-line',type:'line',source:'rings',filter:['==',['get','k'],'line'],paint:{'line-color':'#6b6457','line-width':1.5,'line-opacity':0.6,'line-dasharray':[2,2]}});
- map.addLayer({id:'rings-label',type:'symbol',source:'rings',filter:['==',['get','k'],'label'],layout:{'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':11.5,'text-allow-overlap':true},paint:{'text-color':'#4a4237','text-halo-color':'#fffdf8','text-halo-width':2}});
+ map.addLayer({id:'rings-fill',type:'fill',source:'rings',filter:['==',['get','k'],'area'],paint:{'fill-color':'#dcef9a','fill-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.16]}},firstSym);
+ map.addLayer({id:'rings-line',type:'line',source:'rings',filter:['==',['get','k'],'line'],paint:{'line-color':'#6b6457','line-width':1.5,'line-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.6],'line-dasharray':[2,2]}});
+ map.addLayer({id:'rings-label',type:'symbol',source:'rings',minzoom:13.6,filter:['==',['get','k'],'label'],layout:{'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':11.5,'text-allow-overlap':true},paint:{'text-color':'#4a4237','text-halo-color':'#fffdf8','text-halo-width':2}});
  places.forEach(p=>{want(p,'car');want(p,'walk')});
  fitNear();
 });
@@ -449,7 +458,7 @@ function ringsData(){
  });
  return{type:'FeatureCollection',features:f};
 }
-function fitNear(d=0){const near=places.filter(p=>hav(HQ,p)<4).map(p=>[p.lng,p.lat]).concat([[HQ.lng,HQ.lat]]);const b=near.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(near[0],near[0]));map.fitBounds(b,{padding:pad(),pitch:is3D?55:0,bearing:map.getBearing(),maxZoom:16,duration:d})}
+function fitNear(d=0){const near=places.filter(p=>hav(HQ,p)<(isDesk()?4:2.5)).map(p=>[p.lng,p.lat]).concat([[HQ.lng,HQ.lat]]);const b=near.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(near[0],near[0]));map.fitBounds(b,{padding:pad(),pitch:is3D?55:0,bearing:map.getBearing(),maxZoom:16,duration:d})}
 
 /* 마커 */
 const marks=new Map();
@@ -457,7 +466,7 @@ function makeMarker(p){
  const wrap=document.createElement('div');wrap.className='mk';
  const el=document.createElement('div');el.className='lbl';wrap.appendChild(el);
  wrap.addEventListener('click',e=>{e.stopPropagation();select(p.id)});
- const mk=new maplibregl.Marker({element:wrap,anchor:'bottom-left',offset:[-6,-4]}).setLngLat([p.lng,p.lat]).addTo(map);
+ const mk=new maplibregl.Marker({element:wrap,anchor:'bottom-left',offset:[-19,-8]}).setLngLat([p.lng,p.lat]).addTo(map);
  marks.set(p.id,{mk,el,wrap,p});paintLabel(p);
 }
 function paintLabel(p){
@@ -468,7 +477,7 @@ function rebuildMarkers(){marks.forEach(m=>m.mk.remove());marks.clear();places.f
 places.forEach(makeMarker);
 const hqEl=document.createElement('div');hqEl.className='mk';hqEl.innerHTML='<div class="lbl hq"><em></em><div class="pin">'+FACTORY+'</div><b>출발 · 아우모비오 세종공장</b></div>';
 hqEl.addEventListener('click',e=>{e.stopPropagation();openHQ()});
-const hqMk=new maplibregl.Marker({element:hqEl,anchor:'bottom-left',offset:[-8,-6]}).setLngLat([HQ.lng,HQ.lat]).addTo(map);
+const hqMk=new maplibregl.Marker({element:hqEl,anchor:'bottom-left',offset:[-23,-10]}).setLngLat([HQ.lng,HQ.lat]).addTo(map);
 hqEl.style.zIndex=5;
 const tmpEl=document.createElement('div');tmpEl.className='tmp';
 const tmpMk=new maplibregl.Marker({element:tmpEl});
@@ -477,18 +486,26 @@ const tmpMk=new maplibregl.Marker({element:tmpEl});
 let raf=0;
 function declutter(){
  raf=0;const z=map.getZoom(),placed=[];
+ const hp=map.project([HQ.lng,HQ.lat]),hl=hqEl.firstChild,hw=hl.offsetWidth||200;
  const list=[...marks.values()].map(m=>({m,pt:map.project([m.p.lng,m.p.lat]),sel:m.p===selected}));
+ const selL=list.find(L=>L.sel);
+ let hqFar=z<12;
+ if(selL&&!hqFar){const sw=selL.m.el.offsetWidth||160,sx=selL.pt.x+sw/2-19,hx=hp.x+hw/2-23;if(Math.abs(sx-hx)<(sw+hw)/2+4&&Math.abs(selL.pt.y-hp.y)<46)hqFar=true}
+ hl.classList.toggle('far',hqFar);hl.classList.toggle('hide',!!picking);
+ placed.push(hqFar?{x:hp.x,y:hp.y,w:46,icon:true}:{x:hp.x+hw/2-23,y:hp.y,w:hw});
  list.sort((a,b)=>(b.sel-a.sel)||(a.pt.y-b.pt.y));
  for(const L of list){
   const el=L.m.el,vis=visible(L.m.p);
   L.m.wrap.style.display=vis?'':'none';if(!vis)continue;
   el.classList.toggle('sel',L.sel);
-  let far=z<12.5&&!L.sel;
+  let far=z<12.5&&!L.sel,gone=false;
   const w=far?40:(el.offsetWidth||140);
-  const cx=L.pt.x+w/2-19;if(!L.sel&&!far)for(const q of placed){if(Math.abs(q.x-cx)<(q.w+w)/2+4&&Math.abs(q.y-L.pt.y)<40){far=true;break}}
+  const cx=L.pt.x+w/2-19;
+  if(!L.sel&&!far)for(const q of placed){if(Math.abs(q.x-cx)<(q.w+w)/2+4&&Math.abs(q.y-L.pt.y)<40){far=true;break}}
+  if(far&&!L.sel)for(const q of placed){const qx=q.icon?q.x:q.x-q.w/2+19;if(Math.hypot(qx-L.pt.x,q.y-L.pt.y)<26){gone=true;break}}
   el.classList.toggle('far',far);
-  placed.push({x:L.pt.x+(far?0:w/2-19),y:L.pt.y,w:far?40:w});
-  el.classList.toggle('hide',!!picking);
+  if(!gone)placed.push(far?{x:L.pt.x,y:L.pt.y,w:40,icon:true}:{x:cx,y:L.pt.y,w});
+  el.classList.toggle('hide',!!picking||gone);
   L.m.wrap.style.zIndex=L.sel?10:far?1:2;
  }
 }
@@ -551,7 +568,7 @@ const segHTML=()=>`<div class="seg"><button data-mode="car" class="${mode==='car
 function renderList(){
  const arr=places.filter(visible).sort((a,b)=>getT(a,mode).min-getT(b,mode).min);
  const allReal=arr.every(p=>getT(p,mode).real);
- body.innerHTML=`<div class="lhead"><div><div class="from"><i></i>세종공장에서 출발</div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div>`+
+ body.innerHTML=`<div class="lhead"><div><div class="from"><i></i>세종공장에서 출발</div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 맛집 등록</button></div>`+
  (arr.length?arr.map(p=>{const t=getT(p,mode),a=avg(p),far=mode==='walk'&&t.min>40;
   return `<div class="item" data-id="${p.id}"><div class="thumb" style="background:${CATS[p.cat]}">${ico(p.cat)}</div>
   <div class="info"><div class="nm">${esc(p.name)}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${p.reviews.length})</span>`:'<span>리뷰 없음</span>'}<span>· ${esc(p.cat)}</span>${p.reserve?'<span class="badge">예약 가능</span>':''}</div></div>
@@ -646,6 +663,8 @@ body.addEventListener('click',e=>{
  if(b.dataset.cat){draft.cat=b.dataset.cat;document.querySelectorAll('.pick button').forEach(x=>x.classList.toggle('on',x.dataset.cat===draft.cat));return}
  const act=b.dataset.act;
  if(act==='back')return back();
+ if(act==='dice')return $('#diceBtn').click();
+ if(act==='addplace')return $('#addBtn').click();
  if(act==='book')return toast('예약 연결은 다음 단계에서 붙일 예정이에요 (전화·네이버 예약 링크)');
  if(act==='share')return toast('공유 링크는 서버를 붙인 뒤 만들 수 있어요');
  if(act==='resv'){draft.reserve=!draft.reserve;b.classList.toggle('on',draft.reserve);return}
