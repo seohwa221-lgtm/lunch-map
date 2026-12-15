@@ -6,6 +6,7 @@
 <title>부강 점심지도</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
 <style>
 :root{--ink:#16171a;--sub:#6c6e75;--mute:#a4a6ad;--line:#eeeef1;--card:#fff;--soft:#f5f5f7;--accent:#ff5a2c;--car:#2f6bff;--walk:#12a05a;--shadow:0 10px 30px rgba(20,20,30,.13),0 2px 6px rgba(20,20,30,.06);--sheetH:40vh}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -172,6 +173,73 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .submit{width:100%;height:54px;margin-top:20px;border-radius:16px;background:var(--accent);color:#fff;font-weight:800;font-size:16px}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translate(-50%,-20px);opacity:0;z-index:20;padding:11px 16px;border-radius:14px;background:rgba(22,23,26,.94);color:#fff;font-size:13.5px;font-weight:600;pointer-events:none;transition:.25s;max-width:calc(100% - 40px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+/* ===== 스티커 스타일 (네오브루탈) ===== */
+:root{--ink:#151515;--sub:#5b5548;--mute:#9a9282;--line:#151515;--card:#fffdf5;--soft:#f4eedd;--accent:#ff6b35;--lime:#c6f432;--car:#3b6bff;--walk:#13a35c;--shadow:3px 3px 0 #151515;--bd:2px solid #151515}
+html,body{background:#fff3d6}
+.disp{font-family:"Black Han Sans",Pretendard,sans-serif;font-weight:400;letter-spacing:0}
+.logo{width:auto;padding:0 14px;gap:6px;display:flex;align-items:center;background:var(--lime);color:var(--ink);border:var(--bd);box-shadow:var(--shadow);border-radius:14px;font-family:"Black Han Sans",sans-serif;font-size:19px;transform:rotate(-2deg)}
+.logo svg{width:22px;height:22px}
+.search{background:var(--card);border:var(--bd);box-shadow:var(--shadow);border-radius:14px;color:var(--ink);backdrop-filter:none}
+.chip{background:var(--card);border:var(--bd);box-shadow:2px 2px 0 #151515;backdrop-filter:none;font-weight:700}
+.chip.on{background:var(--ink);color:var(--lime)}
+.chip i{border:1.5px solid #151515;width:9px;height:9px}
+.pickbar{border:var(--bd);box-shadow:var(--shadow)}
+.ctl{border:var(--bd);box-shadow:var(--shadow);background:var(--card)}
+.rb+.rb{border-top:var(--bd)}
+.add{background:var(--accent);color:#151515;border:var(--bd);box-shadow:var(--shadow);font-weight:800}
+.dice{background:var(--lime);border:var(--bd);box-shadow:var(--shadow);transform:rotate(-2deg)}
+.dice:hover,.add:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #151515}
+.add:active,.dice:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #151515}
+.sheet{background:var(--card);border:var(--bd);border-bottom:0;box-shadow:0 -3px 0 #151515}
+@media(min-width:860px){.sheet{border:var(--bd);box-shadow:5px 5px 0 #151515}}
+.grab i{background:#151515;width:46px}
+.lhead,.item,.row{border-bottom:1.5px dashed #c9bfa8}
+h2{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:22px;letter-spacing:0}
+.from{color:var(--ink)}.from i{background:var(--accent);box-shadow:0 0 0 2px #151515}
+.seg{background:var(--soft);border:var(--bd);border-radius:12px}
+.seg button.on{background:var(--lime);box-shadow:none;border:1.5px solid #151515}
+.thumb{border:var(--bd);box-shadow:2px 2px 0 #151515}
+.item:hover .thumb{transform:rotate(-6deg)}
+.thumb{transition:transform .15s}
+.time b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:21px}
+.badge{background:var(--lime);color:#151515;border:1.5px solid #151515}
+.star{color:#ff9f1c}
+.note{background:var(--soft);border:1.5px dashed #151515}
+.trip{background:var(--card);border:var(--bd);box-shadow:var(--shadow)}
+.trip .ic{border:1.5px solid #151515}
+.trip b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:22px}
+.trip.car.on{background:#dfe8ff;border-color:#151515}.trip.walk.on{background:#dff7e6;border-color:#151515}
+.resv{border:var(--bd)}
+.resv.ok{background:var(--lime);color:#151515}.resv.no{background:var(--soft);color:var(--sub)}
+.tags span{background:var(--card);border:1.5px solid #151515;color:#151515}
+.btn{background:var(--card);border:var(--bd);box-shadow:var(--shadow)}
+.btn.pri{background:var(--ink);color:var(--lime)}
+.btn:disabled{box-shadow:none}
+h3{font-family:"Black Han Sans",sans-serif;font-weight:400}
+.sum,.write{background:var(--card);border:var(--bd);box-shadow:var(--shadow)}
+.bars p{background:#e9e1cc;border:1px solid #151515}.bars p i{background:#ff9f1c}
+.stars button.on{color:#ff9f1c}
+textarea,.field input{border:var(--bd)}
+.pick button{background:var(--card);border:var(--bd)}
+.pick button.on{background:var(--ink);color:var(--lime)}
+.locbtn{border:2px dashed #151515}.locbtn.set{background:#dfe8ff;border-style:solid;color:#151515}
+.swrow{background:var(--card);border:var(--bd)}
+.sw{border:var(--bd)}.sw.on{background:var(--lime)}.sw::after{border:1.5px solid #151515;top:2px;left:2px}
+.submit{background:var(--accent);color:#151515;border:var(--bd);box-shadow:var(--shadow)}
+.toast{background:var(--ink);color:var(--lime);border:var(--bd);font-weight:800}
+.rv .av{border:1.5px solid #151515}
+/* 지도 핀: 스티커 */
+.lbl .pin{border:2.5px solid #151515;box-shadow:3px 3px 0 #151515}
+.lbl b{background:#fff;border:2.5px solid #151515;box-shadow:3px 3px 0 #151515;color:#151515;border-radius:0 10px 10px 0;margin-left:-8px}
+.lbl.sel b{background:var(--lime);color:#151515;border-color:#151515}
+.lbl.sel span{background:#151515;color:var(--lime);border:2px solid #151515}
+.lbl.spin b{background:var(--lime)}
+.mk:nth-child(3n) .lbl{rotate:-3deg}.mk:nth-child(3n+1) .lbl{rotate:2deg}
+.hq b{background:#151515;color:var(--lime);border-color:#151515}
+.hq .pin{--c:#3b6bff}
+.hq em::before,.hq em::after{border:2.5px solid #151515}
+.runner{border:2.5px solid #151515;box-shadow:2px 2px 0 #151515}
+.maplibregl-ctrl-attrib{background:var(--card)!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -180,7 +248,7 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 
 <header class="top">
   <div class="bar">
-    <div class="logo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><path d="M9.5 8v3.2M12 8v3.2M9.5 11.2c0 1 .8 1.6 1.25 1.6S12 12.2 12 11.2M10.75 12.8V15M14.6 8c.9 0 1.2 1.6 1.2 3h-1.2V15"/></svg></div>
+    <div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><path d="M9.5 8v3.2M12 8v3.2M9.5 11.2c0 1 .8 1.6 1.25 1.6S12 12.2 12 11.2M10.75 12.8V15M14.6 8c.9 0 1.2 1.6 1.2 3h-1.2V15"/></svg><span class="lname">점심지도</span></div>
     <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="메뉴나 식당 이름 검색" autocomplete="off"></label>
   </div>
   <div class="chips" id="chips"></div>
@@ -188,9 +256,7 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 </header>
 
 <div class="fabs">
-  <div class="ctl"><button class="rb" id="satBtn" aria-label="위성지도">위성</button>
-  <button class="rb" id="dimBtn" aria-label="2D/3D 전환">3D</button>
-  <button class="rb" id="homeBtn" aria-label="회사로 이동"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
+  <div class="ctl"><button class="rb" id="homeBtn" aria-label="회사로 이동"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
   <button class="dice" id="diceBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>오늘 뭐 먹지?</button>
   <button class="add" id="addBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>맛집 등록</button>
 </div>
@@ -207,7 +273,7 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='bugang-lunchmap-real-v1';
-const CATS={'한식':'#ff6a3d','중식':'#e4466e','일식':'#3b74f0','고기':'#b5602e','카페':'#8b67d6','분식':'#efa018'};
+const CATS={'한식':'#ff6b35','중식':'#ff4d8d','일식':'#3b82ff','고기':'#c0662f','카페':'#a874ff','분식':'#ffc21a'};
 const FOOD={
  '한식':'<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7.5c0-1.2 1-1.3 1-2.5M14 7.5c0-1.2 1-1.3 1-2.5"/>',
  '중식':'<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M13 3 9.5 10M18 3l-4.5 7"/>',
@@ -314,7 +380,7 @@ const map=new maplibregl.Map({
  attributionControl:{compact:true}
 });
 map.dragRotate.disable();map.touchZoomRotate.disableRotation();map.touchPitch.disable();
-function set3D(on){is3D=on;$('#dimBtn').textContent=on?'2D':'3D';
+function set3D(on){is3D=on;
  if(on){map.dragRotate.enable();map.touchZoomRotate.enableRotation();map.touchPitch.enable();if(map.getSource('dem'))map.setTerrain({source:'dem',exaggeration:1.3})}
  else{map.dragRotate.disable();map.touchZoomRotate.disableRotation();map.touchPitch.disable();map.setTerrain(null)}
  map.easeTo({pitch:on?55:0,bearing:on?-15:0,padding:pad(),duration:700})}
@@ -330,22 +396,21 @@ map.on('load',()=>{
  map.addLayer({id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}},firstSym);
  /* 지형 */
  map.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:14});
- map.addLayer({id:'hill',type:'hillshade',source:'dem',paint:{'hillshade-exaggeration':0.25,'hillshade-shadow-color':'#7a6f5c'}},firstSym);
  /* 3D 건물 (스타일에 없으면 추가) */
  if(!layers.some(l=>l.type==='fill-extrusion')){
   const src=Object.keys(map.getStyle().sources).find(k=>map.getStyle().sources[k].type==='vector');
-  if(src)map.addLayer({id:'b3d',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#e9e4da','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.9}});
+  if(src)map.addLayer({id:'b3d',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#ffc98a','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.9}});
  }
  /* 경로 */
  map.addSource('route',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
- map.addLayer({id:'route-case',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':10}});
+ map.addLayer({id:'route-case',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#151515','line-width':11}});
  map.addLayer({id:'route-line',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#2f6bff','line-width':5.5}});
  map.addLayer({id:'route-est',type:'line',source:'route',filter:['==',['get','est'],true],layout:{'line-cap':'round'},paint:{'line-color':'#fff','line-width':3,'line-dasharray':[1,2]}});
  /* 도보 반경 링 */
  map.addSource('rings',{type:'geojson',data:ringsData()});
- map.addLayer({id:'rings-fill',type:'fill',source:'rings',filter:['==',['get','k'],'area'],paint:{'fill-color':['get','c'],'fill-opacity':0.07}},firstSym);
- map.addLayer({id:'rings-line',type:'line',source:'rings',filter:['==',['get','k'],'line'],paint:{'line-color':'#12a05a','line-width':1.6,'line-opacity':0.55,'line-dasharray':[2,2]}});
- map.addLayer({id:'rings-label',type:'symbol',source:'rings',filter:['==',['get','k'],'label'],layout:{'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':11.5,'text-allow-overlap':true},paint:{'text-color':'#0d7a44','text-halo-color':'#fffaf0','text-halo-width':2}});
+ map.addLayer({id:'rings-fill',type:'fill',source:'rings',filter:['==',['get','k'],'area'],paint:{'fill-color':'#c6f432','fill-opacity':0.18}},firstSym);
+ map.addLayer({id:'rings-line',type:'line',source:'rings',filter:['==',['get','k'],'line'],paint:{'line-color':'#151515','line-width':2,'line-opacity':0.7,'line-dasharray':[2,2]}});
+ map.addLayer({id:'rings-label',type:'symbol',source:'rings',filter:['==',['get','k'],'label'],layout:{'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':11.5,'text-allow-overlap':true},paint:{'text-color':'#151515','text-halo-color':'#c6f432','text-halo-width':3}});
  places.forEach(p=>{want(p,'car');want(p,'walk')});
  fitNear();
 });
@@ -353,23 +418,28 @@ map.on('load',()=>{
 function applyTheme(layers){
  const set=(id,k,v)=>{try{map.setPaintProperty(id,k,v)}catch(e){}};
  const hide=id=>{try{map.setLayoutProperty(id,'visibility','none')}catch(e){}};
+ const lay=(id,k,v)=>{try{map.setLayoutProperty(id,k,v)}catch(e){}};
+ const INK='#151515';
  layers.forEach(l=>{
   const sl=l['source-layer']||'',id=l.id;
-  if(l.type==='background')set(id,'background-color','#fbf1df');
-  else if(sl==='water'&&l.type==='fill')set(id,'fill-color','#a7dcf2');
-  else if(sl==='waterway')set(id,'line-color','#8fd0ee');
-  else if((sl==='park'||sl==='landcover')&&l.type==='fill'){set(id,'fill-color','#cfe9b6');set(id,'fill-opacity',0.85)}
-  else if(sl==='landuse'&&l.type==='fill'){set(id,'fill-color',/resid/.test(id)?'#f8e9d2':'#ecf2d6');set(id,'fill-opacity',0.8)}
-  else if(sl==='building'&&l.type==='fill'){set(id,'fill-color','#f1d9bb');set(id,'fill-outline-color','#e2c29c')}
-  else if(sl==='building'&&l.type==='fill-extrusion')set(id,'fill-extrusion-color','#f1d9bb');
+  if(l.type==='background')set(id,'background-color','#fff3d6');
+  else if(sl==='water'&&l.type==='fill'){set(id,'fill-color','#7fd3ff');set(id,'fill-outline-color',INK)}
+  else if(sl==='waterway'){set(id,'line-color','#7fd3ff')}
+  else if((sl==='park'||sl==='landcover')&&l.type==='fill'){set(id,'fill-color',/wood|forest/.test(id)?'#9fe07a':'#c3f0a0');set(id,'fill-opacity',0.95);set(id,'fill-outline-color','#5c9a3c')}
+  else if(sl==='landuse'&&l.type==='fill'){set(id,'fill-color',/resid/.test(id)?'#ffe6c2':/industr|commerc/.test(id)?'#e9ddff':'#fdebc8');set(id,'fill-opacity',0.9)}
+  else if(sl==='building'&&l.type==='fill'){set(id,'fill-color','#ffc98a');set(id,'fill-outline-color',INK)}
+  else if(sl==='building'&&l.type==='fill-extrusion'){set(id,'fill-extrusion-color','#ffc98a')}
   else if(sl==='transportation'&&l.type==='line'){
-   if(/casing/.test(id))set(id,'line-color','#e9cfa3');
-   else if(/rail/.test(id))set(id,'line-color','#cdb99b');
-   else set(id,'line-color',/motorway|trunk|primary/.test(id)?'#ffcf5c':/secondary|tertiary/.test(id)?'#ffe9a8':'#ffffff');
+   if(/casing/.test(id))set(id,'line-color',INK);
+   else if(/rail/.test(id))set(id,'line-color',INK);
+   else set(id,'line-color',/motorway|trunk|primary/.test(id)?'#ffe14d':/secondary|tertiary/.test(id)?'#fff0a6':'#ffffff');
   }
   else if(sl==='poi'||/poi/.test(id))hide(id);
-  else if(l.type==='symbol'){set(id,'text-color','#5a4632');set(id,'text-halo-color','#fffaf0');set(id,'text-halo-width',1.6)}
+  else if(l.type==='symbol'){set(id,'text-color',INK);set(id,'text-halo-color','#ffffff');set(id,'text-halo-width',2.2);if(/place|town|village|city/.test(id))lay(id,'text-font',['Noto Sans Bold'])}
  });
+ /* 건물 그림자(오프셋) */
+ const b=layers.find(l=>l['source-layer']==='building'&&l.type==='fill');
+ if(b){try{map.addLayer({id:'bshadow',type:'fill',source:b.source,'source-layer':'building',minzoom:13,paint:{'fill-color':INK,'fill-translate':[2.5,2.5],'fill-opacity':0.9}},b.id)}catch(e){}}
 }
 function ringsData(){
  const f=[],R=[[5,'#12a05a'],[10,'#12a05a'],[15,'#12a05a']];
@@ -617,8 +687,8 @@ $('#diceBtn').onclick=()=>{
 };
 $('#addBtn').onclick=()=>{selected=null;clearRoute();view='add';setSheet(isDesk()?'mid':'full');render()};
 $('#homeBtn').onclick=()=>map.flyTo({center:[HQ.lng,HQ.lat],zoom:15.5,pitch:is3D?55:0,padding:pad(),duration:900});
-$('#dimBtn').onclick=()=>set3D(!is3D);
-$('#satBtn').onclick=e=>{sat=!sat;e.currentTarget.classList.toggle('on',sat);if(map.getLayer('sat'))map.setLayoutProperty('sat','visibility',sat?'visible':'none')};
+
+const _satNoop=e=>{sat=!sat;e.currentTarget.classList.toggle('on',sat);if(map.getLayer('sat'))map.setLayoutProperty('sat','visibility',sat?'visible':'none')};
 
 let gy=null;const order=['mini','mid','full'],grab=$('#grab');
 grab.addEventListener('pointerdown',e=>{gy=e.clientY;grab.setPointerCapture(e.pointerId)});
