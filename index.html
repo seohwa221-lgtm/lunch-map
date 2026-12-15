@@ -165,6 +165,19 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .rv p{margin-top:7px;font-size:14px;line-height:1.55}
 .rv .s{color:#ffb400;font-size:12px;letter-spacing:1px}
 .field{display:block;margin-top:16px}
+.ksearch{margin-top:14px;padding:12px;border-radius:14px;background:var(--soft)}
+.ksearch .kbar{display:flex;gap:6px}
+.ksearch .kbar input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;outline:0;background:#fff}
+.ksearch .kbar input:focus{border-color:var(--ink)}
+.ksearch .kbar button{flex:none;height:44px;padding:0 14px;border-radius:12px;background:#fee500;color:#191919;font-weight:800;font-size:14px}
+.ksearch .khint{margin-top:7px;font-size:12px;color:var(--sub)}
+.kres{margin-top:8px;max-height:260px;overflow:auto;border-radius:12px;background:#fff}
+.kres button{display:block;width:100%;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+.kres button:last-child{border-bottom:0}
+.kres b{display:block;font-size:14.5px}
+.kres small{display:block;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpicked{margin-top:8px;font-size:12.5px;color:var(--ink);font-weight:600}
+.kpicked a{color:var(--car)}
 .field>span{display:block;font-size:13px;font-weight:700;color:var(--sub);margin-bottom:7px}
 .pick{display:flex;flex-wrap:wrap;gap:6px}
 .pick button{height:38px;padding:0 13px;border-radius:11px;background:var(--soft);font-weight:600;font-size:13.5px;display:flex;align-items:center;gap:6px}
@@ -328,6 +341,37 @@ const IC={
  pin:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>'
 };
 
+/* ---------- 카카오 장소 검색 ----------
+ 카카오 디벨로퍼스(developers.kakao.com)에서 만든 앱의 'JavaScript 키'를 아래 따옴표 안에 넣으세요.
+ JavaScript 키는 원래 웹페이지에 공개되는 값입니다. 대신 앱 설정 > 플랫폼 > Web 에
+ 이 지도가 열리는 주소(예: https://seohwa221-lgtm.github.io)를 등록해야 다른 사이트에서 못 씁니다.
+ 비어 있으면 검색창 없이 지금처럼 직접 등록만 됩니다.
+ 카카오 정책상 검색 결과의 주소·좌표는 저장하지 않고, 장소 ID와 카카오맵 링크만 저장합니다. */
+const KAKAO_JS_KEY='b135d6bb81964bb39e5b68f39bbfe614';
+let kakaoReady=null;
+function loadKakao(){
+ if(!KAKAO_JS_KEY)return Promise.reject(new Error('nokey'));
+ if(kakaoReady)return kakaoReady;
+ kakaoReady=new Promise((res,rej)=>{
+  const sc=document.createElement('script');
+  sc.src='https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&libraries=services&appkey='+encodeURIComponent(KAKAO_JS_KEY);
+  sc.onload=()=>{try{kakao.maps.load(()=>res(kakao))}catch(e){rej(e)}};
+  sc.onerror=()=>rej(new Error('load'));
+  document.head.appendChild(sc);
+ }).catch(e=>{kakaoReady=null;throw e});
+ return kakaoReady;
+}
+/* 카카오 분류(예: '음식점 > 중식 > 중국요리')를 앱 카테고리로 바꾸기 */
+function catFromKakao(c){
+ c=c||'';
+ if(/카페|커피|디저트|베이커리|제과/.test(c))return '카페';
+ if(/중식|중국/.test(c))return '중식';
+ if(/일식|초밥|돈까스|돈가스|우동|라멘|일본/.test(c))return '일식';
+ if(/육류|고기|갈비|삼겹|곱창|막창|족발|보쌈/.test(c))return '고기';
+ if(/분식|떡볶이|김밥/.test(c))return '분식';
+ return '한식';
+}
+
 /* ---------- 저장소 ---------- */
 let store={places:[],reviews:{},hq:null,hideSamples:false,routes:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)store=Object.assign(store,s)}catch(e){}
@@ -393,7 +437,8 @@ const starStr=n=>'★★★★★'.slice(0,Math.round(n))+'☆☆☆☆☆'.slic
 const today=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')};
 
 let mode='car',filter='all',query='',selected=null,view='list',sheetState='mid',picking=null,is3D=false,sat=false;
-let draft={name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:''};
+let draft={name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',kid:null,kurl:null};
+let kq='',kres=[],kmsg='';
 let rvStar=0;
 const FILTERS=[['all','전체'],['한식','한식'],['중식','중식'],['일식','일식'],['고기','고기·회식'],['카페','카페'],['분식','분식'],['walk10','걸어서 10분'],['resv','예약 가능'],['top','평점 4.5+']];
 function visible(p){
@@ -619,6 +664,7 @@ function renderDetail(){
  const p=selected,c=getT(p,'car'),w=getT(p,'walk'),a=avg(p),n=p.reviews.length;
  const dist=[5,4,3,2,1].map(s=>[s,p.reviews.filter(r=>r.s===s).length]);
  const kakao=`https://map.kakao.com/link/to/${encodeURIComponent(p.name)},${p.lat},${p.lng}`;
+ const kinfo=p.kurl&&/^https?:\/\/place\.map\.kakao\.com\//.test(p.kurl)?p.kurl:null;
  body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span></div>
  <div class="catl"><i style="background:${CATS[p.cat]}"></i>${esc(p.cat)} · ${esc(p.price||'가격 정보 없음')}${p.sample?' · 예시 데이터':''}</div>
  <h2>${esc(p.name)}</h2>
@@ -633,6 +679,7 @@ function renderDetail(){
   <div class="row"><span>영업시간</span><span>${esc(p.hours||'정보 없음')}</span></div>
   <div class="row"><span>주차</span><span>${esc(p.parking||'정보 없음')}</span></div>
  </div>
+ ${kinfo?`<a class="btn" style="margin-top:12px" href="${esc(kinfo)}" target="_blank" rel="noopener">카카오맵에서 영업시간·메뉴·전화 보기</a>`:''}
  ${p.tags&&p.tags.length?`<div class="tags">${p.tags.map(x=>`<span>#${esc(x)}</span>`).join('')}</div>`:''}
  <div class="acts"><a class="btn pri" href="${kakao}" target="_blank" rel="noopener">${IC.pin}카카오맵 길안내</a><button class="btn" data-act="book" ${p.reserve?'':'disabled'}>예약</button><button class="btn" data-act="share">공유</button></div>
  <h3>리뷰 <small>${n}개</small></h3>
@@ -646,6 +693,10 @@ function renderAdd(){
  const t=draft.lng!=null?{c:getT(draft,'car'),w:getT(draft,'walk')}:null;
  body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="닫기">${IC.back}</button><span>맛집 등록</span></div>
  <h2>동료들에게 알려줄 맛집</h2>
+ ${KAKAO_JS_KEY?`<div class="ksearch"><div class="kbar"><input id="kq" maxlength="40" placeholder="카카오에서 가게 이름 검색" value="${esc(kq)}" enterkeyhint="search"><button data-act="ksearch">검색</button></div>
+ ${kres.length?`<div class="kres">${kres.map((r,i)=>`<button data-kpick="${i}"><b>${esc(r.place_name)}</b><small>${esc((r.category_name||'').split(' > ').slice(-1)[0])} · ${esc(r.road_address_name||r.address_name||'')}${r.distance?` · ${fmtKm(r.distance/1000)}`:''}</small></button>`).join('')}</div>`:''}
+ <div class="khint">${esc(kmsg||'검색해서 고르면 이름·종류가 채워지고, 지도에서 위치를 확인합니다')}</div>
+ ${draft.kurl?`<div class="kpicked">카카오맵 장소 연결됨 · <a href="${esc(draft.kurl)}" target="_blank" rel="noopener">장소 정보 보기</a></div>`:''}</div>`:''}
  <label class="field"><span>가게 이름</span><input id="fName" maxlength="30" placeholder="예: 부강 손두부" value="${esc(draft.name)}"></label>
  <div class="field"><span>카테고리</span><div class="pick">${Object.keys(CATS).map(c=>`<button data-cat="${c}" class="${draft.cat===c?'on':''}"><i style="background:${CATS[c]}"></i>${c}</button>`).join('')}</div></div>
  <label class="field"><span>가격대</span><input id="fPrice" maxlength="20" placeholder="예: 1인 1만원대" value="${esc(draft.price)}"></label>
@@ -686,9 +737,9 @@ function setMode(m){
 }
 let tt;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),2400)}
 
-function startPick(kind){picking=kind;document.body.classList.add('picking');$('#pickMsg').textContent=kind==='hq'?'핀을 출발 위치에 맞추세요':'핀을 가게 위치에 맞추세요';setSheet('mini');
+function startPick(kind,center){picking=kind;document.body.classList.add('picking');$('#pickMsg').textContent=kind==='hq'?'핀을 출발 위치에 맞추세요':'핀을 가게 위치에 맞추세요';setSheet('mini');
  const pd=pad();$('#cross').style.top=((pd.top+(innerHeight-pd.bottom))/2+(isDesk()?0:0))+'px';$('#cross').style.left=isDesk()?((pd.left+(innerWidth-pd.right))/2)+'px':'50%';
- const start=kind==='place'&&draft.lng!=null?[draft.lng,draft.lat]:[HQ.lng,HQ.lat];
+ const start=center||(kind==='place'&&draft.lng!=null?[draft.lng,draft.lat]:[HQ.lng,HQ.lat]);
  map.easeTo({center:start,zoom:Math.max(map.getZoom(),16),pitch:0,padding:pd,duration:600});queueDeclutter()}
 function endPick(){picking=null;document.body.classList.remove('picking');setSheet(view==='add'&&!isDesk()?'full':'mid');map.easeTo({pitch:is3D?55:0,padding:pad(),duration:600});if(view==='add'){renderAdd();const lb=body.querySelector('.locbtn');if(lb)body.scrollTop=lb.offsetTop-120}queueDeclutter()}
 $('#pickCancel').onclick=endPick;$('#pickOk').onclick=confirmPick;
@@ -699,6 +750,14 @@ body.addEventListener('click',e=>{
  if(b.classList.contains('item'))return select(b.dataset.id);
  if(b.dataset.star){rvStar=+b.dataset.star;document.querySelectorAll('#rvStars button').forEach((x,i)=>x.classList.toggle('on',i<rvStar));return}
  if(b.dataset.fstar){draft.s=+b.dataset.fstar;document.querySelectorAll('#fStars button').forEach((x,i)=>x.classList.toggle('on',i<draft.s));return}
+ if(b.dataset.kpick!=null){
+  const r=kres[+b.dataset.kpick];if(!r)return;
+  draft.name=r.place_name.slice(0,30);draft.cat=catFromKakao(r.category_name);draft.kid=r.id;draft.kurl=r.place_url;
+  draft.lng=null;draft.lat=null;tmpMk.remove();kres=[];kmsg='지도에서 핀이 가게 입구에 맞는지 확인하고 [확인]을 눌러 주세요';
+  renderAdd();
+  /* 카카오 좌표는 지도를 그 위치로 옮기는 데만 쓰고, 저장되는 위치는 사용자가 확인한 핀 위치입니다 */
+  return startPick('place',[+r.x,+r.y]);
+ }
  if(b.dataset.cat){draft.cat=b.dataset.cat;document.querySelectorAll('.pick button').forEach(x=>x.classList.toggle('on',x.dataset.cat===draft.cat));return}
  const act=b.dataset.act;
  if(act==='back')return back();
@@ -708,6 +767,7 @@ body.addEventListener('click',e=>{
  if(act==='share')return toast('공유 링크는 서버를 붙인 뒤 만들 수 있어요');
  if(act==='resv'){draft.reserve=!draft.reserve;b.classList.toggle('on',draft.reserve);return}
  if(act==='pick')return startPick('place');
+ if(act==='ksearch')return kakaoSearch();
  if(act==='pickhq')return startPick('hq');
  if(act==='resethq'){store.hq=null;HQ=HQ_DEFAULT;save();hqMk.setLngLat([HQ.lng,HQ.lat]);map.getSource('rings')&&map.getSource('rings').setData(ringsData());places.forEach(p=>{paintLabel(p);want(p,'car');want(p,'walk')});return renderHQ()}
  if(act==='hideSamples'){store.hideSamples=true;save();buildPlaces();rebuildMarkers();renderList();queueDeclutter();return toast('예시 데이터를 지웠어요')}
@@ -722,15 +782,32 @@ body.addEventListener('click',e=>{
   if(!draft.name.trim())return toast('가게 이름을 입력해 주세요');
   if(draft.lng==null)return toast('지도에서 위치를 찍어 주세요');
   const p={id:'u'+Date.now(),name:draft.name.trim(),cat:draft.cat,lng:draft.lng,lat:draft.lat,price:draft.price.trim(),reserve:draft.reserve,wait:draft.reserve?'예약 방법 정보 없음':'현장 대기',hours:'정보 없음',parking:'정보 없음',tags:[]};
+  if(draft.kid){p.kid=draft.kid;p.kurl=draft.kurl}
   store.places.push(p);
   const full={...p,reviews:[]};
   if(draft.s&&draft.t.trim()){const r={n:'나',s:draft.s,t:draft.t.trim(),d:today()};full.reviews.push(r);store.reviews[p.id]=[r]}
   save();places.push(full);makeMarker(full);tmpMk.remove();want(full,'car');want(full,'walk');
-  draft={name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:''};
+  draft={name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',kid:null,kurl:null};kq='';kres=[];kmsg='';
   toast('맛집이 등록됐어요');select(full.id);
  }
 });
-body.addEventListener('input',e=>{const id=e.target.id;if(id==='fName')draft.name=e.target.value;if(id==='fPrice')draft.price=e.target.value;if(id==='fText')draft.t=e.target.value});
+body.addEventListener('keydown',e=>{if(e.target.id==='kq'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();kakaoSearch()}});
+async function kakaoSearch(){
+ const inp=$('#kq');kq=(inp?inp.value:kq).trim();
+ if(kq.length<1){toast('검색할 가게 이름을 입력해 주세요');return}
+ kmsg='검색 중…';kres=[];renderAddKeep();
+ let k;try{k=await loadKakao()}catch(e){kmsg='카카오 지도를 불러오지 못했어요. 키와 등록한 사이트 주소를 확인해 주세요';renderAddKeep();return}
+ const ps=new k.maps.services.Places();
+ ps.keywordSearch(kq,(data,status)=>{
+  const S=k.maps.services.Status;
+  if(status===S.OK){kres=data;kmsg=`회사 근처 결과 ${data.length}곳 · 고르면 지도에서 위치를 확인해요`}
+  else if(status===S.ZERO_RESULT){kres=[];kmsg='검색 결과가 없어요. 다른 이름으로 찾거나 아래에서 직접 등록해 주세요'}
+  else{kres=[];kmsg='검색에 실패했어요. 잠시 후 다시 시도해 주세요'}
+  renderAddKeep();
+ },{location:new k.maps.LatLng(HQ.lat,HQ.lng),radius:20000,size:10});
+}
+function renderAddKeep(){if(view!=='add')return;const y=body.scrollTop;renderAdd();body.scrollTop=y}
+body.addEventListener('input',e=>{const id=e.target.id;if(id==='kq')kq=e.target.value;if(id==='fName')draft.name=e.target.value;if(id==='fPrice')draft.price=e.target.value;if(id==='fText')draft.t=e.target.value});
 
 let spinning=false;
 $('#diceBtn').onclick=()=>{
