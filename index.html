@@ -158,6 +158,17 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .write textarea{margin-top:8px;height:74px}
 .write .btn{width:100%;margin-top:8px}
 .rv{padding:14px 0;border-bottom:1px solid var(--line)}
+.own{display:flex;align-items:center;gap:6px;margin-top:10px;padding:8px 10px;border-radius:12px;background:var(--soft,#f4f5f7);font-size:12.5px;color:var(--sub,#666)}
+.own span{margin-right:auto;font-weight:600}
+.own button,.rvown button{padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:600;color:var(--ink)}
+.own button.danger,.rvown button.danger{background:#e5484d;border-color:#e5484d;color:#fff}
+.rvown{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+.rvown button{padding:4px 9px;font-size:12px}
+.rvbtns{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.dupbox{display:flex;flex-direction:column;gap:4px;margin:10px 0 4px;padding:12px;border-radius:14px;background:#fff4e5;color:#8a4b00;font-size:13px;line-height:1.45}
+.dupbox b{font-size:14px}
+.dupbox button{align-self:flex-start;margin-top:4px;padding:7px 12px;border-radius:10px;background:#8a4b00;color:#fff;font-weight:700;font-size:13px}
+.kres em.regd{font-style:normal;font-size:11px;font-weight:700;color:#8a4b00;background:#fff4e5;padding:1px 6px;border-radius:6px;margin-left:4px}
 .rv header{display:flex;align-items:center;gap:8px;font-size:13px}
 .rv .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff}
 .rv header b{font-weight:700}
@@ -391,7 +402,7 @@ const FIREBASE_CONFIG={
  appId:"1:1017253836864:web:fb5e51d871ffeff64787a5"
 };
 const FB_VER='13.5.1';
-let cloud=null;                 /* 연결되면 {db,fs} */
+let cloud=null;                 /* 연결되면 {db,fs,uid} · uid는 익명 로그인 번호(내 글 구분용) */
 let cloudPlaces=[],cloudReviews={},cloudState=FIREBASE_CONFIG?'connecting':'off';
 
 /* ---------- 저장소 ---------- */
@@ -404,25 +415,23 @@ const HQ_DEFAULT={lng:127.36085055,lat:36.49870388};
 if(store.hq&&!store.hq.v2)store.hq=null;
 let HQ=store.hq||HQ_DEFAULT;
 
-/* ---------- 예시 데이터 (가상 식당·가상 리뷰) ---------- */
-const mLat=111320,mLng=111320*Math.cos(HQ_DEFAULT.lat*Math.PI/180);
-const at=(e,n)=>({lng:+(HQ_DEFAULT.lng+e/mLng).toFixed(6),lat:+(HQ_DEFAULT.lat+n/mLat).toFixed(6)});
-const SAMPLES=[
- {id:'s1',name:'골목칼국수',cat:'한식',...at(-950,-700),price:'1인 9천원대',reserve:false,wait:'12:00~12:20 약 10분 대기',hours:'10:30–20:00 · 일요일 휴무',parking:'골목 주차 2~3대',tags:['칼국수','보리밥','혼밥 가능'],reviews:[{n:'생산기술 김○○',s:5,t:'면이 쫄깃해요. 11시 50분 전에 가면 바로 앉습니다.',d:'12.09'},{n:'품질팀 이○○',s:4,t:'양 많고 김치 맛있음. 주차가 애매해요.',d:'12.02'}]},
- {id:'s2',name:'공단 기사식당',cat:'한식',...at(260,180),price:'1인 8천원대',reserve:false,wait:'대기 거의 없음',hours:'07:00–20:00',parking:'전용 주차장',tags:['백반','제육볶음','빠른 식사'],reviews:[{n:'설비팀 최○○',s:4,t:'반찬 매일 바뀌고 빨리 나와요.',d:'12.11'}]},
- {id:'s3',name:'화룡반점',cat:'중식',...at(-1300,-350),price:'1인 8천~1만원',reserve:true,wait:'단체는 전날 예약',hours:'11:00–21:00 · 월요일 휴무',parking:'가게 앞 4대',tags:['짬뽕','탕수육','단체석'],reviews:[{n:'영업팀 한○○',s:5,t:'불맛 나는 짬뽕. 10명 예약해서 룸 썼어요.',d:'12.08'},{n:'PM팀 박○○',s:4,t:'탕수육 소스 따로 줍니다.',d:'11.30'}]},
- {id:'s4',name:'강변 매운탕',cat:'한식',...at(900,-1500),price:'1인 1.5만원대',reserve:true,wait:'점심 예약 권장',hours:'11:00–21:30',parking:'넓은 주차장',tags:['매운탕','강변 뷰','회식'],reviews:[{n:'품질팀 이○○',s:5,t:'창가 자리 예약하면 손님 접대로 좋아요.',d:'12.01'}]},
- {id:'s5',name:'연가 숯불갈비',cat:'고기',...at(-1800,-1100),price:'1인 2만원대',reserve:true,wait:'회식 룸 최대 20명',hours:'11:30–22:00',parking:'15대',tags:['회식','룸','돼지갈비'],reviews:[{n:'인사팀 윤○○',s:5,t:'팀 회식 장소로 무난합니다.',d:'12.10'},{n:'설비팀 최○○',s:4,t:'점심 갈비탕도 괜찮아요.',d:'11.22'}]},
- {id:'s6',name:'오후의 로스터리',cat:'카페',...at(-600,-250),price:'5천원대',reserve:false,wait:'테이크아웃 5분',hours:'08:00–19:00',parking:'없음',tags:['커피','디저트'],reviews:[{n:'PM팀 박○○',s:5,t:'점심 먹고 산책 겸 가기 좋아요.',d:'12.12'}]},
- {id:'s7',name:'순대국 한그릇',cat:'한식',...at(1700,1300),price:'1인 9천원대',reserve:false,wait:'12시대 약 5분',hours:'09:00–21:00',parking:'가게 옆 공터',tags:['순대국','해장'],reviews:[{n:'설비팀 최○○',s:4,t:'국물 진하고 다대기 따로 줍니다.',d:'12.06'}]},
- {id:'s8',name:'스시 하루',cat:'일식',...at(-7000,-2600),price:'점심 4만원대',reserve:true,wait:'예약제',hours:'12:00 / 13:30 2부제',parking:'건물 지하',tags:['오마카세','접대','예약 필수'],reviews:[{n:'영업팀 한○○',s:5,t:'고객사 미팅 후 점심으로 갔는데 반응 좋았어요.',d:'11.29'}]},
- {id:'s9',name:'떡볶이 정류장',cat:'분식',...at(-1100,-900),price:'1인 7천원대',reserve:false,wait:'포장 5분',hours:'11:00–20:00',parking:'없음',tags:['떡볶이','김밥'],reviews:[{n:'품질팀 이○○',s:4,t:'오후 간식 포장용으로 좋아요.',d:'12.07'}]}
-].map(p=>({...p,sample:true}));
 
 let places=[];
+/* 내 브라우저에만 저장된 리뷰에도 수정·삭제용 번호를 붙여 둠 */
+Object.values(store.reviews).forEach(a=>a.forEach(r=>{if(!r.id)r.id='r'+Math.random().toString(36).slice(2,10)}));
 function buildPlaces(){
- places=(store.hideSamples?[]:SAMPLES.map(p=>({...p,reviews:p.reviews.slice()}))).concat(store.places.map(p=>({...p,reviews:[]})),cloudPlaces.map(p=>({...p,shared:true,reviews:[]})));
- places.forEach(p=>{p.reviews=(cloudReviews[p.id]||[]).concat(store.reviews[p.id]||[],p.reviews)});
+ places=store.places.map(p=>({...p,local:true,reviews:[]})).concat(cloudPlaces.map(p=>({...p,shared:true,reviews:[]})));
+ places.forEach(p=>{p.reviews=(cloudReviews[p.id]||[]).concat((store.reviews[p.id]||[]).map(r=>({...r,local:true})))});
+}
+/* 내가 쓴 글인지: 공유 모드면 익명 로그인 번호(uid)가 같은지, 아니면 내 브라우저에 저장된 글인지 */
+function mine(x){return !!x&&(x.local?true:!!(cloud&&cloud.uid&&x.uid===cloud.uid))}
+/* 같은 가게가 이미 있는지: 카카오 장소 ID가 같거나, 이름이 같고 150m 안에 있으면 같은 가게로 봄 */
+const normName=n=>(n||'').replace(/\s+/g,'').toLowerCase();
+function findDup(d){
+ const others=places.filter(p=>p.id!==d.editId);
+ if(d.kid){const k=others.find(p=>p.kid&&String(p.kid)===String(d.kid));if(k)return{p:k,sure:true}}
+ if(d.name&&d.lng!=null){const n=normName(d.name);const k=others.find(p=>normName(p.name)===n&&hav(p,d)<0.15);if(k)return{p:k,sure:false}}
+ return null;
 }
 buildPlaces();
 
@@ -459,7 +468,13 @@ const starStr=n=>'★★★★★'.slice(0,Math.round(n))+'☆☆☆☆☆'.slic
 const today=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')};
 
 let mode='car',filter='all',query='',selected=null,view='list',sheetState='mid',picking=null,is3D=false,sat=false;
-let draft={name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',kid:null,kurl:null};
+const emptyDraft=()=>({name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',kid:null,kurl:null,editId:null});
+let draft=emptyDraft();
+let dupWarn=null,delArm=null,delT=0,rvEdit=null;
+function arm(key,btn,label){ /* 삭제는 한 번 더 눌러야 실행 (실수 방지) */
+ if(delArm===key){delArm=null;clearTimeout(delT);return true}
+ delArm=key;btn.textContent=label;btn.classList.add('danger');clearTimeout(delT);
+ delT=setTimeout(()=>{delArm=null;if(view==='detail'){const y=body.scrollTop;renderDetail();body.scrollTop=y}},4000);return false}
 let kq='',kres=[],kmsg='';
 let rvStar=0;
 const FILTERS=[['all','전체'],['한식','한식'],['중식','중식'],['일식','일식'],['고기','고기·회식'],['카페','카페'],['분식','분식'],['walk10','걸어서 10분'],['resv','예약 가능'],['top','평점 4.5+']];
@@ -676,9 +691,9 @@ function renderList(){
   return `<div class="item" data-id="${p.id}"><div class="thumb" style="--c:${CATS[p.cat]}">${ico(p.cat,CATS[p.cat])}</div>
   <div class="info"><div class="nm">${esc(p.name)}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${p.reviews.length})</span>`:'<span>리뷰 없음</span>'}<span>· ${esc(p.cat)}</span>${p.reserve?'<span class="badge">예약 가능</span>':''}</div></div>
   <div class="time ${far?'far':''} ${t.real?'':'est'}"><b>${far?'도보 비추천':fmtMin(t.min)}</b><small>${mode==='car'?'차':'도보'} · ${fmtKm(t.km)}</small></div></div>`}).join('')
- :`<div class="empty">조건에 맞는 식당이 없어요. 오른쪽 아래에서 맛집을 등록해 보세요</div>`)+
+ :`<div class="empty">${places.length?'조건에 맞는 식당이 없어요.':'아직 등록된 맛집이 없어요.'} [+ 맛집 등록]으로 첫 가게를 알려 주세요</div>`)+
  `<div class="note">${allReal?'이동 시간은 OpenStreetMap 도로망 길찾기(OSRM) 결과이고, 차는 주차 2분을 더했습니다.':'일부 시간은 아직 길찾기 결과를 받는 중이라 직선거리로 추정한 값(~)입니다.'} 실제 교통 상황은 반영되지 않습니다.
- ${store.hideSamples?'':'<br>‘예시’ 표시 식당과 리뷰는 화면 확인용 가상 데이터입니다.<br><button data-act="hideSamples">예시 데이터 지우기</button>'}</div>`;
+</div>`;
 }
 let softT=0;function renderListSoft(){clearTimeout(softT);softT=setTimeout(()=>{const y=body.scrollTop;renderList();body.scrollTop=y},250)}
 
@@ -688,7 +703,7 @@ function renderDetail(){
  const kakao=`https://map.kakao.com/link/to/${encodeURIComponent(p.name)},${p.lat},${p.lng}`;
  const kinfo=p.kurl&&/^https?:\/\/place\.map\.kakao\.com\//.test(p.kurl)?p.kurl:null;
  body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span></div>
- <div class="catl"><i style="background:${CATS[p.cat]}"></i>${esc(p.cat)} · ${esc(p.price||'가격 정보 없음')}${p.sample?' · 예시 데이터':''}${p.by?` · ${esc(p.by)} 등록`:''}</div>
+ <div class="catl"><i style="background:${CATS[p.cat]}"></i>${esc(p.cat)} · ${esc(p.price||'가격 정보 없음')}${p.by?` · ${esc(p.by)} 등록`:''}</div>
  <h2>${esc(p.name)}</h2>
  <div class="rate">${a?`<span class="star">${starStr(a)}</span><b>${a.toFixed(1)}</b><small>리뷰 ${n}개</small>`:'<small>아직 리뷰가 없어요</small>'}</div>
  <div class="trips">
@@ -704,19 +719,22 @@ function renderDetail(){
  ${kinfo?`<a class="btn" style="margin-top:12px" href="${esc(kinfo)}" target="_blank" rel="noopener">카카오맵에서 영업시간·메뉴·전화 보기</a>`:''}
  ${p.tags&&p.tags.length?`<div class="tags">${p.tags.map(x=>`<span>#${esc(x)}</span>`).join('')}</div>`:''}
  <div class="acts"><a class="btn pri" href="${kakao}" target="_blank" rel="noopener">${IC.pin}카카오맵 길안내</a><button class="btn" data-act="book" ${p.reserve?'':'disabled'}>예약</button><button class="btn" data-act="share">공유</button></div>
+ ${mine(p)?`<div class="own"><span>내가 등록한 가게</span><button data-act="editplace">정보 수정</button><button data-act="delplace" class="${delArm==='p'+p.id?'danger':''}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:''}
  <h3>리뷰 <small>${n}개</small></h3>
  ${n?`<div class="sum"><div class="big"><b>${a.toFixed(1)}</b><div>${starStr(a)}</div></div><div class="bars">${dist.map(([s,k])=>`<div>${s}<p><i style="width:${k/n*100}%"></i></p></div>`).join('')}</div></div>`:''}
  <div class="write"><input class="nick" id="nick" maxlength="20" placeholder="작성자 (예: 품질팀 김OO)" value="${esc(store.nick||'')}"><div class="stars" id="rvStars">${[1,2,3,4,5].map(i=>`<button data-star="${i}" class="${i<=rvStar?'on':''}" aria-label="${i}점">★</button>`).join('')}</div>
- <textarea id="rvText" placeholder="메뉴, 대기 시간, 주차 팁 등을 남겨 주세요"></textarea><button class="btn pri" data-act="post">리뷰 등록</button></div>
- ${p.reviews.map(r=>`<div class="rv"><header><span class="av" style="background:${CATS[p.cat]}">${esc(r.n[0])}</span><b>${esc(r.n)}</b><span class="s">${starStr(r.s)}</span><small>${esc(r.d)}</small></header><p>${esc(r.t)}</p></div>`).join('')}`;
+ <textarea id="rvText" placeholder="메뉴, 대기 시간, 주차 팁 등을 남겨 주세요">${rvEdit?esc(rvEdit.t):''}</textarea>${rvEdit?'<div class="rvbtns"><button class="btn" data-act="rvcancel">취소</button><button class="btn pri" data-act="post">리뷰 수정 완료</button></div>':'<button class="btn pri" data-act="post">리뷰 등록</button>'}</div>
+ ${p.reviews.map(r=>`<div class="rv"><header><span class="av" style="background:${CATS[p.cat]}">${esc(r.n[0])}</span><b>${esc(r.n)}</b><span class="s">${starStr(r.s)}</span><small>${esc(r.d)}</small></header><p>${esc(r.t)}</p>${mine(r)&&r.id?`<div class="rvown"><button data-rvedit="${esc(r.id)}">수정</button><button data-rvdel="${esc(r.id)}" class="${delArm==='r'+r.id?'danger':''}">${delArm==='r'+r.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:''}</div>`).join('')}`;
 }
 
 function renderAdd(){
- const t=draft.lng!=null?{c:getT(draft,'car'),w:getT(draft,'walk')}:null;
- body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="닫기">${IC.back}</button><span>맛집 등록</span></div>
- <h2>동료들에게 알려줄 맛집</h2>
- ${KAKAO_JS_KEY?`<div class="ksearch"><div class="kbar"><input id="kq" maxlength="40" placeholder="카카오에서 가게 이름 검색" value="${esc(kq)}" enterkeyhint="search"><button data-act="ksearch">검색</button></div>
- ${kres.length?`<div class="kres">${kres.map((r,i)=>`<button data-kpick="${i}"><b>${esc(r.place_name)}</b><small>${esc((r.category_name||'').split(' > ').slice(-1)[0])} · ${esc(r.road_address_name||r.address_name||'')}${r.distance?` · ${fmtKm(r.distance/1000)}`:''}</small></button>`).join('')}</div>`:''}
+ const t=draft.lng!=null?{c:getT(draft,'car'),w:getT(draft,'walk')}:null,ed=!!draft.editId;
+ const regd=r=>places.some(p=>p.kid&&String(p.kid)===String(r.id));
+ body.innerHTML=`<div class="dtop"><button class="back" data-act="${ed?'editcancel':'back'}" aria-label="닫기">${IC.back}</button><span>${ed?'가게 정보 수정':'맛집 등록'}</span></div>
+ <h2>${ed?esc(draft.name)+' 정보 고치기':'동료들에게 알려줄 맛집'}</h2>
+ ${dupWarn?`<div class="dupbox"><b>${dupWarn.sure?'이미 등록된 가게예요':'비슷한 가게가 이미 있어요'}</b><span>${esc(dupWarn.p.name)}${dupWarn.p.by?` · ${esc(dupWarn.p.by)} 등록`:''}${dupWarn.sure?'':' · 같은 이름이 150m 안에 있습니다. 다른 가게라면 [등록하기]를 한 번 더 누르세요'}</span><button data-act="gotodup">등록된 가게 보기</button></div>`:''}
+ ${KAKAO_JS_KEY&&!ed?`<div class="ksearch"><div class="kbar"><input id="kq" maxlength="40" placeholder="카카오에서 가게 이름 검색" value="${esc(kq)}" enterkeyhint="search"><button data-act="ksearch">검색</button></div>
+ ${kres.length?`<div class="kres">${kres.map((r,i)=>`<button data-kpick="${i}"><b>${esc(r.place_name)}${regd(r)?' <em class="regd">등록됨</em>':''}</b><small>${esc((r.category_name||'').split(' > ').slice(-1)[0])} · ${esc(r.road_address_name||r.address_name||'')}${r.distance?` · ${fmtKm(r.distance/1000)}`:''}</small></button>`).join('')}</div>`:''}
  <div class="khint">${esc(kmsg||'검색해서 고르면 이름·종류가 채워지고, 지도에서 위치를 확인합니다')}</div>
  ${draft.kurl?`<div class="kpicked">카카오맵 장소 연결됨 · <a href="${esc(draft.kurl)}" target="_blank" rel="noopener">장소 정보 보기</a></div>`:''}</div>`:''}
  <label class="field"><span>가게 이름</span><input id="fName" maxlength="30" placeholder="예: 부강 손두부" value="${esc(draft.name)}"></label>
@@ -724,9 +742,9 @@ function renderAdd(){
  <label class="field"><span>가격대</span><input id="fPrice" maxlength="20" placeholder="예: 1인 1만원대" value="${esc(draft.price)}"></label>
  <div class="swrow">예약 가능<button class="sw ${draft.reserve?'on':''}" data-act="resv" aria-label="예약 가능 여부"></button></div>
  <div class="field"><span>위치</span><button class="locbtn ${t?'set':''}" data-act="pick">${IC.pin}${t?`위치 지정됨 · 차 ${fmtMin(t.c.min)} · 도보 ${fmtMin(t.w.min)}`:'지도에서 가게 위치 찍기'}</button></div>
- <div class="field"><span>첫 리뷰</span><input class="nick" id="nick" maxlength="20" placeholder="작성자 (예: 품질팀 김OO)" value="${esc(store.nick||'')}"><div class="stars" id="fStars">${[1,2,3,4,5].map(i=>`<button data-fstar="${i}" class="${i<=draft.s?'on':''}" aria-label="${i}점">★</button>`).join('')}</div>
- <textarea id="fText" style="margin-top:8px;height:80px" placeholder="추천 메뉴나 팁을 적어 주세요">${esc(draft.t)}</textarea></div>
- <button class="submit" data-act="submit">등록하기</button>`;
+ ${ed?'':`<div class="field"><span>첫 리뷰</span><input class="nick" id="nick" maxlength="20" placeholder="작성자 (예: 품질팀 김OO)" value="${esc(store.nick||'')}"><div class="stars" id="fStars">${[1,2,3,4,5].map(i=>`<button data-fstar="${i}" class="${i<=draft.s?'on':''}" aria-label="${i}점">★</button>`).join('')}</div>
+ <textarea id="fText" style="margin-top:8px;height:80px" placeholder="추천 메뉴나 팁을 적어 주세요">${esc(draft.t)}</textarea></div>`}
+ <button class="submit" data-act="submit">${ed?'수정 완료':'등록하기'}</button>`;
 }
 
 function renderHQ(){
@@ -745,11 +763,11 @@ function render(){document.body.className=document.body.className.replace(/\bv-\
 function select(id){
  if(picking)return;
  selected=places.find(p=>p.id===id);if(!selected)return;
- view='detail';rvStar=0;if(sheetState!=='mid')setSheet('mid');document.body.classList.remove('folded');
+ view='detail';rvStar=0;rvEdit=null;delArm=null;if(sheetState!=='mid')setSheet('mid');document.body.classList.remove('folded');
  render();want(selected,'car');want(selected,'walk');drawRoute(true);frameSelected();queueDeclutter();
 }
 function back(){
- view='list';selected=null;clearRoute();tmpMk.remove();render();queueDeclutter();
+ view='list';selected=null;rvEdit=null;delArm=null;if(draft.editId)draft=emptyDraft();dupWarn=null;clearRoute();tmpMk.remove();render();queueDeclutter();
  fitNear(900);
 }
 function openHQ(){if(picking)return;selected=null;clearRoute();view='hq';if(sheetState==='mini')setSheet('mid');render();map.flyTo({center:[HQ.lng,HQ.lat],zoom:16,padding:pad(),duration:900});queueDeclutter()}
@@ -770,10 +788,17 @@ body.addEventListener('click',e=>{
  const b=e.target.closest('button,.item');if(!b)return;
  if(b.dataset.mode)return setMode(b.dataset.mode);
  if(b.classList.contains('item'))return select(b.dataset.id);
+ if(b.dataset.rvedit){const r=selected.reviews.find(x=>x.id===b.dataset.rvedit);if(!r)return;rvEdit=r;rvStar=r.s;renderDetail();
+  document.querySelectorAll('#rvStars button').forEach((x,i)=>x.classList.toggle('on',i<rvStar));const w=body.querySelector('.write');if(w)body.scrollTop=w.offsetTop-80;const ta=$('#rvText');if(ta)ta.focus();return}
+ if(b.dataset.rvdel){const r=selected.reviews.find(x=>x.id===b.dataset.rvdel);if(!r||!arm('r'+r.id,b,'한 번 더 누르면 삭제'))return;b.disabled=true;
+  removeReview(selected,r).then(()=>{if(rvEdit&&rvEdit.id===r.id)rvEdit=null;toast('리뷰를 삭제했어요')}).catch(e=>{console.error(e);b.disabled=false;toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
  if(b.dataset.star){rvStar=+b.dataset.star;document.querySelectorAll('#rvStars button').forEach((x,i)=>x.classList.toggle('on',i<rvStar));return}
  if(b.dataset.fstar){draft.s=+b.dataset.fstar;document.querySelectorAll('#fStars button').forEach((x,i)=>x.classList.toggle('on',i<draft.s));return}
  if(b.dataset.kpick!=null){
   const r=kres[+b.dataset.kpick];if(!r)return;
+  const d=findDup({kid:r.id});
+  if(d){dupWarn=d;kres=[];kmsg='';renderAddKeep();body.scrollTop=0;return}
+  dupWarn=null;
   draft.name=r.place_name.slice(0,30);draft.cat=catFromKakao(r.category_name);draft.kid=r.id;draft.kurl=r.place_url;
   draft.lng=null;draft.lat=null;tmpMk.remove();kres=[];kmsg='지도에서 핀이 가게 입구에 맞는지 확인하고 [확인]을 눌러 주세요';
   renderAdd();
@@ -783,6 +808,15 @@ body.addEventListener('click',e=>{
  if(b.dataset.cat){draft.cat=b.dataset.cat;document.querySelectorAll('.pick button').forEach(x=>x.classList.toggle('on',x.dataset.cat===draft.cat));return}
  const act=b.dataset.act;
  if(act==='back')return back();
+ if(act==='gotodup'){const id=dupWarn&&dupWarn.p.id;tmpMk.remove();draft=emptyDraft();dupWarn=null;kq='';kres=[];kmsg='';return select(id)}
+ if(act==='editplace'){const p=selected;draft={...emptyDraft(),name:p.name,cat:p.cat,price:p.price||'',reserve:!!p.reserve,lng:p.lng,lat:p.lat,kid:p.kid||null,kurl:p.kurl||null,editId:p.id};dupWarn=null;
+  clearRoute();view='add';setSheet(isDesk()?'mid':'full');render();tmpMk.setLngLat([p.lng,p.lat]).addTo(map);return}
+ if(act==='editcancel'){const id=draft.editId;tmpMk.remove();draft=emptyDraft();dupWarn=null;return select(id)}
+ if(act==='delplace'){
+  const p=selected;if(!arm('p'+p.id,b,'한 번 더 누르면 삭제'))return;
+  b.disabled=true;
+  removePlace(p).then(()=>{toast(p.name+' 을(를) 삭제했어요');back()}).catch(e=>{console.error(e);b.disabled=false;toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
+ if(act==='rvcancel'){rvEdit=null;rvStar=0;const y=body.scrollTop;renderDetail();body.scrollTop=y;return}
  if(act==='dice')return $('#diceBtn').click();
  if(act==='addplace')return $('#addBtn').click();
  if(act==='book')return toast('예약 연결은 다음 단계에서 붙일 예정이에요 (전화·네이버 예약 링크)');
@@ -792,36 +826,53 @@ body.addEventListener('click',e=>{
  if(act==='ksearch')return kakaoSearch();
  if(act==='pickhq')return startPick('hq');
  if(act==='resethq'){store.hq=null;HQ=HQ_DEFAULT;save();hqMk.setLngLat([HQ.lng,HQ.lat]);map.getSource('rings')&&map.getSource('rings').setData(ringsData());places.forEach(p=>{paintLabel(p);want(p,'car');want(p,'walk')});return renderHQ()}
- if(act==='hideSamples'){store.hideSamples=true;save();buildPlaces();rebuildMarkers();renderList();queueDeclutter();return toast('예시 데이터를 지웠어요')}
  if(act==='post'){
   const txt=$('#rvText').value.trim();
   if(!rvStar)return toast('별점을 먼저 선택해 주세요');
   if(txt.length<2)return toast('한 줄이라도 후기를 남겨 주세요');
+  if(rvEdit){
+   const r=rvEdit;b.disabled=true;
+   editReview(selected,r,rvStar,txt.slice(0,500)).then(()=>{rvEdit=null;rvStar=0;const y=body.scrollTop;renderDetail();body.scrollTop=y;toast('리뷰를 고쳤어요')})
+    .catch(e=>{console.error(e);b.disabled=false;toast('수정하지 못했어요. 잠시 후 다시 시도해 주세요')});
+   return}
   const r={n:(store.nick||'').trim()||'익명',s:rvStar,t:txt.slice(0,500),d:today()};
   if(cloud){
    const ta=$('#rvText'),st=rvStar;ta.value='';rvStar=0;b.disabled=true;$('#rvText').blur();
    cloudAddReview(selected.id,r).then(()=>{b.disabled=false;toast('리뷰가 등록됐어요. 동료들에게도 보여요')}).catch(e=>{console.error(e);b.disabled=false;const t2=$('#rvText');if(t2)t2.value=txt;rvStar=st;toast('리뷰 등록에 실패했어요. 잠시 후 다시 시도해 주세요')});
    return}
-  selected.reviews.unshift(r);(store.reviews[selected.id]=store.reviews[selected.id]||[]).unshift(r);save();
+  r.id='r'+Math.random().toString(36).slice(2,10);
+  selected.reviews.unshift({...r,local:true});(store.reviews[selected.id]=store.reviews[selected.id]||[]).unshift(r);save();
   rvStar=0;renderDetail();paintLabel(selected);toast('리뷰가 등록됐어요');return}
  if(act==='submit'){
   if(!draft.name.trim())return toast('가게 이름을 입력해 주세요');
   if(draft.lng==null)return toast('지도에서 위치를 찍어 주세요');
-  const p={id:(cloud?'c':'u')+Date.now()+Math.random().toString(36).slice(2,6),name:draft.name.trim(),cat:draft.cat,lng:draft.lng,lat:draft.lat,price:draft.price.trim(),reserve:draft.reserve,wait:draft.reserve?'예약 방법 정보 없음':'현장 대기',hours:'정보 없음',parking:'정보 없음',tags:[]};
+  if(draft.editId){
+   const p=places.find(x=>x.id===draft.editId);if(!p)return toast('수정할 가게를 찾지 못했어요');
+   const ch={name:draft.name.trim().slice(0,30),cat:draft.cat,price:draft.price.trim().slice(0,20),reserve:draft.reserve,lng:draft.lng,lat:draft.lat};
+   b.disabled=true;
+   editPlace(p,ch).then(()=>{const id=p.id;tmpMk.remove();draft=emptyDraft();toast('가게 정보를 고쳤어요');select(id)})
+    .catch(e=>{console.error(e);b.disabled=false;toast('수정하지 못했어요. 잠시 후 다시 시도해 주세요')});
+   return}
+  const dup=findDup(draft);
+  if(dup&&(dup.sure||!dupWarn||dupWarn.p.id!==dup.p.id)){dupWarn=dup;renderAddKeep();body.scrollTop=0;return toast(dup.sure?'이미 등록된 가게예요':'비슷한 가게가 이미 있어요. 확인해 주세요')}
+  const p={id:cloud&&draft.kid?'k'+draft.kid:(cloud?'c':'u')+Date.now()+Math.random().toString(36).slice(2,6),name:draft.name.trim(),cat:draft.cat,lng:draft.lng,lat:draft.lat,price:draft.price.trim(),reserve:draft.reserve,wait:draft.reserve?'예약 방법 정보 없음':'현장 대기',hours:'정보 없음',parking:'정보 없음',tags:[]};
   if(draft.kid){p.kid=draft.kid;p.kurl=draft.kurl}
   const first=draft.s&&draft.t.trim()?{n:(store.nick||'').trim()||'익명',s:draft.s,t:draft.t.trim().slice(0,500),d:today()}:null;
   if(cloud){
    b.disabled=true;
    cloudAddPlace(p,first).then(()=>{
-    tmpMk.remove();draft={name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',kid:null,kurl:null};kq='';kres=[];kmsg='';
+    tmpMk.remove();draft=emptyDraft();dupWarn=null;kq='';kres=[];kmsg='';
     toast('맛집이 등록됐어요. 동료들에게도 보여요');select(p.id);
-   }).catch(e=>{console.error(e);b.disabled=false;toast('등록에 실패했어요. 잠시 후 다시 시도해 주세요')});
+   }).catch(e=>{console.error(e);b.disabled=false;
+    /* 다른 사람이 방금 같은 카카오 가게를 등록한 경우: 같은 문서 이름이라 규칙에서 막힘 */
+    if(draft.kid&&e&&e.code==='permission-denied'&&places.some(x=>x.id==='k'+draft.kid)){dupWarn={p:places.find(x=>x.id==='k'+draft.kid),sure:true};renderAddKeep();body.scrollTop=0;return toast('이미 등록된 가게예요')}
+    toast(cloud&&!cloud.uid?'공유 서버 로그인이 아직 안 됐어요. 새로고침 후 다시 시도해 주세요':'등록에 실패했어요. 잠시 후 다시 시도해 주세요')});
    return}
   store.places.push(p);
   const full={...p,reviews:[]};
-  if(first){full.reviews.push(first);store.reviews[p.id]=[first]}
-  save();places.push(full);makeMarker(full);tmpMk.remove();want(full,'car');want(full,'walk');
-  draft={name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',kid:null,kurl:null};kq='';kres=[];kmsg='';
+  if(first){first.id='r'+Math.random().toString(36).slice(2,10);full.reviews.push({...first,local:true});store.reviews[p.id]=[first]}
+  full.local=true;save();places.push(full);makeMarker(full);tmpMk.remove();want(full,'car');want(full,'walk');
+  draft=emptyDraft();dupWarn=null;kq='';kres=[];kmsg='';
   toast('맛집이 등록됐어요');select(full.id);
  }
 });
@@ -853,7 +904,7 @@ $('#diceBtn').onclick=()=>{
 };
 try{if(localStorage.getItem(KEY+'-fold')==='1')document.body.classList.add('folded')}catch(e){}
 $('#foldBtn').onclick=()=>{const f=!folded();document.body.classList.toggle('folded',f);try{localStorage.setItem(KEY+'-fold',f?'1':'0')}catch(e){}map.easeTo({padding:pad(),duration:300})};
-$('#addBtn').onclick=()=>{selected=null;clearRoute();view='add';setSheet(isDesk()?'mid':'full');render()};
+$('#addBtn').onclick=()=>{if(draft.editId){draft=emptyDraft();tmpMk.remove()}dupWarn=null;rvEdit=null;selected=null;clearRoute();view='add';setSheet(isDesk()?'mid':'full');render()};
 $('#homeBtn').onclick=()=>map.flyTo({center:[HQ.lng,HQ.lat],zoom:15.5,pitch:is3D?55:0,padding:pad(),duration:900});
 
 const _satNoop=e=>{sat=!sat;e.currentTarget.classList.toggle('on',sat);if(map.getLayer('sat'))map.setLayoutProperty('sat','visibility',sat?'visible':'none')};
@@ -880,32 +931,71 @@ function cloudRefresh(){
 }
 async function cloudAddPlace(p,first){
  const {db,fs}=cloud;
- const data={name:p.name,cat:p.cat,lng:p.lng,lat:p.lat,price:p.price,reserve:p.reserve,by:(store.nick||'').trim().slice(0,20)||'익명',ts:Date.now()};
+ const data={name:p.name,cat:p.cat,lng:p.lng,lat:p.lat,price:p.price,reserve:p.reserve,by:(store.nick||'').trim().slice(0,20)||'익명',ts:Date.now(),uid:await cloudUid()};
  if(p.kid){data.kid=String(p.kid);data.kurl=p.kurl}
  await fs.setDoc(fs.doc(db,'places',p.id),data);
  if(first)await cloudAddReview(p.id,first);
 }
 async function cloudAddReview(pid,r){
  const {db,fs}=cloud;
- await fs.addDoc(fs.collection(db,'reviews'),{pid,n:r.n,s:r.s,t:r.t,d:r.d,ts:Date.now()});
+ await fs.addDoc(fs.collection(db,'reviews'),{pid,n:r.n,s:r.s,t:r.t,d:r.d,ts:Date.now(),uid:await cloudUid()});
+}
+/* 익명 로그인이 끝날 때까지 잠깐 기다림 (보통 페이지를 열자마자 끝남) */
+function cloudUid(){
+ if(cloud.uid)return Promise.resolve(cloud.uid);
+ return new Promise((res,rej)=>{let n=0;const iv=setInterval(()=>{if(cloud.uid){clearInterval(iv);res(cloud.uid)}else if(++n>40){clearInterval(iv);rej(Object.assign(new Error('no auth'),{code:'unauthenticated'}))}},150)});
+}
+/* ---------- 수정·삭제 (내가 쓴 글만) ---------- */
+function localRefresh(){buildPlaces();rebuildMarkers();places.forEach(p=>{want(p,'car');want(p,'walk')});
+ if(view==='detail'&&selected){const np=places.find(p=>p.id===selected.id);if(np){selected=np;const y=body.scrollTop;renderDetail();body.scrollTop=y}}queueDeclutter()}
+async function editPlace(p,ch){
+ if(p.local){const x=store.places.find(q=>q.id===p.id);if(!x)throw new Error('missing');Object.assign(x,ch,{wait:ch.reserve?'예약 방법 정보 없음':'현장 대기'});save();localRefresh();return}
+ const {db,fs}=cloud;await cloudUid();
+ await fs.updateDoc(fs.doc(db,'places',p.id),ch);
+}
+async function removePlace(p){
+ if(p.local){store.places=store.places.filter(q=>q.id!==p.id);delete store.reviews[p.id];save();localRefresh();return}
+ const {db,fs}=cloud;await cloudUid();
+ await fs.deleteDoc(fs.doc(db,'places',p.id));
+ /* 그 가게에 내가 쓴 리뷰도 같이 정리 (남의 리뷰는 권한이 없어 그대로 남지만 화면에는 안 보임) */
+ await Promise.all(p.reviews.filter(r=>!r.local&&mine(r)&&r.id).map(r=>fs.deleteDoc(fs.doc(db,'reviews',r.id)).catch(()=>{})));
+}
+async function editReview(p,r,st,txt){
+ if(r.local){const x=(store.reviews[p.id]||[]).find(q=>q.id===r.id);if(!x)throw new Error('missing');x.s=st;x.t=txt;save();localRefresh();return}
+ const {db,fs}=cloud;await cloudUid();
+ await fs.updateDoc(fs.doc(db,'reviews',r.id),{s:st,t:txt});
+}
+async function removeReview(p,r){
+ if(r.local){store.reviews[p.id]=(store.reviews[p.id]||[]).filter(q=>q.id!==r.id);save();localRefresh();return}
+ const {db,fs}=cloud;await cloudUid();
+ await fs.deleteDoc(fs.doc(db,'reviews',r.id));
 }
 async function initCloud(){
  if(!FIREBASE_CONFIG)return;
  try{
   const base='https://www.gstatic.com/firebasejs/'+FB_VER+'/';
-  const [appM,fs]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-firestore.js')]);
-  const db=fs.getFirestore(appM.initializeApp(FIREBASE_CONFIG));
-  cloud={db,fs};
+  const [appM,fs,au]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-firestore.js'),import(base+'firebase-auth.js')]);
+  const app=appM.initializeApp(FIREBASE_CONFIG);
+  const db=fs.getFirestore(app);
+  cloud={db,fs,uid:null};
+  /* 익명 로그인: 아이디·비밀번호 없이 이 브라우저에 번호(uid)를 하나 줍니다.
+     글에 이 번호가 같이 저장되고, 같은 번호인 브라우저만 그 글을 고치거나 지울 수 있습니다.
+     (브라우저 데이터를 지우면 번호가 바뀌어 예전 글은 못 고칩니다. 그때는 Firebase 콘솔에서 삭제) */
+  try{
+   const auth=au.getAuth(app);
+   au.onAuthStateChanged(auth,u=>{cloud.uid=u?u.uid:null;if(u)cloudRefresh()});
+   au.signInAnonymously(auth).catch(e=>console.error('익명 로그인 실패: Firebase 콘솔 > Authentication > 로그인 방법에서 익명을 켰는지 확인하세요',e));
+  }catch(e){console.error(e)}
   let first=true;
   const fail=e=>{console.error(e);cloudState='error';if(view==='list')renderListSoft()};
   fs.onSnapshot(fs.collection(db,'places'),snap=>{
    cloudPlaces=snap.docs.map(d=>{const x=d.data();return{id:d.id,name:x.name,cat:CATS[x.cat]?x.cat:'한식',lng:x.lng,lat:x.lat,price:x.price||'',reserve:!!x.reserve,
-    wait:x.reserve?'예약 방법 정보 없음':'현장 대기',hours:'정보 없음',parking:'정보 없음',tags:[],kid:x.kid||null,kurl:x.kurl||null,by:x.by||''}}).filter(p=>typeof p.lng==='number'&&typeof p.lat==='number');
+    wait:x.reserve?'예약 방법 정보 없음':'현장 대기',hours:'정보 없음',parking:'정보 없음',tags:[],kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null}}).filter(p=>typeof p.lng==='number'&&typeof p.lat==='number');
    cloudState='on';cloudRefresh();
   },fail);
   fs.onSnapshot(fs.collection(db,'reviews'),snap=>{
    const m={};
-   snap.docs.map(d=>d.data()).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(x=>{(m[x.pid]=m[x.pid]||[]).push({n:x.n||'익명',s:Math.min(5,Math.max(1,x.s|0)),t:x.t||'',d:x.d||''})});
+   snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(x=>{(m[x.pid]=m[x.pid]||[]).push({id:x.id,uid:x.uid||null,n:x.n||'익명',s:Math.min(5,Math.max(1,x.s|0)),t:x.t||'',d:x.d||''})});
    cloudReviews=m;cloudState='on';cloudRefresh();
   },fail);
  }catch(e){console.error(e);cloud=null;cloudState='error';if(view==='list')renderListSoft()}
