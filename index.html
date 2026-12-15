@@ -195,6 +195,7 @@ html,body{background:#fff3d6}
 .grab i{background:#151515;width:46px}
 .lhead,.item,.row{border-bottom:1.5px dashed #c9bfa8}
 h2{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:22px;letter-spacing:0}
+.lhead h2{font-size:19px;white-space:nowrap}.lhead .from{white-space:nowrap;font-size:12px}.lhead>div:first-child{min-width:0;overflow:hidden}
 .from{color:var(--ink)}.from i{background:var(--accent);box-shadow:0 0 0 2px #151515}
 .seg{background:var(--soft);border:var(--bd);border-radius:12px}
 .seg button.on{background:var(--lime);box-shadow:none;border:1.5px solid #151515}
@@ -554,7 +555,7 @@ const segHTML=()=>`<div class="seg"><button data-mode="car" class="${mode==='car
 function renderList(){
  const arr=places.filter(visible).sort((a,b)=>getT(a,mode).min-getT(b,mode).min);
  const allReal=arr.every(p=>getT(p,mode).real);
- body.innerHTML=`<div class="lhead"><div><div class="from"><i></i>아우모비오 일렉트로닉스에서 출발</div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div>`+
+ body.innerHTML=`<div class="lhead"><div><div class="from"><i></i>세종공장에서 출발</div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div>`+
  (arr.length?arr.map(p=>{const t=getT(p,mode),a=avg(p),far=mode==='walk'&&t.min>40;
   return `<div class="item" data-id="${p.id}"><div class="thumb" style="background:${CATS[p.cat]}">${ico(p.cat)}</div>
   <div class="info"><div class="nm">${esc(p.name)}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${p.reviews.length})</span>`:'<span>리뷰 없음</span>'}<span>· ${esc(p.cat)}</span>${p.reserve?'<span class="badge">예약 가능</span>':''}</div></div>
