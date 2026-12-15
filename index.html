@@ -158,6 +158,8 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .write textarea{margin-top:8px;height:74px}
 .write .btn{width:100%;margin-top:8px}
 .rv{padding:14px 0;border-bottom:1px solid var(--line)}
+.klive{margin-top:10px}.klive a{color:var(--car);font-weight:700;text-decoration:none}
+.ksrc{margin-top:6px;font-size:11px;color:var(--mute)}
 .own{display:flex;align-items:center;gap:6px;margin-top:10px;padding:8px 10px;border-radius:12px;background:var(--soft,#f4f5f7);font-size:12.5px;color:var(--sub,#666)}
 .own span{margin-right:auto;font-weight:600}
 .own button,.rvown button{padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:600;color:var(--ink)}
@@ -700,7 +702,9 @@ let softT=0;function renderListSoft(){clearTimeout(softT);softT=setTimeout(()=>{
 function renderDetail(){
  const p=selected,c=getT(p,'car'),w=getT(p,'walk'),a=avg(p),n=p.reviews.length;
  const dist=[5,4,3,2,1].map(s=>[s,p.reviews.filter(r=>r.s===s).length]);
- const kakao=`https://map.kakao.com/link/to/${encodeURIComponent(p.name)},${p.lat},${p.lng}`;
+ /* 카카오맵 길찾기: 출발지 = 앱의 출발지(공장 입구), 도착지 = 가게. 차/도보는 지금 고른 방식대로 */
+ const kakao=`https://map.kakao.com/link/by/${mode==='walk'?'walk':'car'}/${encodeURIComponent(store.hq?'출발지':'세종공장 입구')},${HQ.lat},${HQ.lng}/${encodeURIComponent(p.name)},${p.lat},${p.lng}`;
+ const kl=p.kid&&kLive&&kLive.kid===String(p.kid)?kLive:null;
  const kinfo=p.kurl&&/^https?:\/\/place\.map\.kakao\.com\//.test(p.kurl)?p.kurl:null;
  body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span></div>
  <div class="catl"><i style="background:${CATS[p.cat]}"></i>${esc(p.cat)} · ${esc(p.price||'가격 정보 없음')}${p.by?` · ${esc(p.by)} 등록`:''}</div>
@@ -716,9 +720,14 @@ function renderDetail(){
   <div class="row"><span>영업시간</span><span>${esc(p.hours||'정보 없음')}</span></div>
   <div class="row"><span>주차</span><span>${esc(p.parking||'정보 없음')}</span></div>
  </div>
- ${kinfo?`<a class="btn" style="margin-top:12px" href="${esc(kinfo)}" target="_blank" rel="noopener">카카오맵에서 영업시간·메뉴·전화 보기</a>`:''}
+ ${kl&&kl.r?`<div class="rows klive">
+  ${kl.r.road_address_name||kl.r.address_name?`<div class="row"><span>주소</span><span>${esc(kl.r.road_address_name||kl.r.address_name)}</span></div>`:''}
+  ${kl.r.phone?`<div class="row"><span>전화</span><span><a href="tel:${esc(kl.r.phone.replace(/[^0-9+]/g,''))}">${esc(kl.r.phone)}</a></span></div>`:''}
+  ${kl.r.category_name?`<div class="row"><span>분류</span><span>${esc(kl.r.category_name.split(' > ').slice(1).join(' · ')||kl.r.category_name)}</span></div>`:''}
+  <div class="ksrc">장소 정보: 카카오맵 오픈 API (화면을 열 때마다 새로 불러오고 저장하지 않음)</div></div>`:''}
+ ${kinfo?`<a class="btn" style="margin-top:12px" href="${esc(kinfo)}" target="_blank" rel="noopener">카카오맵에서 영업시간·메뉴·사진 보기</a>`:''}
  ${p.tags&&p.tags.length?`<div class="tags">${p.tags.map(x=>`<span>#${esc(x)}</span>`).join('')}</div>`:''}
- <div class="acts"><a class="btn pri" href="${kakao}" target="_blank" rel="noopener">${IC.pin}카카오맵 길안내</a><button class="btn" data-act="book" ${p.reserve?'':'disabled'}>예약</button><button class="btn" data-act="share">공유</button></div>
+ <div class="acts"><a class="btn pri" href="${kakao}" target="_blank" rel="noopener">${IC.pin}카카오맵 길찾기</a><button class="btn" data-act="book" ${p.reserve?'':'disabled'}>예약</button><button class="btn" data-act="share">공유</button></div>
  ${mine(p)?`<div class="own"><span>내가 등록한 가게</span><button data-act="editplace">정보 수정</button><button data-act="delplace" class="${delArm==='p'+p.id?'danger':''}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:''}
  <h3>리뷰 <small>${n}개</small></h3>
  ${n?`<div class="sum"><div class="big"><b>${a.toFixed(1)}</b><div>${starStr(a)}</div></div><div class="bars">${dist.map(([s,k])=>`<div>${s}<p><i style="width:${k/n*100}%"></i></p></div>`).join('')}</div></div>`:''}
@@ -764,10 +773,10 @@ function select(id){
  if(picking)return;
  selected=places.find(p=>p.id===id);if(!selected)return;
  view='detail';rvStar=0;rvEdit=null;delArm=null;if(sheetState!=='mid')setSheet('mid');document.body.classList.remove('folded');
- render();want(selected,'car');want(selected,'walk');drawRoute(true);frameSelected();queueDeclutter();
+ kLive=null;render();kakaoLive(selected);want(selected,'car');want(selected,'walk');drawRoute(true);frameSelected();queueDeclutter();
 }
 function back(){
- view='list';selected=null;rvEdit=null;delArm=null;if(draft.editId)draft=emptyDraft();dupWarn=null;clearRoute();tmpMk.remove();render();queueDeclutter();
+ kLive=null;view='list';selected=null;rvEdit=null;delArm=null;if(draft.editId)draft=emptyDraft();dupWarn=null;clearRoute();tmpMk.remove();render();queueDeclutter();
  fitNear(900);
 }
 function openHQ(){if(picking)return;selected=null;clearRoute();view='hq';if(sheetState==='mini')setSheet('mid');render();map.flyTo({center:[HQ.lng,HQ.lat],zoom:16,padding:pad(),duration:900});queueDeclutter()}
@@ -777,11 +786,14 @@ function setMode(m){
 }
 let tt;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),2400)}
 
-function startPick(kind,center){picking=kind;document.body.classList.add('picking');$('#pickMsg').textContent=kind==='hq'?'핀을 출발 위치에 맞추세요':'핀을 가게 위치에 맞추세요';setSheet('mini');
+function startPick(kind,center){picking=kind;document.body.classList.add('picking');
+ /* 위치 맞추는 동안 확대·축소는 화면 가운데(핀) 기준으로: 손가락·마우스 위치 기준이면 핀 아래 위치가 바뀜 */
+ map.scrollZoom.disable();map.scrollZoom.enable({around:'center'});map.touchZoomRotate.disable();map.touchZoomRotate.enable({around:'center'});map.touchZoomRotate.disableRotation();$('#pickMsg').textContent=kind==='hq'?'핀을 출발 위치에 맞추세요':'핀을 가게 위치에 맞추세요';setSheet('mini');
  const pd=pad();$('#cross').style.top=((pd.top+(innerHeight-pd.bottom))/2+(isDesk()?0:0))+'px';$('#cross').style.left=isDesk()?((pd.left+(innerWidth-pd.right))/2)+'px':'50%';
  const start=center||(kind==='place'&&draft.lng!=null?[draft.lng,draft.lat]:[HQ.lng,HQ.lat]);
  map.easeTo({center:start,zoom:Math.max(map.getZoom(),16),pitch:0,padding:pd,duration:600});queueDeclutter()}
-function endPick(){picking=null;document.body.classList.remove('picking');setSheet(view==='add'&&!isDesk()?'full':'mid');map.easeTo({pitch:is3D?55:0,padding:pad(),duration:600});if(view==='add'){renderAdd();const lb=body.querySelector('.locbtn');if(lb)body.scrollTop=lb.offsetTop-120}queueDeclutter()}
+function endPick(){picking=null;document.body.classList.remove('picking');
+ map.scrollZoom.disable();map.scrollZoom.enable();map.touchZoomRotate.disable();map.touchZoomRotate.enable();if(is3D)map.touchZoomRotate.enableRotation();else map.touchZoomRotate.disableRotation();setSheet(view==='add'&&!isDesk()?'full':'mid');map.easeTo({pitch:is3D?55:0,padding:pad(),duration:600});if(view==='add'){renderAdd();const lb=body.querySelector('.locbtn');if(lb)body.scrollTop=lb.offsetTop-120}queueDeclutter()}
 $('#pickCancel').onclick=endPick;$('#pickOk').onclick=confirmPick;
 
 body.addEventListener('click',e=>{
@@ -877,6 +889,20 @@ body.addEventListener('click',e=>{
  }
 });
 body.addEventListener('keydown',e=>{if(e.target.id==='kq'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();kakaoSearch()}});
+/* 카카오 가게 정보(주소·전화·분류)를 상세 화면을 열 때 실시간으로 불러와 보여주기만 함.
+ 카카오 정책상 저장하면 안 되므로 변수에만 두고, 다른 화면으로 가면 버림 */
+let kLive=null;
+async function kakaoLive(p){
+ if(!p||!p.kid||!KAKAO_JS_KEY)return;
+ const kid=String(p.kid);kLive={kid,r:null};
+ let k;try{k=await loadKakao()}catch(e){return}
+ new k.maps.services.Places().keywordSearch(p.name,(data,status)=>{
+  if(!kLive||kLive.kid!==kid||status!==k.maps.services.Status.OK)return;
+  const r=data.find(x=>String(x.id)===kid);if(!r)return;
+  kLive.r=r;
+  if(view==='detail'&&selected&&String(selected.kid)===kid){const y=body.scrollTop,st=rvStar,ta=$('#rvText'),tv=ta?ta.value:'';renderDetail();rvStar=st;const t2=$('#rvText');if(t2&&tv)t2.value=tv;document.querySelectorAll('#rvStars button').forEach((x,i)=>x.classList.toggle('on',i<rvStar));body.scrollTop=y}
+ },{location:new k.maps.LatLng(p.lat,p.lng),radius:1000,size:15});
+}
 async function kakaoSearch(){
  const inp=$('#kq');kq=(inp?inp.value:kq).trim();
  if(kq.length<1){toast('검색할 가게 이름을 입력해 주세요');return}
