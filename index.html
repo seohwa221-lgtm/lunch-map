@@ -65,7 +65,9 @@ body.v-detail .dice,body.v-hq .dice,body.v-add .dice,body.picking .dice{display:
 .cross{display:none;position:fixed;left:50%;z-index:4;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
 .cross i{position:absolute;left:50%;bottom:-4px;width:10px;height:4px;margin-left:-5px;border-radius:50%;background:rgba(0,0,0,.35)}
 body.picking .cross{display:block}
-.lbl.dim{opacity:.35;pointer-events:none}
+.lbl.dim{opacity:.45}
+body.picking .lbl.dim{pointer-events:none}
+.mk:hover .lbl.dim{opacity:1}
 .pickbar button{background:rgba(255,255,255,.16);color:#fff;border-radius:10px;padding:7px 12px;font-size:13px;font-weight:700}
 body.picking .pickbar{display:flex}
 body.picking .chips{display:none}
@@ -497,7 +499,7 @@ function declutter(){
  const hp=map.project([HQ.lng,HQ.lat]),hl=hqEl.firstChild,hw=hl.offsetWidth||200;
  const list=[...marks.values()].map(m=>({m,pt:map.project([m.p.lng,m.p.lat]),sel:m.p===selected}));
  const selL=list.find(L=>L.sel);
- let hqFar=z<12;
+ let hqFar=z<12||(!!selected&&!isDesk());
  if(selL&&!hqFar){const sw=selL.m.el.offsetWidth||160,sx=selL.pt.x+sw/2-19,hx=hp.x+hw/2-23;if(Math.abs(sx-hx)<(sw+hw)/2+4&&Math.abs(selL.pt.y-hp.y)<46)hqFar=true}
  hl.classList.toggle('far',hqFar);
  placed.push(hqFar?{x:hp.x,y:hp.y,w:46,icon:true}:{x:hp.x+hw/2-23,y:hp.y,w:hw});
@@ -506,14 +508,14 @@ function declutter(){
   const el=L.m.el,vis=visible(L.m.p);
   L.m.wrap.style.display=vis?'':'none';if(!vis)continue;
   el.classList.toggle('sel',L.sel);
-  let far=z<11.8&&!L.sel,gone=false;
+  let far=(z<11.8||!!selected)&&!L.sel,gone=false;
   const w=far?40:(el.offsetWidth||140);
   const cx=L.pt.x+w/2-19;
   if(!L.sel&&!far)for(const q of placed){if(Math.abs(q.x-cx)<(q.w+w)/2+4&&Math.abs(q.y-L.pt.y)<40){far=true;break}}
   if(far&&!L.sel)for(const q of placed){const qx=q.icon?q.x:q.x-q.w/2+19;if(Math.hypot(qx-L.pt.x,q.y-L.pt.y)<26){gone=true;break}}
   el.classList.toggle('far',far);
   if(!gone)placed.push(far?{x:L.pt.x,y:L.pt.y,w:40,icon:true}:{x:cx,y:L.pt.y,w});
-  el.classList.toggle('hide',gone);el.classList.toggle('dim',!!picking);
+  el.classList.toggle('hide',gone);el.classList.toggle('dim',!!picking||(!!selected&&!L.sel));
   L.m.wrap.style.zIndex=L.sel?10:far?1:2;
  }
 }
