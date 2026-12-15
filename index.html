@@ -814,7 +814,10 @@ let tt;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add(
 
 function startPick(kind,center){picking=kind;document.body.classList.add('picking');
  $('#pickMsg').textContent='핀을 끌거나 지도를 눌러 '+(kind==='hq'?'출발 위치':'가게 입구')+'에 놓으세요';setSheet('mini');
- const start=center||(kind==='place'&&draft.lng!=null?[draft.lng,draft.lat]:[HQ.lng,HQ.lat]);
+ /* 핀 시작 위치: 카카오 검색 결과 > 이미 찍어 둔 위치 > (가게) 지금 보고 있는 지도 가운데 / (출발지) 현재 출발지.
+    회사로 되돌아가지 않도록 지도는 그 자리에서 확대만 함 */
+ const c0=map.getCenter();
+ const start=center||(kind==='place'?(draft.lng!=null?[draft.lng,draft.lat]:[c0.lng,c0.lat]):[HQ.lng,HQ.lat]);
  if(kind==='place')tmpMk.remove();
  pickMk.setLngLat(start).addTo(map);pickEl.style.zIndex=20;
  map.easeTo({center:start,zoom:Math.max(map.getZoom(),16),pitch:0,padding:pad(),duration:600});queueDeclutter()}
