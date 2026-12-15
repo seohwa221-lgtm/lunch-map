@@ -6,7 +6,6 @@
 <title>부강 점심지도</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
 <style>
 :root{--ink:#16171a;--sub:#6c6e75;--mute:#a4a6ad;--line:#eeeef1;--card:#fff;--soft:#f5f5f7;--accent:#ff5a2c;--car:#2f6bff;--walk:#12a05a;--shadow:0 10px 30px rgba(20,20,30,.13),0 2px 6px rgba(20,20,30,.06);--sheetH:40vh}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -180,61 +179,83 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .submit{width:100%;height:54px;margin-top:20px;border-radius:16px;background:var(--accent);color:#fff;font-weight:800;font-size:16px}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translate(-50%,-20px);opacity:0;z-index:20;padding:11px 16px;border-radius:14px;background:rgba(22,23,26,.94);color:#fff;font-size:13.5px;font-weight:600;pointer-events:none;transition:.25s;max-width:calc(100% - 40px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-/* ===== 스티커 스타일 (차분한 버전) ===== */
-:root{--ink:#1f1d1a;--sub:#6b6457;--mute:#a39b8b;--line:#e7e0cf;--card:#fffdf8;--soft:#f5f0e4;--accent:#f26b3a;--lime:#dcef9a;--car:#3366e6;--walk:#1f9a5a;--edge:#2a2722;--bd:1.5px solid #2a2722;--shadow:0 1px 2px rgba(40,30,10,.08),0 6px 18px rgba(40,30,10,.10);--pop:2px 2px 0 #2a2722}
-html,body{background:#faf5ea}
-.logo{width:auto;padding:0 14px;gap:6px;display:flex;align-items:center;background:var(--ink);color:#fff;border-radius:14px;box-shadow:var(--shadow);font-family:"Black Han Sans",sans-serif;font-size:18px}
-.logo svg{width:20px;height:20px;color:var(--lime)}
-.search{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:14px;color:var(--sub);backdrop-filter:none}
-.chip{background:var(--card);border:1px solid var(--line);box-shadow:0 1px 3px rgba(40,30,10,.08);backdrop-filter:none;font-weight:600;color:var(--ink)}
-.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.ctl{border:1px solid var(--line);box-shadow:var(--shadow);background:var(--card)}
-.add{background:var(--accent);color:#fff;border:var(--bd);box-shadow:var(--pop);font-weight:700}
-.dice{background:var(--lime);color:var(--ink);border:var(--bd);box-shadow:var(--pop);font-weight:700}
-.dice:hover,.add:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--edge)}
-.add:active,.dice:active{transform:translate(1px,1px);box-shadow:0 0 0 var(--edge)}
-.sheet{background:var(--card);border:1px solid var(--line);border-bottom:0;box-shadow:0 -6px 24px rgba(40,30,10,.12)}
-.grab i{background:#d6cdb9}
+/* ===== 세련된 기본 테마 ===== */
+:root{--ink:#17181b;--sub:#6b6e76;--mute:#a2a5ad;--line:#ececef;--card:#fff;--soft:#f4f4f6;--accent:#ff5a36;--lime:#e9f6c8;--car:#2f6bff;--walk:#12a05a;--shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.10);--bd:1px solid #ececef}
+html,body{background:#f6f4ef}
+.bar{height:52px;gap:0;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:16px;box-shadow:var(--shadow);padding:0 6px 0 14px}
+.logo{width:auto;height:auto;padding:0 12px 0 0;gap:7px;display:flex;align-items:center;background:none;color:var(--ink);box-shadow:none;border-radius:0;font:800 16px/1 Pretendard,sans-serif;letter-spacing:-.02em}
+.logo svg{width:24px;height:24px;padding:4px;border-radius:8px;background:var(--accent);color:#fff;stroke-width:2.4}
+.search{height:36px;background:var(--soft);border:0;box-shadow:none;border-radius:11px;padding:0 12px;backdrop-filter:none}
+.chip{height:34px;padding:0 13px;background:rgba(255,255,255,.96);border:0;box-shadow:0 1px 2px rgba(16,24,40,.08),0 2px 8px rgba(16,24,40,.06);font-weight:600;font-size:13px;color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff}
+.chip i{width:7px;height:7px;border:0}
+.pickbar{border:0;box-shadow:var(--shadow)}
+.ctl{border:0;box-shadow:var(--shadow);background:#fff;border-radius:14px}
+.rb{width:44px;height:44px}
+.add{height:46px;padding:0 18px;border-radius:14px;background:var(--accent);color:#fff;border:0;box-shadow:0 8px 20px rgba(255,90,54,.32);font-weight:700}
+.dice{height:46px;padding:0 16px;border-radius:14px;background:#fff;color:var(--ink);border:0;box-shadow:var(--shadow);font-weight:700}
+.dice svg{color:var(--accent)}
+.dice:hover,.add:hover{transform:translateY(-1px)}
+.add:active,.dice:active{transform:scale(.97)}
+.sheet{background:#fff;border:0;box-shadow:0 -8px 30px rgba(16,24,40,.12)}
+@media(min-width:860px){.sheet{border-radius:20px;box-shadow:var(--shadow)}}
+.grab i{background:#dcdde1}
 .lhead,.item,.row{border-bottom:1px solid var(--line)}
-h2{font-weight:800;letter-spacing:-.02em}
+.item{transition:background .15s;margin:0 -10px;padding:12px 10px;border-radius:12px;border-bottom:0}
+.item:hover{background:var(--soft)}
+.item+.item{box-shadow:0 -1px 0 var(--line)}
+.lhead{border-bottom:0}
+h2{font-weight:800;letter-spacing:-.025em}
 .lhead h2{font-size:18px;white-space:nowrap}.lhead .from{white-space:nowrap;font-size:12px}.lhead>div:first-child{min-width:0;overflow:hidden}
-.from{color:var(--sub)}.from i{background:var(--accent);box-shadow:none}
-.seg{background:var(--soft);border-radius:12px}
-.seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.thumb{border:var(--bd)}
-.time b{font-weight:800;font-size:19px}
-.badge{background:#edf5d2;color:#4c6b12}
-.star{color:#e8930c}
-.note{background:var(--soft);border:0}
-.trip{background:var(--soft);border:1.5px solid transparent}
-.trip .ic{background:#fff}
-.trip.car.on{background:#edf2ff;border-color:var(--car)}.trip.walk.on{background:#ebf7ef;border-color:var(--walk)}
-.resv.ok{background:#edf5d2;color:#4c6b12}.resv.no{background:var(--soft);color:var(--sub)}
-.tags span{background:var(--soft);color:#4a443a}
-.btn{background:var(--soft)}
+.from{color:var(--sub);font-weight:600}.from i{background:var(--accent);box-shadow:0 0 0 3px #ffe3db}
+.seg{background:var(--soft);border:0;border-radius:11px}
+.seg button{height:32px}
+.seg button.on{background:#fff;box-shadow:0 1px 3px rgba(16,24,40,.12);border:0}
+.thumb{width:44px;height:44px;border-radius:14px;border:0;background:color-mix(in srgb,var(--c) 13%,#fff)!important}
+.thumb svg{width:22px;height:22px}
+.nm{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.time b{font-weight:800;font-size:19px;letter-spacing:-.03em}
+.badge{background:#e8f6ee;color:#0e8a4c;border:0}
+.star{color:#ffa41b}
+.note{background:var(--soft);border:0;color:var(--mute)}
+.note button{color:var(--sub)}
+.trip{background:var(--soft);border:1.5px solid transparent;box-shadow:none}
+.trip .ic{background:#fff;border:0}
+.trip.car.on{background:#eef3ff;border-color:var(--car)}.trip.walk.on{background:#ebf8f1;border-color:var(--walk)}
+.resv{border:0}
+.resv.ok{background:#e8f6ee;color:#0e7a44}.resv.no{background:var(--soft);color:var(--sub)}
+.tags span{background:var(--soft);color:#4a4d55;border:0}
+.btn{background:var(--soft);border:0;box-shadow:none}
 .btn.pri{background:var(--ink);color:#fff}
-.sum,.write{background:var(--soft);border:0}
-.write{background:#fff;border:1px solid var(--line)}
-.bars p i{background:#e8930c}
-.stars button.on{color:#e8930c}
+.sum{background:var(--soft);border:0;box-shadow:none}
+.write{background:#fff;border:1px solid var(--line);box-shadow:none}
+.bars p{background:#e6e7ea;border:0}.bars p i{background:#ffa41b}
+.stars button.on{color:#ffa41b}
 textarea,.field input{border:1px solid var(--line)}
+.pick button{background:var(--soft);border:0}
 .pick button.on{background:var(--ink);color:#fff}
-.sw.on{background:var(--walk)}
-.submit{background:var(--accent);color:#fff;border:var(--bd);box-shadow:var(--pop)}
-.toast{background:var(--ink);color:#fff}
+.locbtn{border:1.5px dashed #cfd1d6}.locbtn.set{background:#eef3ff;border:1.5px solid var(--car);color:var(--car)}
+.swrow{background:var(--soft);border:0}
+.sw{border:0}.sw.on{background:var(--walk)}.sw::after{border:0;top:3px;left:3px}
+.submit{background:var(--accent);color:#fff;border:0;box-shadow:0 8px 20px rgba(255,90,54,.3)}
+.toast{background:rgba(23,24,27,.94);color:#fff;border:0;font-weight:600}
+.rv .av{border:0}
 /* 지도 핀 */
-.lbl .pin{border:2px solid var(--edge);box-shadow:2px 2px 0 var(--edge)}
-.lbl b{background:#fff;border:2px solid var(--edge);box-shadow:2px 2px 0 var(--edge);color:var(--ink);border-radius:0 10px 10px 0;margin-left:-8px;font-weight:700}
-.lbl.sel b{background:var(--ink);color:#fff;border-color:var(--edge)}
-.lbl.sel span{background:var(--lime);color:var(--ink);border:2px solid var(--edge)}
-.lbl.spin b{background:var(--lime)}
-.lbl.spin{opacity:1!important;z-index:20}
-.mk:has(.spin){z-index:20!important}
-.hq b{background:var(--ink);color:#fff;border-color:var(--edge)}
-.hq.far b{display:none}
-.hq .pin{--c:#3366e6}
-.hq em::before,.hq em::after{border:2px solid #3366e6}
-.runner{border:2px solid var(--edge);box-shadow:2px 2px 0 var(--edge)}
+.lbl{height:34px;transform-origin:17px 100%}
+.lbl .pin{width:34px;height:34px;border:2.5px solid #fff;box-shadow:0 3px 8px rgba(16,24,40,.28)}
+.lbl .pin svg{width:17px;height:17px}
+.lbl b{margin-left:6px;padding:6px 10px;border-radius:10px;background:#fff;border:0;box-shadow:0 1px 2px rgba(16,24,40,.10),0 4px 12px rgba(16,24,40,.14);color:var(--ink);font-size:12.5px;font-weight:700;max-width:140px}
+.lbl span{margin-left:5px;padding:5px 9px;border-radius:9px;background:var(--ink);color:#fff;font-size:12px;border:0}
+.lbl.sel{transform:scale(1.12)}
+.lbl.sel b{background:var(--ink);color:#fff;max-width:none}
+.lbl.sel span{background:var(--c);color:#fff;border:0}
+.lbl.spin b{background:var(--ink);color:#fff;display:block;max-width:none}
+.hq .pin{width:42px;height:42px;--c:#17181b}
+.hq .pin svg{width:21px;height:21px}
+.hq b{background:#fff;color:var(--ink);max-width:none}
+.hq em::before,.hq em::after{left:-30px;top:-30px;border:2px solid rgba(23,24,27,.35)}
+.hq em{left:21px;top:21px}
+.runner{border:2.5px solid #fff;box-shadow:0 3px 8px rgba(16,24,40,.3);background:var(--c);color:#fff}
 /* PC 왼쪽 패널 접기 */
 .fold{display:none}
 .qa{display:none}
@@ -289,7 +310,7 @@ textarea,.field input{border:1px solid var(--line)}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='bugang-lunchmap-real-v1';
-const CATS={'한식':'#f26b3a','중식':'#e24e74','일식':'#3d74e0','고기':'#b0602f','카페':'#8c6ad8','분식':'#efa51c'};
+const CATS={'한식':'#ff6b3d','중식':'#ea4c89','일식':'#3a7bf0','고기':'#c2682f','카페':'#8b5cf6','분식':'#f5a524'};
 const FOOD={
  '한식':'<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7.5c0-1.2 1-1.3 1-2.5M14 7.5c0-1.2 1-1.3 1-2.5"/>',
  '중식':'<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M13 3 9.5 10M18 3l-4.5 7"/>',
@@ -426,9 +447,9 @@ map.on('load',()=>{
  map.addLayer({id:'route-est',type:'line',source:'route',filter:['==',['get','est'],true],layout:{'line-cap':'round'},paint:{'line-color':'#fff','line-width':3,'line-dasharray':[1,2]}});
  /* 도보 반경 링 */
  map.addSource('rings',{type:'geojson',data:ringsData()});
- map.addLayer({id:'rings-fill',type:'fill',source:'rings',filter:['==',['get','k'],'area'],paint:{'fill-color':'#dcef9a','fill-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.16]}},firstSym);
- map.addLayer({id:'rings-line',type:'line',source:'rings',filter:['==',['get','k'],'line'],paint:{'line-color':'#6b6457','line-width':1.5,'line-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.6],'line-dasharray':[2,2]}});
- map.addLayer({id:'rings-label',type:'symbol',source:'rings',minzoom:13.6,filter:['==',['get','k'],'label'],layout:{'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':11.5,'text-allow-overlap':true},paint:{'text-color':'#4a4237','text-halo-color':'#fffdf8','text-halo-width':2}});
+ map.addLayer({id:'rings-fill',type:'fill',source:'rings',filter:['==',['get','k'],'area'],paint:{'fill-color':'#ff5a36','fill-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.04]}},firstSym);
+ map.addLayer({id:'rings-line',type:'line',source:'rings',filter:['==',['get','k'],'line'],paint:{'line-color':'#ff5a36','line-width':1.4,'line-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.6],'line-dasharray':[2,2]}});
+ map.addLayer({id:'rings-label',type:'symbol',source:'rings',minzoom:13.6,filter:['==',['get','k'],'label'],layout:{'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':11.5,'text-allow-overlap':true},paint:{'text-color':'#d9472a','text-halo-color':'#ffffff','text-halo-width':2}});
  places.forEach(p=>{want(p,'car');want(p,'walk')});
  fitNear();
 });
@@ -439,23 +460,21 @@ function applyTheme(layers){
  const lay=(id,k,v)=>{try{map.setLayoutProperty(id,k,v)}catch(e){}};
  layers.forEach(l=>{
   const sl=l['source-layer']||'',id=l.id;
-  if(l.type==='background')set(id,'background-color','#faf5ea');
-  else if(sl==='water'&&l.type==='fill')set(id,'fill-color','#b3dcef');
-  else if(sl==='waterway')set(id,'line-color','#b3dcef');
-  else if((sl==='park'||sl==='landcover')&&l.type==='fill'){set(id,'fill-color',/wood|forest/.test(id)?'#cfe5bd':'#dbecc9');set(id,'fill-opacity',0.9)}
-  else if(sl==='landuse'&&l.type==='fill'){set(id,'fill-color',/resid/.test(id)?'#f5ecdc':/industr|commerc/.test(id)?'#efebf3':'#f3eedd');set(id,'fill-opacity',0.85)}
-  else if(sl==='building'&&l.type==='fill'){set(id,'fill-color','#f1dcc0');set(id,'fill-outline-color','#b89a77')}
-  else if(sl==='building'&&l.type==='fill-extrusion')set(id,'fill-extrusion-color','#f1dcc0');
+  if(l.type==='background')set(id,'background-color','#f6f4ef');
+  else if(sl==='water'&&l.type==='fill')set(id,'fill-color','#c3dff0');
+  else if(sl==='waterway')set(id,'line-color','#c3dff0');
+  else if((sl==='park'||sl==='landcover')&&l.type==='fill'){set(id,'fill-color',/wood|forest/.test(id)?'#d9e8cb':'#e2eed6');set(id,'fill-opacity',0.9)}
+  else if(sl==='landuse'&&l.type==='fill'){set(id,'fill-color',/resid/.test(id)?'#f0ece4':/industr|commerc/.test(id)?'#eeeef1':'#f2efe6');set(id,'fill-opacity',0.85)}
+  else if(sl==='building'&&l.type==='fill'){set(id,'fill-color','#e8e3d9');set(id,'fill-outline-color','#d9d2c4')}
+  else if(sl==='building'&&l.type==='fill-extrusion')set(id,'fill-extrusion-color','#e8e3d9');
   else if(sl==='transportation'&&l.type==='line'){
-   if(/casing/.test(id))set(id,'line-color','#d8c9ab');
-   else if(/rail/.test(id))set(id,'line-color','#bfb29a');
-   else set(id,'line-color',/motorway|trunk|primary/.test(id)?'#ffe29a':/secondary|tertiary/.test(id)?'#fff3cf':'#ffffff');
+   if(/casing/.test(id))set(id,'line-color','#e2dccf');
+   else if(/rail/.test(id))set(id,'line-color','#cfc8b9');
+   else set(id,'line-color',/motorway|trunk|primary/.test(id)?'#fde6a4':/secondary|tertiary/.test(id)?'#fff3d1':'#ffffff');
   }
   else if(sl==='poi'||/poi/.test(id))hide(id);
-  else if(l.type==='symbol'){set(id,'text-color','#4a4237');set(id,'text-halo-color','#fffdf8');set(id,'text-halo-width',1.8);if(/place|town|village|city/.test(id))lay(id,'text-font',['Noto Sans Bold'])}
+  else if(l.type==='symbol'){set(id,'text-color','#5f5c55');set(id,'text-halo-color','#ffffff');set(id,'text-halo-width',1.6)}
  });
- const b=layers.find(l=>l['source-layer']==='building'&&l.type==='fill');
- if(b){try{map.addLayer({id:'bshadow',type:'fill',source:b.source,'source-layer':'building',minzoom:14,paint:{'fill-color':'#7a6448','fill-translate':[1.5,1.5],'fill-opacity':0.35}},b.id)}catch(e){}}
 }
 function ringsData(){
  const f=[],R=[[5,'#12a05a'],[10,'#12a05a'],[15,'#12a05a']];
@@ -476,7 +495,7 @@ function makeMarker(p){
  const wrap=document.createElement('div');wrap.className='mk';
  const el=document.createElement('div');el.className='lbl';wrap.appendChild(el);
  wrap.addEventListener('click',e=>{e.stopPropagation();select(p.id)});
- const mk=new maplibregl.Marker({element:wrap,anchor:'bottom-left',offset:[-19,-8]}).setLngLat([p.lng,p.lat]).addTo(map);
+ const mk=new maplibregl.Marker({element:wrap,anchor:'bottom-left',offset:[-17,-7]}).setLngLat([p.lng,p.lat]).addTo(map);
  marks.set(p.id,{mk,el,wrap,p});paintLabel(p);
 }
 function paintLabel(p){
@@ -487,40 +506,44 @@ function rebuildMarkers(){marks.forEach(m=>m.mk.remove());marks.clear();places.f
 places.forEach(makeMarker);
 const hqEl=document.createElement('div');hqEl.className='mk';hqEl.innerHTML='<div class="lbl hq"><em></em><div class="pin">'+FACTORY+'</div><b>출발 · 아우모비오 세종공장</b></div>';
 hqEl.addEventListener('click',e=>{e.stopPropagation();openHQ()});
-const hqMk=new maplibregl.Marker({element:hqEl,anchor:'bottom-left',offset:[-23,-10]}).setLngLat([HQ.lng,HQ.lat]).addTo(map);
+const hqMk=new maplibregl.Marker({element:hqEl,anchor:'bottom-left',offset:[-21,-9]}).setLngLat([HQ.lng,HQ.lat]).addTo(map);
 hqEl.style.zIndex=5;
 const tmpEl=document.createElement('div');tmpEl.className='tmp';
 const tmpMk=new maplibregl.Marker({element:tmpEl});
 
-/* 라벨 겹침 정리 */
+/* 라벨 겹침 정리: 글자 폭을 미리 재서 계산 (깜빡임 방지) */
+const mctx=document.createElement('canvas').getContext('2d');
+const textW=t=>{mctx.font='700 12.5px Pretendard, sans-serif';return mctx.measureText(t).width};
+const fullW=p=>34+6+20+Math.min(140,textW(p.name));
 let raf=0;
 function declutter(){
  raf=0;const z=map.getZoom(),placed=[];
- const hp=map.project([HQ.lng,HQ.lat]),hl=hqEl.firstChild,hw=hl.offsetWidth||200;
+ const hp=map.project([HQ.lng,HQ.lat]),hl=hqEl.firstChild,hw=42+6+20+textW('출발 · 아우모비오 세종공장');
  const list=[...marks.values()].map(m=>({m,pt:map.project([m.p.lng,m.p.lat]),sel:m.p===selected}));
  const selL=list.find(L=>L.sel);
  let hqFar=z<12||(!!selected&&!isDesk());
- if(selL&&!hqFar){const sw=selL.m.el.offsetWidth||160,sx=selL.pt.x+sw/2-19,hx=hp.x+hw/2-23;if(Math.abs(sx-hx)<(sw+hw)/2+4&&Math.abs(selL.pt.y-hp.y)<46)hqFar=true}
+ if(selL&&!hqFar){const sw=fullW(selL.m.p)+70,sx=selL.pt.x+sw/2-17,hx=hp.x+hw/2-21;if(Math.abs(sx-hx)<(sw+hw)/2+4&&Math.abs(selL.pt.y-hp.y)<44)hqFar=true}
  hl.classList.toggle('far',hqFar);
- placed.push(hqFar?{x:hp.x,y:hp.y,w:46,icon:true}:{x:hp.x+hw/2-23,y:hp.y,w:hw});
- list.sort((a,b)=>(b.sel-a.sel)||(a.pt.y-b.pt.y));
+ placed.push(hqFar?{x:hp.x,y:hp.y,w:42,icon:true}:{x:hp.x+hw/2-21,y:hp.y,w:hw});
+ list.sort((a,b)=>(b.sel-a.sel)||(a.pt.y-b.pt.y)||(a.m.p.id<b.m.p.id?-1:1));
  for(const L of list){
   const el=L.m.el,vis=visible(L.m.p);
   L.m.wrap.style.display=vis?'':'none';if(!vis)continue;
   el.classList.toggle('sel',L.sel);
   let far=(z<11.8||!!selected)&&!L.sel,gone=false;
-  const w=far?40:(el.offsetWidth||140);
-  const cx=L.pt.x+w/2-19;
-  if(!L.sel&&!far)for(const q of placed){if(Math.abs(q.x-cx)<(q.w+w)/2+4&&Math.abs(q.y-L.pt.y)<40){far=true;break}}
-  if(far&&!L.sel)for(const q of placed){const qx=q.icon?q.x:q.x-q.w/2+19;if(Math.hypot(qx-L.pt.x,q.y-L.pt.y)<26){gone=true;break}}
+  const w=fullW(L.m.p),cx=L.pt.x+w/2-17;
+  if(!L.sel&&!far)for(const q of placed){if(Math.abs(q.x-cx)<(q.w+w)/2+4&&Math.abs(q.y-L.pt.y)<38){far=true;break}}
+  if(far&&!L.sel){const lim=L.m.gone?30:24;for(const q of placed){const qx=q.icon?q.x:q.x-q.w/2+17;if(Math.hypot(qx-L.pt.x,q.y-L.pt.y)<lim){gone=true;break}}}
+  L.m.gone=gone;
   el.classList.toggle('far',far);
-  if(!gone)placed.push(far?{x:L.pt.x,y:L.pt.y,w:40,icon:true}:{x:cx,y:L.pt.y,w});
+  if(!gone)placed.push(far?{x:L.pt.x,y:L.pt.y,w:36,icon:true}:{x:cx,y:L.pt.y,w});
   el.classList.toggle('hide',gone);el.classList.toggle('dim',!!picking||(!!selected&&!L.sel));
   L.m.wrap.style.zIndex=L.sel?10:far?1:2;
  }
 }
 const queueDeclutter=()=>{if(!raf)raf=requestAnimationFrame(declutter)};
 map.on('move',queueDeclutter);map.on('idle',queueDeclutter);
+if(document.fonts)document.fonts.ready.then(queueDeclutter);
 
 /* 경로 위를 움직이는 차/사람 */
 const runEl=document.createElement('div');runEl.className='runner';
@@ -582,7 +605,7 @@ function renderList(){
  const allReal=arr.every(p=>getT(p,mode).real);
  body.innerHTML=`<div class="lhead"><div><div class="from"><i></i>세종공장에서 출발</div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 맛집 등록</button></div>`+
  (arr.length?arr.map(p=>{const t=getT(p,mode),a=avg(p),far=mode==='walk'&&t.min>40;
-  return `<div class="item" data-id="${p.id}"><div class="thumb" style="background:${CATS[p.cat]}">${ico(p.cat)}</div>
+  return `<div class="item" data-id="${p.id}"><div class="thumb" style="--c:${CATS[p.cat]}">${ico(p.cat,CATS[p.cat])}</div>
   <div class="info"><div class="nm">${esc(p.name)}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${p.reviews.length})</span>`:'<span>리뷰 없음</span>'}<span>· ${esc(p.cat)}</span>${p.reserve?'<span class="badge">예약 가능</span>':''}</div></div>
   <div class="time ${far?'far':''} ${t.real?'':'est'}"><b>${far?'도보 비추천':fmtMin(t.min)}</b><small>${mode==='car'?'차':'도보'} · ${fmtKm(t.km)}</small></div></div>`}).join('')
  :`<div class="empty">조건에 맞는 식당이 없어요. 오른쪽 아래에서 맛집을 등록해 보세요</div>`)+
