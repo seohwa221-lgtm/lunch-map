@@ -1,21 +1,25 @@
 rules_version = '2';
 // 부강 점심지도 Firestore 보안 규칙
 // Firebase 콘솔 > Firestore Database > 규칙 탭에 이 내용을 그대로 붙여 넣고 [게시]를 누르세요.
-// - 누구나 읽기 가능 (사이트를 여는 동료 모두)
-// - 글을 쓰려면 '익명 로그인'이 되어 있어야 함 (사이트가 알아서 처리, 사용자는 아무것도 안 함)
-//   Firebase 콘솔 > Authentication > 로그인 방법 > '익명'을 켜 두어야 합니다.
+// - 회사 메일(@aumovio.com, @automotive-wan.com)로 가입하고 메일 인증까지 마친 사람만 읽고 쓸 수 있음
+//   Firebase 콘솔 > Authentication > 로그인 방법 > '이메일/비밀번호'를 켜 두어야 합니다.
+//   도메인을 바꾸려면 아래 signedIn()과 index.html의 COMPANY_DOMAINS를 같이 바꾸세요.
 // - 정해진 모양의 데이터만 받음
-// - 수정·삭제는 그 글을 쓴 브라우저(같은 익명 계정, uid)만 가능
+// - 수정·삭제는 그 글을 쓴 계정(uid)만 가능
 // - 카카오에서 고른 가게는 문서 이름이 'k+카카오 장소 ID'로 고정되어 같은 가게를 두 번 등록할 수 없음
-// - 이 규칙 이전에 쓴 글(uid 없음)은 누구도 수정·삭제할 수 없고, 필요하면 콘솔에서 직접 삭제
+// - 예전에 익명으로 쓴 글은, 같은 브라우저에서 회사 메일로 가입하면 계속 고칠 수 있음
+//   (다른 기기에서 가입했거나 uid가 없는 글은 콘솔에서 직접 수정·삭제)
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function str(v, min, max) {
       return v is string && v.size() >= min && v.size() <= max;
     }
+    // 회사 메일로 로그인했고 메일 인증까지 마쳤는지 (화면이 아니라 여기서 막으므로 우회 불가)
     function signedIn() {
-      return request.auth != null;
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower().matches('^[^@]+@(aumovio[.]com|automotive-wan[.]com)$');
     }
     function isOwner() {
       return signedIn() && resource.data.uid == request.auth.uid;
@@ -31,7 +35,7 @@ service cloud.firestore {
     }
 
     match /places/{id} {
-      allow read: if true;
+      allow read: if signedIn();
       allow create: if signedIn() && id.size() <= 40
         && request.resource.data.keys().hasOnly(['name','cat','lng','lat','price','reserve','by','ts','uid','kid','kurl'])
         && request.resource.data.keys().hasAll(['name','cat','lng','lat','price','reserve','by','ts','uid'])
@@ -53,7 +57,7 @@ service cloud.firestore {
     }
 
     match /reviews/{id} {
-      allow read: if true;
+      allow read: if signedIn();
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['pid','n','s','t','d','ts','uid'])
         && request.resource.data.keys().hasAll(['pid','n','s','t','d','ts','uid'])
