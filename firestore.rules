@@ -1,0 +1,50 @@
+rules_version = '2';
+// 부강 점심지도 Firestore 보안 규칙
+// Firebase 콘솔 > Firestore Database > 규칙 탭에 이 내용을 그대로 붙여 넣고 [게시]를 누르세요.
+// - 누구나 읽기 가능 (사이트를 여는 동료 모두)
+// - 새 글 쓰기만 가능하고, 정해진 모양의 데이터만 받음
+// - 수정·삭제는 막혀 있음 (지울 글은 Firebase 콘솔에서 직접 삭제)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function str(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    match /places/{id} {
+      allow read: if true;
+      allow create: if id.size() <= 40
+        && request.resource.data.keys().hasOnly(['name','cat','lng','lat','price','reserve','by','ts','kid','kurl'])
+        && request.resource.data.keys().hasAll(['name','cat','lng','lat','price','reserve','by','ts'])
+        && str(request.resource.data.name, 1, 30)
+        && request.resource.data.cat in ['한식','중식','일식','고기','카페','분식']
+        && request.resource.data.lat is number && request.resource.data.lat > 36.0 && request.resource.data.lat < 37.0
+        && request.resource.data.lng is number && request.resource.data.lng > 126.8 && request.resource.data.lng < 127.9
+        && str(request.resource.data.price, 0, 20)
+        && request.resource.data.reserve is bool
+        && str(request.resource.data.by, 1, 20)
+        && request.resource.data.ts is int
+        && (!('kid' in request.resource.data) || str(request.resource.data.kid, 1, 30))
+        && (!('kurl' in request.resource.data) || (str(request.resource.data.kurl, 1, 100)
+              && request.resource.data.kurl.matches('^https?://place[.]map[.]kakao[.]com/.*')));
+      allow update, delete: if false;
+    }
+
+    match /reviews/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['pid','n','s','t','d','ts'])
+        && request.resource.data.keys().hasAll(['pid','n','s','t','d','ts'])
+        && str(request.resource.data.pid, 1, 40)
+        && str(request.resource.data.n, 1, 20)
+        && request.resource.data.s is int && request.resource.data.s >= 1 && request.resource.data.s <= 5
+        && str(request.resource.data.t, 2, 500)
+        && str(request.resource.data.d, 1, 10)
+        && request.resource.data.ts is int;
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
