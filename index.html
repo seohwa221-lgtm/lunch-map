@@ -452,6 +452,7 @@ map.on('load',()=>{
  map.addLayer({id:'rings-label',type:'symbol',source:'rings',minzoom:13.6,filter:['==',['get','k'],'label'],layout:{'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':11.5,'text-allow-overlap':true},paint:{'text-color':'#d9472a','text-halo-color':'#ffffff','text-halo-width':2}});
  places.forEach(p=>{want(p,'car');want(p,'walk')});
  fitNear();
+ document.querySelectorAll('.maplibregl-compact-show').forEach(e=>e.classList.remove('maplibregl-compact-show'));
 });
 /* 지도 색: 그림책 같은 따뜻한 톤 */
 function applyTheme(layers){
@@ -530,7 +531,7 @@ function declutter(){
   const el=L.m.el,vis=visible(L.m.p);
   L.m.wrap.style.display=vis?'':'none';if(!vis)continue;
   el.classList.toggle('sel',L.sel);
-  let far=(z<11.8||!!selected||L.pt.y<(isDesk()?120:130))&&!L.sel,gone=false;
+  let far=(z<11.8||!!selected||L.pt.y<(isDesk()?120:130)||L.pt.x-17+fullW(L.m.p)>innerWidth-8)&&!L.sel,gone=false;
   const w=fullW(L.m.p),cx=L.pt.x+w/2-17;
   if(!L.sel&&!far)for(const q of placed){if(Math.abs(q.x-cx)<(q.w+w)/2+4&&Math.abs(q.y-L.pt.y)<38){far=true;break}}
   if(far&&!L.sel){const lim=L.m.gone?30:24;for(const q of placed){const qx=q.icon?q.x:q.x-q.w/2+17;if(Math.hypot(qx-L.pt.x,q.y-L.pt.y)<lim){gone=true;break}}}
