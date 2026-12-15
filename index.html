@@ -61,6 +61,11 @@ body.v-detail .dice,body.v-hq .dice,body.v-add .dice,body.picking .dice{display:
 .chip i{width:7px;height:7px;border-radius:50%}
 .chip.on{background:var(--ink);color:#fff}
 .pickbar{display:none;margin-top:8px;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;background:var(--ink);color:#fff;font-weight:600;box-shadow:var(--shadow)}
+.pbtns{display:flex;gap:6px;flex:none}.pickbar .ok{background:var(--accent)!important;color:#fff}
+.cross{display:none;position:fixed;left:50%;z-index:4;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+.cross i{position:absolute;left:50%;bottom:-4px;width:10px;height:4px;margin-left:-5px;border-radius:50%;background:rgba(0,0,0,.35)}
+body.picking .cross{display:block}
+.lbl.dim{opacity:.35;pointer-events:none}
 .pickbar button{background:rgba(255,255,255,.16);color:#fff;border-radius:10px;padding:7px 12px;font-size:13px;font-weight:700}
 body.picking .pickbar{display:flex}
 body.picking .chips{display:none}
@@ -221,6 +226,8 @@ textarea,.field input{border:1px solid var(--line)}
 .lbl.sel b{background:var(--ink);color:#fff;border-color:var(--edge)}
 .lbl.sel span{background:var(--lime);color:var(--ink);border:2px solid var(--edge)}
 .lbl.spin b{background:var(--lime)}
+.lbl.spin{opacity:1!important;z-index:20}
+.mk:has(.spin){z-index:20!important}
 .hq b{background:var(--ink);color:#fff;border-color:var(--edge)}
 .hq.far b{display:none}
 .hq .pin{--c:#3366e6}
@@ -257,8 +264,9 @@ textarea,.field input{border:1px solid var(--line)}
     <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="메뉴나 식당 이름 검색" autocomplete="off"></label>
   </div>
   <div class="chips" id="chips"></div>
-  <div class="pickbar"><span id="pickMsg">지도에서 위치를 탭하세요</span><button id="pickCancel">취소</button></div>
+  <div class="pickbar"><span id="pickMsg">지도를 움직여 핀을 가게 위에 맞추세요</span><span class="pbtns"><button id="pickCancel">취소</button><button id="pickOk" class="ok">여기로 정하기</button></span></div>
 </header>
+<div class="cross" id="cross" aria-hidden="true"><svg width="40" height="52" viewBox="0 0 40 52"><path d="M20 50C20 50 4 31 4 19a16 16 0 0 1 32 0c0 12-16 31-16 31z" fill="#f26b3a" stroke="#2a2722" stroke-width="2.5"/><circle cx="20" cy="19" r="6" fill="#fff" stroke="#2a2722" stroke-width="2"/></svg><i></i></div>
 
 <div class="fabs">
   <div class="ctl"><button class="rb" id="homeBtn" aria-label="회사로 이동"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
@@ -491,21 +499,21 @@ function declutter(){
  const selL=list.find(L=>L.sel);
  let hqFar=z<12;
  if(selL&&!hqFar){const sw=selL.m.el.offsetWidth||160,sx=selL.pt.x+sw/2-19,hx=hp.x+hw/2-23;if(Math.abs(sx-hx)<(sw+hw)/2+4&&Math.abs(selL.pt.y-hp.y)<46)hqFar=true}
- hl.classList.toggle('far',hqFar);hl.classList.toggle('hide',!!picking);
+ hl.classList.toggle('far',hqFar);
  placed.push(hqFar?{x:hp.x,y:hp.y,w:46,icon:true}:{x:hp.x+hw/2-23,y:hp.y,w:hw});
  list.sort((a,b)=>(b.sel-a.sel)||(a.pt.y-b.pt.y));
  for(const L of list){
   const el=L.m.el,vis=visible(L.m.p);
   L.m.wrap.style.display=vis?'':'none';if(!vis)continue;
   el.classList.toggle('sel',L.sel);
-  let far=z<12.5&&!L.sel,gone=false;
+  let far=z<11.8&&!L.sel,gone=false;
   const w=far?40:(el.offsetWidth||140);
   const cx=L.pt.x+w/2-19;
   if(!L.sel&&!far)for(const q of placed){if(Math.abs(q.x-cx)<(q.w+w)/2+4&&Math.abs(q.y-L.pt.y)<40){far=true;break}}
   if(far&&!L.sel)for(const q of placed){const qx=q.icon?q.x:q.x-q.w/2+19;if(Math.hypot(qx-L.pt.x,q.y-L.pt.y)<26){gone=true;break}}
   el.classList.toggle('far',far);
   if(!gone)placed.push(far?{x:L.pt.x,y:L.pt.y,w:40,icon:true}:{x:cx,y:L.pt.y,w});
-  el.classList.toggle('hide',!!picking||gone);
+  el.classList.toggle('hide',gone);el.classList.toggle('dim',!!picking);
   L.m.wrap.style.zIndex=L.sel?10:far?1:2;
  }
 }
@@ -546,18 +554,20 @@ function drawRoute(animate=true){
 function frameSelected(){
  const t=getT(selected,mode),coords=(t.geom||[]).concat([[HQ.lng,HQ.lat],[selected.lng,selected.lat]]);
  const b=coords.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(coords[0],coords[0]));
- const pd=pad();pd.right=isDesk()?260:170;pd.left=Math.max(pd.left,isDesk()?(folded()?60:420):40);map.fitBounds(b,{padding:pd,pitch:is3D?55:0,bearing:map.getBearing(),maxZoom:16.5,duration:1100});
+ const pd=pad();pd.right=isDesk()?260:120;pd.top=isDesk()?pd.top:130;pd.left=Math.max(pd.left,isDesk()?(folded()?60:420):40);map.fitBounds(b,{padding:pd,pitch:is3D?55:0,bearing:map.getBearing(),maxZoom:16.5,duration:1100});
 }
 
 /* 지도 탭 */
 map.on('click',e=>{
  if(!picking)return;
- const {lng,lat}=e.lngLat;
- if(picking==='place'){draft.lng=+lng.toFixed(6);draft.lat=+lat.toFixed(6);tmpMk.setLngLat([lng,lat]).addTo(map);want(draft,'car');want(draft,'walk')}
- else{HQ={lng:+lng.toFixed(6),lat:+lat.toFixed(6),v2:true};store.hq=HQ;save();hqMk.setLngLat([HQ.lng,HQ.lat]);map.getSource('rings')&&map.getSource('rings').setData(ringsData());places.forEach(p=>{paintLabel(p);want(p,'car');want(p,'walk')});toast('회사 위치를 저장했어요. 이동 시간을 다시 계산합니다')}
- const was=picking;endPick();if(was==='hq')back();
+ map.easeTo({center:e.lngLat,duration:350});
 });
-
+function confirmPick(){
+ const {lng,lat}=map.getCenter();
+ if(picking==='place'){draft.lng=+lng.toFixed(6);draft.lat=+lat.toFixed(6);tmpMk.setLngLat([lng,lat]).addTo(map);want(draft,'car');want(draft,'walk')}
+ else{HQ={lng:+lng.toFixed(6),lat:+lat.toFixed(6),v2:true};store.hq=HQ;save();hqMk.setLngLat([HQ.lng,HQ.lat]);map.getSource('rings')&&map.getSource('rings').setData(ringsData());places.forEach(p=>{paintLabel(p);want(p,'car');want(p,'walk')});toast('출발 위치를 저장했어요. 이동 시간을 다시 계산합니다')}
+ const was=picking;endPick();if(was==='hq')back();
+}
 /* ---------- UI ---------- */
 const body=$('#body');
 function renderChips(){$('#chips').innerHTML=FILTERS.map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${CATS[k]?`<i style="background:${CATS[k]}"></i>`:''}${l}</button>`).join('')}
@@ -646,13 +656,16 @@ function back(){
 function openHQ(){if(picking)return;selected=null;clearRoute();view='hq';if(sheetState==='mini')setSheet('mid');render();map.flyTo({center:[HQ.lng,HQ.lat],zoom:16,padding:pad(),duration:900});queueDeclutter()}
 function setMode(m){
  if(mode===m)return;mode=m;places.forEach(paintLabel);
- if(view==='detail'){const y=body.scrollTop;renderDetail();body.scrollTop=y;drawRoute(true)}else if(view==='list')renderList();
+ if(view==='detail'){const y=body.scrollTop;renderDetail();body.scrollTop=y;drawRoute(true);frameSelected()}else if(view==='list')renderList();
 }
 let tt;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),2400)}
 
-function startPick(kind){picking=kind;document.body.classList.add('picking');$('#pickMsg').textContent=kind==='hq'?'출발할 위치를 탭하세요':'지도에서 가게 위치를 탭하세요';setSheet('mini');map.easeTo({pitch:0,padding:pad(),duration:600});queueDeclutter()}
+function startPick(kind){picking=kind;document.body.classList.add('picking');$('#pickMsg').textContent=kind==='hq'?'지도를 움직여 핀을 출발 위치에 맞추세요':'지도를 움직여 핀을 가게 위에 맞추세요';setSheet('mini');
+ const pd=pad();$('#cross').style.top=((pd.top+(innerHeight-pd.bottom))/2+(isDesk()?0:0))+'px';$('#cross').style.left=isDesk()?((pd.left+(innerWidth-pd.right))/2)+'px':'50%';
+ const start=kind==='place'&&draft.lng!=null?[draft.lng,draft.lat]:kind==='hq'?[HQ.lng,HQ.lat]:map.getCenter();
+ map.easeTo({center:start,zoom:Math.max(map.getZoom(),16),pitch:0,padding:pd,duration:600});queueDeclutter()}
 function endPick(){picking=null;document.body.classList.remove('picking');setSheet('mid');map.easeTo({pitch:is3D?55:0,padding:pad(),duration:600});if(view==='add')renderAdd();queueDeclutter()}
-$('#pickCancel').onclick=endPick;
+$('#pickCancel').onclick=endPick;$('#pickOk').onclick=confirmPick;
 
 body.addEventListener('click',e=>{
  const b=e.target.closest('button,.item');if(!b)return;
@@ -696,9 +709,9 @@ body.addEventListener('input',e=>{const id=e.target.id;if(id==='fName')draft.nam
 let spinning=false;
 $('#diceBtn').onclick=()=>{
  if(spinning)return;const c=places.filter(visible);if(!c.length)return toast('조건에 맞는 식당이 없어요');
- spinning=true;const order=c.slice().sort(()=>Math.random()-.5);const steps=12+Math.floor(Math.random()*order.length);let i=0;
+ spinning=true;const order=c.slice().sort(()=>Math.random()-.5);const steps=10+Math.floor(Math.random()*order.length);let i=0;
  const go=()=>{marks.forEach(m=>m.el.classList.remove('spin'));const p=order[i%order.length];marks.get(p.id).el.classList.add('spin');i++;
-  if(i<steps)setTimeout(go,70+i*i*1.6);else setTimeout(()=>{marks.get(p.id).el.classList.remove('spin');spinning=false;select(p.id);toast('오늘 점심은 '+p.name+' 어때요?')},450)};
+  toast('고르는 중… '+p.name);if(i<steps)setTimeout(go,60+i*i*0.9);else setTimeout(()=>{marks.get(p.id).el.classList.remove('spin');spinning=false;select(p.id);toast('오늘 점심은 '+p.name+' 어때요?')},450)};
  go();
 };
 try{if(localStorage.getItem(KEY+'-fold')==='1')document.body.classList.add('folded')}catch(e){}
