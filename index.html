@@ -215,7 +215,7 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .sw.on{background:var(--walk)}.sw.on::after{transform:translateX(20px)}
 .swrow{display:flex;align-items:center;justify-content:space-between;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--soft);font-weight:600}
 .submit{width:100%;height:54px;margin-top:20px;border-radius:16px;background:var(--accent);color:#fff;font-weight:800;font-size:16px}
-.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translate(-50%,-20px);opacity:0;z-index:20;padding:11px 16px;border-radius:14px;background:rgba(22,23,26,.94);color:#fff;font-size:13.5px;font-weight:600;pointer-events:none;transition:.25s;max-width:calc(100% - 40px);text-align:center}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translate(-50%,-20px);opacity:0;z-index:40;padding:11px 16px;border-radius:14px;background:rgba(22,23,26,.94);color:#fff;font-size:13.5px;font-weight:600;pointer-events:none;transition:.25s;max-width:calc(100% - 40px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 /* ===== 세련된 기본 테마 ===== */
 :root{--ink:#17181b;--sub:#6b6e76;--mute:#a2a5ad;--line:#ececef;--card:#fff;--soft:#f4f4f6;--accent:#ff5a36;--lime:#e9f6c8;--car:#2f6bff;--walk:#12a05a;--shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.10);--bd:1px solid #ececef}
@@ -318,6 +318,22 @@ textarea,.field input{border:1px solid var(--line)}
  body.folded .fold svg{transform:rotate(180deg)}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* 회사 메일 로그인 화면 */
+.gate{position:fixed;inset:0;z-index:30;background:#fbf1df;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.gate[hidden]{display:none}
+.gbox{width:100%;max-width:360px;background:#fff;border-radius:20px;box-shadow:var(--shadow);padding:26px 22px}
+.gbox h1{font-size:22px}
+.gsub{color:var(--sub);font-size:13.5px;margin:6px 0 4px}
+.gbox .field{margin-top:12px}
+.gbox .field span{display:block;font-size:12.5px;font-weight:700;color:var(--sub);margin-bottom:5px}
+.gbox .btn{width:100%;margin-top:16px}
+.gbox .btn+.btn{margin-top:8px}
+.glinks{display:flex;justify-content:space-between;gap:10px;margin-top:14px;font-size:13px}
+.glinks button{color:var(--sub);text-decoration:underline}
+.gmsg{margin-top:10px;font-size:13px;font-weight:600;color:#d33}
+.gmsg.ok{color:var(--walk)}
+.gmsg:empty{display:none}
+.logout{font-size:12px;font-weight:600;color:var(--sub);text-decoration:underline;margin-left:2px}
 </style>
 </head>
 <body>
@@ -345,6 +361,7 @@ textarea,.field input{border:1px solid var(--line)}
   <div class="body" id="body"><div class="empty">지도를 불러오는 중…</div></div>
 </section>
 <div class="toast" id="toast"></div>
+<div class="gate" id="gate" hidden><div class="gbox"><h1>부강 점심지도</h1><p class="gsub">아우모비오 임직원 전용이에요. 회사 메일로 로그인해 주세요.</p><div id="gbody"></div></div></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
@@ -415,7 +432,11 @@ const FIREBASE_CONFIG={
  appId:"1:1017253836864:web:fb5e51d871ffeff64787a5"
 };
 const FB_VER='13.5.1';
-let cloud=null;                 /* 연결되면 {db,fs,uid} · uid는 익명 로그인 번호(내 글 구분용) */
+/* 로그인할 수 있는 회사 메일 도메인. 바꾸면 firestore.rules의 signedIn() 안 도메인도 똑같이 바꿔야 합니다.
+   (화면 검사는 편의용이고, 실제로 막는 건 Firebase 보안 규칙입니다) */
+const COMPANY_DOMAINS=['aumovio.com','automotive-wan.com'];
+const isCompanyMail=m=>{const d=String(m||'').trim().toLowerCase().split('@');return d.length===2&&!!d[0]&&COMPANY_DOMAINS.includes(d[1])};
+let cloud=null;                 /* 연결되면 {db,fs,au,auth,uid,ok} · uid는 로그인 계정 번호(내 글 구분용), ok는 회사 메일 인증까지 끝났는지 */
 let cloudPlaces=[],cloudReviews={},cloudState=FIREBASE_CONFIG?'connecting':'off';
 
 /* ---------- 저장소 ---------- */
@@ -740,7 +761,7 @@ function renderList(){
  const arr=places.filter(visible).sort((a,b)=>getT(a,mode).min-getT(b,mode).min);
  const fc=$('#foldCnt');if(fc)fc.textContent=arr.length+'곳';
  const allReal=arr.every(p=>getT(p,mode).real);
- body.innerHTML=`<div class="lhead"><div><div class="from"><i></i>세종공장에서 출발 ${cloudState==='on'?'<span class="cloud"><i></i>동료와 공유 중</span>':cloudState==='off'?'':`<span class="cloud off"><i></i>${cloudState==='error'?'공유 연결 안 됨':'연결 중'}</span>`}</div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 맛집 등록</button></div>`+
+ body.innerHTML=`<div class="lhead"><div><div class="from"><i></i>세종공장에서 출발 ${cloudState==='on'?'<span class="cloud"><i></i>동료와 공유 중</span><button class="logout" data-act="logout">로그아웃</button>':cloudState==='off'?'':`<span class="cloud off"><i></i>${cloudState==='error'?'공유 연결 안 됨':'연결 중'}</span>`}</div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 맛집 등록</button></div>`+
  (arr.length?arr.map(p=>{const t=getT(p,mode),a=avg(p),far=mode==='walk'&&t.min>40;
   return `<div class="item" data-id="${p.id}"><div class="thumb" style="--c:${CATS[p.cat]}">${ico(p.cat,CATS[p.cat])}</div>
   <div class="info"><div class="nm">${esc(p.name)}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${p.reviews.length})</span>`:'<span>리뷰 없음</span>'}<span>· ${esc(p.cat)}</span>${p.reserve?'<span class="badge">예약 가능</span>':''}</div></div>
@@ -887,6 +908,7 @@ body.addEventListener('click',e=>{
   b.disabled=true;
   removePlace(p).then(()=>{toast(p.name+' 을(를) 삭제했어요');back()}).catch(e=>{console.error(e);b.disabled=false;toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
  if(act==='rvcancel'){rvEdit=null;rvStar=0;const y=body.scrollTop;renderDetail();body.scrollTop=y;return}
+ if(act==='logout'){if(cloud&&cloud.auth)cloud.au.signOut(cloud.auth).catch(console.error);return}
  if(act==='dice')return $('#diceBtn').click();
  if(act==='addplace')return $('#addBtn').click();
  if(act==='book')return toast('예약 연결은 다음 단계에서 붙일 예정이에요 (전화·네이버 예약 링크)');
@@ -936,7 +958,7 @@ body.addEventListener('click',e=>{
    }).catch(e=>{console.error(e);b.disabled=false;
     /* 다른 사람이 방금 같은 카카오 가게를 등록한 경우: 같은 문서 이름이라 규칙에서 막힘 */
     if(draft.kid&&e&&e.code==='permission-denied'&&places.some(x=>x.id==='k'+draft.kid)){dupWarn={p:places.find(x=>x.id==='k'+draft.kid),sure:true};renderAddKeep();body.scrollTop=0;return toast('이미 등록된 가게예요')}
-    toast(cloud&&!cloud.uid?'공유 서버 로그인이 아직 안 됐어요. 새로고침 후 다시 시도해 주세요':'등록에 실패했어요. 잠시 후 다시 시도해 주세요')});
+    toast(cloud&&!cloud.ok?'로그인이 풀렸어요. 다시 로그인한 뒤 시도해 주세요':'등록에 실패했어요. 잠시 후 다시 시도해 주세요')});
    return}
   store.places.push(p);
   const full={...p,reviews:[]};
@@ -1039,10 +1061,10 @@ async function cloudAddReview(pid,r){
  const {db,fs}=cloud;
  await fs.addDoc(fs.collection(db,'reviews'),{pid,n:r.n,s:r.s,t:r.t,d:r.d,ts:Date.now(),uid:await cloudUid()});
 }
-/* 익명 로그인이 끝날 때까지 잠깐 기다림 (보통 페이지를 열자마자 끝남) */
+/* 회사 메일 로그인이 끝난 상태인지 확인하고 계정 번호(uid)를 돌려줌 */
 function cloudUid(){
- if(cloud.uid)return Promise.resolve(cloud.uid);
- return new Promise((res,rej)=>{let n=0;const iv=setInterval(()=>{if(cloud.uid){clearInterval(iv);res(cloud.uid)}else if(++n>40){clearInterval(iv);rej(Object.assign(new Error('no auth'),{code:'unauthenticated'}))}},150)});
+ if(cloud&&cloud.ok&&cloud.uid)return Promise.resolve(cloud.uid);
+ return Promise.reject(Object.assign(new Error('no auth'),{code:'unauthenticated'}));
 }
 /* ---------- 수정·삭제 (내가 쓴 글만) ---------- */
 function localRefresh(){buildPlaces();rebuildMarkers();places.forEach(p=>{want(p,'car');want(p,'walk')});
@@ -1069,35 +1091,115 @@ async function removeReview(p,r){
  const {db,fs}=cloud;await cloudUid();
  await fs.deleteDoc(fs.doc(db,'reviews',r.id));
 }
+/* ---------- 회사 메일 로그인 ----------
+ Firebase 콘솔 > Authentication > 로그인 방법 > '이메일/비밀번호'를 켜 두어야 합니다.
+ 회사 메일로 가입 → 인증 메일의 링크 클릭 → 그때부터 지도와 리뷰를 보고 쓸 수 있습니다.
+ 회사 사람만 쓰게 막는 진짜 장치는 firestore.rules의 signedIn() 규칙입니다. 이 화면은 안내용입니다. */
+let gateView='wait',gateMsg='',gateOk=false,gateBusy=false,gateMail='';
+const gate=$('#gate'),gbody=$('#gbody');
+function authErr(e){
+ const c=(e&&e.code)||'';
+ if(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c))return '메일 또는 비밀번호가 맞지 않아요';
+ if(/email-already-in-use|credential-already-in-use/.test(c))return '이미 가입된 메일이에요. [로그인]으로 들어와 주세요';
+ if(/weak-password/.test(c))return '비밀번호는 6자 이상으로 정해 주세요';
+ if(/invalid-email|missing-email/.test(c))return '메일 주소를 다시 확인해 주세요';
+ if(/missing-password/.test(c))return '비밀번호를 입력해 주세요';
+ if(/too-many-requests|quota-exceeded/.test(c))return '시도가 너무 많아요. 잠시 후 다시 해 주세요';
+ if(/operation-not-allowed/.test(c))return '아직 메일 로그인이 켜져 있지 않아요. 관리자에게 알려 주세요';
+ if(/network-request-failed/.test(c))return '인터넷 연결을 확인해 주세요';
+ return '문제가 생겼어요 ('+(c||'알 수 없음')+')';
+}
+function setGate(v,msg,ok){gateView=v;gateMsg=msg||'';gateOk=!!ok;renderGate()}
+function renderGate(){
+ const msg=`<div class="gmsg ${gateOk?'ok':''}">${esc(gateMsg)}</div>`;
+ const mailF=`<label class="field"><span>회사 메일</span><input id="gMail" type="email" autocomplete="username" inputmode="email" placeholder="name@aumovio.com" value="${esc(gateMail)}"></label>`;
+ const u=cloud&&cloud.auth&&cloud.auth.currentUser;
+ if(gateView==='wait'){gbody.innerHTML='<p class="gsub">로그인 상태를 확인하는 중…</p>';return}
+ if(gateView==='error'){gbody.innerHTML='<div class="gmsg">공유 서버에 연결하지 못했어요. 새로고침해 주세요.</div>';return}
+ if(gateView==='verify'){
+  gbody.innerHTML=`<p class="gsub"><b>${esc(u&&u.email||'')}</b> 로 인증 메일을 보냈어요. 메일의 링크를 누른 뒤 아래 버튼을 눌러 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.</p>${msg}
+  <button class="btn pri" data-g="checkverify" ${gateBusy?'disabled':''}>인증 마쳤어요</button><button class="btn" data-g="resend" ${gateBusy?'disabled':''}>인증 메일 다시 보내기</button>
+  <div class="glinks"><button data-g="logout">다른 메일로 로그인</button></div>`;return}
+ if(gateView==='reset'){
+  gbody.innerHTML=`${mailF}${msg}<button class="btn pri" data-g="doreset" ${gateBusy?'disabled':''}>비밀번호 재설정 메일 받기</button><div class="glinks"><button data-g="login">로그인으로 돌아가기</button></div>`;return}
+ const up=gateView==='signup';
+ gbody.innerHTML=`${mailF}<label class="field"><span>비밀번호${up?' (6자 이상, 회사 메일 비밀번호와 다르게)':''}</span><input id="gPw" type="password" autocomplete="${up?'new-password':'current-password'}"></label>${msg}
+  <button class="btn pri" data-g="${up?'dosignup':'dologin'}" ${gateBusy?'disabled':''}>${up?'가입하고 인증 메일 받기':'로그인'}</button>
+  <div class="glinks"><button data-g="${up?'login':'signup'}">${up?'이미 가입했어요':'처음이에요 (가입)'}</button>${up?'':'<button data-g="reset">비밀번호를 잊었어요</button>'}</div>`;
+}
+gate.addEventListener('input',e=>{if(e.target.id==='gMail')gateMail=e.target.value});
+gate.addEventListener('keydown',e=>{if(e.key==='Enter'&&/gMail|gPw/.test(e.target.id)){const b=gbody.querySelector('.btn.pri');if(b)b.click()}});
+gate.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-g]');if(!b||!cloud||!cloud.auth)return;
+ const g=b.dataset.g,{au,auth}=cloud;
+ if(g==='login'||g==='signup'||g==='reset')return setGate(g);
+ if(g==='logout'){au.signOut(auth).catch(console.error);return}
+ const mail=(gateMail||'').trim().toLowerCase(),pw=($('#gPw')||{}).value||'';
+ if(/dologin|dosignup|doreset/.test(g)&&!isCompanyMail(mail))return setGate(gateView,'회사 메일(@'+COMPANY_DOMAINS.join(', @')+')만 쓸 수 있어요');
+ gateBusy=true;renderGate();
+ try{
+  if(g==='dologin'){await au.signInWithEmailAndPassword(auth,mail,pw);gateBusy=false;return checkAccess()}
+  if(g==='dosignup'){
+   const cur=auth.currentUser;let cred;
+   /* 예전에 익명으로 쓴 글이 있으면 같은 계정 번호를 이어받아 계속 고칠 수 있게 연결 */
+   if(cur&&cur.isAnonymous)cred=await au.linkWithCredential(cur,au.EmailAuthProvider.credential(mail,pw));
+   else cred=await au.createUserWithEmailAndPassword(auth,mail,pw);
+   await au.sendEmailVerification(cred.user);gateBusy=false;return checkAccess('인증 메일을 보냈어요',true)}
+  if(g==='doreset'){await au.sendPasswordResetEmail(auth,mail);gateBusy=false;return setGate('login','재설정 메일을 보냈어요. 메일에서 새 비밀번호를 정한 뒤 로그인해 주세요',true)}
+  if(g==='resend'){await au.sendEmailVerification(auth.currentUser);gateBusy=false;return setGate('verify','인증 메일을 다시 보냈어요',true)}
+  if(g==='checkverify'){
+   await auth.currentUser.reload();await auth.currentUser.getIdToken(true);gateBusy=false;
+   return checkAccess(auth.currentUser.emailVerified?'':'아직 인증이 확인되지 않았어요. 메일의 링크를 누른 뒤 다시 눌러 주세요')}
+ }catch(err){console.error(err);gateBusy=false;setGate(gateView,authErr(err))}
+});
+/* 지금 로그인한 계정으로 앱을 쓸 수 있는지 판단해서 화면을 열거나 로그인 화면을 보여 줌 */
+function checkAccess(msg,ok){
+ const u=cloud.auth.currentUser;
+ cloud.uid=u?u.uid:null;
+ const good=!!(u&&!u.isAnonymous&&u.emailVerified&&isCompanyMail(u.email));
+ if(good){if(!cloud.ok){cloud.ok=true;gate.hidden=true;startListen()}return}
+ if(cloud.ok){cloud.ok=false;stopListen()}
+ gate.hidden=false;
+ if(u&&!u.isAnonymous&&!isCompanyMail(u.email)){cloud.au.signOut(cloud.auth).catch(console.error);return setGate('login','회사 메일 계정이 아니에요')}
+ if(u&&!u.isAnonymous&&!u.emailVerified)return setGate('verify',msg,ok);
+ setGate(gateView==='signup'||gateView==='reset'?gateView:'login',msg,ok);
+}
+function startListen(){
+ const {db,fs}=cloud;
+ cloudState='connecting';
+ const fail=e=>{console.error(e);cloudState='error';if(view==='list')renderListSoft()};
+ cloud.unsub=[
+  fs.onSnapshot(fs.collection(db,'places'),snap=>{
+   cloudPlaces=snap.docs.map(d=>{const x=d.data();return{id:d.id,name:x.name,cat:CATS[x.cat]?x.cat:'한식',lng:x.lng,lat:x.lat,price:x.price||'',reserve:!!x.reserve,
+    wait:x.reserve?'예약 방법 정보 없음':'현장 대기',hours:'정보 없음',parking:'정보 없음',tags:[],kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null}}).filter(p=>typeof p.lng==='number'&&typeof p.lat==='number');
+   cloudState='on';cloudRefresh();
+  },fail),
+  fs.onSnapshot(fs.collection(db,'reviews'),snap=>{
+   const m={};
+   snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(x=>{(m[x.pid]=m[x.pid]||[]).push({id:x.id,uid:x.uid||null,n:x.n||'익명',s:Math.min(5,Math.max(1,x.s|0)),t:x.t||'',d:x.d||''})});
+   cloudReviews=m;cloudState='on';cloudRefresh();
+  },fail)];
+}
+function stopListen(){
+ (cloud.unsub||[]).forEach(f=>{try{f()}catch(e){}});cloud.unsub=[];
+ cloudPlaces=[];cloudReviews={};cloudState='connecting';
+ if(view!=='list'){tmpMk.remove();clearRoute();view='list';render()}
+ cloudRefresh();
+}
 async function initCloud(){
  if(!FIREBASE_CONFIG)return;
+ gate.hidden=false;renderGate();
  try{
   const base='https://www.gstatic.com/firebasejs/'+FB_VER+'/';
   const [appM,fs,au]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-firestore.js'),import(base+'firebase-auth.js')]);
   const app=appM.initializeApp(FIREBASE_CONFIG);
   const db=fs.getFirestore(app);
-  cloud={db,fs,uid:null};
-  /* 익명 로그인: 아이디·비밀번호 없이 이 브라우저에 번호(uid)를 하나 줍니다.
-     글에 이 번호가 같이 저장되고, 같은 번호인 브라우저만 그 글을 고치거나 지울 수 있습니다.
-     (브라우저 데이터를 지우면 번호가 바뀌어 예전 글은 못 고칩니다. 그때는 Firebase 콘솔에서 삭제) */
-  try{
-   const auth=au.getAuth(app);
-   au.onAuthStateChanged(auth,u=>{cloud.uid=u?u.uid:null;if(u)cloudRefresh()});
-   au.signInAnonymously(auth).catch(e=>console.error('익명 로그인 실패: Firebase 콘솔 > Authentication > 로그인 방법에서 익명을 켰는지 확인하세요',e));
-  }catch(e){console.error(e)}
-  let first=true;
-  const fail=e=>{console.error(e);cloudState='error';if(view==='list')renderListSoft()};
-  fs.onSnapshot(fs.collection(db,'places'),snap=>{
-   cloudPlaces=snap.docs.map(d=>{const x=d.data();return{id:d.id,name:x.name,cat:CATS[x.cat]?x.cat:'한식',lng:x.lng,lat:x.lat,price:x.price||'',reserve:!!x.reserve,
-    wait:x.reserve?'예약 방법 정보 없음':'현장 대기',hours:'정보 없음',parking:'정보 없음',tags:[],kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null}}).filter(p=>typeof p.lng==='number'&&typeof p.lat==='number');
-   cloudState='on';cloudRefresh();
-  },fail);
-  fs.onSnapshot(fs.collection(db,'reviews'),snap=>{
-   const m={};
-   snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(x=>{(m[x.pid]=m[x.pid]||[]).push({id:x.id,uid:x.uid||null,n:x.n||'익명',s:Math.min(5,Math.max(1,x.s|0)),t:x.t||'',d:x.d||''})});
-   cloudReviews=m;cloudState='on';cloudRefresh();
-  },fail);
- }catch(e){console.error(e);cloud=null;cloudState='error';if(view==='list')renderListSoft()}
+  const auth=au.getAuth(app);
+  auth.languageCode='ko';              /* 인증·재설정 메일을 한국어로 */
+  cloud={db,fs,au,auth,uid:null,ok:false,unsub:[]};
+  /* 로그인·로그아웃할 때마다 다시 판단. 익명 로그인은 더 이상 하지 않음(예전 익명 계정은 가입 때 이어받음) */
+  au.onAuthStateChanged(auth,()=>checkAccess());
+ }catch(e){console.error(e);cloud=null;cloudState='error';setGate('error')}
 }
 
 renderChips();setSheet('mid');render();initCloud();
