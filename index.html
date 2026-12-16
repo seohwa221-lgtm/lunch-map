@@ -911,11 +911,9 @@ const FIREBASE_CONFIG={
 const FB_VER='13.5.1';
 /* 회사 메일 도메인은 Firestore의 domains/{도메인} 문서가 회사 번호를 정함 (회사 등록 때 같이 만들어짐).
    gmail·naver 같은 개인 메일은 회사로 쓸 수 없음 (firestore.rules의 publicMail과 같은 목록) */
-const PUBLIC_MAIL=/^(gmail\.com|googlemail\.com|naver\.com|daum\.net|hanmail\.net|kakao\.com|nate\.com|hotmail\.com|outlook\.com|outlook\.kr|live\.com|live\.co\.kr|msn\.com|yahoo\.com|yahoo\.co\.kr|icloud\.com|me\.com|mac\.com|proton\.me|protonmail\.com|gmx\.com|aol\.com|korea\.com|empas\.com|lycos\.co\.kr|zoho\.com|mail\.com|yandex\.com|qq\.com|163\.com)$/;
+const PUBLIC_MAIL=/^(gmail\.com|googlemail\.com|naver\.com|daum\.net|hanmail\.net|kakao\.com|nate\.com|hotmail\.com|outlook\.com|outlook\.kr|live\.com|live\.co\.kr|msn\.com|yahoo\.com|yahoo\.co\.kr|icloud\.com|me\.com|mac\.com|proton\.me|protonmail\.com|gmx\.com|aol\.com|korea\.com|empas\.com|lycos\.co\.kr|zoho\.com|mail\.com|yandex\.com|qq\.com|163\.com|mailinator\.com|guerrillamail\.com|guerrillamail\.net|guerrillamailblock\.com|sharklasers\.com|grr\.la|pokemail\.net|spam4\.me|10minutemail\.com|10minutemail\.net|temp-mail\.org|tempmail\.com|tempmail\.net|tempmailo\.com|tmpmail\.org|tmpmail\.net|yopmail\.com|yopmail\.net|yopmail\.fr|dispostable\.com|maildrop\.cc|getnada\.com|nada\.email|trashmail\.com|trashmail\.de|mohmal\.com|emailondeck\.com|throwawaymail\.com|mailnesia\.com|tempr\.email|inboxkitten\.com|1secmail\.com|1secmail\.net|1secmail\.org|minuteinbox\.com|mail\.tm|mail\.gw|mintemail\.com|fakeinbox\.com|spamgourmet\.com|mailcatch\.com|burnermail\.io|tempinbox\.com|emailfake\.com|fakemail\.net|mytemp\.email|luxusmail\.org|dropmail\.me|10mail\.org|emltmp\.com|spambox\.us|harakirimail\.com|mailpoof\.com|tempail\.com|tempmailaddress\.com|discard\.email|33mail\.com|anonaddy\.me|simplelogin\.com|duck\.com|mozmail\.com|privaterelay\.appleid\.com|relay\.firefox\.com)$/;
 /* 관리자 화면을 여는 전체 관리자 계정 (규칙 firestore.rules의 SUPER()와 같아야 함) */
 const SUPER=['eCz6kMRV6XWWYydBk6g5kGGOtR73','1XBuKNV57ZbvqpZhhGcuR338eHQ2'];
-/* 점검용 시험 계정: 숨김 회사 'qa' 소속, 메일 인증 없이 쓸 수 있음 (규칙의 TEST()) */
-const TEST_UID='mKS7l9tVzNNdrYBGKAb8xXlPdrx1';
 /* 작성자 이름: 로그인하면 마이페이지의 팀 이름으로 고정 */
 const author=()=>cloud&&cloud.profile&&cloud.profile.team?cloud.profile.team:((store.nick||'').trim().slice(0,20)||'익명');
 const mailDom=m=>{const d=String(m||'').trim().toLowerCase().split('@');return d.length===2&&d[0]&&/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d[1])?d[1]:''};
@@ -1479,7 +1477,7 @@ chipsEl.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&c
 
 const segHTML=()=>`<div class="seg"><button data-mode="car" class="${mode==='car'?'on':''}">${IC.car}차</button><button data-mode="walk" class="${mode==='walk'?'on':''}">${IC.walk}도보</button></div>`;
 function itemHTML(p){const t=getT(p,mode),a=avg(p),far=mode==='walk'&&t.min>40;
-  return `<div class="item" data-id="${p.id}">${p.cover?`<div class="thumb ph"><img src="${esc(p.cover)}" alt="" loading="lazy"></div>`:`<div class="thumb" style="--c:${CATS[p.cat]}">${ico(p.cat,CATS[p.cat])}</div>`}
+  return `<div class="item" data-id="${esc(p.id)}">${p.cover?`<div class="thumb ph"><img src="${esc(p.cover)}" alt="" loading="lazy"></div>`:`<div class="thumb" style="--c:${CATS[p.cat]}">${ico(p.cat,CATS[p.cat])}</div>`}
   <div class="info"><div class="nm">${esc(p.name)}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${p.reviews.length})</span>`:'<span>리뷰 없음</span>'}<span>· ${esc(p.cat)}</span>${p.reserve?'<span class="badge">예약 가능</span>':''}</div></div>
   <div class="time ${far?'far':''} ${t.real?'':'est'}"><b>${far?'도보 비추천':fmtMin(t.min)}</b><small>${mode==='car'?'차':'도보'} · ${fmtKm(t.km)}</small></div></div>`}
 function renderList(){
@@ -2327,9 +2325,8 @@ async function registerCompany(name,origin,addr,ll){
 let lastMember=null,agreeAsked=false;
 function checkAccess(msg,ok){
  const u=cloud.auth.currentUser;
- const isTest=!!(u&&u.uid===TEST_UID);
- /* 메일 인증까지 마친 회사 메일 계정 (시험 계정은 예외) */
- const good=!!(u&&!u.isAnonymous&&mailDom(u.email)&&(isTest||(u.emailVerified&&isCompanyMail(u.email))));
+ /* 메일 인증까지 마친 회사 메일 계정 */
+ const good=!!(u&&!u.isAnonymous&&mailDom(u.email)&&u.emailVerified&&isCompanyMail(u.email));
  cloud.uid=good?u.uid:null;
  if(good){
   if(!cloud.ok){cloud.ok=true;cloud.co=undefined;cloud.profile=undefined;startProfile()}
@@ -2337,7 +2334,7 @@ function checkAccess(msg,ok){
  const m=member();
  if(lastMember!==m){const first=lastMember===null;lastMember=m;if(!first||m)loginChanged()}
  navPaint();
- if(u&&!u.isAnonymous&&!isTest&&!isCompanyMail(u.email)){cloud.au.signOut(cloud.auth).catch(console.error);if(gateWant)setGate('login','개인 메일(gmail·naver 등) 계정은 쓸 수 없어요. 회사 메일로 가입해 주세요');return}
+ if(u&&!u.isAnonymous&&!isCompanyMail(u.email)){cloud.au.signOut(cloud.auth).catch(console.error);if(gateWant)setGate('login','개인 메일(gmail·naver 등) 계정은 쓸 수 없어요. 회사 메일로 가입해 주세요');return}
  /* 예전부터 쓰던 사람(이름은 있고 개인정보 동의만 없음): 들어오자마자 동의 화면을 한 번 띄움 */
  if(good&&!m&&cloud.co&&cloud.profile&&cloud.profile.team&&!cloud.profile.agree&&!agreeAsked){agreeAsked=true;gateWant=true}
  if(!gateWant){gate.hidden=true;return}
@@ -2382,7 +2379,8 @@ function startListen(force){
  const fail=e=>{if(key!==listenKey)return;if(e&&e.code==='permission-denied'&&key.endsWith('|m')&&!canSeeCo(CO))return setTimeout(()=>startListen(true));console.error(e);cloudState='error';if(view==='list')renderListSoft()};
  const live=()=>co===CO&&key===listenKey;
  cloud.unsub=[
-  fs.onSnapshot(fs.query(col('reports'),W('co','==',co)),snap=>{if(!live())return;
+  /* 신고 목록(누가 신고했는지 포함)은 그 회사 사람·관리자만 읽을 수 있음 → 손님은 구독 안 함 */
+  (canSeeCo(co)?fs.onSnapshot:()=>{reports=new Map();reportDocs=[];return ()=>{}})(fs.query(col('reports'),W('co','==',co)),snap=>{if(!live())return;
    const m=new Map(),raw=[];snap.docs.forEach(d=>{const x=d.data();if(!x||!x.t||!x.id)return;raw.push({...x,did:d.id});const k=rptKey(x.t,x.id);(m.get(k)||m.set(k,[]).get(k)).push(x.uid)});
    reports=m;reportDocs=raw;rptRefresh();pageRefresh('reports');
   },e=>console.warn('reports',e&&e.code)),
