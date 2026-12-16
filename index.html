@@ -187,6 +187,14 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .phgrid .best{position:absolute;left:5px;top:5px;padding:2px 6px;border-radius:8px;background:#fee500;color:#191919;font-size:10.5px;font-weight:800}
 .phadd{display:grid;place-items:center;align-content:center;gap:4px;font-size:12.5px;font-weight:700;color:var(--sub,#666);border:1.5px dashed var(--line)!important;background:#fff!important}
 .phadd b{font-size:22px;line-height:1}
+.rvpics{display:flex;gap:6px;margin-top:8px;overflow-x:auto}
+.rvpics button{flex:none;width:76px;height:76px;border-radius:10px;overflow:hidden;padding:0;border:0;background:var(--soft,#f4f5f7)}
+.rvpics img{width:100%;height:100%;object-fit:cover;display:block}
+.rvattach{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.rvattach span{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden}
+.rvattach span img{width:100%;height:100%;object-fit:cover}
+.rvattach span button{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:13px;line-height:20px;padding:0}
+.rvattach .rvadd{height:64px;padding:0 12px;border-radius:10px;border:1.5px dashed var(--line);background:#fff;font-size:13px;font-weight:600;color:var(--sub,#666)}
 .phnote{margin-top:6px;font-size:12px;color:var(--sub,#666)}
 .lb{position:fixed;inset:0;z-index:60;background:rgba(10,10,12,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
 .lb[hidden]{display:none}
@@ -415,6 +423,7 @@ textarea,.field input{border:1px solid var(--line)}
 <div class="toast" id="toast"></div>
 <div class="lb" id="lb" hidden></div>
 <input type="file" id="phFile" accept="image/*" hidden>
+<input type="file" id="rvFile" accept="image/*" multiple hidden>
 <div class="gate" id="gate" hidden><div class="gbox"><h1>부강 점심지도</h1><div id="gbody"></div></div></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -828,6 +837,8 @@ function frameSelected(){
  OpenFreeMap 지도 자료의 건물 윤곽을 써서, 핀이 안에 있는 건물(없으면 40m 안의 가장 가까운 건물)을 찾음 */
 let bhlAt=null;
 function inRing(pt,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if(((yi>pt[1])!==(yj>pt[1]))&&(pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi))c=!c}return c}
+/* 다각형 넓이(경위도 단위, 크기 비교용) */
+function ringArea(r){let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=(r[j][0]+r[i][0])*(r[j][1]-r[i][1]);return Math.abs(a/2)}
 function polysOf(g){return g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[]}
 function bldDist(pt,g){let best=Infinity;polysOf(g).forEach(poly=>{if(inRing(pt,poly[0])&&!poly.slice(1).some(h=>inRing(pt,h)))best=0;else poly[0].forEach(c=>{best=Math.min(best,hav({lng:pt[0],lat:pt[1]},{lng:c[0],lat:c[1]}))})});return best}
 function highlightBuilding(ll){
@@ -836,11 +847,20 @@ function highlightBuilding(ll){
  if(!bhlAt){src.setData({type:'FeatureCollection',features:[]});return}
  const run=()=>{
   if(!bhlAt)return;
-  const vs=Object.keys(map.getStyle().sources).find(k=>map.getStyle().sources[k].type==='vector');
-  let fs=[];try{fs=map.querySourceFeatures(vs,{sourceLayer:'building'})}catch(e){}
-  /* 지도 자료는 여러 건물을 한 덩어리(MultiPolygon)로 묶어 두기도 해서, 덩어리 안의 건물 하나하나를 따로 비교 */
-  let hit=null,hd=0.04;
-  fs.forEach(f=>polysOf(f.geometry).forEach(poly=>{const d=bldDist(bhlAt,{type:'Polygon',coordinates:poly});if(d<hd){hd=d;hit=poly}}));
+  const st=map.getStyle(),vs=Object.keys(st.sources).find(k=>st.sources[k].type==='vector');
+  /* 1순위: 지금 화면에 그려진 건물(가장 자세한 확대 단계 자료).
+   2순위: 불러 둔 타일 전체. 덜 확대된 타일에는 붙은 건물들이 한 덩어리로 합쳐져 있어서,
+   핀을 품은 건물이 여러 개면 '가장 작은 것'을 고르면 실제 건물 하나가 됨 */
+  const blayers=st.layers.filter(l=>l['source-layer']==='building'&&map.getLayer(l.id)).map(l=>l.id);
+  let fs=[];
+  try{const pt=map.project(bhlAt),r=4;fs=map.queryRenderedFeatures([[pt.x-r,pt.y-r],[pt.x+r,pt.y+r]],{layers:blayers})}catch(e){}
+  try{fs=fs.concat(map.querySourceFeatures(vs,{sourceLayer:'building'}))}catch(e){}
+  let hit=null,hd=0.04,ha=Infinity;
+  fs.forEach(f=>polysOf(f.geometry).forEach(poly=>{
+   const d=bldDist(bhlAt,{type:'Polygon',coordinates:poly});
+   if(d===0){const a=ringArea(poly[0]);if(hd>0||a<ha){hd=0;ha=a;hit=poly}}
+   else if(hd>0&&d<hd){hd=d;hit=poly}
+  }));
   if(!hit){src.setData({type:'FeatureCollection',features:[]});return false}
   src.setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:hit}}]});return true;
  };
@@ -950,8 +970,9 @@ function renderDetail(){
  <h3>리뷰 <small>${n}개</small></h3>
  ${n?`<div class="sum"><div class="big"><b>${a.toFixed(1)}</b><div>${starStr(a)}</div></div><div class="bars">${dist.map(([s,k])=>`<div>${s}<p><i style="width:${k/n*100}%"></i></p></div>`).join('')}</div></div>`:''}
  <div class="write">${nickHTML()}<div class="stars" id="rvStars">${[1,2,3,4,5].map(i=>`<button data-star="${i}" class="${i<=rvStar?'on':''}" aria-label="${i}점">★</button>`).join('')}</div>
- <textarea id="rvText" placeholder="메뉴, 대기 시간, 주차 팁 등을 남겨 주세요">${rvEdit?esc(rvEdit.t):''}</textarea>${rvEdit?'<div class="rvbtns"><button class="btn" data-act="rvcancel">취소</button><button class="btn pri" data-act="post">리뷰 수정 완료</button></div>':'<button class="btn pri" data-act="post">리뷰 등록</button>'}</div>
- ${p.reviews.map(r=>`<div class="rv"><header><span class="av" style="background:${CATS[p.cat]}">${esc(r.n[0])}</span><b>${esc(r.n)}</b><span class="s">${starStr(r.s)}</span><small>${esc(r.d)}</small></header><p>${esc(r.t)}</p>${mine(r)&&r.id?`<div class="rvown"><button data-rvedit="${esc(r.id)}">수정</button><button data-rvdel="${esc(r.id)}" class="${delArm==='r'+r.id?'danger':''}">${delArm==='r'+r.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:''}</div>`).join('')}`;
+ <textarea id="rvText" placeholder="메뉴, 대기 시간, 주차 팁 등을 남겨 주세요">${rvEdit?esc(rvEdit.t):''}</textarea>
+ ${cloud&&!rvEdit&&!p.local?`<div class="rvattach">${rvFiles.map((f,i)=>`<span><img src="${f.url}" alt=""><button data-rvx="${i}" aria-label="빼기">×</button></span>`).join('')}${rvFiles.length<3?'<button class="rvadd" data-act="rvphoto">📷 사진 첨부</button>':''}</div>`:''}${rvEdit?'<div class="rvbtns"><button class="btn" data-act="rvcancel">취소</button><button class="btn pri" data-act="post">리뷰 수정 완료</button></div>':'<button class="btn pri" data-act="post">리뷰 등록</button>'}</div>
+ ${p.reviews.map(r=>`<div class="rv"><header><span class="av" style="background:${CATS[p.cat]}">${esc(r.n[0])}</span><b>${esc(r.n)}</b><span class="s">${starStr(r.s)}</span><small>${esc(r.d)}</small></header><p>${esc(r.t)}</p>${r.local?'':`<div class="rvphs" data-rid="${esc(r.id)}">${rvPhotosHTML(r)}</div>`}${mine(r)&&r.id?`<div class="rvown"><button data-rvedit="${esc(r.id)}">수정</button><button data-rvdel="${esc(r.id)}" class="${delArm==='r'+r.id?'danger':''}">${delArm==='r'+r.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:''}</div>`).join('')}`;
 }
 
 /* ---------- 예약 ----------
@@ -1064,6 +1085,9 @@ function render(){document.body.className=document.body.className.replace(/\bv-\
  photos/{id}: 작은 사진(th, 약 10KB)·좋아요(likes=누른 계정 목록, lc=개수)·올린 사람
  photoData/{id}: 크게 볼 사진(img, 약 150~300KB). 누를 때만 불러와 사용량을 아낌
  가게 문서의 cover/coverId: 좋아요가 가장 많은 사진의 작은 사진 (목록 그림). 같으면 먼저 올린 사진 */
+let rvFiles=[];/* 리뷰에 붙일 사진 (최대 3장, 올리기 전) */
+function rvFilesClear(){rvFiles.forEach(f=>URL.revokeObjectURL(f.url));rvFiles=[]}
+function paintRvAttach(){const y=body.scrollTop,ta=$('#rvText'),tv=ta?ta.value:'',st=rvStar;renderDetail();rvStar=st;const t2=$('#rvText');if(t2)t2.value=tv;document.querySelectorAll('#rvStars button').forEach((x,i)=>x.classList.toggle('on',i<rvStar));body.scrollTop=y}
 let pho={pid:null,list:[],ready:false,unsub:null},phBusy=false,lbId=null;
 function photosOff(){if(pho.unsub)pho.unsub();pho={pid:null,list:[],ready:false,unsub:null};closeLb()}
 function photosOn(p){
@@ -1071,7 +1095,7 @@ function photosOn(p){
  const {db,fs}=cloud;pho.pid=p.id;
  pho.unsub=fs.onSnapshot(fs.query(fs.collection(db,'photos'),fs.where('pid','==',p.id)),snap=>{
   if(pho.pid!==p.id)return;
-  pho.list=snap.docs.map(d=>{const x=d.data();return{id:d.id,th:x.th||'',uid:x.uid||'',by:x.by||'',ts:x.ts||0,likes:Array.isArray(x.likes)?x.likes:[],lc:x.lc|0}})
+  pho.list=snap.docs.map(d=>{const x=d.data();return{id:d.id,th:x.th||'',uid:x.uid||'',by:x.by||'',ts:x.ts||0,rid:x.rid||'',likes:Array.isArray(x.likes)?x.likes:[],lc:x.lc|0}})
    .sort((a,b)=>b.lc-a.lc||a.ts-b.ts);
   pho.ready=true;paintPhotos();syncCover(p.id);if(lbId)paintLb();
  },e=>{console.error(e);pho.ready=true;paintPhotos()});
@@ -1083,7 +1107,15 @@ function photosHTML(p){
   ${pho.pid===p.id?pho.list.map((x,i)=>`<button data-ph="${esc(x.id)}"><img src="${esc(x.th)}" alt="" loading="lazy">${i===0&&x.lc>0?'<span class="best">대표</span>':''}<span class="lk ${x.likes.includes(me)?'on':''}">♥ ${x.lc}</span></button>`).join(''):''}
  </div>${n?'<div class="phnote">좋아요가 가장 많은 사진이 목록 그림으로 쓰여요. 사진을 눌러 크게 보고 좋아요를 눌러 주세요</div>':pho.ready?'<div class="phnote">첫 사진을 올려 주세요. 목록 그림으로 쓰여요</div>':''}`;
 }
-function paintPhotos(){const el=$('#phBox');if(el&&selected&&view==='detail')el.innerHTML=photosHTML(selected)}
+function paintPhotos(){const el=$('#phBox');if(el&&selected&&view==='detail')el.innerHTML=photosHTML(selected);
+ document.querySelectorAll('.rvphs[data-rid]').forEach(x=>{const r=selected&&selected.reviews.find(y=>y.id===x.dataset.rid);x.innerHTML=r?rvPhotosHTML(r):''})}
+/* 리뷰에 보일 사진: 리뷰에 첨부한 사진 + 그 사람이 리뷰 없이 따로 올린 사진(그 사람의 가장 최근 리뷰에) */
+function rvPhotos(r){
+ if(!selected||pho.pid!==selected.id||!r.uid)return [];
+ const latest=selected.reviews.filter(y=>y.uid===r.uid&&!y.local).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
+ return pho.list.filter(x=>x.rid===r.id||(!x.rid&&x.uid===r.uid&&latest&&latest.id===r.id)).sort((a,b)=>a.ts-b.ts);
+}
+function rvPhotosHTML(r){const l=rvPhotos(r);return l.length?`<div class="rvpics">${l.map(x=>`<button data-ph="${esc(x.id)}"><img src="${esc(x.th)}" alt="" loading="lazy"></button>`).join('')}</div>`:''}
 /* 목록 그림(cover)을 좋아요 1등 사진과 맞춤. 누가 보든 같은 값을 쓰므로 여러 명이 동시에 고쳐도 결과는 같음 */
 function syncCover(pid){
  const p=places.find(x=>x.id===pid);if(!p||p.local||!cloud||!cloud.ok)return;
@@ -1104,12 +1136,12 @@ async function shrink(file,max,limit,square){
   throw new Error('too big');
  }finally{URL.revokeObjectURL(url)}
 }
-async function uploadPhoto(p,file){
+async function uploadPhoto(p,file,rid){
  if(!/^image\//.test(file.type||'image/'))throw new Error('not image');
  const [img,th]=await Promise.all([shrink(file,1280,400000,false).catch(()=>shrink(file,900,400000,false)),shrink(file,240,28000,true)]);
  const {db,fs}=cloud,uid=await cloudUid(),ref=fs.doc(fs.collection(db,'photos'));
  const b=fs.writeBatch(db);
- b.set(ref,{pid:p.id,th,uid,by:author(),ts:Date.now(),likes:[],lc:0});
+ b.set(ref,{pid:p.id,th,uid,by:author(),ts:Date.now(),likes:[],lc:0,...(rid?{rid}:{})});
  b.set(fs.doc(db,'photoData',ref.id),{img,uid});
  await b.commit();
 }
@@ -1150,6 +1182,12 @@ lb.addEventListener('click',e=>{
   b.disabled=true;deletePhoto(x).then(()=>{delete lbImg[x.id];closeLb();toast('사진을 삭제했어요')}).catch(err=>{console.error(err);b.disabled=false;toast('삭제하지 못했어요')});
  }
 });
+$('#rvFile').addEventListener('change',e=>{
+ const fl=[...(e.target.files||[])].filter(f=>/^image\//.test(f.type||'image/'));e.target.value='';
+ fl.slice(0,3-rvFiles.length).forEach(f=>rvFiles.push({f,url:URL.createObjectURL(f)}));
+ if(fl.length>3)toast('리뷰 사진은 3장까지 붙일 수 있어요');
+ paintRvAttach();
+});
 $('#phFile').addEventListener('change',e=>{
  const f=e.target.files&&e.target.files[0];e.target.value='';
  const p=selected;if(!f||!p)return;
@@ -1161,10 +1199,10 @@ function select(id){
  if(picking)return;
  selected=places.find(p=>p.id===id);if(!selected)return;
  view='detail';rvStar=0;rvEdit=null;delArm=null;bookOpen=false;if(sheetState!=='mid')setSheet('mid');if(isDesk())setFold(false);
- kLive=null;if(pho.pid!==selected.id)photosOn(selected);render();kakaoLive(selected);highlightBuilding([selected.lng,selected.lat]);want(selected,'car');want(selected,'walk');drawRoute(true);frameSelected();queueDeclutter();
+ kLive=null;if(pho.pid!==selected.id){photosOn(selected);rvFilesClear()}render();kakaoLive(selected);highlightBuilding([selected.lng,selected.lat]);want(selected,'car');want(selected,'walk');drawRoute(true);frameSelected();queueDeclutter();
 }
 function back(){
- highlightBuilding(null);kLive=null;kSel=null;photosOff();view='list';selected=null;rvEdit=null;delArm=null;bookOpen=false;if(draft.editId)draft=emptyDraft();dupWarn=null;clearRoute();tmpMk.remove();render();queueDeclutter();
+ highlightBuilding(null);kLive=null;kSel=null;photosOff();rvFilesClear();view='list';selected=null;rvEdit=null;delArm=null;bookOpen=false;if(draft.editId)draft=emptyDraft();dupWarn=null;clearRoute();tmpMk.remove();render();queueDeclutter();
  fitNear(900);
 }
 function openHQ(){if(picking)return;if(isDesk())setFold(false);highlightBuilding(null);selected=null;clearRoute();view='hq';if(sheetState==='mini')setSheet('mid');render();map.flyTo({center:[HQ.lng,HQ.lat],zoom:16,padding:pad(),duration:900});queueDeclutter()}
@@ -1200,6 +1238,7 @@ body.addEventListener('click',e=>{
  if(b.dataset.star){rvStar=+b.dataset.star;document.querySelectorAll('#rvStars button').forEach((x,i)=>x.classList.toggle('on',i<rvStar));return}
  if(b.dataset.fstar){draft.s=+b.dataset.fstar;document.querySelectorAll('#fStars button').forEach((x,i)=>x.classList.toggle('on',i<draft.s));return}
  if(b.dataset.ph){openLb(b.dataset.ph);return}
+ if(b.dataset.rvx!=null){const f=rvFiles.splice(+b.dataset.rvx,1)[0];if(f)URL.revokeObjectURL(f.url);paintRvAttach();return}
  if(b.dataset.ks){const r=ks.res.find(x=>String(x.id)===b.dataset.ks);if(r)openKpoi(r);return}
  if(b.dataset.cat){draft.cat=b.dataset.cat;document.querySelectorAll('.pick button').forEach(x=>x.classList.toggle('on',x.dataset.cat===draft.cat));return}
  const act=b.dataset.act;
@@ -1223,6 +1262,7 @@ body.addEventListener('click',e=>{
   withdraw().catch(e=>{console.error(e);b.disabled=false;
    if(e&&/requires-recent-login/.test(e.code||'')){toast('보안을 위해 다시 로그인한 뒤 탈퇴해 주세요');cloud.au.signOut(cloud.auth)}else toast('탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
  if(act==='dice')return $('#diceBtn').click();
+ if(act==='rvphoto')return $('#rvFile').click();
  if(act==='phadd'){if(!cloud||!cloud.ok)return toast('로그인 후 올릴 수 있어요');return $('#phFile').click()}
  if(act==='addplace'){$('#q').focus();return toast('가게 이름을 검색하면 바로 등록할 수 있어요')}
  if(act==='manualadd')return startManualAdd();
@@ -1245,7 +1285,15 @@ body.addEventListener('click',e=>{
   const r={n:author(),s:rvStar,t:txt.slice(0,500),d:today()};
   if(cloud){
    const ta=$('#rvText'),st=rvStar;ta.value='';rvStar=0;b.disabled=true;$('#rvText').blur();
-   cloudAddReview(selected.id,r).then(()=>{b.disabled=false;toast('리뷰가 등록됐어요. 동료들에게도 보여요')}).catch(e=>{console.error(e);b.disabled=false;const t2=$('#rvText');if(t2)t2.value=txt;rvStar=st;toast('리뷰 등록에 실패했어요. 잠시 후 다시 시도해 주세요')});
+   const p0=selected,files=rvFiles.map(x=>x.f);rvFiles.forEach(x=>URL.revokeObjectURL(x.url));rvFiles=[];
+   cloudAddReview(p0.id,r).then(async rid=>{
+    b.disabled=false;
+    if(!files.length)return toast('리뷰가 등록됐어요. 동료들에게도 보여요');
+    toast('리뷰가 등록됐어요. 사진 올리는 중…');
+    /* 서버 규칙이 아직 리뷰 첨부(rid)를 모르면 일반 사진으로 올림: 그래도 이 사람의 최근 리뷰에 같이 보임 */
+    let ok=0;for(const f of files){try{await uploadPhoto(p0,f,rid).catch(e=>{if(e&&e.code==='permission-denied')return uploadPhoto(p0,f);throw e});ok++}catch(e){console.error(e)}}
+    toast(ok===files.length?'리뷰와 사진이 등록됐어요':'리뷰는 등록됐지만 사진 '+(files.length-ok)+'장을 올리지 못했어요');
+   }).catch(e=>{console.error(e);b.disabled=false;const t2=$('#rvText');if(t2)t2.value=txt;rvStar=st;toast('리뷰 등록에 실패했어요. 잠시 후 다시 시도해 주세요')});
    return}
   r.id='r'+Math.random().toString(36).slice(2,10);
   selected.reviews.unshift({...r,local:true});(store.reviews[selected.id]=store.reviews[selected.id]||[]).unshift(r);save();
@@ -1375,7 +1423,8 @@ async function cloudAddPlace(p,first){
 }
 async function cloudAddReview(pid,r){
  const {db,fs}=cloud;
- await fs.addDoc(fs.collection(db,'reviews'),{pid,n:r.n,s:r.s,t:r.t,d:r.d,ts:Date.now(),uid:await cloudUid()});
+ const ref=await fs.addDoc(fs.collection(db,'reviews'),{pid,n:r.n,s:r.s,t:r.t,d:r.d,ts:Date.now(),uid:await cloudUid()});
+ return ref.id;
 }
 /* 회사 메일 로그인이 끝난 상태인지 확인하고 계정 번호(uid)를 돌려줌 */
 function cloudUid(){
@@ -1406,6 +1455,8 @@ async function editReview(p,r,st,txt){
 async function removeReview(p,r){
  if(r.local){store.reviews[p.id]=(store.reviews[p.id]||[]).filter(q=>q.id!==r.id);save();localRefresh();return}
  const {db,fs}=cloud;await cloudUid();
+ /* 이 리뷰에 첨부한 사진도 같이 삭제 */
+ await Promise.all(pho.list.filter(x=>x.rid===r.id&&x.uid===cloud.uid).map(x=>deletePhoto(x).catch(console.error)));
  await fs.deleteDoc(fs.doc(db,'reviews',r.id));
 }
 /* ---------- 회사 메일 로그인 ----------
@@ -1507,7 +1558,7 @@ function startListen(){
   },fail),
   fs.onSnapshot(fs.collection(db,'reviews'),snap=>{
    const m={};
-   snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(x=>{(m[x.pid]=m[x.pid]||[]).push({id:x.id,uid:x.uid||null,n:x.n||'익명',s:Math.min(5,Math.max(1,x.s|0)),t:x.t||'',d:x.d||''})});
+   snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(x=>{(m[x.pid]=m[x.pid]||[]).push({id:x.id,uid:x.uid||null,ts:x.ts||0,n:x.n||'익명',s:Math.min(5,Math.max(1,x.s|0)),t:x.t||'',d:x.d||''})});
    cloudReviews=m;cloudState='on';cloudRefresh();
   },fail)];
 }
