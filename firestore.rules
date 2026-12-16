@@ -5,7 +5,9 @@ rules_version = '2';
 //   Firebase 콘솔 > Authentication > 로그인 방법 > '이메일/비밀번호'를 켜 두어야 합니다.
 //   도메인을 바꾸려면 아래 signedIn()과 index.html의 COMPANY_DOMAINS를 같이 바꾸세요.
 // - 정해진 모양의 데이터만 받음
-// - 수정·삭제는 그 글을 쓴 계정(uid)만 가능
+// - 가게 정보(이름·종류·가격대·예약·위치)는 로그인한 회사 사람 누구나 수정 가능 (함께 만드는 지도)
+//   고칠 때마다 마지막 수정자(eby=내 팀 이름, euid=내 계정)와 수정 시각(ets=서버 시각)이 같이 저장되어야 함
+// - 가게 삭제, 리뷰 수정·삭제는 그 글을 쓴 계정(uid)만 가능
 // - 작성자 이름은 마이페이지의 내 팀 이름(users 문서)과 같아야 함
 // - 카카오에서 고른 가게는 문서 이름이 'k+카카오 장소 ID'로 고정되어 같은 가게를 두 번 등록할 수 없음
 // - 예전에 익명으로 쓴 글은, 같은 브라우저에서 회사 메일로 가입하면 계속 고칠 수 있음
@@ -55,10 +57,22 @@ service cloud.firestore {
                  && str(request.resource.data.kurl, 1, 100)
                  && request.resource.data.kurl.matches('^https?://place[.]map[.]kakao[.]com/.*'))
               : (!('kurl' in request.resource.data) && !id.matches('^k.*')));
-      allow update: if isOwner()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','cat','lng','lat','price','reserve','by'])
-        && placeOk(request.resource.data)
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['by']) || request.resource.data.by == myTeam());
+      // 1) 누구나: 가게 정보 수정 (마지막 수정자·시각을 반드시 함께, 위조 불가)
+      // 2) 등록한 사람: 팀 이름을 바꿨을 때 작성자 이름(by)만 새 팀 이름으로
+      // 3) 마지막 수정자: 팀 이름을 바꿨을 때 수정자 이름(eby)만 새 팀 이름으로
+      allow update: if signedIn() && placeOk(request.resource.data)
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','cat','lng','lat','price','reserve','eby','euid','ets'])
+            && request.resource.data.eby == myTeam()
+            && request.resource.data.euid == request.auth.uid
+            && request.resource.data.ets == request.time)
+          || (resource.data.uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['by'])
+            && request.resource.data.by == myTeam())
+          || (resource.data.get('euid', '') == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['eby'])
+            && request.resource.data.eby == myTeam())
+        );
       allow delete: if isOwner();
     }
 
