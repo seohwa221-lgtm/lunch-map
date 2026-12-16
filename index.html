@@ -178,6 +178,22 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .own{display:flex;align-items:center;gap:6px;margin-top:10px;padding:8px 10px;border-radius:12px;background:var(--soft,#f4f5f7);font-size:12.5px;color:var(--sub,#666)}
 .own span{margin-right:auto;font-weight:600}
 .row .none{color:#a3a6ad}
+.kname{padding:11px 13px;border-radius:12px;background:var(--soft,#f4f5f7)}.kname b{display:block;font-size:15px}.kname small{display:block;margin-top:2px;font-size:12px;color:var(--sub,#666)}
+.rpt{background:none;border:0;padding:4px 2px;font-size:12px;color:#9a9ca3;text-decoration:underline}
+.rpt.on{color:#e5484d}
+.rptbar{margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff4e5;color:#8a4b00;font-size:12.5px;font-weight:600}
+.rvhid{padding:10px 0;font-size:13px;color:#9a9ca3}.rvhid button{margin-left:6px;text-decoration:underline;color:#6b6e76}
+.rptbox{position:fixed;inset:0;z-index:70;background:rgba(10,10,12,.5);display:flex;align-items:flex-end;justify-content:center}
+.rptbox[hidden]{display:none}
+.rptbox>div{width:100%;max-width:440px;background:#fff;border-radius:20px 20px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom))}
+@media (min-width:860px){.rptbox{align-items:center}.rptbox>div{border-radius:20px}}
+.rptbox h4{font-size:17px}.rptbox p{margin-top:4px;font-size:13px;color:var(--sub,#666)}
+.rptbox .why{display:grid;gap:6px;margin-top:12px}
+.rptbox .why button{height:46px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:14.5px;font-weight:600;text-align:left;padding:0 14px}
+.rptbox .why button.on{border-color:#e5484d;color:#e5484d}
+.rptbox .rbtns{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:14px}
+.rptbox .rbtns button{height:46px;border-radius:12px;font-weight:800;font-size:15px;background:var(--soft,#f4f5f7)}
+.rptbox .rbtns .go{background:#e5484d;color:#fff}
 .thumb.ph{overflow:hidden;padding:0;background:#eee!important}.thumb.ph img{width:100%;height:100%;object-fit:cover;display:block}
 .phgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 .phgrid>*{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--soft,#f4f5f7);border:0;padding:0}
@@ -453,6 +469,7 @@ textarea,.field input{border:1px solid var(--line)}
 </section>
 <div class="toast" id="toast"></div>
 <div class="lb" id="lb" hidden></div>
+<div class="rptbox" id="rptbox" hidden></div>
 <input type="file" id="phFile" accept="image/*" hidden>
 <input type="file" id="rvFile" accept="image/*" multiple hidden>
 <div class="gate" id="gate" hidden><div class="gintro" id="gintro"></div><div class="gbox"><h1>부강 점심지도</h1><div id="gbody"></div></div></div>
@@ -489,7 +506,7 @@ const IC={
  JavaScript 키는 원래 웹페이지에 공개되는 값입니다. 대신 앱 설정 > 플랫폼 > Web 에
  이 지도가 열리는 주소(예: https://seohwa221-lgtm.github.io)를 등록해야 다른 사이트에서 못 씁니다.
  비어 있으면 검색창 없이 지금처럼 직접 등록만 됩니다.
- 카카오 정책상 검색 결과의 주소·좌표는 저장하지 않고, 장소 ID와 카카오맵 링크만 저장합니다. */
+ 카카오 정책상 검색 결과의 이름·주소·좌표는 저장하지 않고, 장소 ID와 카카오맵 링크만 저장합니다(이름은 볼 때마다 kResolve로 불러옴). */
 const KAKAO_JS_KEY='b135d6bb81964bb39e5b68f39bbfe614';
 let kakaoReady=null;
 function loadKakao(){
@@ -559,6 +576,49 @@ Object.values(store.reviews).forEach(a=>a.forEach(r=>{if(!r.id)r.id='r'+Math.ran
 function buildPlaces(){
  places=store.places.map(p=>({...p,local:true,reviews:[]})).concat(cloudPlaces.map(p=>({...p,shared:true,reviews:[]})));
  places.forEach(p=>{p.reviews=(cloudReviews[p.id]||[]).concat((store.reviews[p.id]||[]).map(r=>({...r,local:true})))});
+ /* 카카오 가게 이름은 저장하지 않고, 볼 때 카카오에서 불러온 이름을 씀 */
+ places.forEach(p=>{if(p.kid&&!p.local){const r=kInfo.get(String(p.kid));p.name=r?r.place_name:(p.sname||'카카오 장소')}});
+ kResolveAll();
+}
+/* ---------- 카카오 장소 실시간 조회 ----------
+ 카카오 운영 정책(데브톡 답변 2026-09): 장소 ID·URL만 저장 가능, 장소명·주소·좌표는 저장 불가(실시간 호출만).
+ ID로 바로 찾는 API가 없어서, 가게 핀 주변(80m)의 음식점·카페를 가까운 순으로 불러와 같은 ID를 찾음.
+ 결과는 이 페이지를 연 동안 메모리에만 둠 */
+const kInfo=new Map(),kTry=new Set();let kQ=Promise.resolve();
+function kResolve(p){
+ const kid=String(p.kid);
+ if(kInfo.has(kid)||kTry.has(kid)||!KAKAO_JS_KEY)return Promise.resolve(kInfo.get(kid)||null);
+ kTry.add(kid);
+ kQ=kQ.then(async()=>{
+  let k;try{k=await loadKakao()}catch(e){return}
+  const ps=new k.maps.services.Places(),S=k.maps.services.Status,loc=new k.maps.LatLng(p.lat,p.lng);
+  let hit=null;
+  for(const code of ['FD6','CE7']){
+   for(let page=1;page<=3&&!hit;page++){
+    const r=await new Promise(res=>ps.categorySearch(code,(d,st,pg)=>res({d:st===S.OK?d:[],pg}),{location:loc,radius:80,sort:k.maps.services.SortBy.DISTANCE,page,size:15}));
+    hit=r.d.find(x=>String(x.id)===kid)||null;if(!r.pg||!r.pg.hasNextPage)break;
+   }
+   if(hit)break;
+  }
+  /* 예전에 저장된 이름이 있으면 그 이름으로 한 번 더 찾아봄 (옮기는 동안만) */
+  if(!hit&&p.sname){const r=await new Promise(res=>ps.keywordSearch(p.sname,(d,st)=>res(st===S.OK?d:[]),{location:loc,radius:500,size:15}));hit=r.find(x=>String(x.id)===kid)||null}
+  if(hit){kInfo.set(kid,hit);KP.pois.set(kid,hit);kNamed()}
+ });
+ return kQ.then(()=>kInfo.get(kid)||null);
+}
+function kResolveAll(){places.forEach(p=>{if(p.kid&&!p.local)kResolve(p)});migrateNames()}
+let kNT=0;function kNamed(){clearTimeout(kNT);kNT=setTimeout(()=>{
+ places.forEach(p=>{if(p.kid&&!p.local){const r=kInfo.get(String(p.kid));if(r&&p.name!==r.place_name){p.name=r.place_name;paintLabel(p)}}});
+ if(view==='list')renderListSoft();else if(view==='detail'&&selected){const y=body.scrollTop;const ta=$('#rvText'),tv=ta?ta.value:'';renderDetail();const t2=$('#rvText');if(t2&&tv)t2.value=tv;body.scrollTop=y}
+ queueDeclutter();
+},200)}
+/* 예전에 저장한 카카오 가게 이름 지우기: 규칙이 허용하면(새 규칙 게시 후) 한 번만 실행됨. 허용 안 되면 조용히 넘어감 */
+let migDone=false;
+function migrateNames(){
+ if(migDone||!cloud||!cloud.ok)return;
+ const todo=places.filter(p=>p.kid&&!p.local&&p.sname);if(!todo.length)return;
+ migDone=true;const {db,fs}=cloud;
+ todo.forEach(p=>fs.updateDoc(fs.doc(db,'places',p.id),{name:fs.deleteField()}).catch(()=>{}));
 }
 /* 내가 쓴 글인지: 공유 모드면 익명 로그인 번호(uid)가 같은지, 아니면 내 브라우저에 저장된 글인지 */
 function mine(x){return !!x&&(x.local?true:!!(cloud&&cloud.uid&&x.uid===cloud.uid))}
@@ -997,13 +1057,14 @@ function renderDetail(){
  ${bookOpen&&p.reserve?bookHTML(p,kl,kinfo):''}
  ${p.local?'':`<div id="phBox">${photosHTML(p)}</div>`}
  ${mine(p)?`<div class="own"><span>내가 등록한 가게</span><button data-act="editplace">정보 수정</button><button data-act="delplace" class="${delArm==='p'+p.id?'danger':''}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:canEdit(p)?`<div class="own"><span>정보가 틀렸나요? 누구나 고칠 수 있어요</span><button data-act="editplace">정보 수정</button></div>`:''}
- ${p.eby?`<div class="edited">마지막 수정 · ${esc(p.eby)}${p.ets?` · ${esc(fmtWhen(p.ets))}`:''}</div>`:''}
+ ${p.local?'':`<div class="edited">${p.eby?`마지막 수정 · ${esc(p.eby)}${p.ets?` · ${esc(fmtWhen(p.ets))}`:''} · `:''}${rptBtn('place',p.id,'정보 신고')}</div>`}
+ ${!p.local&&rptCount('place',p.id)>=RPT_HIDE?`<div class="rptbar">신고가 ${rptCount('place',p.id)}건 들어온 가게예요. 정보가 맞지 않을 수 있으니 [정보 수정]으로 바로잡아 주세요</div>`:''}
  <h3>리뷰 <small>${n}개</small></h3>
  ${n?`<div class="sum"><div class="big"><b>${a.toFixed(1)}</b><div>${starStr(a)}</div></div><div class="bars">${dist.map(([s,k])=>`<div>${s}<p><i style="width:${k/n*100}%"></i></p></div>`).join('')}</div></div>`:''}
  <div class="write">${nickHTML()}<div class="stars" id="rvStars">${[1,2,3,4,5].map(i=>`<button data-star="${i}" class="${i<=rvStar?'on':''}" aria-label="${i}점">★</button>`).join('')}</div>
  <textarea id="rvText" placeholder="메뉴, 대기 시간, 주차 팁 등을 남겨 주세요">${rvEdit?esc(rvEdit.t):''}</textarea>
  ${cloud&&!rvEdit&&!p.local?`<div class="rvattach">${rvFiles.map((f,i)=>`<span><img src="${f.url}" alt=""><button data-rvx="${i}" aria-label="빼기">×</button></span>`).join('')}${rvFiles.length<3?'<button class="rvadd" data-act="rvphoto">📷 사진 첨부</button>':''}</div>`:''}${rvEdit?'<div class="rvbtns"><button class="btn" data-act="rvcancel">취소</button><button class="btn pri" data-act="post">리뷰 수정 완료</button></div>':'<button class="btn pri" data-act="post">리뷰 등록</button>'}</div>
- ${p.reviews.map(r=>`<div class="rv"><header><span class="av" style="background:${CATS[p.cat]}">${esc(r.n[0])}</span><b>${esc(r.n)}</b><span class="s">${starStr(r.s)}</span><small>${esc(r.d)}</small></header><p>${esc(r.t)}</p>${r.local?'':`<div class="rvphs" data-rid="${esc(r.id)}">${rvPhotosHTML(r)}</div>`}${mine(r)&&r.id?`<div class="rvown"><button data-rvedit="${esc(r.id)}">수정</button><button data-rvdel="${esc(r.id)}" class="${delArm==='r'+r.id?'danger':''}">${delArm==='r'+r.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:''}</div>`).join('')}`;
+ ${p.reviews.map(r=>!r.local&&rptHidden('review',r.id)?`<div class="rv rvhid">신고가 쌓여 가려진 리뷰예요<button data-show="${esc(rptKey('review',r.id))}">보기</button></div>`:`<div class="rv"><header><span class="av" style="background:${CATS[p.cat]}">${esc(r.n[0])}</span><b>${esc(r.n)}</b><span class="s">${starStr(r.s)}</span><small>${esc(r.d)}</small></header><p>${esc(r.t)}</p>${r.local?'':`<div class="rvphs" data-rid="${esc(r.id)}">${rvPhotosHTML(r)}</div>`}${!r.local&&r.id&&!mine(r)?`<div class="rvown">${rptBtn('review',r.id)}</div>`:''}${mine(r)&&r.id?`<div class="rvown"><button data-rvedit="${esc(r.id)}">수정</button><button data-rvdel="${esc(r.id)}" class="${delArm==='r'+r.id?'danger':''}">${delArm==='r'+r.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:''}</div>`).join('')}`;
 }
 
 /* ---------- 예약 ----------
@@ -1063,7 +1124,7 @@ function renderAdd(){
  ${dupWarn?`<div class="dupbox"><b>${dupWarn.sure?'이미 등록된 가게예요':'비슷한 가게가 이미 있어요'}</b><span>${esc(dupWarn.p.name)}${dupWarn.p.by?` · ${esc(dupWarn.p.by)} 등록`:''}${dupWarn.sure?'':' · 같은 이름이 150m 안에 있습니다. 다른 가게라면 [등록하기]를 한 번 더 누르세요'}</span><button data-act="gotodup">등록된 가게 보기</button></div>`:''}
  ${draft.kurl?`<div class="kpicked">카카오맵 장소 연결됨 · <a href="${esc(draft.kurl)}" target="_blank" rel="noopener">장소 정보 보기</a></div>`:''}
  ${kmsg&&!ed?`<div class="khint">${esc(kmsg)}</div>`:''}
- <label class="field"><span>가게 이름</span><input id="fName" maxlength="30" placeholder="예: 부강 손두부" value="${esc(draft.name)}"></label>
+ ${draft.kid?`<div class="field"><span>가게 이름</span><div class="kname"><b>${esc(draft.name)}</b><small>카카오맵 장소 이름이에요. 저장하지 않고 볼 때마다 카카오에서 불러와요</small></div></div>`:`<label class="field"><span>가게 이름</span><input id="fName" maxlength="30" placeholder="예: 부강 손두부" value="${esc(draft.name)}"></label>`}
  <div class="field"><span>카테고리</span><div class="pick">${Object.keys(CATS).map(c=>`<button data-cat="${c}" class="${draft.cat===c?'on':''}"><i style="background:${CATS[c]}"></i>${c}</button>`).join('')}</div></div>
  <label class="field"><span>가격대</span><input id="fPrice" maxlength="20" placeholder="예: 1인 1만원대" value="${esc(draft.price)}"></label>
  <div class="swrow">예약 가능<button class="sw ${draft.reserve?'on':''}" data-act="resv" aria-label="예약 가능 여부"></button></div>
@@ -1116,18 +1177,61 @@ function render(){document.body.className=document.body.className.replace(/\bv-\
  photos/{id}: 작은 사진(th, 약 10KB)·좋아요(likes=누른 계정 목록, lc=개수)·올린 사람
  photoData/{id}: 크게 볼 사진(img, 약 150~300KB). 누를 때만 불러와 사용량을 아낌
  가게 문서의 cover/coverId: 좋아요가 가장 많은 사진의 작은 사진 (목록 그림). 같으면 먼저 올린 사진 */
+/* ---------- 신고 ----------
+ reports/{종류_대상ID_내계정}: 한 사람이 한 대상에 한 번만. 3명 이상 신고하면 리뷰·사진은 가려지고(눌러서 볼 수 있음),
+ 가게는 '정보가 맞지 않을 수 있어요' 안내가 붙음. 내 신고는 다시 눌러 취소 */
+const RPT_HIDE=3,RPT_WHY=['잘못된 정보','부적절한 내용','광고·스팸','기타'];
+let reports=new Map(),rptSel=null,rptWhy='',shown=new Set();
+function rptKey(t,id){return t+'_'+id}
+function rptCount(t,id){const a=reports.get(rptKey(t,id));return a?a.length:0}
+function rptMine(t,id){const a=reports.get(rptKey(t,id));return !!(a&&cloud&&a.includes(cloud.uid))}
+function rptHidden(t,id){return rptCount(t,id)>=RPT_HIDE&&!shown.has(rptKey(t,id))}
+function rptBtn(t,id,label){return `<button class="rpt ${rptMine(t,id)?'on':''}" data-rpt="${t}" data-rid2="${esc(id)}">${rptMine(t,id)?'신고함 · 취소':label||'신고'}</button>`}
+const rptBox=$('#rptbox');
+function openRpt(t,id){
+ if(!cloud||!cloud.ok)return toast('로그인 후 신고할 수 있어요');
+ if(rptMine(t,id)){const {db,fs}=cloud;fs.deleteDoc(fs.doc(db,'reports',t+'_'+id+'_'+cloud.uid)).then(()=>toast('신고를 취소했어요')).catch(e=>{console.error(e);toast('취소하지 못했어요')});return}
+ rptSel={t,id};rptWhy='';paintRpt();
+}
+function paintRpt(){
+ if(!rptSel){rptBox.hidden=true;rptBox.innerHTML='';return}
+ const name={place:'가게 정보',review:'리뷰',photo:'사진'}[rptSel.t];
+ rptBox.hidden=false;
+ rptBox.innerHTML=`<div><h4>${name} 신고</h4><p>${RPT_HIDE}명 이상 신고하면 ${rptSel.t==='place'?'가게에 \'정보가 맞지 않을 수 있어요\' 안내가 붙어요':'자동으로 가려져요'}. 누가 신고했는지는 보이지 않아요.</p>
+ <div class="why">${RPT_WHY.map(w=>`<button data-why="${w}" class="${rptWhy===w?'on':''}">${w}</button>`).join('')}</div>
+ <div class="rbtns"><button data-rb="cancel">취소</button><button class="go" data-rb="send">신고하기</button></div></div>`;
+}
+rptBox.addEventListener('click',e=>{
+ if(e.target===rptBox){rptSel=null;return paintRpt()}
+ const w=e.target.closest('[data-why]');if(w){rptWhy=w.dataset.why;return paintRpt()}
+ const b=e.target.closest('[data-rb]');if(!b)return;
+ if(b.dataset.rb==='cancel'){rptSel=null;return paintRpt()}
+ if(!rptWhy)return toast('신고 이유를 골라 주세요');
+ const {t,id}=rptSel,{db,fs}=cloud;b.disabled=true;
+ fs.setDoc(fs.doc(db,'reports',t+'_'+id+'_'+cloud.uid),{t,id,uid:cloud.uid,why:rptWhy,ts:Date.now()})
+  .then(()=>{rptSel=null;paintRpt();toast('신고했어요. 알려 주셔서 고마워요')})
+  .catch(err=>{console.error(err);b.disabled=false;const pd=err&&err.code==='permission-denied';if(pd){rptSel=null;paintRpt()}toast(pd?'신고 기능을 준비하고 있어요. 잠시 후 다시 시도해 주세요':'신고하지 못했어요')});
+});
+function rptRefresh(){
+ if(pho.all){phoFilter();paintPhotos()}
+ if(view==='detail'&&selected){const y=body.scrollTop,ta=$('#rvText'),tv=ta?ta.value:'';renderDetail();const t2=$('#rvText');if(t2&&tv)t2.value=tv;body.scrollTop=y}
+ if(lbId)paintLb();if(selected)syncCover(selected.id);
+}
 let rvFiles=[];/* 리뷰에 붙일 사진 (최대 3장, 올리기 전) */
 function rvFilesClear(){rvFiles.forEach(f=>URL.revokeObjectURL(f.url));rvFiles=[]}
 function paintRvAttach(){const y=body.scrollTop,ta=$('#rvText'),tv=ta?ta.value:'',st=rvStar;renderDetail();rvStar=st;const t2=$('#rvText');if(t2)t2.value=tv;document.querySelectorAll('#rvStars button').forEach((x,i)=>x.classList.toggle('on',i<rvStar));body.scrollTop=y}
 let pho={pid:null,list:[],ready:false,unsub:null},phBusy=false,lbId=null;
+/* 신고가 쌓인 사진은 목록·대표 사진에서 뺌 */
+function phoFilter(){pho.list=(pho.all||[]).filter(x=>rptCount('photo',x.id)<RPT_HIDE)}
 function photosOff(){if(pho.unsub)pho.unsub();pho={pid:null,list:[],ready:false,unsub:null};closeLb()}
 function photosOn(p){
  photosOff();if(!p||p.local||!cloud||!cloud.ok)return;
  const {db,fs}=cloud;pho.pid=p.id;
  pho.unsub=fs.onSnapshot(fs.query(fs.collection(db,'photos'),fs.where('pid','==',p.id)),snap=>{
   if(pho.pid!==p.id)return;
-  pho.list=snap.docs.map(d=>{const x=d.data();return{id:d.id,th:x.th||'',uid:x.uid||'',by:x.by||'',ts:x.ts||0,rid:x.rid||'',likes:Array.isArray(x.likes)?x.likes:[],lc:x.lc|0}})
+  pho.all=snap.docs.map(d=>{const x=d.data();return{id:d.id,th:x.th||'',uid:x.uid||'',by:x.by||'',ts:x.ts||0,rid:x.rid||'',likes:Array.isArray(x.likes)?x.likes:[],lc:x.lc|0}})
    .sort((a,b)=>b.lc-a.lc||a.ts-b.ts);
+  phoFilter();
   pho.ready=true;paintPhotos();syncCover(p.id);if(lbId)paintLb();
  },e=>{console.error(e);pho.ready=true;paintPhotos()});
 }
@@ -1193,7 +1297,7 @@ function paintLb(){
  const me=cloud&&cloud.uid,on=x.likes.includes(me);
  lb.hidden=false;
  lb.innerHTML=`<img src="${esc(lbImg[x.id]||x.th)}" alt=""><div class="lbinfo">${esc(x.by)} · ${esc(fmtWhen(x.ts))}${lbImg[x.id]?'':' · 불러오는 중…'}</div>
- <div class="lbbtns"><button class="like ${on?'on':''}" data-lb="like">♥ 좋아요 ${x.lc}</button>${x.uid===me?`<button data-lb="del" class="${delArm==='ph'+x.id?'danger':''}">${delArm==='ph'+x.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}<button data-lb="close">닫기</button></div>`;
+ <div class="lbbtns"><button class="like ${on?'on':''}" data-lb="like">♥ 좋아요 ${x.lc}</button>${x.uid===me?`<button data-lb="del" class="${delArm==='ph'+x.id?'danger':''}">${delArm==='ph'+x.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}${x.uid!==me?`<button data-lb="rpt">${rptMine('photo',x.id)?'신고 취소':'신고'}</button>`:''}<button data-lb="close">닫기</button></div>`;
 }
 async function openLb(id){
  lbId=id;delArm=null;paintLb();
@@ -1207,6 +1311,7 @@ lb.addEventListener('click',e=>{
  const x=pho.list.find(y=>y.id===lbId);if(!x)return closeLb();
  const a=b.dataset.lb;
  if(a==='close')return closeLb();
+ if(a==='rpt'){const id=x.id;if(!rptMine('photo',id))closeLb();return openRpt('photo',id)}
  if(a==='like'){b.disabled=true;toggleLike(x).catch(err=>{console.error(err);toast('좋아요를 저장하지 못했어요');b.disabled=false});return}
  if(a==='del'){
   if(delArm!=='ph'+x.id){delArm='ph'+x.id;paintLb();clearTimeout(delT);delT=setTimeout(()=>{if(delArm==='ph'+x.id){delArm=null;if(lbId)paintLb()}},4000);return}
@@ -1268,6 +1373,8 @@ body.addEventListener('click',e=>{
   removeReview(selected,r).then(()=>{if(rvEdit&&rvEdit.id===r.id)rvEdit=null;toast('리뷰를 삭제했어요')}).catch(e=>{console.error(e);b.disabled=false;toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
  if(b.dataset.star){rvStar=+b.dataset.star;document.querySelectorAll('#rvStars button').forEach((x,i)=>x.classList.toggle('on',i<rvStar));return}
  if(b.dataset.fstar){draft.s=+b.dataset.fstar;document.querySelectorAll('#fStars button').forEach((x,i)=>x.classList.toggle('on',i<draft.s));return}
+ if(b.dataset.rpt){openRpt(b.dataset.rpt,b.dataset.rid2);return}
+ if(b.dataset.show){shown.add(b.dataset.show);const y=body.scrollTop;renderDetail();body.scrollTop=y;return}
  if(b.dataset.ph){openLb(b.dataset.ph);return}
  if(b.dataset.rvx!=null){const f=rvFiles.splice(+b.dataset.rvx,1)[0];if(f)URL.revokeObjectURL(f.url);paintRvAttach();return}
  if(b.dataset.ks){const r=ks.res.find(x=>String(x.id)===b.dataset.ks);if(r)openKpoi(r);return}
@@ -1336,6 +1443,7 @@ body.addEventListener('click',e=>{
    const p=places.find(x=>x.id===draft.editId);if(!p)return toast('수정할 가게를 찾지 못했어요');
    const nw={name:draft.name.trim().slice(0,30),cat:draft.cat,price:draft.price.trim().slice(0,20),reserve:draft.reserve,lng:draft.lng,lat:draft.lat};
    EXTRA.forEach(([k,,mx])=>{nw[k]=draft[k].trim().slice(0,mx)});
+   if(p.kid)delete nw.name; /* 카카오 가게 이름은 저장하지 않음 */
    /* 바뀐 칸만 보냄: 여러 사람이 동시에 다른 칸을 고쳐도 서로 덮어쓰지 않게 */
    const ch={};Object.keys(nw).forEach(k=>{if(nw[k]!==(p[k]??''))ch[k]=nw[k]});
    if(!Object.keys(ch).length){tmpMk.remove();draft=emptyDraft();toast('바뀐 내용이 없어요');return select(p.id)}
@@ -1347,7 +1455,7 @@ body.addEventListener('click',e=>{
   if(dup&&(dup.sure||!dupWarn||dupWarn.p.id!==dup.p.id)){dupWarn=dup;renderAddKeep();body.scrollTop=0;return toast(dup.sure?'이미 등록된 가게예요':'비슷한 가게가 이미 있어요. 확인해 주세요')}
   const p={id:cloud&&draft.kid?'k'+draft.kid:(cloud?'c':'u')+Date.now()+Math.random().toString(36).slice(2,6),name:draft.name.trim(),cat:draft.cat,lng:draft.lng,lat:draft.lat,price:draft.price.trim(),reserve:draft.reserve};
   EXTRA.forEach(([k,,mx])=>{p[k]=draft[k].trim().slice(0,mx)});
-  if(draft.kid){p.kid=draft.kid;p.kurl=draft.kurl}
+  if(draft.kid){p.kid=draft.kid;p.kurl=draft.kurl;p.kinfo=draft.kinfo||null}
   const first=draft.s&&draft.t.trim()?{n:author(),s:draft.s,t:draft.t.trim().slice(0,500),d:today()}:null;
   if(cloud){
    b.disabled=true;
@@ -1372,16 +1480,13 @@ body.addEventListener('click',e=>{
 let kLive=null;
 async function kakaoLive(p){
  if(!p||!p.kid||!KAKAO_JS_KEY)return;
- const kid=String(p.kid);kLive={kid,r:null,done:false};
+ const kid=String(p.kid);kLive={kid,r:kInfo.get(kid)||null,done:kInfo.has(kid)};if(kLive.done)return;
  const redraw=()=>{if(!kLive||kLive.kid!==kid)return;kLive.done=true;
   if(view==='detail'&&selected&&String(selected.kid)===kid){const y=body.scrollTop,st=rvStar,ta=$('#rvText'),tv=ta?ta.value:'';renderDetail();rvStar=st;const t2=$('#rvText');if(t2&&tv)t2.value=tv;document.querySelectorAll('#rvStars button').forEach((x,i)=>x.classList.toggle('on',i<rvStar));body.scrollTop=y}};
- let k;try{k=await loadKakao()}catch(e){return redraw()}
- new k.maps.services.Places().keywordSearch(p.name,(data,status)=>{
-  if(!kLive||kLive.kid!==kid)return;
-  const r=status===k.maps.services.Status.OK?data.find(x=>String(x.id)===kid):null;
-  if(r)kLive.r=r;
-  redraw();
- },{location:new k.maps.LatLng(p.lat,p.lng),radius:1000,size:15});
+ const r=await kResolve(p);
+ if(!kLive||kLive.kid!==kid)return;
+ if(r)kLive.r=r;
+ redraw();
 }
 function renderAddKeep(){if(view!=='add')return;const y=body.scrollTop;renderAdd();body.scrollTop=y}
 body.addEventListener('input',e=>{const id=e.target.id;if(id==='nick'){store.nick=e.target.value.slice(0,20);save()}if(id&&id.startsWith('x_')&&id.slice(2) in draft)draft[id.slice(2)]=e.target.value;if(id==='fName')draft.name=e.target.value;if(id==='fPrice')draft.price=e.target.value;if(id==='fText')draft.t=e.target.value});
@@ -1407,7 +1512,7 @@ function pickKakao(r){
  if(d){toast('이미 등록된 가게예요');return select(d.p.id)}
  if(isDesk())setFold(false);
  kSel=null;selected=null;rvEdit=null;dupWarn=null;clearRoute();
- draft={...emptyDraft(),name:r.place_name.slice(0,30),cat:catFromKakao(r.category_name),kid:r.id,kurl:r.place_url};
+ draft={...emptyDraft(),name:r.place_name.slice(0,30),cat:catFromKakao(r.category_name),kid:r.id,kurl:r.place_url,kinfo:r};
  kmsg='지도에서 핀이 가게 입구에 맞는지 확인하고 [여기로 정하기]를 눌러 주세요';
  view='add';setSheet(isDesk()?'mid':'full');render();
  /* 카카오 좌표는 지도를 그 위치로 옮기는 데만 쓰고, 저장되는 위치는 사용자가 확인한 핀 위치입니다 */
@@ -1446,10 +1551,13 @@ function cloudRefresh(){
 }
 async function cloudAddPlace(p,first){
  const {db,fs}=cloud;
- const data={name:p.name,cat:p.cat,lng:p.lng,lat:p.lat,price:p.price,reserve:p.reserve,by:author(),ts:Date.now(),uid:await cloudUid()};
+ const data={...(p.kid?{}:{name:p.name}),cat:p.cat,lng:p.lng,lat:p.lat,price:p.price,reserve:p.reserve,by:author(),ts:Date.now(),uid:await cloudUid()};
  EXTRA.forEach(([k])=>{if(p[k])data[k]=p[k]});
  if(p.kid){data.kid=String(p.kid);data.kurl=p.kurl}
- await fs.setDoc(fs.doc(db,'places',p.id),data);
+ await fs.setDoc(fs.doc(db,'places',p.id),data).catch(e=>{
+  /* 새 규칙이 아직 게시 전이면 이름이 꼭 필요해서 이름을 넣어 다시 저장 (게시 후 자동으로 지워짐) */
+  if(p.kid&&e&&e.code==='permission-denied')return fs.setDoc(fs.doc(db,'places',p.id),{...data,name:p.name});throw e});
+ if(p.kid&&p.kinfo){kInfo.set(String(p.kid),p.kinfo)}
  if(first)await cloudAddReview(p.id,first);
 }
 async function cloudAddReview(pid,r){
@@ -1602,8 +1710,12 @@ function startListen(){
  const fail=e=>{console.error(e);cloudState='error';if(view==='list')renderListSoft()};
  cloud.unsub=[
   fs.onSnapshot(fs.doc(db,'users',cloud.uid),d=>{cloud.profile=d.exists()?d.data():null;checkAccess();if(view==='my')renderMy()},e=>{console.error(e);cloud.profile=null;checkAccess()}),
+  fs.onSnapshot(fs.collection(db,'reports'),snap=>{
+   const m=new Map();snap.docs.forEach(d=>{const x=d.data();if(!x||!x.t||!x.id)return;const k=rptKey(x.t,x.id);(m.get(k)||m.set(k,[]).get(k)).push(x.uid)});
+   reports=m;rptRefresh();
+  },e=>console.warn('reports',e&&e.code)),
   fs.onSnapshot(fs.collection(db,'places'),snap=>{
-   cloudPlaces=snap.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return{id:d.id,name:x.name,cat:CATS[x.cat]?x.cat:'한식',lng:x.lng,lat:x.lat,price:x.price||'',reserve:!!x.reserve,
+   cloudPlaces=snap.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return{id:d.id,name:typeof x.name==='string'?x.name:'',sname:typeof x.name==='string'?x.name:'',cat:CATS[x.cat]?x.cat:'한식',lng:x.lng,lat:x.lat,price:x.price||'',reserve:!!x.reserve,
     ...extraOf(x),cover:typeof x.cover==='string'&&x.cover.startsWith('data:image/jpeg;base64,')?x.cover:'',coverId:x.coverId||'',kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null,eby:x.eby||'',euid:x.euid||null,ets:x.ets&&x.ets.toMillis?x.ets.toMillis():null}}).filter(p=>typeof p.lng==='number'&&typeof p.lat==='number');
    cloudState='on';placesIn=true;cloudRefresh();openShared();
   },fail),
