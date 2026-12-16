@@ -2385,7 +2385,7 @@ let following=new Set(),notifs=[];
 function socialOn(){
  socialOff();if(!cloud||!cloud.uid)return;const {db,fs}=cloud,uid=cloud.uid;
  cloud.unsoc=[
-  fs.onSnapshot(fs.query(fs.collection(db,'follows'),fs.where('a','==',uid)),s=>{following=new Set(s.docs.map(d=>d.data().b));pageRefresh('follow')},e=>console.warn('follows',e&&e.code)),
+  fs.onSnapshot(fs.query(fs.collection(db,'follows'),fs.where('a','==',uid)),s=>{following=new Set(s.docs.map(d=>d.data().b));const c=profCount.get(uid);if(c&&!s.metadata.hasPendingWrites)profCount.set(uid,{...c,fg:following.size});pageRefresh('follow')},e=>console.warn('follows',e&&e.code)),
   fs.onSnapshot(fs.query(fs.collection(db,'notifs'),fs.where('to','==',uid)),s=>{
    notifs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0));ensureUsers(notifs.map(n=>n.from));navPaint();pageRefresh('notifs');
   },e=>console.warn('notifs',e&&e.code))];
@@ -2398,10 +2398,15 @@ function notify(to,k,rid,t){
 }
 async function toggleFollow(uid){
  if(!member())return askLogin(()=>toggleFollow(uid),'팔로우는');
- const {db,fs}=cloud,ref=fs.doc(db,'follows',cloud.uid+'_'+uid),on=following.has(uid);
- if(on){following.delete(uid);pageRefresh('follow');await fs.deleteDoc(ref)}
- else{following.add(uid);pageRefresh('follow');await fs.setDoc(ref,{a:cloud.uid,b:uid,ts:Date.now()});notify(uid,'follow','','')}
- profCount.delete(uid);profCount.delete(cloud.uid);
+ const {db,fs}=cloud,me=cloud.uid,ref=fs.doc(db,'follows',me+'_'+uid),on=following.has(uid),d=on?-1:1;
+ /* 화면은 먼저 바꾸고(상대 팔로워·내 팔로잉 숫자 포함), 저장이 끝나면 서버 숫자로 다시 맞춤 */
+ const bump=(id,k)=>{const c=profCount.get(id);if(c)profCount.set(id,{...c,[k]:Math.max(0,c[k]+d)})};
+ if(on)following.delete(uid);else following.add(uid);bump(uid,'fr');bump(me,'fg');followAt=0;pageRefresh('follow');
+ try{
+  if(on)await fs.deleteDoc(ref);
+  else{await fs.setDoc(ref,{a:me,b:uid,ts:Date.now()});notify(uid,'follow','','')}
+ }catch(e){if(on)following.add(uid);else following.delete(uid);loadCount(uid);loadCount(me);pageRefresh('follow');throw e}
+ loadCount(uid);loadCount(me);
 }
 
 /* ---------- 후기 데이터 ---------- */
@@ -2841,14 +2846,21 @@ async function submitCompose(){
 }
 
 /* ---------- 프로필 ---------- */
-const profCount=new Map(),profPosts=new Map();
+const profCount=new Map(),profPosts=new Map(),cntSeq=new Map();
+/* 팔로워·팔로잉 숫자를 서버에서 다시 셈. 실패해도 이미 보이던 숫자는 지우지 않음 */
+function loadCount(uid){
+ if(!cloud||!uid)return;
+ if(!profCount.has(uid))profCount.set(uid,null);
+ const {db,fs}=cloud,n=(cntSeq.get(uid)||0)+1;cntSeq.set(uid,n);
+ Promise.all([fs.getCountFromServer(fs.query(fs.collection(db,'follows'),fs.where('b','==',uid))),fs.getCountFromServer(fs.query(fs.collection(db,'follows'),fs.where('a','==',uid)))])
+  .then(([a,b])=>{if(cntSeq.get(uid)!==n)return;profCount.set(uid,{fr:a.data().count,fg:b.data().count});pageRefresh('count')})
+  .catch(e=>{console.warn('count',e&&e.code);if(cntSeq.get(uid)===n&&profCount.get(uid)===null)profCount.delete(uid)});
+}
 async function profOn(){
  const uid=pg.arg;if(!uid||!cloud)return;
  if(!users.has(uid)){userTry.delete(uid);await ensureUsers([uid]);if(!users.has(uid)){pg.gone=true;drawPage(false);return}}
  const u=users.get(uid),{db,fs}=cloud;
- if(!profCount.has(uid)){profCount.set(uid,null);
-  Promise.all([fs.getCountFromServer(fs.query(fs.collection(db,'follows'),fs.where('b','==',uid))),fs.getCountFromServer(fs.query(fs.collection(db,'follows'),fs.where('a','==',uid)))])
-   .then(([a,b])=>{profCount.set(uid,{fr:a.data().count,fg:b.data().count});pageRefresh('count')}).catch(e=>{console.warn(e);profCount.delete(uid)})}
+ loadCount(uid);  /* 프로필을 열 때마다 최신 숫자로 (전에 본 숫자는 그동안 그대로 보여 줌) */
  /* 이 사람의 후기: 같은 회사면 이미 불러온 것, 아니면 전체 공개 글을 따로 */
  if(!(u.co===CO&&(inCo()||!cloud.co||true))||!profPosts.has(uid)){
   const q=canSeeCo(u.co)?fs.query(fs.collection(db,'reviews'),fs.where('uid','==',uid),fs.where('co','==',u.co)):fs.query(fs.collection(db,'reviews'),fs.where('uid','==',uid),fs.where('vis','==','all'));
