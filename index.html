@@ -532,6 +532,13 @@ textarea,.field input{border:1px solid var(--line)}
 .ftabs button.on{color:var(--pk)}
 .ftabs button.on::after{content:"";position:absolute;left:50%;bottom:0;width:48px;height:4px;border-radius:2px;background:var(--pk);transform:translateX(-50%)}
 .ftabs.adm button{font-size:13px}
+/* 운영자: 전체 회사 탭에서 회사 고르기 */
+.cofbar{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 4px;scrollbar-width:none}
+.cofbar::-webkit-scrollbar{display:none}
+@media(min-width:860px){.cofbar{flex-wrap:wrap;overflow:visible}}
+.cofbar .chip{height:32px;background:#fff;box-shadow:inset 0 0 0 1px #cfd9de;font-size:13px}
+.cofbar .chip.on{background:var(--ink);color:#fff;box-shadow:none}
+.cofnote{padding:2px 16px 10px;color:var(--pg);font-size:12.5px;border-bottom:1px solid var(--pl)}
 .fcta{display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;border-bottom:1px solid var(--pl);text-align:left}
 .fcta .ph{flex:1;color:#8b98a5;font-size:15px}
 .fcta b{height:32px;padding:0 14px;border-radius:16px;background:var(--pk);color:#fff;font-size:13px;display:grid;place-items:center}
@@ -2625,6 +2632,30 @@ async function loadExplore(force){
  exploreList.forEach(r=>{if(!coReviews.some(x=>x.id===r.id))revCache.set(r.id,r)});
  ensureUsers(exploreList.map(r=>r.uid));pageRefresh('explore');
 }
+/* 운영자(SUPER): 모든 회사 후기를 '우리 회사만'·숨긴 글까지. 회사를 고르면 그 회사 후기만 */
+const supFeed={key:null,list:null,at:0,busy:false,err:false};
+let feedPreset=null,feedLast=null;
+async function loadSuperFeed(force){
+ if(!isSuperMe()||!pg)return;const cof=pg.cof||'';
+ if(supFeed.busy&&supFeed.key===cof)return;
+ if(!force&&supFeed.key===cof&&supFeed.list&&Date.now()-supFeed.at<60000)return;
+ if(supFeed.key!==cof){supFeed.list=null}
+ supFeed.key=cof;supFeed.busy=true;supFeed.err=false;
+ const {db,fs}=cloud,col=fs.collection(db,'reviews');let docs=[];
+ try{docs=(await fs.getDocs(cof?fs.query(col,fs.where('co','==',cof),fs.limit(500)):fs.query(col,fs.orderBy('ts','desc'),fs.limit(200)))).docs}
+ catch(e){console.warn('superfeed',e&&e.code);supFeed.err=true}
+ supFeed.busy=false;if(supFeed.key!==cof)return;
+ supFeed.list=docs.map(d=>revOf({...d.data(),id:d.id})).sort((a,b)=>(b.ts||0)-(a.ts||0));supFeed.at=Date.now();
+ supFeed.list.forEach(r=>{if(!coReviews.some(x=>x.id===r.id))revCache.set(r.id,r)});
+ ensureUsers(supFeed.list.slice(0,60).map(r=>r.uid));pageRefresh('explore');
+}
+function supCoName(id){const c=companies.get(id);return c?c.name:id}
+function supBar(){
+ const cof=pg.cof||'',list=[...companies.values()].sort((a,b)=>!!a.hidden-!!b.hidden||a.name.localeCompare(b.name,'ko'));
+ const n=supFeed.key===cof&&supFeed.list?supFeed.list.length:null;
+ return `<div class="cofbar"><button class="chip ${cof?'':'on'}" data-cof="">모든 회사</button>${list.map(c=>`<button class="chip ${c.id===cof?'on':''}" data-cof="${esc(c.id)}">${esc(c.name)}${c.hidden?' (숨김)':''}</button>`).join('')}</div>
+ <div class="cofnote">운영자 보기: '우리 회사만' 후기와 숨긴 후기까지 보여요${n!==null?` · ${cof?esc(supCoName(cof))+' ':'최근 '}${n}개${!cof&&n>=200?' (회사를 고르면 그 회사 후기 전부)':''}`:''}</div>`;
+}
 async function loadFollowFeed(force){
  if(!member()||(!force&&followList&&Date.now()-followAt<60000))return;followAt=Date.now();
  const {db,fs}=cloud,ids=[...following],out=[];
@@ -2639,6 +2670,7 @@ async function loadFollowFeed(force){
 }
 function feedList(){
  const t=pg.tab||'co';
+ if(t==='all'&&isSuperMe())return supFeed.key===(pg.cof||'')?supFeed.list:null;
  if(t==='all')return exploreList;
  if(t==='follow')return member()?followList:[];
  return coReviews.filter(r=>!r.hid||isCoAdmin(CO));
@@ -2646,13 +2678,19 @@ function feedList(){
 const PAGES={};
 PAGES.feed={title:()=>'<span class="brand">피드</span>',
  acts:()=>`<button class="pgic" data-page="companies" title="회사 바꾸기">${esc(coInfo().name)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>`,
- on(){const t=pg.tab||'co';if(t==='all')loadExplore();if(t==='follow')loadFollowFeed();const l=feedList();if(l){loadRvPhotos(l.slice(0,pg.n+6));ensureUsers(l.slice(0,pg.n+6).map(r=>r.uid))}},
+ on(){const t=pg.tab||'co';if(t==='all'){if(isSuperMe())loadSuperFeed();else loadExplore()}if(t==='follow')loadFollowFeed();const l=feedList();if(l){loadRvPhotos(l.slice(0,pg.n+6));ensureUsers(l.slice(0,pg.n+6).map(r=>r.uid))}},
  render(){
+  /* 운영자 화면에서 [후기 보기]로 왔거나, 후기를 보고 돌아왔으면 보던 탭·회사 그대로 */
+  if(feedPreset){pg.tab=feedPreset.tab;pg.cof=feedPreset.cof;feedPreset=null}
+  else if(pg.tab==null&&feedLast){pg.tab=feedLast.tab;pg.cof=feedLast.cof}
+  feedLast={tab:pg.tab||'co',cof:pg.cof||''};
   const t=pg.tab||'co',l=feedList();
-  const tabs=`<div class="ftabs"><button data-tab="co" class="${t==='co'?'on':''}">${esc(coInfo().name.split(' ')[0].slice(0,10))}</button><button data-tab="follow" class="${t==='follow'?'on':''}">팔로잉</button><button data-tab="all" class="${t==='all'?'on':''}">전체 회사</button></div>`;
+  const tabs0=`<div class="ftabs"><button data-tab="co" class="${t==='co'?'on':''}">${esc(coInfo().name.split(' ')[0].slice(0,10))}</button><button data-tab="follow" class="${t==='follow'?'on':''}">팔로잉</button><button data-tab="all" class="${t==='all'?'on':''}">전체 회사</button></div>`;
+  const tabs=tabs0+(t==='all'&&isSuperMe()?supBar():'');
   const cta=`<button class="fcta" data-nav2="compose"><span>${avHTML(cloud&&cloud.uid,36)}</span><span class="ph">${member()?'오늘 점심 어땠나요?':'로그인하고 후기를 남겨 보세요'}</span><b>후기 쓰기</b></button>`;
   if(t==='follow'&&!member())return tabs+`<div class="pempty"><b>팔로우한 사람의 후기를 모아 봐요</b><span>로그인하면 마음에 드는 동료를 팔로우할 수 있어요</span><button class="pill" data-login="1">로그인</button></div>`;
   if(!l)return tabs+cta+'<div class="pempty"><span>불러오는 중…</span></div>';
+  if(t==='all'&&isSuperMe()&&supFeed.err&&!l.length)return tabs+cta+'<div class="pempty"><b>후기를 불러오지 못했어요</b><span>잠시 뒤 다시 시도해 주세요</span><button class="pill" data-supre="1">다시 불러오기</button></div>';
   if(!l.length)return tabs+cta+`<div class="pempty"><b>${t==='follow'?(following.size?'팔로우한 사람의 후기가 아직 없어요':'아직 팔로우한 사람이 없어요'):'아직 후기가 없어요'}</b><span>${t==='follow'?'전체 회사 탭에서 마음에 드는 사람을 찾아 팔로우해 보세요':'지도에서 가게를 골라 첫 후기를 남겨 주세요'}</span></div>`;
   const shown=l.slice(0,pg.n);
   return tabs+cta+`<div class="feed">${shown.map(r=>cardHTML(r,false)).join('')}</div>${l.length>pg.n?'<button class="morebtn" data-more="1">더 보기</button>':'<div class="fend">모두 봤어요</div>'}`;
@@ -2660,6 +2698,8 @@ PAGES.feed={title:()=>'<span class="brand">피드</span>',
  after(){const b=pageEl.querySelector('.morebtn');if(b&&'IntersectionObserver' in window){const o=new IntersectionObserver(es=>{if(es[0].isIntersecting){o.disconnect();b.click()}},{root:pageEl.querySelector('.pgbody'),rootMargin:'400px'});o.observe(b)}},
  click(e){
   if(e.target.closest('[data-nav2="compose"]')){openCompose({});return true}
+  const cf=e.target.closest('[data-cof]');if(cf){pg.cof=cf.dataset.cof;pg.n=15;drawPage(true);loadSuperFeed();const on=pageEl.querySelector('.cofbar .chip.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'});return true}
+  if(e.target.closest('[data-supre]')){loadSuperFeed(true);return true}
   if(e.target.closest('[data-login]')){askLogin(()=>drawPage(false),'');return true}
   const s=e.target.closest('[data-showr]');if(s){shown.add(rptKey('review',s.dataset.showr));drawPage(false);return true}
  }};
@@ -3007,6 +3047,7 @@ PAGES.admin={title:'관리자',
    const job=k==='review'?deleteReviewFull(allRev(id)||{id,co:CO}):k==='photo'?(()=>{const b=fs.writeBatch(db);b.delete(fs.doc(db,'photoData',id));b.delete(fs.doc(db,'photoMd',id));b.delete(fs.doc(db,'photos',id));return b.commit()})():fs.deleteDoc(fs.doc(db,col[k],id));
    job.then(()=>clearRpt(k,id)).then(()=>{delArm=null;toast('삭제했어요')}).catch(err=>{console.error(err);toast('삭제하지 못했어요');d.disabled=false});return true}
   const ok=t.closest('[data-aok]');if(ok){const [k,id]=ok.dataset.aok.split('|');clearRpt(k,id).then(()=>toast('신고를 정리했어요'));return true}
+  const cfd=t.closest('[data-cofeed]');if(cfd){feedPreset={tab:'all',cof:cfd.dataset.cofeed};openPage('feed');return true}
   const sw=t.closest('[data-asw]');if(sw){const id=sw.dataset.asw||sw.value;if(id&&id!==CO){setCompany(id,true);openPage('admin',null,true);pg.tab='rpt';drawPage(false)}return true}
   if(t.closest('[data-areload]')){allAdm.at=0;loadAllAdmin(true);return true}
   const c=coInfo();
@@ -3048,10 +3089,10 @@ function superAllHTML(){
  const cos=[...companies.values()].sort((a,b)=>(byCo.get(b.id)||[]).length-(byCo.get(a.id)||[]).length);
  const row=u=>{const pv=allAdm.priv.get(u.uid);return `<div class="urow" data-user="${esc(u.uid)}">${avHTML(u.uid,36)}<div><b>${esc(u.team||'(이름 없음)')}${SUPER.includes(u.uid)?' <em class="admtag">운영자</em>':''}</b><small>${esc(pv&&pv.email?pv.email:'메일 정보 없음')} · 가입 ${u.ts?esc(fmtWhen(u.ts)):'-'}${u.agree?'':' · 동의 전'}</small></div></div>`};
  const none=byCo.get('')||[];
- return `<div class="pintro">앱 전체: 회사 ${companies.size}곳 · 가입자 ${allAdm.users.length}명 · 신고 ${allAdm.reports.length}건 <button class="pill sm ghost" data-areload="1">새로고침</button><br><small>회사를 누르면 그 회사 지도로 바꿔 신고·가입자·숨긴 글·회사 정보를 관리할 수 있어요</small></div>
+ return `<div class="pintro">앱 전체: 회사 ${companies.size}곳 · 가입자 ${allAdm.users.length}명 · 신고 ${allAdm.reports.length}건 <button class="pill sm ghost" data-areload="1">새로고침</button><br><small>[후기 보기]는 그 회사 후기를 '우리 회사만' 글까지 모아 보고, [관리하기]는 그 회사 지도로 바꿔 신고·가입자·숨긴 글·회사 정보를 관리해요</small></div>
  <div class="alist">${cos.map(c=>{const us=byCo.get(c.id)||[];return `<div class="arow"><div><b>${esc(c.name)}${c.hidden?' · 숨김':''}${c.id===CO?' · 보는 중':''}</b><small>@${esc((c.domains||[]).join(', @'))} · 가입자 ${us.length}명 · 신고 ${rp.get(c.id)||0}건 · 관리자 ${(c.admins||[]).length}명</small>
   <details><summary>가입자 보기</summary><div class="ulist">${us.map(row).join('')||'<small>아직 없어요</small>'}</div></details></div>
-  <div class="abtns"><button data-asw="${esc(c.id)}">관리하기</button></div></div>`}).join('')}
+  <div class="abtns"><button data-cofeed="${esc(c.id)}">후기 보기</button><button data-asw="${esc(c.id)}">관리하기</button></div></div>`}).join('')}
  ${none.length?`<div class="arow"><div><b>회사 정보 없는 가입자 ${none.length}명</b><small>예전에 가입해서 아직 새 동의 화면을 거치지 않은 사람이에요. 다음에 로그인하면 자기 회사로 들어가요</small><details><summary>보기</summary><div class="ulist">${none.map(row).join('')}</div></details></div></div>`:''}</div>`;
 }
 
@@ -3068,7 +3109,7 @@ PAGES.privacy={title:'개인정보 처리방침',
  <p>위치(GPS)는 모으지 않습니다. 이동 시간은 회사 출발지와 가게 위치로만 계산합니다.</p>
  <h3>2. 보관 기간</h3><p>회원 탈퇴 때까지 보관하고, 탈퇴하면 프로필·후기·사진·댓글·팔로우·알림과 계정을 바로 지웁니다. 다른 사람이 나를 팔로우한 기록, 내가 남긴 좋아요 표시는 남을 수 있으나 탈퇴한 계정으로는 이름이 보이지 않습니다. 알림은 60일이 지나면 지워집니다.</p>
  <h3>3. 맡기는 곳(처리 위탁)과 국외 이전</h3><p>계정과 글은 Google LLC의 Firebase(Authentication, Cloud Firestore)에 저장됩니다. 이 과정에서 정보가 Google의 해외 서버에 저장될 수 있습니다. 지도·가게 정보는 카카오맵 오픈 API와 OpenFreeMap을 쓰며, 이 서비스들에는 메일·이름 같은 개인정보를 보내지 않습니다.</p>
- <h3>4. 공개 범위</h3><p>프로필(이름·사진·소개·회사)과 '전체 공개' 후기는 로그인하지 않은 사람과 다른 회사 사람도 볼 수 있습니다. '우리 회사만'으로 쓴 후기와 그 사진·댓글은 같은 회사 메일로 인증한 사람만 볼 수 있습니다. 메일 주소는 회사 관리자와 운영자만 볼 수 있습니다.</p>
+ <h3>4. 공개 범위</h3><p>프로필(이름·사진·소개·회사)과 '전체 공개' 후기는 로그인하지 않은 사람과 다른 회사 사람도 볼 수 있습니다. '우리 회사만'으로 쓴 후기와 그 사진·댓글은 같은 회사 메일로 인증한 사람만 볼 수 있습니다. 다만 부적절한 글을 관리하기 위해 서비스 운영자는 모든 회사의 글을 볼 수 있습니다. 메일 주소는 회사 관리자와 운영자만 볼 수 있습니다.</p>
  <h3>5. 내 권리</h3><p>프로필 편집에서 언제든 정보를 고치고, 내 글을 지우고, 설정 > 회원 탈퇴로 모든 정보를 지울 수 있습니다. 동의하지 않으면 가입할 수 없지만, 로그인 없이 지도와 공개 후기를 둘러볼 수는 있습니다.</p>
  <h3>6. 관리자와 문의</h3><p>각 회사 지도는 그 회사를 등록한 회사 관리자가 관리하고, 서비스 전체는 운영자가 관리합니다. 개인정보 관련 문의나 삭제 요청은 회사 관리자 또는 운영자에게 사내 메일·메신저로 연락해 주세요.</p>
  <h3>7. 바뀌는 경우</h3><p>이 방침이 바뀌면 앱에서 다시 동의를 받습니다.</p></div>`}};
