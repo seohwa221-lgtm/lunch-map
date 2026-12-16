@@ -121,7 +121,7 @@ service cloud.firestore {
     match /photos/{id} {
       allow read: if signedIn();
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['pid','th','uid','by','ts','likes','lc'])
+        && request.resource.data.keys().hasOnly(['pid','th','uid','by','ts','likes','lc','rid'])
         && request.resource.data.keys().hasAll(['pid','th','uid','by','ts','likes','lc'])
         && str(request.resource.data.pid, 1, 40)
         && exists(/databases/$(database)/documents/places/$(request.resource.data.pid))
@@ -130,6 +130,11 @@ service cloud.firestore {
         && request.resource.data.by == myTeam()
         && request.resource.data.ts is int
         && request.resource.data.likes == [] && request.resource.data.lc == 0
+        // 리뷰에 첨부한 사진이면: 같은 가게에 내가 쓴 리뷰여야 함
+        && (!('rid' in request.resource.data)
+            || (str(request.resource.data.rid, 1, 40)
+                && get(/databases/$(database)/documents/reviews/$(request.resource.data.rid)).data.uid == request.auth.uid
+                && get(/databases/$(database)/documents/reviews/$(request.resource.data.rid)).data.pid == request.resource.data.pid))
         && getAfter(/databases/$(database)/documents/photoData/$(id)).data.uid == request.auth.uid;
       allow update: if signedIn()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes','lc'])
