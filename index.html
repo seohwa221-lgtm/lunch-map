@@ -890,7 +890,7 @@ const PUBLIC_MAIL=/^(gmail\.com|googlemail\.com|naver\.com|daum\.net|hanmail\.ne
 /* 관리자 화면을 여는 전체 관리자 계정 (규칙 firestore.rules의 SUPER()와 같아야 함) */
 const SUPER=['eCz6kMRV6XWWYydBk6g5kGGOtR73','1XBuKNV57ZbvqpZhhGcuR338eHQ2'];
 /* 점검용 시험 계정: 숨김 회사 'qa' 소속, 메일 인증 없이 쓸 수 있음 (규칙의 TEST()) */
-const TEST_UID='aqeObVBp7ZbKrtFiRMCrVpVDeww1';
+const TEST_UID='mKS7l9tVzNNdrYBGKAb8xXlPdrx1';
 /* 작성자 이름: 로그인하면 마이페이지의 팀 이름으로 고정 */
 const author=()=>cloud&&cloud.profile&&cloud.profile.team?cloud.profile.team:((store.nick||'').trim().slice(0,20)||'익명');
 const mailDom=m=>{const d=String(m||'').trim().toLowerCase().split('@');return d.length===2&&d[0]&&/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d[1])?d[1]:''};
