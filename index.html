@@ -1793,8 +1793,6 @@ body.addEventListener('click',e=>{
   hoursChanged();b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.hoff==='all'?h.always:!h.always&&h.off.includes(x.dataset.hoff)));return}
  if(b.dataset.cat){draft.cat=b.dataset.cat;document.querySelectorAll('.pick button').forEach(x=>x.classList.toggle('on',x.dataset.cat===draft.cat));return}
  const act=b.dataset.act;
- /* 정보 수정은 로그인 창으로 넘기지 않고 안내 문구만 (로그인은 오른쪽 위 [로그인] 버튼) */
- if(cloud&&!member()&&act==='editplace')return toast('로그인이 필요한 서비스입니다');
  if(cloud&&!member()&&NEED_LOGIN[act])return askLogin(resumeAct(act),NEED_LOGIN[act]);
  if(cloud&&member()&&!inCo()&&NEED_LOGIN[act])return toast('다른 회사 지도는 둘러보기만 할 수 있어요');
  if(act==='compose')return openCompose({pid:selected&&selected.id});
@@ -2027,9 +2025,11 @@ async function removeReview(p,r){
  회사 사람만 쓰게 막는 진짜 장치는 firestore.rules의 signedIn() 규칙입니다. 이 화면은 안내용입니다. */
 /* 로그인이 필요한 버튼(data-act)과 로그인 창에 보일 이유 */
 const NEED_LOGIN={compose:'후기 쓰기는',post:'리뷰 쓰기는',rvphoto:'리뷰 사진은',phadd:'사진 올리기는',editplace:'가게 정보 수정은',kreg:'맛집 등록은',manualadd:'맛집 등록은',submit:'맛집 등록은'};
-/* 로그인 창을 띄우고, 로그인이 끝나면 then()을 실행 */
-function askLogin(then,why){
+/* 로그인이 필요한 버튼(why가 있음)은 로그인 창 대신 안내 문구만 띄움.
+ 로그인 창은 [로그인]이라고 적힌 버튼(오른쪽 위 등)이나 force=true일 때만 열리고, 로그인이 끝나면 then()을 실행 */
+function askLogin(then,why,force){
  if(!cloud||!cloud.auth)return;
+ if(why&&!force)return toast('로그인이 필요한 서비스입니다');
  pendingAct=then||null;gateWhy=why||'';gateWant=true;gateIntro=true;gateMsg='';gateOk=false;
  if(gateView!=='signup'&&gateView!=='reset')gateView='login';
  checkAccess();
@@ -2689,7 +2689,7 @@ PAGES.post={title:'후기',
  after(){const i=$('#cmtIn');if(i)i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();sendComment()}}},
  click(e){
   const t=e.target;
-  if(t.closest('[data-clogin]')){askLogin(()=>drawPage(false),'댓글은');return true}
+  if(t.closest('[data-clogin]')){askLogin(()=>drawPage(false),'댓글은',true);return true}
   if(t.closest('[data-csend]')){sendComment();return true}
   const d=t.closest('[data-cdel]');if(d){const id=d.dataset.cdel;if(delArm!=='c'+id){delArm='c'+id;drawPage(false);return true}
    d.disabled=true;delComment(id).then(()=>toast('댓글을 삭제했어요')).catch(err=>{console.error(err);toast('삭제하지 못했어요');d.disabled=false});return true}
@@ -2925,7 +2925,7 @@ PAGES.companies={title:'회사 지도',
  },
  click(e){
   const c=e.target.closest('[data-co]');if(c){const id=c.dataset.co;if(id!==CO)setCompany(id,true);closePage();return true}
-  if(e.target.closest('[data-conew]')){closePage();gateView='signup';askLogin(null,'회사 등록은');gateIntro=false;setGate('signup');return true}
+  if(e.target.closest('[data-conew]')){closePage();gateView='signup';askLogin(null,'회사 등록은',true);gateIntro=false;setGate('signup');return true}
  }};
 /* 보는 회사 바꾸기: 지도·목록·출발지를 그 회사 것으로 */
 function setCompany(id,pin){
