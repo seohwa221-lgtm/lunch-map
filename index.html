@@ -22,6 +22,9 @@ svg{display:block}
 .lbl{display:flex;align-items:center;height:38px;padding-right:2px;position:relative;transition:transform .18s cubic-bezier(.3,1.6,.5,1),opacity .15s;transform-origin:19px 100%}
 .lbl .pin{width:38px;height:38px;flex:none;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:var(--c);border:3px solid #fff;box-shadow:0 5px 12px rgba(60,40,10,.28);display:grid;place-items:center;position:relative;z-index:1}
 .lbl .pin svg{transform:rotate(45deg);width:19px;height:19px}
+/* 대표 사진이 있는 가게: 핀 안에 사진 (핀 테두리는 카테고리 색) */
+.lbl .pin.photo{overflow:hidden;border-color:var(--c);background:#eee}
+.lbl .pin.photo img{width:142%;height:142%;object-fit:cover;transform:rotate(45deg);flex:none;display:block}
 .lbl b{margin-left:-10px;padding:5px 11px 5px 16px;border-radius:0 12px 12px 0;background:#fffaf0;border:2px solid #fff;box-shadow:0 4px 10px rgba(60,40,10,.18);font-size:12.5px;font-weight:800;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;color:#2b2118}
 .lbl span{display:none;margin-left:6px;padding:4px 9px;border-radius:99px;background:var(--ink);color:#fff;font-size:12px;font-weight:700;white-space:nowrap}
 .mk:hover .lbl{transform:translateY(-3px) scale(1.06)}
@@ -734,7 +737,7 @@ function makeMarker(p){
 }
 function paintLabel(p){
  const m=marks.get(p.id);if(!m)return;const t=getT(p,mode);
- m.el.style.setProperty('--c',CATS[p.cat]);m.el.innerHTML=`<div class="pin">${ico(p.cat)}</div><b>${esc(p.name)}</b><span>${mode==='car'?'차':'도보'} ${fmtMin(t.min)}${t.real?'':'~'}</span>`;
+ m.el.style.setProperty('--c',CATS[p.cat]);m.el.innerHTML=`${p.cover?`<div class="pin photo"><img src="${esc(p.cover)}" alt=""></div>`:`<div class="pin">${ico(p.cat)}</div>`}<b>${esc(p.name)}</b><span>${mode==='car'?'차':'도보'} ${fmtMin(t.min)}${t.real?'':'~'}</span>`;
 }
 function rebuildMarkers(){marks.forEach(m=>m.mk.remove());marks.clear();places.forEach(makeMarker)}
 places.forEach(makeMarker);
