@@ -972,7 +972,9 @@ function confirmPick(){
 const body=$('#body');
 function renderChips(){$('#chips').innerHTML=FILTERS.map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${CATS[k]?`<i style="background:${CATS[k]}"></i>`:''}${l}</button>`).join('');requestAnimationFrame(()=>typeof chipFade==='function'&&chipFade())}
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;renderChips();openPanel();if(view==='list')renderList();queueDeclutter()});
-$('#q').addEventListener('input',e=>{query=e.target.value.trim();topSearchSchedule();openPanel();if(view==='list')renderList();else back();queueDeclutter()});
+$('#q').addEventListener('input',e=>{query=e.target.value.trim();topSearchSchedule();openPanel();
+ /* 휴대폰: 검색 중엔 목록을 끝까지 펴서 키보드에 가려지지 않게 (카카오 결과까지 보이도록) */
+ if(query&&!isDesk()&&!picking&&sheetState!=='full')setSheet('full');if(view==='list')renderList();else back();queueDeclutter()});
 /* 필터 줄: 끝부분 흐림 표시, 마우스 휠·끌기로 옆으로 넘기기 */
 const chipsEl=$('#chips');
 function chipFade(){const c=chipsEl,max=c.scrollWidth-c.clientWidth;c.classList.toggle('fl',c.scrollLeft>2);c.classList.toggle('fr',c.scrollLeft<max-2)}
@@ -1007,20 +1009,40 @@ function ksHTML(){
   :`<div class="khint">${esc(ks.q===query?(ks.msg||'회사 근처 음식점·카페 중에는 없어요'):'찾는 중…')}</div>`)+
   `<button class="manual" data-act="manualadd">찾는 가게가 없나요? 지도에서 위치를 찍어 직접 등록</button>`;
 }
-function topSearchSchedule(){clearTimeout(ksT);if(query&&KAKAO_JS_KEY)ksT=setTimeout(topSearch,450)}
+function topSearchSchedule(){clearTimeout(ksT);if(query&&KAKAO_JS_KEY)ksT=setTimeout(topSearch,350)}
+/* 업종 이름으로 찾을 때: 카카오 분류 검색(가까운 순)으로 주변 가게를 여러 곳 보여 줌.
+ code=카카오 분류(FD6 음식점, CE7 카페), f=분류 이름에 들어 있어야 하는 말(없으면 그 분류 전부) */
+const KS_CAT=[
+ [/^(카페|커피|cafe|coffee)$/i,[['CE7',null]]],
+ [/^(음식점|식당|맛집|밥집|점심|밥)$/,[['FD6',null]]],
+ [/^(디저트|베이커리|빵|빵집|제과)$/,[['CE7',null],['FD6',/제과|베이커리|디저트|도넛|떡/]]],
+ [/^(한식|중식|일식|양식|분식|아시아음식|패스트푸드|치킨|피자|술집|간식|뷔페|샤브샤브|해물|생선|해장국|국밥|국수|냉면|고기|육류|삼겹살|돈까스|돈가스|초밥|회|족발|보쌈|찌개|중화요리|햄버거|도시락|김밥|감자탕|칼국수|순대)$/,null]];
+function ksCatPlan(q){
+ const w=q.replace(/\s+/g,'');
+ for(const [re,plan] of KS_CAT)if(re.test(w))return plan||[['FD6',new RegExp(w==='돈가스'||w==='돈까스'?'돈까스|돈가스':w)]];
+ return null;
+}
 async function topSearch(){
  const q=query,seq=++ksSeq;if(!q)return;
  if(ksCache.has(q)){ks={q,res:ksCache.get(q),msg:''};return renderListSoft()}
  let k;try{k=await loadKakao()}catch(e){ks={q,res:[],msg:'카카오 검색을 불러오지 못했어요'};return renderListSoft()}
- /* 음식점(FD6)·카페(CE7)만: 분류를 하나씩만 받으므로 두 번 검색해 번갈아 합침 */
- const ps=new k.maps.services.Places(),S=k.maps.services.Status;
- const one=code=>new Promise(res=>ps.keywordSearch(q,(data,status)=>res({data:status===S.OK?data:[],status}),{location:new k.maps.LatLng(HQ.lat,HQ.lng),radius:20000,size:10,category_group_code:code}));
- const [fd,ce]=await Promise.all([one('FD6'),one('CE7')]);
+ const ps=new k.maps.services.Places(),S=k.maps.services.Status,loc=new k.maps.LatLng(HQ.lat,HQ.lng);
+ /* 1) 이름·메뉴로 찾기: 음식점(FD6)·카페(CE7) 분류마다 회사에서 가까운 순으로 */
+ const kw=code=>new Promise(res=>ps.keywordSearch(q,(data,status)=>res({data:status===S.OK?data:[],status}),{location:loc,radius:20000,size:15,sort:k.maps.services.SortBy.DISTANCE,category_group_code:code}));
+ /* 2) "카페"·"한식"처럼 업종을 쓴 경우: 분류 검색으로 주변 가게를 2쪽(최대 30곳)까지 */
+ const cat=(code,page)=>new Promise(res=>ps.categorySearch(code,(data,status)=>res({data:status===S.OK?data:[],status}),{location:loc,radius:20000,sort:k.maps.services.SortBy.DISTANCE,page}));
+ const plan=ksCatPlan(q)||[];
+ const jobs=[kw('FD6'),kw('CE7')];
+ plan.forEach(([code,f])=>{jobs.push(cat(code,1).then(r=>({...r,f})),cat(code,2).then(r=>({...r,f})))});
+ const all=await Promise.all(jobs);
  if(seq!==ksSeq)return;
  const seen=new Set(),out=[];
- for(let i=0;i<10;i++)[fd.data[i],ce.data[i]].forEach(r=>{if(r&&!seen.has(r.id)){seen.add(r.id);out.push(r)}});
- if(!(fd.status===S.ERROR&&ce.status===S.ERROR))ksCache.set(q,out);
- ks={q,res:out,msg:fd.status===S.ERROR&&ce.status===S.ERROR?'카카오 검색에 실패했어요. 잠시 후 다시 시도해 주세요':''};
+ all.forEach(r=>r.data.forEach(x=>{if(seen.has(x.id))return;if(r.f&&!r.f.test(x.category_name||''))return;seen.add(x.id);out.push(x)}));
+ out.sort((a,b)=>(+a.distance||9e9)-(+b.distance||9e9));
+ const fail=all.every(r=>r.status===S.ERROR);
+ const res=out.slice(0,40);
+ if(!fail)ksCache.set(q,res);
+ ks={q,res,msg:fail?'카카오 검색에 실패했어요. 잠시 후 다시 시도해 주세요':''};
  renderListSoft();
 }
 let softT=0;function renderListSoft(){clearTimeout(softT);softT=setTimeout(()=>{if(view!=='list')return;const y=body.scrollTop;renderList();body.scrollTop=y},250)}
