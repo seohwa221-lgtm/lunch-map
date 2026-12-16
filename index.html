@@ -463,6 +463,8 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)store=Object.assi
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
 
 /* 출발지: 아우모비오 일렉트로닉스 세종공장 입구 (세종 부강면 금호선말길 74-7, 카카오맵 '입구' 좌표) */
+/* 목록 위에 보이는 출발 회사 이름. 나중에 로그인한 계정의 회사 이름·위치로 바꿀 때 여기만 고치면 됨 */
+const ORIGIN_NAME='아우모비오 일렉트로닉스';
 const HQ_DEFAULT={lng:127.36085055,lat:36.49870388};
 if(store.hq&&!store.hq.v2)store.hq=null;
 let HQ=store.hq||HQ_DEFAULT;
@@ -779,7 +781,7 @@ function renderList(){
  const arr=places.filter(visible).sort((a,b)=>getT(a,mode).min-getT(b,mode).min);
  const fc=$('#foldCnt');if(fc)fc.textContent=arr.length+'곳';
  const allReal=arr.every(p=>getT(p,mode).real);
- body.innerHTML=`<div class="lhead"><div><div class="from"><i></i>세종공장에서 출발 ${cloudState==='on'?'<span class="cloud"><i></i>동료와 공유 중</span>':cloudState==='off'?'':`<span class="cloud off"><i></i>${cloudState==='error'?'공유 연결 안 됨':'연결 중'}</span>`}</div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 맛집 등록</button></div>`+
+ body.innerHTML=`<div class="lhead"><div><div class="from"><i></i>${esc(ORIGIN_NAME)}에서 출발 ${cloudState==='on'?'<span class="cloud"><i></i>동료와 공유 중</span>':cloudState==='off'?'':`<span class="cloud off"><i></i>${cloudState==='error'?'공유 연결 안 됨':'연결 중'}</span>`}</div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 맛집 등록</button></div>`+
  (arr.length?arr.map(p=>{const t=getT(p,mode),a=avg(p),far=mode==='walk'&&t.min>40;
   return `<div class="item" data-id="${p.id}"><div class="thumb" style="--c:${CATS[p.cat]}">${ico(p.cat,CATS[p.cat])}</div>
   <div class="info"><div class="nm">${esc(p.name)}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${p.reviews.length})</span>`:'<span>리뷰 없음</span>'}<span>· ${esc(p.cat)}</span>${p.reserve?'<span class="badge">예약 가능</span>':''}</div></div>
