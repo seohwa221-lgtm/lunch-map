@@ -587,7 +587,8 @@ function set3D(on){is3D=on;
 map.on('load',()=>{
  const layers=map.getStyle().layers;
  /* 한국어 라벨 우선 */
- layers.forEach(l=>{if(l.type==='symbol'&&l.layout&&l.layout['text-field']){try{map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:ko'],['get','name'],['get','name_int']])}catch(e){}}});
+ /* 도로 번호 표지(글자가 ref)는 건드리지 않음: 이름으로 바꾸면 번호가 사라져 빈 네모만 남음 */
+ layers.forEach(l=>{if(l.type==='symbol'&&l.layout&&l.layout['text-field']&&!JSON.stringify(l.layout['text-field']).includes('"ref"')){try{map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:ko'],['get','name'],['get','name_int']])}catch(e){}}});
  const firstSym=(layers.find(l=>l.type==='symbol')||{}).id;
  applyTheme(layers);
  /* 위성 */
