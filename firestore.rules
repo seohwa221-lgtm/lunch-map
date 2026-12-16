@@ -7,6 +7,7 @@ rules_version = '2';
 // - 정해진 모양의 데이터만 받음
 // - 가게 정보(이름·종류·가격대·예약·위치·영업시간·대표 메뉴·주차·예약/대기·한마디)는 로그인한 회사 사람 누구나 수정 가능 (함께 만드는 지도)
 //   고칠 때마다 마지막 수정자(eby=내 팀 이름, euid=내 계정)와 수정 시각(ets=서버 시각)이 같이 저장되어야 함
+// - 사진: 누구나 올리고 좋아요(내 계정만 넣고 빼기), 삭제는 올린 사람만. 목록 그림(cover)은 실제 사진과 같아야 함
 // - 가게 삭제, 리뷰 수정·삭제는 그 글을 쓴 계정(uid)만 가능
 // - 작성자 이름은 마이페이지의 내 팀 이름(users 문서)과 같아야 함
 // - 카카오에서 고른 가게는 문서 이름이 'k+카카오 장소 ID'로 고정되어 같은 가게를 두 번 등록할 수 없음
@@ -44,7 +45,14 @@ service cloud.firestore {
         && str(d.get('menu', ''), 0, 80)
         && str(d.get('parking', ''), 0, 40)
         && str(d.get('rinfo', ''), 0, 40)
-        && str(d.get('memo', ''), 0, 200);
+        && str(d.get('memo', ''), 0, 200)
+        // 목록 그림: 좋아요 1등 사진의 작은 사진
+        && str(d.get('cover', ''), 0, 30000)
+        && str(d.get('coverId', ''), 0, 40);
+    }
+    // 작은 JPEG 사진(data URL)인지
+    function jpeg(v, max) {
+      return str(v, 30, max) && v.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$');
     }
 
     match /places/{id} {
@@ -75,6 +83,12 @@ service cloud.firestore {
           || (resource.data.uid == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['by'])
             && request.resource.data.by == myTeam())
+          // 4) 누구나: 목록 그림을 이 가게의 실제 사진(작은 사진 그대로)으로 맞추기, 또는 사진이 없으면 비우기
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cover','coverId'])
+            && ((request.resource.data.coverId == '' && request.resource.data.cover == '')
+              || (exists(/databases/$(database)/documents/photos/$(request.resource.data.coverId))
+                && get(/databases/$(database)/documents/photos/$(request.resource.data.coverId)).data.pid == id
+                && get(/databases/$(database)/documents/photos/$(request.resource.data.coverId)).data.th == request.resource.data.cover)))
           || (resource.data.get('euid', '') == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['eby'])
             && request.resource.data.eby == myTeam())
@@ -99,6 +113,45 @@ service cloud.firestore {
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['n']) || request.resource.data.n == myTeam())
         && request.resource.data.s is int && request.resource.data.s >= 1 && request.resource.data.s <= 5
         && str(request.resource.data.t, 2, 500);
+      allow delete: if isOwner();
+    }
+
+    // 가게 사진: 작은 사진·좋아요. 올리기는 누구나, 삭제는 올린 사람만,
+    // 좋아요는 누구나 '내 계정 하나만' 넣거나 빼기 (개수 lc는 목록 길이와 같아야 함)
+    match /photos/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['pid','th','uid','by','ts','likes','lc'])
+        && request.resource.data.keys().hasAll(['pid','th','uid','by','ts','likes','lc'])
+        && str(request.resource.data.pid, 1, 40)
+        && exists(/databases/$(database)/documents/places/$(request.resource.data.pid))
+        && jpeg(request.resource.data.th, 30000)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.by == myTeam()
+        && request.resource.data.ts is int
+        && request.resource.data.likes == [] && request.resource.data.lc == 0
+        && getAfter(/databases/$(database)/documents/photoData/$(id)).data.uid == request.auth.uid;
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes','lc'])
+        && request.resource.data.likes is list
+        && request.resource.data.lc == request.resource.data.likes.size()
+        && request.resource.data.likes.size() <= 2000
+        && ((request.resource.data.likes.size() == resource.data.likes.size() + 1
+              && request.resource.data.likes.toSet().difference(resource.data.likes.toSet()) == [request.auth.uid].toSet()
+              && request.resource.data.likes.toSet().size() == request.resource.data.likes.size())
+          || (request.resource.data.likes.size() == resource.data.likes.size() - 1
+              && resource.data.likes.toSet().difference(request.resource.data.likes.toSet()) == [request.auth.uid].toSet()
+              && request.resource.data.likes.toSet().size() == request.resource.data.likes.size()));
+      allow delete: if isOwner();
+    }
+    // 크게 볼 사진: 작은 사진 문서와 같은 ID로 같이 올리고 같이 지움
+    match /photoData/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['img','uid'])
+        && request.resource.data.uid == request.auth.uid
+        && jpeg(request.resource.data.img, 400000)
+        && getAfter(/databases/$(database)/documents/photos/$(id)).data.uid == request.auth.uid;
       allow delete: if isOwner();
     }
 
