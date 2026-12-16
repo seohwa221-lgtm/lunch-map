@@ -249,7 +249,7 @@ html,body{background:#f6f4ef}
 .item+.item{box-shadow:0 -1px 0 var(--line)}
 .lhead{border-bottom:0}
 h2{font-weight:800;letter-spacing:-.025em}
-.lhead h2{font-size:18px;white-space:nowrap}.lhead .from{flex-wrap:wrap;row-gap:3px;white-space:nowrap;font-size:12px}.lhead>div:first-child{min-width:0;overflow:hidden;padding:3px 0 0}
+.lhead h2{font-size:18px;white-space:nowrap}.lhead{flex-wrap:wrap;row-gap:2px}.lhead>.from{flex:0 0 100%;flex-wrap:nowrap;white-space:nowrap;font-size:12px;min-width:0;padding-top:3px}.lhead .fromt{overflow:hidden;text-overflow:ellipsis;min-width:0}.lhead>div:first-child{min-width:0;overflow:hidden;padding:3px 0 0}
 .from{color:var(--sub);font-weight:600}.from>i{background:var(--accent);box-shadow:0 0 0 3px #ffe3db}
 .seg{background:var(--soft);border:0;border-radius:11px}
 .seg button{height:32px}
@@ -786,7 +786,7 @@ function renderList(){
  const arr=places.filter(visible).sort((a,b)=>getT(a,mode).min-getT(b,mode).min);
  const fc=$('#foldCnt');if(fc)fc.textContent=arr.length+'곳';
  const allReal=arr.every(p=>getT(p,mode).real);
- body.innerHTML=`<div class="lhead"><div><div class="from"><i></i>${esc(ORIGIN_NAME)}에서 출발 ${cloudState==='on'?'<span class="cloud"><i></i>동료와 공유 중</span>':cloudState==='off'?'':`<span class="cloud off"><i></i>${cloudState==='error'?'공유 연결 안 됨':'연결 중'}</span>`}</div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 맛집 등록</button></div>`+
+ body.innerHTML=`<div class="lhead"><div class="from"><i></i><span class="fromt">${esc(ORIGIN_NAME)}에서 출발</span>${cloudState==='error'?'<span class="cloud off"><i></i>공유 연결 안 됨</span>':''}</div><div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 맛집 등록</button></div>`+
  (arr.length?arr.map(p=>{const t=getT(p,mode),a=avg(p),far=mode==='walk'&&t.min>40;
   return `<div class="item" data-id="${p.id}"><div class="thumb" style="--c:${CATS[p.cat]}">${ico(p.cat,CATS[p.cat])}</div>
   <div class="info"><div class="nm">${esc(p.name)}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${p.reviews.length})</span>`:'<span>리뷰 없음</span>'}<span>· ${esc(p.cat)}</span>${p.reserve?'<span class="badge">예약 가능</span>':''}</div></div>
