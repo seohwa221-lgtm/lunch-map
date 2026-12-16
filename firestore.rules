@@ -44,11 +44,12 @@ service cloud.firestore {
         && str(d.price, 0, 20)
         && d.reserve is bool
         // 누구나 채우는 추가 정보 (없어도 됨, 있으면 글자 수 제한)
-        && str(d.get('hours', ''), 0, 40)
+        && str(d.get('hours', ''), 0, 60)
         && str(d.get('menu', ''), 0, 80)
         && str(d.get('parking', ''), 0, 40)
         && str(d.get('rinfo', ''), 0, 40)
         && str(d.get('memo', ''), 0, 200)
+        && str(d.get('tags', ''), 0, 60)
         // 목록 그림: 좋아요 1등 사진의 작은 사진
         && str(d.get('cover', ''), 0, 30000)
         && str(d.get('coverId', ''), 0, 40);
@@ -61,7 +62,7 @@ service cloud.firestore {
     match /places/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && id.size() <= 40
-        && request.resource.data.keys().hasOnly(['name','cat','lng','lat','price','reserve','by','ts','uid','kid','kurl','hours','menu','parking','rinfo','memo'])
+        && request.resource.data.keys().hasOnly(['name','cat','lng','lat','price','reserve','by','ts','uid','kid','kurl','hours','menu','parking','rinfo','memo','tags'])
         && request.resource.data.keys().hasAll(['cat','lng','lat','price','reserve','by','ts','uid'])
         && placeOk(request.resource.data)
         && request.resource.data.by == myTeam()
@@ -79,7 +80,7 @@ service cloud.firestore {
       // 3) 마지막 수정자: 팀 이름을 바꿨을 때 수정자 이름(eby)만 새 팀 이름으로
       allow update: if signedIn() && placeOk(request.resource.data)
         && (
-          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','cat','lng','lat','price','reserve','hours','menu','parking','rinfo','memo','eby','euid','ets'])
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','cat','lng','lat','price','reserve','hours','menu','parking','rinfo','memo','tags','eby','euid','ets'])
             && request.resource.data.eby == myTeam()
             && request.resource.data.euid == request.auth.uid
             && request.resource.data.ets == request.time
