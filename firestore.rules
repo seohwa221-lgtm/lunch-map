@@ -1,7 +1,9 @@
 rules_version = '2';
 // 부강 점심지도 Firestore 보안 규칙
 // Firebase 콘솔 > Firestore Database > 규칙 탭에 이 내용을 그대로 붙여 넣고 [게시]를 누르세요.
-// - 회사 메일(@aumovio.com, @automotive-wan.com)로 가입하고 메일 인증까지 마친 사람만 읽고 쓸 수 있음
+// - 맛집·리뷰·사진·신고 목록은 로그인 없이 누구나 볼 수 있음 (첫 화면에서 로그인 없이 둘러보기)
+// - 쓰기(등록·수정·삭제·사진·좋아요·신고)는 회사 메일(@aumovio.com, @automotive-wan.com)로 가입하고 메일 인증까지 마친 사람만
+// - 내 정보(users, 팀 이름)는 본인만 읽음
 //   Firebase 콘솔 > Authentication > 로그인 방법 > '이메일/비밀번호'를 켜 두어야 합니다.
 //   도메인을 바꾸려면 아래 signedIn()과 index.html의 COMPANY_DOMAINS를 같이 바꾸세요.
 // - 정해진 모양의 데이터만 받음
@@ -60,7 +62,7 @@ service cloud.firestore {
     }
 
     match /places/{id} {
-      allow read: if signedIn();
+      allow read: if true;   // 둘러보기는 로그인 없이
       allow create: if signedIn() && id.size() <= 40
         && request.resource.data.keys().hasOnly(['name','cat','lng','lat','price','reserve','by','ts','uid','kid','kurl','hours','menu','parking','rinfo','memo','tags'])
         && request.resource.data.keys().hasAll(['cat','lng','lat','price','reserve','by','ts','uid'])
@@ -106,7 +108,7 @@ service cloud.firestore {
     }
 
     match /reviews/{id} {
-      allow read: if signedIn();
+      allow read: if true;   // 둘러보기는 로그인 없이
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['pid','n','s','t','d','ts','uid'])
         && request.resource.data.keys().hasAll(['pid','n','s','t','d','ts','uid'])
@@ -128,7 +130,7 @@ service cloud.firestore {
     // 가게 사진: 작은 사진·좋아요. 올리기는 누구나, 삭제는 올린 사람만,
     // 좋아요는 누구나 '내 계정 하나만' 넣거나 빼기 (개수 lc는 목록 길이와 같아야 함)
     match /photos/{id} {
-      allow read: if signedIn();
+      allow read: if true;   // 둘러보기는 로그인 없이
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['pid','th','uid','by','ts','likes','lc','rid'])
         && request.resource.data.keys().hasAll(['pid','th','uid','by','ts','likes','lc'])
@@ -160,7 +162,7 @@ service cloud.firestore {
     }
     // 크게 볼 사진: 작은 사진 문서와 같은 ID로 같이 올리고 같이 지움
     match /photoData/{id} {
-      allow read: if signedIn();
+      allow read: if true;   // 둘러보기는 로그인 없이
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['img','uid'])
         && request.resource.data.uid == request.auth.uid
@@ -171,7 +173,7 @@ service cloud.firestore {
 
     // 신고: 문서 이름 = 종류_대상ID_내계정 이라 한 사람이 한 번만. 내 신고만 취소 가능
     match /reports/{rid} {
-      allow read: if signedIn();
+      allow read: if true;   // 둘러보기는 로그인 없이
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['t','id','uid','why','ts'])
         && request.resource.data.t in ['place','review','photo']

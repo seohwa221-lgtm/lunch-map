@@ -396,6 +396,7 @@ textarea,.field input{border:1px solid var(--line)}
 /* 회사 메일 로그인 화면 */
 .gate{position:fixed;inset:0;z-index:30;background:#fbf1df;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
 .gate[hidden]{display:none}
+.gate .gx{position:fixed;top:12px;right:12px;z-index:2;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:var(--shadow);display:grid;place-items:center;font-size:22px;line-height:1;color:var(--ink)}
 /* 첫 화면(로그인 전 안내) */
 .gintro{display:none}
 .gate.intro{background:radial-gradient(1200px 600px at 85% -10%,#ffd9b8 0%,transparent 60%),radial-gradient(900px 500px at -10% 110%,#ffe9c7 0%,transparent 55%),#fbf3e6;align-items:stretch}
@@ -443,6 +444,9 @@ textarea,.field input{border:1px solid var(--line)}
 .gchk input{width:18px;height:18px;accent-color:var(--ink)}
 .mebtn{width:36px;height:36px;flex:none;margin-left:6px;border-radius:11px;background:var(--soft);display:grid;place-items:center;color:var(--ink)}
 .mebtn[hidden]{display:none}
+.mebtn.guest{width:auto;padding:0 12px;font-size:13.5px;font-weight:800;background:var(--ink);color:#fff}
+.mebtn.guest svg{display:none}
+.mebtn .mel{display:none}.mebtn.guest .mel{display:inline}
 .authorline{font-size:13px;color:var(--sub);margin-bottom:8px}.authorline b{color:var(--ink)}
 .my h2{font-size:20px;margin-top:4px}.my .mail{color:var(--sub);font-size:13px;margin-top:2px}
 .my h3{font-size:14px;margin:22px 0 8px}
@@ -464,7 +468,7 @@ textarea,.field input{border:1px solid var(--line)}
   <div class="bar">
     <div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><path d="M9.5 8v3.2M12 8v3.2M9.5 11.2c0 1 .8 1.6 1.25 1.6S12 12.2 12 11.2M10.75 12.8V15M14.6 8c.9 0 1.2 1.6 1.2 3h-1.2V15"/></svg><span class="lname">점심지도</span></div>
     <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="식당 검색 · 새 맛집 등록" autocomplete="off" enterkeyhint="search"></label>
-    <button class="mebtn" id="meBtn" hidden aria-label="마이페이지"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+    <button class="mebtn guest" id="meBtn" hidden aria-label="로그인"><span class="mel">로그인</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </div>
   <div class="chips" id="chips"></div>
   <div class="pickbar"><span id="pickMsg">핀을 가게 위치에 맞추세요</span><span class="pbtns"><button id="pickCancel">취소</button><button id="pickOk" class="ok">여기로 정하기</button></span></div>
@@ -486,7 +490,7 @@ textarea,.field input{border:1px solid var(--line)}
 <div class="rptbox" id="rptbox" hidden></div>
 <input type="file" id="phFile" accept="image/*" hidden>
 <input type="file" id="rvFile" accept="image/*" multiple hidden>
-<div class="gate" id="gate" hidden><div class="gintro" id="gintro"></div><div class="gbox"><h1>부강 점심지도</h1><div id="gbody"></div></div></div>
+<div class="gate" id="gate" hidden><button class="gx" data-g="close" aria-label="닫고 계속 둘러보기">×</button><div class="gintro" id="gintro"></div><div class="gbox"><h1>부강 점심지도</h1><div id="gbody"></div></div></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
@@ -691,8 +695,10 @@ function migrateNames(){
 }
 /* 내가 쓴 글인지: 공유 모드면 익명 로그인 번호(uid)가 같은지, 아니면 내 브라우저에 저장된 글인지 */
 function mine(x){return !!x&&(x.local?true:!!(cloud&&cloud.uid&&x.uid===cloud.uid))}
-/* 가게 정보는 회사 메일로 로그인한 사람이면 누구나 고칠 수 있음 (삭제는 등록한 사람만) */
-function canEdit(p){return !!p&&(p.local?true:!!(cloud&&cloud.ok&&cloud.uid))}
+/* 가게 정보는 회사 메일로 로그인한 사람이면 누구나 고칠 수 있음 (삭제는 등록한 사람만). 로그인 전엔 버튼을 누르면 로그인 창이 뜸 */
+function canEdit(p){return !!p&&(p.local?true:!!cloud)}
+/* 회사 메일로 로그인하고 팀 이름까지 정한 상태 = 글을 쓸 수 있음 */
+function member(){return !!(cloud&&cloud.ok&&cloud.uid&&cloud.profile&&cloud.profile.team)}
 /* 수정 시각을 '방금 / 3시간 전 / 12월 16일'처럼 표시 */
 function fmtWhen(ms){const m=Math.round((Date.now()-ms)/60000);if(m<1)return '방금';if(m<60)return m+'분 전';if(m<1440)return Math.floor(m/60)+'시간 전';const d=new Date(ms);return (d.getMonth()+1)+'월 '+d.getDate()+'일'}
 /* 같은 가게가 이미 있는지: 카카오 장소 ID가 같거나, 이름이 같고 150m 안에 있으면 같은 가게로 봄 */
@@ -1226,7 +1232,7 @@ function renderAdd(){
  <button class="submit" data-act="submit">${ed?'수정 완료':'등록하기'}</button>`;
 }
 
-function nickHTML(){return cloud?`<div class="authorline">작성자 <b>${esc(author())}</b></div>`:`<input class="nick" id="nick" maxlength="20" placeholder="작성자 (예: 품질팀 김OO)" value="${esc(store.nick||'')}">`}
+function nickHTML(){return cloud?(member()?`<div class="authorline">작성자 <b>${esc(author())}</b></div>`:`<div class="authorline">로그인하면 내 팀 이름으로 올라가요</div>`):`<input class="nick" id="nick" maxlength="20" placeholder="작성자 (예: 품질팀 김OO)" value="${esc(store.nick||'')}">`}
 function renderHQ(){
  body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>출발지</span></div>
  <div class="catl"><i style="background:var(--car)"></i>회사</div>
@@ -1280,7 +1286,8 @@ function rptHidden(t,id){return rptCount(t,id)>=RPT_HIDE&&!shown.has(rptKey(t,id
 function rptBtn(t,id,label){return `<button class="rpt ${rptMine(t,id)?'on':''}" data-rpt="${t}" data-rid2="${esc(id)}">${rptMine(t,id)?'신고함 · 취소':label||'신고'}</button>`}
 const rptBox=$('#rptbox');
 function openRpt(t,id){
- if(!cloud||!cloud.ok)return toast('로그인 후 신고할 수 있어요');
+ if(!cloud)return;
+ if(!member())return askLogin(()=>{if(rptMine(t,id))return toast('이미 신고한 글이에요');openRpt(t,id)},'신고는');
  if(rptMine(t,id)){const {db,fs}=cloud;fs.deleteDoc(fs.doc(db,'reports',t+'_'+id+'_'+cloud.uid)).then(()=>toast('신고를 취소했어요')).catch(e=>{console.error(e);toast('취소하지 못했어요')});return}
  rptSel={t,id};rptWhy='';paintRpt();
 }
@@ -1316,7 +1323,7 @@ let pho={pid:null,list:[],ready:false,unsub:null},phBusy=false,lbId=null;
 function phoFilter(){pho.list=(pho.all||[]).filter(x=>rptCount('photo',x.id)<RPT_HIDE)}
 function photosOff(){if(pho.unsub)pho.unsub();pho={pid:null,list:[],ready:false,unsub:null};closeLb()}
 function photosOn(p){
- photosOff();if(!p||p.local||!cloud||!cloud.ok)return;
+ photosOff();if(!p||p.local||!cloud)return;
  const {db,fs}=cloud;pho.pid=p.id;
  pho.unsub=fs.onSnapshot(fs.query(fs.collection(db,'photos'),fs.where('pid','==',p.id)),snap=>{
   if(pho.pid!==p.id)return;
@@ -1403,6 +1410,7 @@ lb.addEventListener('click',e=>{
  const a=b.dataset.lb;
  if(a==='close')return closeLb();
  if(a==='rpt'){const id=x.id;if(!rptMine('photo',id))closeLb();return openRpt('photo',id)}
+ if(a==='like'&&!member()){const id=x.id;return askLogin(()=>{const y=pho.list.find(z=>z.id===id);if(!y)return;if(!y.likes.includes(cloud.uid))toggleLike(y).catch(console.error);if(lbId===id)paintLb()},'좋아요는')}
  if(a==='like'){b.disabled=true;toggleLike(x).catch(err=>{console.error(err);toast('좋아요를 저장하지 못했어요');b.disabled=false});return}
  if(a==='del'){
   if(delArm!=='ph'+x.id){delArm='ph'+x.id;paintLb();clearTimeout(delT);delT=setTimeout(()=>{if(delArm==='ph'+x.id){delArm=null;if(lbId)paintLb()}},4000);return}
@@ -1477,6 +1485,7 @@ body.addEventListener('click',e=>{
   hoursChanged();b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.hoff==='all'?h.always:!h.always&&h.off.includes(x.dataset.hoff)));return}
  if(b.dataset.cat){draft.cat=b.dataset.cat;document.querySelectorAll('.pick button').forEach(x=>x.classList.toggle('on',x.dataset.cat===draft.cat));return}
  const act=b.dataset.act;
+ if(cloud&&!member()&&NEED_LOGIN[act])return askLogin(resumeAct(act),NEED_LOGIN[act]);
  if(act==='back')return back();
  if(act==='gotodup'){const id=dupWarn&&dupWarn.p.id;tmpMk.remove();draft=emptyDraft();dupWarn=null;kq='';kres=[];kmsg='';return select(id)}
  if(act==='editplace'){const p=selected;draft={...emptyDraft(),name:p.name,cat:p.cat,price:p.price||'',reserve:!!p.reserve,lng:p.lng,lat:p.lat,kid:p.kid||null,kurl:p.kurl||null,editId:p.id,...extraOf(p)};dupWarn=null;
@@ -1498,7 +1507,7 @@ body.addEventListener('click',e=>{
    if(e&&/requires-recent-login/.test(e.code||'')){toast('보안을 위해 다시 로그인한 뒤 탈퇴해 주세요');cloud.au.signOut(cloud.auth)}else toast('탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
  if(act==='dice')return $('#diceBtn').click();
  if(act==='rvphoto')return $('#rvFile').click();
- if(act==='phadd'){if(!cloud||!cloud.ok)return toast('로그인 후 올릴 수 있어요');return $('#phFile').click()}
+ if(act==='phadd')return $('#phFile').click();
  if(act==='addplace'){$('#q').focus();return toast('가게 이름을 검색하면 바로 등록할 수 있어요')}
  if(act==='manualadd')return startManualAdd();
  if(act==='kreg')return kSel&&pickKakao(kSel);
@@ -1698,9 +1707,31 @@ async function removeReview(p,r){
 }
 /* ---------- 회사 메일 로그인 ----------
  Firebase 콘솔 > Authentication > 로그인 방법 > '이메일/비밀번호'를 켜 두어야 합니다.
- 회사 메일로 가입 → 인증 메일의 링크 클릭 → 그때부터 지도와 리뷰를 보고 쓸 수 있습니다.
+ 지도·맛집·리뷰·사진은 로그인 없이 누구나 볼 수 있습니다.
+ 리뷰 작성·수정, 가게 등록·정보 수정, 사진, 좋아요, 신고처럼 '쓰는' 버튼을 누를 때만 이 로그인 창이 뜨고,
+ 로그인(첫 로그인이면 팀 이름까지)이 끝나면 하던 동작을 이어서 합니다.
  회사 사람만 쓰게 막는 진짜 장치는 firestore.rules의 signedIn() 규칙입니다. 이 화면은 안내용입니다. */
-let gateView='wait',gateMsg='',gateOk=false,gateBusy=false,gateMail='',gatePw='',gateIntro=true;
+/* 로그인이 필요한 버튼(data-act)과 로그인 창에 보일 이유 */
+const NEED_LOGIN={post:'리뷰 쓰기는',rvphoto:'리뷰 사진은',phadd:'사진 올리기는',editplace:'가게 정보 수정은',kreg:'맛집 등록은',manualadd:'맛집 등록은',submit:'맛집 등록은'};
+/* 로그인 창을 띄우고, 로그인이 끝나면 then()을 실행 */
+function askLogin(then,why){
+ if(!cloud||!cloud.auth)return;
+ pendingAct=then||null;gateWhy=why||'';gateWant=true;gateIntro=true;gateMsg='';gateOk=false;
+ if(gateView!=='signup'&&gateView!=='reset')gateView='login';
+ checkAccess();
+}
+function closeGate(){gateWant=false;pendingAct=null;gate.hidden=true}
+/* 로그인 뒤 같은 버튼을 다시 눌러 하던 동작을 이어감.
+ 파일 고르기 창은 브라우저가 '사람이 직접 누른 직후'에만 열어 주므로, 사진 버튼은 한 번 더 눌러 달라고 안내 */
+function resumeAct(act){
+ const sel=selected&&selected.id;
+ return ()=>{
+  if(act==='phadd'||act==='rvphoto')return toast('로그인됐어요. 사진 버튼을 다시 눌러 주세요');
+  if(sel&&(!selected||selected.id!==sel))return;
+  const el=body.querySelector('[data-act="'+act+'"]');if(el)el.click();
+ };
+}
+let gateView='login',gateMsg='',gateOk=false,gateBusy=false,gateMail='',gatePw='',gateIntro=true,gateWant=false,gateWhy='',pendingAct=null;
 const gate=$('#gate'),gbody=$('#gbody');
 function authErr(e){
  const c=(e&&e.code)||'';
@@ -1715,7 +1746,7 @@ function authErr(e){
  return '문제가 생겼어요 ('+(c||'알 수 없음')+')';
 }
 function setGate(v,msg,ok){gateView=v;gateMsg=msg||'';gateOk=!!ok;renderGate()}
-/* 로그인 전 첫 화면: 회사 인증이 필요한 사내 전용 서비스라는 안내 */
+/* 쓰기 버튼을 처음 눌렀을 때 보이는 안내: 왜 로그인이 필요한지 */
 function introHTML(){
  const ic=(c,p)=>`<span class="gi-ic" style="background:${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${p}</svg></span>`;
  return `<div class="gi-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><path d="M9.5 8v3.2M12 8v3.2M9.5 11.2c0 1 .8 1.6 1.25 1.6S12 12.2 12 11.2M10.75 12.8V15M14.6 8c.9 0 1.2 1.6 1.2 3h-1.2V15"/></svg></div>
@@ -1728,19 +1759,18 @@ function introHTML(){
   <div>${ic('#12a05a','<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>')}<span><b>모두가 함께 고치는 정보</b><small>영업시간·메뉴·주차를 누구나 채워요</small></span></div>
  </div>
  <div class="gi-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
-  <span><b>회사 인증이 필요해요</b><span>${COMPANY_DOMAINS.map(d=>`<code>@${esc(d)}</code>`).join(' 또는 ')} 메일로 가입하고 메일 인증을 마친 동료만 들어올 수 있어요. 바깥에는 공개되지 않아요.</span></span></div>
- <div class="gi-btns"><button class="go" data-g="login">회사 메일로 로그인</button><button class="sub" data-g="signup">처음이에요 · 가입하기</button></div>
+  <span><b>${esc(gateWhy||'리뷰·사진·맛집 등록은')} 로그인이 필요해요</b><span>${COMPANY_DOMAINS.map(d=>`<code>@${esc(d)}</code>`).join(' 또는 ')} 메일로 가입하고 메일 인증을 마친 동료만 쓸 수 있어요. 둘러보기는 로그인 없이 할 수 있어요.</span></span></div>
+ <div class="gi-btns"><button class="go" data-g="login">회사 메일로 로그인</button><button class="sub" data-g="signup">처음이에요 · 가입하기</button><button class="sub" data-g="close">로그인 없이 계속 둘러보기</button></div>
  <div class="gi-foot">가입하면 회사 메일로 인증 링크가 와요 · 비용 없이 운영돼요</div>`;
 }
 function renderGate(){
  const showIntro=gateIntro&&(gateView==='login'||gateView==='signup')&&!gateMsg;
  gate.classList.toggle('intro',showIntro);
- if(showIntro){const gi=$('#gintro');if(!gi.innerHTML)gi.innerHTML=introHTML();return}
+ if(showIntro){$('#gintro').innerHTML=introHTML();return}
  const msg=`<div class="gmsg ${gateOk?'ok':''}">${esc(gateMsg)}</div>`;
  const mailF=`<label class="field"><span>회사 메일</span><input id="gMail" type="email" autocomplete="username" inputmode="email" placeholder="name@aumovio.com" value="${esc(gateMail)}"></label>`;
  const u=cloud&&cloud.auth&&cloud.auth.currentUser;
  if(gateView==='wait'){gbody.innerHTML='<p class="gsub">로그인 상태를 확인하는 중…</p>';return}
- if(gateView==='error'){gbody.innerHTML='<div class="gmsg">공유 서버에 연결하지 못했어요. 새로고침해 주세요.</div>';return}
  if(gateView==='verify'){
   gbody.innerHTML=`<p class="gsub"><b>${esc(u&&u.email||'')}</b>로 보낸 메일의 링크를 누른 뒤 아래 버튼을 눌러 주세요.</p>${msg}
   <button class="btn pri" data-g="checkverify" ${gateBusy?'disabled':''}>인증 마쳤어요</button><button class="btn" data-g="resend" ${gateBusy?'disabled':''}>인증 메일 다시 보내기</button>
@@ -1764,7 +1794,9 @@ gate.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode
  const pwEl=$('#gPw');if(e.target.id==='gMail'&&pwEl&&!pwEl.value){pwEl.focus();return}
  const b=gbody.querySelector('.btn.pri');if(b&&!b.disabled)b.click()});
 gate.addEventListener('click',async e=>{
- const b=e.target.closest('[data-g]');if(!b||!cloud||!cloud.auth)return;
+ const b=e.target.closest('[data-g]');if(!b)return;
+ if(b.dataset.g==='close')return closeGate();
+ if(!cloud||!cloud.auth)return;
  const g=b.dataset.g,{au,auth}=cloud;
  if(g==='login'||g==='signup'||g==='reset'){gateIntro=false;return setGate(g)}
  if(g==='logout'){gatePw='';au.signOut(auth).catch(console.error);return}
@@ -1789,29 +1821,46 @@ gate.addEventListener('click',async e=>{
    return checkAccess(auth.currentUser.emailVerified?'':'아직 인증이 확인되지 않았어요. 메일의 링크를 누른 뒤 다시 눌러 주세요')}
  }catch(err){console.error(err);gateBusy=false;setGate(gateView,authErr(err))}
 });
-/* 지금 로그인한 계정으로 앱을 쓸 수 있는지 판단해서 화면을 열거나 로그인 화면을 보여 줌 */
+/* 로그인 상태가 바뀔 때마다: 머리의 로그인/마이페이지 버튼, 로그인 창, '내 글' 버튼들을 맞춤.
+ 로그인 창은 쓰기 버튼을 눌렀거나(askLogin) 머리의 [로그인]을 눌렀을 때만 보임 */
+let lastMember=null;
 function checkAccess(msg,ok){
  const u=cloud.auth.currentUser;
- cloud.uid=u?u.uid:null;
  const good=!!(u&&!u.isAnonymous&&u.emailVerified&&isCompanyMail(u.email));
+ cloud.uid=good?u.uid:null;
  if(good){
-  if(!cloud.ok){cloud.ok=true;cloud.profile=undefined;startListen()}
-  if(cloud.profile===undefined){gate.hidden=false;return setGate('wait')}  /* 내 정보 불러오는 중 */
-  if(!cloud.profile||!cloud.profile.team){gate.hidden=false;return gateView==='team'?renderGate():setGate('team')}
-  gate.hidden=true;$('#meBtn').hidden=false;return}
- $('#meBtn').hidden=true;
- if(cloud.ok){cloud.ok=false;stopListen()}
+  if(!cloud.ok){cloud.ok=true;cloud.profile=undefined;startProfile()}
+ }else if(cloud.ok){cloud.ok=false;stopProfile()}
+ const m=member();
+ meBtn.hidden=false;meBtn.classList.toggle('guest',!m);meBtn.setAttribute('aria-label',m?'마이페이지':'로그인');
+ if(lastMember!==m){const first=lastMember===null;lastMember=m;if(!first)loginChanged()}
+ if(u&&!u.isAnonymous&&!isCompanyMail(u.email)){cloud.au.signOut(cloud.auth).catch(console.error);if(gateWant)setGate('login','회사 메일 계정이 아니에요');return}
+ if(!gateWant){gate.hidden=true;return}
+ if(m){                       /* 로그인 끝: 창을 닫고 하던 동작 이어가기 */
+  gateWant=false;gate.hidden=true;const f=pendingAct;pendingAct=null;
+  if(f)setTimeout(()=>{try{f()}catch(e){console.error(e)}},0);else toast('로그인했어요');return}
  gate.hidden=false;
- if(u&&!u.isAnonymous&&!isCompanyMail(u.email)){cloud.au.signOut(cloud.auth).catch(console.error);return setGate('login','회사 메일 계정이 아니에요')}
+ if(good){
+  if(cloud.profile===undefined)return setGate('wait');  /* 내 정보 불러오는 중 */
+  return gateView==='team'?renderGate():setGate('team');
+ }
  if(u&&!u.isAnonymous&&!u.emailVerified)return setGate('verify',msg,ok);
  setGate(gateView==='signup'||gateView==='reset'?gateView:'login',msg,ok);
 }
+/* 로그인·로그아웃 뒤 화면 다시 그리기 (쓰던 리뷰 글자는 그대로) */
+function loginChanged(){
+ if(view==='my'&&!member()){view='list';return render()}
+ if(view==='detail'&&selected){if(pho.pid===selected.id)paintRvAttach();else{const y=body.scrollTop;renderDetail();body.scrollTop=y}}
+ else if(view==='list')renderListSoft();
+ if(lbId)paintLb();
+ migrateNames();
+}
+/* 맛집·리뷰·신고는 로그인과 상관없이 처음부터 불러옴 (읽기는 공개) */
 function startListen(){
  const {db,fs}=cloud;
  cloudState='connecting';
  const fail=e=>{console.error(e);cloudState='error';if(view==='list')renderListSoft()};
  cloud.unsub=[
-  fs.onSnapshot(fs.doc(db,'users',cloud.uid),d=>{cloud.profile=d.exists()?d.data():null;checkAccess();if(view==='my')renderMy()},e=>{console.error(e);cloud.profile=null;checkAccess()}),
   fs.onSnapshot(fs.collection(db,'reports'),snap=>{
    const m=new Map();snap.docs.forEach(d=>{const x=d.data();if(!x||!x.t||!x.id)return;const k=rptKey(x.t,x.id);(m.get(k)||m.set(k,[]).get(k)).push(x.uid)});
    reports=m;rptRefresh();
@@ -1827,15 +1876,15 @@ function startListen(){
    cloudReviews=m;cloudState='on';cloudRefresh();
   },fail)];
 }
-function stopListen(){
- (cloud.unsub||[]).forEach(f=>{try{f()}catch(e){}});cloud.unsub=[];
- cloudPlaces=[];cloudReviews={};cloudState='connecting';cloud.profile=undefined;placesIn=false;
- if(view!=='list'){tmpMk.remove();clearRoute();view='list';render()}
- cloudRefresh();
+/* 내 정보(팀 이름)는 로그인한 동안만 */
+function startProfile(){
+ const {db,fs}=cloud;stopProfile();
+ cloud.unprof=fs.onSnapshot(fs.doc(db,'users',cloud.uid),d=>{cloud.profile=d.exists()?d.data():null;checkAccess();if(view==='my')renderMy()},e=>{console.error(e);cloud.profile=null;checkAccess()});
 }
+function stopProfile(){if(cloud.unprof){try{cloud.unprof()}catch(e){}cloud.unprof=null}cloud.profile=undefined}
 /* ---------- 마이페이지 ---------- */
 const meBtn=$('#meBtn');
-meBtn.onclick=()=>{if(picking)return;if(isDesk())setFold(false);highlightBuilding(null);selected=null;rvEdit=null;delArm=null;clearRoute();tmpMk.remove();view='my';if(sheetState!=='full'&&!isDesk())setSheet('full');render()};
+meBtn.onclick=()=>{if(picking)return;if(!member())return askLogin(null,'');if(isDesk())setFold(false);highlightBuilding(null);selected=null;rvEdit=null;delArm=null;clearRoute();tmpMk.remove();view='my';if(sheetState!=='full'&&!isDesk())setSheet('full');render()};
 function myItems(){
  const uid=cloud&&cloud.uid;
  const ps=places.filter(p=>!p.local&&p.uid&&p.uid===uid);
@@ -1843,7 +1892,7 @@ function myItems(){
  return {ps,rs};
 }
 function renderMy(){
- if(!cloud||!cloud.auth||!cloud.auth.currentUser){view='list';return renderList()}
+ if(!member()){view='list';return renderList()}
  const u=cloud.auth.currentUser,{ps,rs}=myItems();
  const keep=$('#myTeam'),typed=keep&&document.activeElement===keep?keep.value:null;
  body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>마이페이지</span></div>
@@ -1886,7 +1935,6 @@ async function withdraw(){
 }
 async function initCloud(){
  if(!FIREBASE_CONFIG)return;
- gate.hidden=false;renderGate();
  try{
   const base='https://www.gstatic.com/firebasejs/'+FB_VER+'/';
   const [appM,fs,au]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-firestore.js'),import(base+'firebase-auth.js')]);
@@ -1895,10 +1943,11 @@ async function initCloud(){
   const auth=au.getAuth(app);
   auth.languageCode='ko';              /* 인증·재설정 메일을 한국어로 */
   if(store.autoLogin===false)au.setPersistence(auth,au.browserSessionPersistence).catch(console.error);
-  cloud={db,fs,au,auth,uid:null,ok:false,unsub:[]};
+  cloud={db,fs,au,auth,uid:null,ok:false,unsub:[],unprof:null};
+  startListen();
   /* 로그인·로그아웃할 때마다 다시 판단. 익명 로그인은 더 이상 하지 않음(예전 익명 계정은 가입 때 이어받음) */
   au.onAuthStateChanged(auth,()=>checkAccess());
- }catch(e){console.error(e);cloud=null;cloudState='error';setGate('error')}
+ }catch(e){console.error(e);cloud=null;cloudState='error';render()}
 }
 
 renderChips();setSheet('mid');render();readShareHash();initCloud();
