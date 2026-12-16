@@ -2176,7 +2176,7 @@ async function registerCompany(name,origin,addr,ll){
 }
 /* 로그인 상태가 바뀔 때마다: 아래 탭의 프로필·알림, 로그인 창, '내 글' 버튼들을 맞춤.
  로그인 창은 쓰기 버튼을 눌렀거나(askLogin) [로그인]을 눌렀을 때만 보임 */
-let lastMember=null;
+let lastMember=null,agreeAsked=false;
 function checkAccess(msg,ok){
  const u=cloud.auth.currentUser;
  const isTest=!!(u&&u.uid===TEST_UID);
@@ -2190,6 +2190,8 @@ function checkAccess(msg,ok){
  if(lastMember!==m){const first=lastMember===null;lastMember=m;if(!first||m)loginChanged()}
  navPaint();
  if(u&&!u.isAnonymous&&!isTest&&!isCompanyMail(u.email)){cloud.au.signOut(cloud.auth).catch(console.error);if(gateWant)setGate('login','개인 메일(gmail·naver 등) 계정은 쓸 수 없어요. 회사 메일로 가입해 주세요');return}
+ /* 예전부터 쓰던 사람(이름은 있고 개인정보 동의만 없음): 들어오자마자 동의 화면을 한 번 띄움 */
+ if(good&&!m&&cloud.co&&cloud.profile&&cloud.profile.team&&!cloud.profile.agree&&!agreeAsked){agreeAsked=true;gateWant=true}
  if(!gateWant){gate.hidden=true;return}
  if(m){                       /* 로그인 끝: 창을 닫고 하던 동작 이어가기 */
   gateWant=false;gate.hidden=true;const f=pendingAct;pendingAct=null;
@@ -2418,11 +2420,12 @@ const mdObs='IntersectionObserver' in window?new IntersectionObserver(es=>es.for
 function watchMd(root){root.querySelectorAll('img[data-md]').forEach(im=>{if(mdImg.has(im.dataset.md)){im.src=mdImg.get(im.dataset.md);im.classList.add('hd')}else if(mdObs)mdObs.observe(im);else loadMd(im.dataset.md)})}
 /* 다른 회사 가게 정보 (후기 카드의 가게 이름) */
 const placeCache=new Map(),placeTry=new Set();
+const placeGone=new Set();
 function placeOf(r){
  const p=places.find(x=>x.id===r.pid);if(p&&r.co===CO)return p;
  const c=placeCache.get(r.pid);if(c)return c;
  if(cloud&&!placeTry.has(r.pid)){placeTry.add(r.pid);const {db,fs}=cloud;
-  fs.getDoc(fs.doc(db,'places',r.pid)).then(d=>{if(!d.exists())return;const x=d.data(),q={id:d.id,name:x.name||'',cat:CATS[x.cat]?x.cat:'한식',lat:x.lat,lng:x.lng,kid:x.kid||null,co:x.co};
+  fs.getDoc(fs.doc(db,'places',r.pid)).then(d=>{if(!d.exists()){placeGone.add(r.pid);return pageRefresh('places')}const x=d.data(),q={id:d.id,name:x.name||'',cat:CATS[x.cat]?x.cat:'한식',lat:x.lat,lng:x.lng,kid:x.kid||null,co:x.co};
    if(q.kid){const k=kInfo.get(String(q.kid));q.name=k?k.place_name:'카카오 장소';kResolve(q).then(k2=>{if(k2){q.name=k2.place_name;pageRefresh('places')}})}
    placeCache.set(d.id,q);pageRefresh('places')}).catch(()=>{})}
  return null;
@@ -2543,7 +2546,7 @@ navEl.addEventListener('click',e=>{
 /* ---------- 후기 카드 ---------- */
 function photosOfRev(r){return rvPh.get(r.id)||[]}
 function placeChip(r){
- const p=placeOf(r);const nm=p?p.name:'가게 정보 불러오는 중';
+ const p=placeOf(r);const nm=p?p.name:placeGone.has(r.pid)?'없어진 가게':'가게 정보 불러오는 중';
  return `<button class="pchip" data-gplace="${esc(r.pid)}" data-co="${esc(r.co)}"><i style="background:${p?CATS[p.cat]:'#ccc'}"></i><b>${esc(nm)}</b><span class="s">${'★'.repeat(r.s)}<em>${'★'.repeat(5-r.s)}</em></span></button>`;
 }
 function carHTML(r,ph){
@@ -2640,7 +2643,7 @@ PAGES.feed={title:()=>'<span class="brand">피드</span>',
  render(){
   const t=pg.tab||'co',l=feedList();
   const tabs=`<div class="ftabs"><button data-tab="co" class="${t==='co'?'on':''}">${esc(coInfo().name.split(' ')[0].slice(0,10))}</button><button data-tab="follow" class="${t==='follow'?'on':''}">팔로잉</button><button data-tab="all" class="${t==='all'?'on':''}">전체 회사</button></div>`;
-  const cta=`<button class="fcta" data-nav2="compose"><span>${avHTML(cloud&&cloud.uid,36)}</span><span class="ph">${member()?'오늘 점심 어땠나요?':'로그인하고 첫 후기를 남겨 보세요'}</span><b>후기 쓰기</b></button>`;
+  const cta=`<button class="fcta" data-nav2="compose"><span>${avHTML(cloud&&cloud.uid,36)}</span><span class="ph">${member()?'오늘 점심 어땠나요?':'로그인하고 후기를 남겨 보세요'}</span><b>후기 쓰기</b></button>`;
   if(t==='follow'&&!member())return tabs+`<div class="pempty"><b>팔로우한 사람의 후기를 모아 봐요</b><span>로그인하면 마음에 드는 동료를 팔로우할 수 있어요</span><button class="pill" data-login="1">로그인</button></div>`;
   if(!l)return tabs+cta+'<div class="pempty"><span>불러오는 중…</span></div>';
   if(!l.length)return tabs+cta+`<div class="pempty"><b>${t==='follow'?(following.size?'팔로우한 사람의 후기가 아직 없어요':'아직 팔로우한 사람이 없어요'):'아직 후기가 없어요'}</b><span>${t==='follow'?'전체 회사 탭에서 마음에 드는 사람을 찾아 팔로우해 보세요':'지도에서 가게를 골라 첫 후기를 남겨 주세요'}</span></div>`;
