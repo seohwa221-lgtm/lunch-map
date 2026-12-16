@@ -175,6 +175,24 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .own{display:flex;align-items:center;gap:6px;margin-top:10px;padding:8px 10px;border-radius:12px;background:var(--soft,#f4f5f7);font-size:12.5px;color:var(--sub,#666)}
 .own span{margin-right:auto;font-weight:600}
 .row .none{color:#a3a6ad}
+.thumb.ph{overflow:hidden;padding:0;background:#eee!important}.thumb.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.phgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.phgrid>*{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--soft,#f4f5f7);border:0;padding:0}
+.phgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.phgrid .lk{position:absolute;right:5px;bottom:5px;padding:2px 7px;border-radius:9px;background:rgba(0,0,0,.55);color:#fff;font-size:11.5px;font-weight:700}
+.phgrid .lk.on{background:#e5484d}
+.phgrid .best{position:absolute;left:5px;top:5px;padding:2px 6px;border-radius:8px;background:#fee500;color:#191919;font-size:10.5px;font-weight:800}
+.phadd{display:grid;place-items:center;align-content:center;gap:4px;font-size:12.5px;font-weight:700;color:var(--sub,#666);border:1.5px dashed var(--line)!important;background:#fff!important}
+.phadd b{font-size:22px;line-height:1}
+.phnote{margin-top:6px;font-size:12px;color:var(--sub,#666)}
+.lb{position:fixed;inset:0;z-index:60;background:rgba(10,10,12,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+.lb[hidden]{display:none}
+.lb img{max-width:100%;max-height:72vh;border-radius:12px;object-fit:contain;background:#222;min-width:120px;min-height:120px}
+.lb .lbinfo{margin-top:10px;color:#ddd;font-size:13px}
+.lb .lbbtns{display:flex;gap:8px;margin-top:12px}
+.lb .lbbtns button{height:42px;padding:0 16px;border-radius:12px;background:#fff;color:#191919;font-weight:700;font-size:14px}
+.lb .lbbtns .like.on{background:#e5484d;color:#fff}
+.lb .lbbtns .danger{background:#e5484d;color:#fff}
 .fillme{display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1.5px dashed var(--line);background:#fff;font-size:13px;font-weight:600;color:var(--sub,#666)}
 .kpoi .kaddr{margin-top:6px;font-size:13.5px;color:var(--sub,#666)}
 .ksec{margin:14px 0 6px;font-size:13px;font-weight:700;color:var(--sub,#666)}
@@ -392,6 +410,8 @@ textarea,.field input{border:1px solid var(--line)}
   <div class="body" id="body"><div class="empty">지도를 불러오는 중…</div></div>
 </section>
 <div class="toast" id="toast"></div>
+<div class="lb" id="lb" hidden></div>
+<input type="file" id="phFile" accept="image/*" hidden>
 <div class="gate" id="gate" hidden><div class="gbox"><h1>부강 점심지도</h1><div id="gbody"></div></div></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -856,7 +876,7 @@ function renderList(){
  const allReal=arr.every(p=>getT(p,mode).real);
  body.innerHTML=`<div class="lhead"><div class="from"><i></i><span class="fromt">${esc(ORIGIN_NAME)}에서 출발</span>${cloudState==='error'?'<span class="cloud off"><i></i>공유 연결 안 됨</span>':''}</div><div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 검색해서 등록</button></div>`+
  (arr.length?arr.map(p=>{const t=getT(p,mode),a=avg(p),far=mode==='walk'&&t.min>40;
-  return `<div class="item" data-id="${p.id}"><div class="thumb" style="--c:${CATS[p.cat]}">${ico(p.cat,CATS[p.cat])}</div>
+  return `<div class="item" data-id="${p.id}">${p.cover?`<div class="thumb ph"><img src="${esc(p.cover)}" alt="" loading="lazy"></div>`:`<div class="thumb" style="--c:${CATS[p.cat]}">${ico(p.cat,CATS[p.cat])}</div>`}
   <div class="info"><div class="nm">${esc(p.name)}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${p.reviews.length})</span>`:'<span>리뷰 없음</span>'}<span>· ${esc(p.cat)}</span>${p.reserve?'<span class="badge">예약 가능</span>':''}</div></div>
   <div class="time ${far?'far':''} ${t.real?'':'est'}"><b>${far?'도보 비추천':fmtMin(t.min)}</b><small>${mode==='car'?'차':'도보'} · ${fmtKm(t.km)}</small></div></div>`}).join('')
  :`<div class="empty">${query?'등록된 가게 중에는 없어요.':places.length?'조건에 맞는 식당이 없어요.':'아직 등록된 맛집이 없어요. 위 검색창에서 가게 이름을 찾아 등록해 주세요'}</div>`)+
@@ -921,6 +941,7 @@ function renderDetail(){
  ${kinfo?`<a class="btn" style="margin-top:12px" href="${esc(kinfo)}" target="_blank" rel="noopener">카카오맵에서 영업시간·메뉴·사진 보기</a>`:''}
  <div class="acts"><a class="btn pri" href="${kakao}" target="_blank" rel="noopener">${IC.pin}카카오맵 길찾기</a><button class="btn ${bookOpen?'on':''}" data-act="book" ${p.reserve?'':'disabled'}>예약</button><button class="btn" data-act="share">공유</button></div>
  ${bookOpen&&p.reserve?bookHTML(p,kl,kinfo):''}
+ ${p.local?'':`<div id="phBox">${photosHTML(p)}</div>`}
  ${mine(p)?`<div class="own"><span>내가 등록한 가게</span><button data-act="editplace">정보 수정</button><button data-act="delplace" class="${delArm==='p'+p.id?'danger':''}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:canEdit(p)?`<div class="own"><span>정보가 틀렸나요? 누구나 고칠 수 있어요</span><button data-act="editplace">정보 수정</button></div>`:''}
  ${p.eby?`<div class="edited">마지막 수정 · ${esc(p.eby)}${p.ets?` · ${esc(fmtWhen(p.ets))}`:''}</div>`:''}
  <h3>리뷰 <small>${n}개</small></h3>
@@ -1035,14 +1056,112 @@ function renderKpoi(){
 }
 function render(){document.body.className=document.body.className.replace(/\bv-\w+/g,'').trim()+' v-'+view;({list:renderList,detail:renderDetail,add:renderAdd,hq:renderHQ,my:renderMy,kpoi:renderKpoi})[view]();body.scrollTop=0}
 
+/* ---------- 가게 사진 ----------
+ Firebase Storage는 무료(Spark) 요금제에서 쓸 수 없어서(결제 수단 등록 필요) 사진을 브라우저에서 줄여 Firestore에 저장.
+ photos/{id}: 작은 사진(th, 약 10KB)·좋아요(likes=누른 계정 목록, lc=개수)·올린 사람
+ photoData/{id}: 크게 볼 사진(img, 약 150~300KB). 누를 때만 불러와 사용량을 아낌
+ 가게 문서의 cover/coverId: 좋아요가 가장 많은 사진의 작은 사진 (목록 그림). 같으면 먼저 올린 사진 */
+let pho={pid:null,list:[],ready:false,unsub:null},phBusy=false,lbId=null;
+function photosOff(){if(pho.unsub)pho.unsub();pho={pid:null,list:[],ready:false,unsub:null};closeLb()}
+function photosOn(p){
+ photosOff();if(!p||p.local||!cloud||!cloud.ok)return;
+ const {db,fs}=cloud;pho.pid=p.id;
+ pho.unsub=fs.onSnapshot(fs.query(fs.collection(db,'photos'),fs.where('pid','==',p.id)),snap=>{
+  if(pho.pid!==p.id)return;
+  pho.list=snap.docs.map(d=>{const x=d.data();return{id:d.id,th:x.th||'',uid:x.uid||'',by:x.by||'',ts:x.ts||0,likes:Array.isArray(x.likes)?x.likes:[],lc:x.lc|0}})
+   .sort((a,b)=>b.lc-a.lc||a.ts-b.ts);
+  pho.ready=true;paintPhotos();syncCover(p.id);if(lbId)paintLb();
+ },e=>{console.error(e);pho.ready=true;paintPhotos()});
+}
+function photosHTML(p){
+ const n=pho.pid===p.id?pho.list.length:0,me=cloud&&cloud.uid;
+ return `<h3>사진 <small>${n}장</small></h3><div class="phgrid">
+  <button class="phadd" data-act="phadd" ${phBusy?'disabled':''}><b>${phBusy?'…':'+'}</b>${phBusy?'올리는 중':'사진 올리기'}</button>
+  ${pho.pid===p.id?pho.list.map((x,i)=>`<button data-ph="${esc(x.id)}"><img src="${esc(x.th)}" alt="" loading="lazy">${i===0&&x.lc>0?'<span class="best">대표</span>':''}<span class="lk ${x.likes.includes(me)?'on':''}">♥ ${x.lc}</span></button>`).join(''):''}
+ </div>${n?'<div class="phnote">좋아요가 가장 많은 사진이 목록 그림으로 쓰여요. 사진을 눌러 크게 보고 좋아요를 눌러 주세요</div>':pho.ready?'<div class="phnote">첫 사진을 올려 주세요. 목록 그림으로 쓰여요</div>':''}`;
+}
+function paintPhotos(){const el=$('#phBox');if(el&&selected&&view==='detail')el.innerHTML=photosHTML(selected)}
+/* 목록 그림(cover)을 좋아요 1등 사진과 맞춤. 누가 보든 같은 값을 쓰므로 여러 명이 동시에 고쳐도 결과는 같음 */
+function syncCover(pid){
+ const p=places.find(x=>x.id===pid);if(!p||p.local||!cloud||!cloud.ok)return;
+ const best=pho.list[0]||null,want={coverId:best?best.id:'',cover:best?best.th:''};
+ if(want.coverId===(p.coverId||'')&&want.cover===(p.cover||''))return;
+ const {db,fs}=cloud;fs.updateDoc(fs.doc(db,'places',pid),want).catch(e=>console.warn('cover',e));
+}
+/* 사진 줄이기: 긴 쪽 max px, JPEG. 너무 크면 품질을 낮춰 limit 글자 안으로 */
+async function shrink(file,max,limit,square){
+ const url=URL.createObjectURL(file);
+ try{
+  const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+  let w=img.naturalWidth,h=img.naturalHeight,sx=0,sy=0,sw=w,sh=h;
+  if(square){const m=Math.min(w,h);sx=(w-m)/2;sy=(h-m)/2;sw=sh=m;w=h=Math.min(max,m)}
+  else{const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k)}
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,w,h);
+  for(let q=0.78;q>=0.3;q-=0.08){const d=c.toDataURL('image/jpeg',q);if(d.length<=limit)return d}
+  throw new Error('too big');
+ }finally{URL.revokeObjectURL(url)}
+}
+async function uploadPhoto(p,file){
+ if(!/^image\//.test(file.type||'image/'))throw new Error('not image');
+ const [img,th]=await Promise.all([shrink(file,1280,400000,false).catch(()=>shrink(file,900,400000,false)),shrink(file,240,28000,true)]);
+ const {db,fs}=cloud,uid=await cloudUid(),ref=fs.doc(fs.collection(db,'photos'));
+ const b=fs.writeBatch(db);
+ b.set(ref,{pid:p.id,th,uid,by:author(),ts:Date.now(),likes:[],lc:0});
+ b.set(fs.doc(db,'photoData',ref.id),{img,uid});
+ await b.commit();
+}
+async function toggleLike(x){
+ const {db,fs}=cloud,uid=await cloudUid(),on=x.likes.includes(uid);
+ const likes=on?x.likes.filter(u=>u!==uid):x.likes.concat(uid);
+ await fs.updateDoc(fs.doc(db,'photos',x.id),{likes,lc:likes.length});
+}
+async function deletePhoto(x){
+ const {db,fs}=cloud;await cloudUid();
+ const b=fs.writeBatch(db);b.delete(fs.doc(db,'photoData',x.id));b.delete(fs.doc(db,'photos',x.id));await b.commit();
+}
+/* 크게 보기 */
+const lb=$('#lb');let lbImg={};
+function closeLb(){lbId=null;lb.hidden=true;lb.innerHTML=''}
+function paintLb(){
+ const x=pho.list.find(y=>y.id===lbId);if(!x)return closeLb();
+ const me=cloud&&cloud.uid,on=x.likes.includes(me);
+ lb.hidden=false;
+ lb.innerHTML=`<img src="${esc(lbImg[x.id]||x.th)}" alt=""><div class="lbinfo">${esc(x.by)} · ${esc(fmtWhen(x.ts))}${lbImg[x.id]?'':' · 불러오는 중…'}</div>
+ <div class="lbbtns"><button class="like ${on?'on':''}" data-lb="like">♥ 좋아요 ${x.lc}</button>${x.uid===me?`<button data-lb="del" class="${delArm==='ph'+x.id?'danger':''}">${delArm==='ph'+x.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}<button data-lb="close">닫기</button></div>`;
+}
+async function openLb(id){
+ lbId=id;delArm=null;paintLb();
+ if(lbImg[id])return;
+ try{const {db,fs}=cloud;const d=await fs.getDoc(fs.doc(db,'photoData',id));if(d.exists()){const v=d.data().img;if(typeof v==='string'&&v.startsWith('data:image/jpeg;base64,'))lbImg[id]=v}}catch(e){console.error(e)}
+ if(lbId===id)paintLb();
+}
+lb.addEventListener('click',e=>{
+ const b=e.target.closest('[data-lb]');
+ if(!b){if(e.target===lb)closeLb();return}
+ const x=pho.list.find(y=>y.id===lbId);if(!x)return closeLb();
+ const a=b.dataset.lb;
+ if(a==='close')return closeLb();
+ if(a==='like'){b.disabled=true;toggleLike(x).catch(err=>{console.error(err);toast('좋아요를 저장하지 못했어요');b.disabled=false});return}
+ if(a==='del'){
+  if(delArm!=='ph'+x.id){delArm='ph'+x.id;paintLb();clearTimeout(delT);delT=setTimeout(()=>{if(delArm==='ph'+x.id){delArm=null;if(lbId)paintLb()}},4000);return}
+  b.disabled=true;deletePhoto(x).then(()=>{delete lbImg[x.id];closeLb();toast('사진을 삭제했어요')}).catch(err=>{console.error(err);b.disabled=false;toast('삭제하지 못했어요')});
+ }
+});
+$('#phFile').addEventListener('change',e=>{
+ const f=e.target.files&&e.target.files[0];e.target.value='';
+ const p=selected;if(!f||!p)return;
+ phBusy=true;paintPhotos();
+ uploadPhoto(p,f).then(()=>toast('사진을 올렸어요')).catch(err=>{console.error(err);toast(err&&err.message==='not image'?'사진 파일만 올릴 수 있어요':'사진을 올리지 못했어요. 잠시 후 다시 시도해 주세요')})
+  .finally(()=>{phBusy=false;paintPhotos()});
+});
 function select(id){
  if(picking)return;
  selected=places.find(p=>p.id===id);if(!selected)return;
  view='detail';rvStar=0;rvEdit=null;delArm=null;bookOpen=false;if(sheetState!=='mid')setSheet('mid');if(isDesk())setFold(false);
- kLive=null;render();kakaoLive(selected);highlightBuilding([selected.lng,selected.lat]);want(selected,'car');want(selected,'walk');drawRoute(true);frameSelected();queueDeclutter();
+ kLive=null;if(pho.pid!==selected.id)photosOn(selected);render();kakaoLive(selected);highlightBuilding([selected.lng,selected.lat]);want(selected,'car');want(selected,'walk');drawRoute(true);frameSelected();queueDeclutter();
 }
 function back(){
- highlightBuilding(null);kLive=null;kSel=null;view='list';selected=null;rvEdit=null;delArm=null;bookOpen=false;if(draft.editId)draft=emptyDraft();dupWarn=null;clearRoute();tmpMk.remove();render();queueDeclutter();
+ highlightBuilding(null);kLive=null;kSel=null;photosOff();view='list';selected=null;rvEdit=null;delArm=null;bookOpen=false;if(draft.editId)draft=emptyDraft();dupWarn=null;clearRoute();tmpMk.remove();render();queueDeclutter();
  fitNear(900);
 }
 function openHQ(){if(picking)return;if(isDesk())setFold(false);highlightBuilding(null);selected=null;clearRoute();view='hq';if(sheetState==='mini')setSheet('mid');render();map.flyTo({center:[HQ.lng,HQ.lat],zoom:16,padding:pad(),duration:900});queueDeclutter()}
@@ -1077,6 +1196,7 @@ body.addEventListener('click',e=>{
   removeReview(selected,r).then(()=>{if(rvEdit&&rvEdit.id===r.id)rvEdit=null;toast('리뷰를 삭제했어요')}).catch(e=>{console.error(e);b.disabled=false;toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
  if(b.dataset.star){rvStar=+b.dataset.star;document.querySelectorAll('#rvStars button').forEach((x,i)=>x.classList.toggle('on',i<rvStar));return}
  if(b.dataset.fstar){draft.s=+b.dataset.fstar;document.querySelectorAll('#fStars button').forEach((x,i)=>x.classList.toggle('on',i<draft.s));return}
+ if(b.dataset.ph){openLb(b.dataset.ph);return}
  if(b.dataset.ks){const r=ks.res.find(x=>String(x.id)===b.dataset.ks);if(r)openKpoi(r);return}
  if(b.dataset.cat){draft.cat=b.dataset.cat;document.querySelectorAll('.pick button').forEach(x=>x.classList.toggle('on',x.dataset.cat===draft.cat));return}
  const act=b.dataset.act;
@@ -1100,6 +1220,7 @@ body.addEventListener('click',e=>{
   withdraw().catch(e=>{console.error(e);b.disabled=false;
    if(e&&/requires-recent-login/.test(e.code||'')){toast('보안을 위해 다시 로그인한 뒤 탈퇴해 주세요');cloud.au.signOut(cloud.auth)}else toast('탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
  if(act==='dice')return $('#diceBtn').click();
+ if(act==='phadd'){if(!cloud||!cloud.ok)return toast('로그인 후 올릴 수 있어요');return $('#phFile').click()}
  if(act==='addplace'){$('#q').focus();return toast('가게 이름을 검색하면 바로 등록할 수 있어요')}
  if(act==='manualadd')return startManualAdd();
  if(act==='kreg')return kSel&&pickKakao(kSel);
@@ -1378,7 +1499,7 @@ function startListen(){
   fs.onSnapshot(fs.doc(db,'users',cloud.uid),d=>{cloud.profile=d.exists()?d.data():null;checkAccess();if(view==='my')renderMy()},e=>{console.error(e);cloud.profile=null;checkAccess()}),
   fs.onSnapshot(fs.collection(db,'places'),snap=>{
    cloudPlaces=snap.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return{id:d.id,name:x.name,cat:CATS[x.cat]?x.cat:'한식',lng:x.lng,lat:x.lat,price:x.price||'',reserve:!!x.reserve,
-    ...extraOf(x),kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null,eby:x.eby||'',euid:x.euid||null,ets:x.ets&&x.ets.toMillis?x.ets.toMillis():null}}).filter(p=>typeof p.lng==='number'&&typeof p.lat==='number');
+    ...extraOf(x),cover:typeof x.cover==='string'&&x.cover.startsWith('data:image/jpeg;base64,')?x.cover:'',coverId:x.coverId||'',kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null,eby:x.eby||'',euid:x.euid||null,ets:x.ets&&x.ets.toMillis?x.ets.toMillis():null}}).filter(p=>typeof p.lng==='number'&&typeof p.lat==='number');
    cloudState='on';placesIn=true;cloudRefresh();openShared();
   },fail),
   fs.onSnapshot(fs.collection(db,'reviews'),snap=>{
@@ -1437,6 +1558,8 @@ async function withdraw(){
  /* Firebase는 로그인한 지 오래되면 계정 삭제를 막으므로, 글을 지우기 전에 먼저 확인 */
  if(Date.now()-new Date(auth.currentUser.metadata.lastSignInTime).getTime()>4*60*1000)throw Object.assign(new Error('re-login'),{code:'auth/requires-recent-login'});
  await Promise.all(rs.map(({r})=>fs.deleteDoc(fs.doc(db,'reviews',r.id))));
+ const myPh=await fs.getDocs(fs.query(fs.collection(db,'photos'),fs.where('uid','==',uid)));
+ await Promise.all(myPh.docs.map(d=>{const b=fs.writeBatch(db);b.delete(fs.doc(db,'photoData',d.id));b.delete(d.ref);return b.commit()}));
  await Promise.all(ps.map(p=>fs.deleteDoc(fs.doc(db,'places',p.id))));
  await fs.deleteDoc(fs.doc(db,'users',uid));
  await au.deleteUser(auth.currentUser);
