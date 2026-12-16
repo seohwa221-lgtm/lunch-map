@@ -1793,6 +1793,8 @@ body.addEventListener('click',e=>{
   hoursChanged();b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.hoff==='all'?h.always:!h.always&&h.off.includes(x.dataset.hoff)));return}
  if(b.dataset.cat){draft.cat=b.dataset.cat;document.querySelectorAll('.pick button').forEach(x=>x.classList.toggle('on',x.dataset.cat===draft.cat));return}
  const act=b.dataset.act;
+ /* 정보 수정은 로그인 창으로 넘기지 않고 안내 문구만 (로그인은 오른쪽 위 [로그인] 버튼) */
+ if(cloud&&!member()&&act==='editplace')return toast('로그인이 필요한 서비스입니다');
  if(cloud&&!member()&&NEED_LOGIN[act])return askLogin(resumeAct(act),NEED_LOGIN[act]);
  if(cloud&&member()&&!inCo()&&NEED_LOGIN[act])return toast('다른 회사 지도는 둘러보기만 할 수 있어요');
  if(act==='compose')return openCompose({pid:selected&&selected.id});
