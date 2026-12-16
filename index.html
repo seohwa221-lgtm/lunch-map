@@ -615,10 +615,10 @@ map.on('load',()=>{
  map.addLayer({id:'rings-fill',type:'fill',source:'rings',filter:['==',['get','k'],'area'],paint:{'fill-color':'#ff5a36','fill-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.04]}},firstSym);
  map.addLayer({id:'rings-line',type:'line',source:'rings',filter:['==',['get','k'],'line'],paint:{'line-color':'#ff5a36','line-width':1.4,'line-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.6],'line-dasharray':[2,2]}});
  map.addLayer({id:'rings-label',type:'symbol',source:'rings',minzoom:13.6,filter:['==',['get','k'],'label'],layout:{'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':11.5,'text-allow-overlap':true},paint:{'text-color':'#d9472a','text-halo-color':'#ffffff','text-halo-width':2}});
- /* 카카오 주변 음식점·카페 점(14 이상)과 이름(14.5 이상) */
+ /* 카카오 주변 음식점·카페 점과 이름 (지도 줌 14 이상) */
  map.addSource('kpoi',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addLayer({id:'kpoi-dot',type:'circle',source:'kpoi',minzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],14,3,18,6],'circle-color':['match',['get','c'],'CE7','#a07be0','#f08a5d'],'circle-stroke-color':'#ffffff','circle-stroke-width':1.5}});
- map.addLayer({id:'kpoi-name',type:'symbol',source:'kpoi',minzoom:14.5,layout:{'text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':11.5,'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':0.7,'text-justify':'auto','text-max-width':9},paint:{'text-color':'#6b5a4c','text-halo-color':'#ffffff','text-halo-width':1.6}});
+ map.addLayer({id:'kpoi-name',type:'symbol',source:'kpoi',minzoom:14,layout:{'text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':11.5,'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':0.7,'text-justify':'auto','text-max-width':9},paint:{'text-color':'#6b5a4c','text-halo-color':'#ffffff','text-halo-width':1.6}});
  ['kpoi-dot','kpoi-name'].forEach(id=>{
   map.on('click',id,e=>{const f=e.features&&e.features[0];if(f)openKpoi(KP.pois.get(String(f.properties.id)))});
   map.on('mouseenter',id,()=>{map.getCanvas().style.cursor='pointer'});map.on('mouseleave',id,()=>{map.getCanvas().style.cursor=''});
