@@ -964,6 +964,7 @@ let kNT=0;function kNamed(){clearTimeout(kNT);kNT=setTimeout(()=>{
  places.forEach(p=>{if(p.kid&&!p.local){const r=kInfo.get(String(p.kid));if(r&&p.name!==r.place_name){p.name=r.place_name;paintLabel(p)}}});
  if(view==='list')renderListSoft();else if(view==='detail'&&selected){const y=body.scrollTop;const ta=$('#rvText'),tv=ta?ta.value:'';renderDetail();const t2=$('#rvText');if(t2&&tv)t2.value=tv;body.scrollTop=y}
  queueDeclutter();
+ if(typeof pageRefresh==='function')pageRefresh('places');  /* 피드·후기 화면의 가게 이름도 바꿈 */
 },200)}
 /* 예전에 저장한 카카오 가게 이름 지우기: 규칙이 허용하면(새 규칙 게시 후) 한 번만 실행됨. 허용 안 되면 조용히 넘어감 */
 let migDone=false;
