@@ -615,10 +615,10 @@ map.on('load',()=>{
  map.addLayer({id:'rings-fill',type:'fill',source:'rings',filter:['==',['get','k'],'area'],paint:{'fill-color':'#ff5a36','fill-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.04]}},firstSym);
  map.addLayer({id:'rings-line',type:'line',source:'rings',filter:['==',['get','k'],'line'],paint:{'line-color':'#ff5a36','line-width':1.4,'line-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.6],'line-dasharray':[2,2]}});
  map.addLayer({id:'rings-label',type:'symbol',source:'rings',minzoom:13.6,filter:['==',['get','k'],'label'],layout:{'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':11.5,'text-allow-overlap':true},paint:{'text-color':'#d9472a','text-halo-color':'#ffffff','text-halo-width':2}});
- /* 카카오 주변 음식점·카페 점과 이름 (지도를 15 이상 확대했을 때) */
+ /* 카카오 주변 음식점·카페 점과 이름 (지도 줌 14 이상) */
  map.addSource('kpoi',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
- map.addLayer({id:'kpoi-dot',type:'circle',source:'kpoi',minzoom:15,paint:{'circle-radius':['interpolate',['linear'],['zoom'],15,3.5,18,6],'circle-color':['match',['get','c'],'CE7','#a07be0','#f08a5d'],'circle-stroke-color':'#ffffff','circle-stroke-width':1.5}});
- map.addLayer({id:'kpoi-name',type:'symbol',source:'kpoi',minzoom:15.5,layout:{'text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':11.5,'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':0.7,'text-justify':'auto','text-max-width':9},paint:{'text-color':'#6b5a4c','text-halo-color':'#ffffff','text-halo-width':1.6}});
+ map.addLayer({id:'kpoi-dot',type:'circle',source:'kpoi',minzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],14,3,18,6],'circle-color':['match',['get','c'],'CE7','#a07be0','#f08a5d'],'circle-stroke-color':'#ffffff','circle-stroke-width':1.5}});
+ map.addLayer({id:'kpoi-name',type:'symbol',source:'kpoi',minzoom:14,layout:{'text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':11.5,'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':0.7,'text-justify':'auto','text-max-width':9},paint:{'text-color':'#6b5a4c','text-halo-color':'#ffffff','text-halo-width':1.6}});
  ['kpoi-dot','kpoi-name'].forEach(id=>{
   map.on('click',id,e=>{const f=e.features&&e.features[0];if(f)openKpoi(KP.pois.get(String(f.properties.id)))});
   map.on('mouseenter',id,()=>{map.getCanvas().style.cursor='pointer'});map.on('mouseleave',id,()=>{map.getCanvas().style.cursor=''});
@@ -630,12 +630,12 @@ map.on('load',()=>{
 });
 /* ---------- 카카오 주변 음식점·카페를 지도에 점으로 ----------
  카카오 정책상 저장하지 않고, 페이지를 연 동안만 메모리에 둠.
- 무료 쿼터(장소 검색 하루 10만 건)를 아끼려고: 지도를 15 이상 확대했을 때만, 화면을 약 500m 칸으로 나눠
- 처음 보는 칸만 (한 번에 최대 12칸) 불러오고, 한 번 불러온 칸은 다시 부르지 않음 */
+ 무료 쿼터(장소 검색 하루 10만 건)를 아끼려고: 지도를 14 이상 확대했을 때만, 화면을 약 500m 칸으로 나눠
+ 처음 보는 칸만 (한 번에 최대 24칸) 불러오고, 한 번 불러온 칸은 다시 부르지 않음 */
 const KP={tiles:new Set(),pois:new Map()},KTX=0.006,KTY=0.005;let kpT=0,kpBusy=false;
 function kpoiSchedule(){clearTimeout(kpT);kpT=setTimeout(kpoiLoad,400)}
 async function kpoiLoad(){
- if(!KAKAO_JS_KEY||kpBusy||map.getZoom()<15)return;
+ if(!KAKAO_JS_KEY||kpBusy||map.getZoom()<14)return;
  let k;try{k=await loadKakao()}catch(e){return}
  const b=map.getBounds(),c=map.getCenter(),todo=[];
  for(let x=Math.floor(b.getWest()/KTX);x<=Math.floor(b.getEast()/KTX);x++)
@@ -645,7 +645,7 @@ async function kpoiLoad(){
  todo.sort((a,b)=>a.d-b.d);kpBusy=true;
  const ps=new k.maps.services.Places(),S=k.maps.services.Status;
  try{
-  for(const t of todo.slice(0,12)){
+  for(const t of todo.slice(0,24)){
    KP.tiles.add(t.key);
    const bounds=new k.maps.LatLngBounds(new k.maps.LatLng(t.y*KTY,t.x*KTX),new k.maps.LatLng((t.y+1)*KTY,(t.x+1)*KTX));
    for(const code of ['FD6','CE7'])for(let page=1;page<=3;page++){
@@ -657,7 +657,7 @@ async function kpoiLoad(){
    kpoiPaint();
   }
  }finally{kpBusy=false}
- if(todo.length>12)kpoiSchedule();
+ if(todo.length>24)kpoiSchedule();
 }
 /* 이미 앱에 등록된 가게는 점 대신 원래 마커로만 보이게 */
 function kpoiPaint(){
@@ -686,6 +686,7 @@ function applyTheme(layers){
    else set(id,'line-color',/motorway|trunk|primary/.test(id)?'#fde6a4':/secondary|tertiary/.test(id)?'#fff3d1':'#ffffff');
   }
   else if(sl==='poi'||/poi/.test(id))hide(id);
+  else if(/shield/.test(id))hide(id); /* 도로 번호 표지는 숨김 */
   else if(l.type==='symbol'){set(id,'text-color','#5f5c55');set(id,'text-halo-color','#ffffff');set(id,'text-halo-width',1.6)}
  });
 }
