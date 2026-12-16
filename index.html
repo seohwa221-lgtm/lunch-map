@@ -174,6 +174,7 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .acts .btn.on{background:var(--ink);color:#fff}
 .own{display:flex;align-items:center;gap:6px;margin-top:10px;padding:8px 10px;border-radius:12px;background:var(--soft,#f4f5f7);font-size:12.5px;color:var(--sub,#666)}
 .own span{margin-right:auto;font-weight:600}
+.edited{margin-top:6px;font-size:12px;color:var(--sub,#666);text-align:right}
 .own button,.rvown button{padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:600;color:var(--ink)}
 .own button.danger,.rvown button.danger{background:#e5484d;border-color:#e5484d;color:#fff}
 .rvown{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
@@ -484,6 +485,10 @@ function buildPlaces(){
 }
 /* 내가 쓴 글인지: 공유 모드면 익명 로그인 번호(uid)가 같은지, 아니면 내 브라우저에 저장된 글인지 */
 function mine(x){return !!x&&(x.local?true:!!(cloud&&cloud.uid&&x.uid===cloud.uid))}
+/* 가게 정보는 회사 메일로 로그인한 사람이면 누구나 고칠 수 있음 (삭제는 등록한 사람만) */
+function canEdit(p){return !!p&&(p.local?true:!!(cloud&&cloud.ok&&cloud.uid))}
+/* 수정 시각을 '방금 / 3시간 전 / 12월 16일'처럼 표시 */
+function fmtWhen(ms){const m=Math.round((Date.now()-ms)/60000);if(m<1)return '방금';if(m<60)return m+'분 전';if(m<1440)return Math.floor(m/60)+'시간 전';const d=new Date(ms);return (d.getMonth()+1)+'월 '+d.getDate()+'일'}
 /* 같은 가게가 이미 있는지: 카카오 장소 ID가 같거나, 이름이 같고 150m 안에 있으면 같은 가게로 봄 */
 const normName=n=>(n||'').replace(/\s+/g,'').toLowerCase();
 function findDup(d){
@@ -828,7 +833,8 @@ function renderDetail(){
  ${p.tags&&p.tags.length?`<div class="tags">${p.tags.map(x=>`<span>#${esc(x)}</span>`).join('')}</div>`:''}
  <div class="acts"><a class="btn pri" href="${kakao}" target="_blank" rel="noopener">${IC.pin}카카오맵 길찾기</a><button class="btn ${bookOpen?'on':''}" data-act="book" ${p.reserve?'':'disabled'}>예약</button><button class="btn" data-act="share">공유</button></div>
  ${bookOpen&&p.reserve?bookHTML(p,kl,kinfo):''}
- ${mine(p)?`<div class="own"><span>내가 등록한 가게</span><button data-act="editplace">정보 수정</button><button data-act="delplace" class="${delArm==='p'+p.id?'danger':''}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:''}
+ ${mine(p)?`<div class="own"><span>내가 등록한 가게</span><button data-act="editplace">정보 수정</button><button data-act="delplace" class="${delArm==='p'+p.id?'danger':''}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:canEdit(p)?`<div class="own"><span>정보가 틀렸나요? 누구나 고칠 수 있어요</span><button data-act="editplace">정보 수정</button></div>`:''}
+ ${p.eby?`<div class="edited">마지막 수정 · ${esc(p.eby)}${p.ets?` · ${esc(fmtWhen(p.ets))}`:''}</div>`:''}
  <h3>리뷰 <small>${n}개</small></h3>
  ${n?`<div class="sum"><div class="big"><b>${a.toFixed(1)}</b><div>${starStr(a)}</div></div><div class="bars">${dist.map(([s,k])=>`<div>${s}<p><i style="width:${k/n*100}%"></i></p></div>`).join('')}</div></div>`:''}
  <div class="write">${nickHTML()}<div class="stars" id="rvStars">${[1,2,3,4,5].map(i=>`<button data-star="${i}" class="${i<=rvStar?'on':''}" aria-label="${i}점">★</button>`).join('')}</div>
@@ -1025,7 +1031,10 @@ body.addEventListener('click',e=>{
   if(draft.lng==null)return toast('지도에서 위치를 찍어 주세요');
   if(draft.editId){
    const p=places.find(x=>x.id===draft.editId);if(!p)return toast('수정할 가게를 찾지 못했어요');
-   const ch={name:draft.name.trim().slice(0,30),cat:draft.cat,price:draft.price.trim().slice(0,20),reserve:draft.reserve,lng:draft.lng,lat:draft.lat};
+   const nw={name:draft.name.trim().slice(0,30),cat:draft.cat,price:draft.price.trim().slice(0,20),reserve:draft.reserve,lng:draft.lng,lat:draft.lat};
+   /* 바뀐 칸만 보냄: 여러 사람이 동시에 다른 칸을 고쳐도 서로 덮어쓰지 않게 */
+   const ch={};Object.keys(nw).forEach(k=>{if(nw[k]!==p[k])ch[k]=nw[k]});
+   if(!Object.keys(ch).length){tmpMk.remove();draft=emptyDraft();toast('바뀐 내용이 없어요');return select(p.id)}
    b.disabled=true;
    editPlace(p,ch).then(()=>{const id=p.id;tmpMk.remove();draft=emptyDraft();toast('가게 정보를 고쳤어요');select(id)})
     .catch(e=>{console.error(e);b.disabled=false;toast('수정하지 못했어요. 잠시 후 다시 시도해 주세요')});
@@ -1154,13 +1163,14 @@ function cloudUid(){
  if(cloud&&cloud.ok&&cloud.uid)return Promise.resolve(cloud.uid);
  return Promise.reject(Object.assign(new Error('no auth'),{code:'unauthenticated'}));
 }
-/* ---------- 수정·삭제 (내가 쓴 글만) ---------- */
+/* ---------- 수정·삭제 (가게 정보 수정은 누구나, 삭제와 리뷰는 내가 쓴 글만) ---------- */
 function localRefresh(){buildPlaces();rebuildMarkers();places.forEach(p=>{want(p,'car');want(p,'walk')});
  if(view==='detail'&&selected){const np=places.find(p=>p.id===selected.id);if(np){selected=np;const y=body.scrollTop;renderDetail();body.scrollTop=y}}queueDeclutter()}
 async function editPlace(p,ch){
- if(p.local){const x=store.places.find(q=>q.id===p.id);if(!x)throw new Error('missing');Object.assign(x,ch,{wait:ch.reserve?'예약 방법 정보 없음':'현장 대기'});save();localRefresh();return}
- const {db,fs}=cloud;await cloudUid();
- await fs.updateDoc(fs.doc(db,'places',p.id),ch);
+ if(p.local){const x=store.places.find(q=>q.id===p.id);if(!x)throw new Error('missing');Object.assign(x,ch);x.wait=x.reserve?'예약 방법 정보 없음':'현장 대기';save();localRefresh();return}
+ const {db,fs}=cloud,uid=await cloudUid();
+ /* 마지막으로 고친 사람(팀 이름)과 시각(서버 시계)을 함께 남김 */
+ await fs.updateDoc(fs.doc(db,'places',p.id),{...ch,eby:author(),euid:uid,ets:fs.serverTimestamp()});
 }
 async function removePlace(p){
  if(p.local){store.places=store.places.filter(q=>q.id!==p.id);delete store.reviews[p.id];save();localRefresh();return}
@@ -1272,8 +1282,8 @@ function startListen(){
  cloud.unsub=[
   fs.onSnapshot(fs.doc(db,'users',cloud.uid),d=>{cloud.profile=d.exists()?d.data():null;checkAccess();if(view==='my')renderMy()},e=>{console.error(e);cloud.profile=null;checkAccess()}),
   fs.onSnapshot(fs.collection(db,'places'),snap=>{
-   cloudPlaces=snap.docs.map(d=>{const x=d.data();return{id:d.id,name:x.name,cat:CATS[x.cat]?x.cat:'한식',lng:x.lng,lat:x.lat,price:x.price||'',reserve:!!x.reserve,
-    wait:x.reserve?'예약 방법 정보 없음':'현장 대기',hours:'정보 없음',parking:'정보 없음',tags:[],kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null}}).filter(p=>typeof p.lng==='number'&&typeof p.lat==='number');
+   cloudPlaces=snap.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return{id:d.id,name:x.name,cat:CATS[x.cat]?x.cat:'한식',lng:x.lng,lat:x.lat,price:x.price||'',reserve:!!x.reserve,
+    wait:x.reserve?'예약 방법 정보 없음':'현장 대기',hours:'정보 없음',parking:'정보 없음',tags:[],kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null,eby:x.eby||'',euid:x.euid||null,ets:x.ets&&x.ets.toMillis?x.ets.toMillis():null}}).filter(p=>typeof p.lng==='number'&&typeof p.lat==='number');
    cloudState='on';placesIn=true;cloudRefresh();openShared();
   },fail),
   fs.onSnapshot(fs.collection(db,'reviews'),snap=>{
@@ -1319,7 +1329,8 @@ async function saveTeam(t){
  cloud.profile={team:t};
  const {ps,rs}=myItems();
  await Promise.all(ps.map(p=>fs.updateDoc(fs.doc(db,'places',p.id),{by:t}).catch(console.error))
-  .concat(rs.map(({r})=>fs.updateDoc(fs.doc(db,'reviews',r.id),{n:t}).catch(console.error))));
+  .concat(rs.map(({r})=>fs.updateDoc(fs.doc(db,'reviews',r.id),{n:t}).catch(console.error)))
+  .concat(places.filter(p=>!p.local&&p.euid===uid&&p.eby!==t).map(p=>fs.updateDoc(fs.doc(db,'places',p.id),{eby:t}).catch(console.error))));
 }
 async function setAutoLogin(on){
  store.autoLogin=on;save();
