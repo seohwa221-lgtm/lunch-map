@@ -8,7 +8,7 @@
 
 ---
 
-## 한눈에 보는 구조
+## 
 
 ```mermaid
 flowchart LR
