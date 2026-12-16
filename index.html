@@ -269,6 +269,20 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .pick button{height:38px;padding:0 13px;border-radius:11px;background:var(--soft);font-weight:600;font-size:13.5px;display:flex;align-items:center;gap:6px}
 .pick button i{width:7px;height:7px;border-radius:50%}
 .pick button.on{background:var(--ink);color:#fff}
+.qchips{display:flex;flex-wrap:wrap;gap:6px}
+.qchips button{height:36px;padding:0 13px;border-radius:11px;background:var(--soft);font-weight:600;font-size:13.5px;border:0}
+.qchips button.on{background:var(--ink);color:#fff}
+.hours{padding:12px;border-radius:14px;background:var(--soft)}
+.hours .qchips button{background:#fff;min-width:38px;padding:0 10px}.hours .qchips button.on{background:var(--ink)}
+.hpair{display:flex;flex-wrap:wrap;gap:8px 14px}
+.hrow{display:flex;align-items:center;gap:5px}.hrow>span{font-size:13px;font-weight:600;color:var(--sub);min-width:58px}.hrow i{font-style:normal;font-weight:700}
+.hrow select{height:40px;min-width:62px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:16px;color:var(--ink)}
+.swrow.sm{margin-top:10px;padding:8px 0;background:none;font-size:14px}
+.sublab{font-size:13px;font-weight:600;color:var(--sub);margin:6px 0 7px}
+.hold{margin-top:8px;font-size:12.5px;color:var(--sub);line-height:1.5}.hold b{color:var(--ink)}
+.hprev{margin-top:10px;font-size:13px;font-weight:600;color:var(--ink)}
+.ynrow{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:14px;background:var(--soft);font-weight:600}
+.yn{display:flex;gap:6px}.yn button{height:34px;padding:0 14px;border-radius:10px;background:#fff;font-weight:600;font-size:13.5px;border:0}.yn button.on{background:var(--ink);color:#fff}
 .locbtn{width:100%;min-height:52px;border-radius:14px;border:1.5px dashed #cfd1d6;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;color:var(--sub);padding:8px 12px}
 .locbtn.set{border-style:solid;border-color:var(--car);background:#eef3ff;color:var(--car)}
 .sw{width:50px;height:30px;border-radius:99px;background:#dcdde1;position:relative;transition:background .2s}
@@ -481,7 +495,62 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='bugang-lunchmap-real-v1';
 /* 누구나 채우고 고칠 수 있는 가게 정보 칸: [저장 이름, 화면 이름, 최대 글자, 예시] (규칙 firestore.rules의 placeOk와 같아야 함) */
-const EXTRA=[['hours','영업시간',40,'예: 11:00~21:00, 일요일 휴무'],['menu','대표 메뉴',80,'예: 순두부찌개 9천원, 제육볶음'],['parking','주차',40,'예: 가게 앞 5대, 골목 주차'],['rinfo','예약·대기',40,'예: 전화 예약, 12시엔 10분 대기'],['memo','한마디',200,'예: 단체석 있음, 카드 가능, 포장 됨']];
+const EXTRA=[['hours','영업시간',60,'예: 11:00~21:00, 일요일 휴무'],['menu','대표 메뉴',80,'예: 순두부찌개 9천원, 제육볶음'],['parking','주차',40,'예: 가게 앞 5대, 골목 주차'],['rinfo','예약·대기',40,'예: 전화 예약, 12시엔 10분 대기'],['memo','한마디',200,'예: 카드 가능, 2층 좌석 넓음'],['tags','편의',60,'']];
+/* 등록·수정 화면의 원클릭 버튼들. 저장은 예전처럼 글자로 해서 옛 데이터·규칙과 그대로 맞음 */
+const PRICES=['1만원 미만','1만원대','2만원대','3만원 이상'];
+const RINFOS=['전화 예약','네이버 예약','현장 대기','대기 거의 없음'];
+const TAGS=[['단체석','단체석'],['룸','룸(회식)'],['포장','포장'],['혼밥','혼밥 OK'],['배달','배달']];
+const DAYS=['월','화','수','목','금','토','일'];
+const tagList=s=>(s||'').split(',').map(x=>x.trim()).filter(Boolean);
+const parkView=s=>s==='가능'?'주차 가능':s==='불가'?'주차 안 됨':s;
+/* 영업시간 글자 ↔ 시·분 선택값. 예: "11:00~21:00, 브레이크 15:00~17:00, 일 휴무" */
+const hm=(h,m)=>h===''?null:String(h).padStart(2,'0')+':'+String(m===''?0:m).padStart(2,'0');
+function fmtHours(h){
+ const a=[],o=hm(h.oh,h.om),c=hm(h.ch,h.cm);
+ if(o&&c)a.push(o+'~'+c);else if(o)a.push(o+' 오픈');else if(c)a.push(c+' 마감');
+ if(h.brk){const x=hm(h.bh,h.bm),y=hm(h.eh,h.em);if(x&&y)a.push('브레이크 '+x+'~'+y)}
+ if(h.always)a.push('연중무휴');else if(h.off.length)a.push(DAYS.filter(d=>h.off.includes(d)).join('·')+' 휴무');
+ return a.join(', ');
+}
+function parseHours(s){
+ const h={oh:'',om:'',ch:'',cm:'',brk:false,bh:'',bm:'',eh:'',em:'',off:[],always:false};s=s||'';
+ const R=/(\d{1,2})\s*[:시]\s*(\d{1,2})?\s*분?\s*[~\-–]\s*(\d{1,2})\s*[:시]\s*(\d{1,2})?/g;let m,i=0;
+ const put=(k1,k2,hh,mm)=>{hh=+hh;mm=+(mm||0);if(hh>24||mm>59)return;h[k1]=String(hh%24);h[k2]=String(mm-mm%5)};
+ while((m=R.exec(s))){const before=s.slice(Math.max(0,m.index-8),m.index);
+  if(i===0&&!/브레이크|쉬는|휴게/.test(before)){put('oh','om',m[1],m[2]);put('ch','cm',m[3],m[4])}
+  else if(!h.brk){h.brk=true;put('bh','bm',m[1],m[2]);put('eh','em',m[3],m[4])}
+  i++}
+ if(/연중\s*무휴|매일/.test(s))h.always=true;
+ const off=s.match(/([월화수목금토일][월화수목금토일·,\s요일]*)\s*(정기\s*)?휴무/);
+ if(off)h.off=DAYS.filter(d=>off[1].includes(d));
+ return h;
+}
+const hSel=(k,max,step,ph,v)=>`<select data-hp="${k}" aria-label="${ph}"><option value="">${ph}</option>${Array.from({length:Math.ceil(max/step)},(_,i)=>i*step).map(x=>`<option value="${x}" ${v!==''&&+v===x?'selected':''}>${String(x).padStart(2,'0')}</option>`).join('')}</select>`;
+const hPair=(h,a,b,lab)=>`<div class="hrow"><span>${lab}</span>${hSel(a+'h',24,1,'시',h[a+'h'])}<i>:</i>${hSel(a+'m',60,5,'분',h[a+'m'])}</div>`;
+function hoursHTML(){
+ if(!draft.hp){draft.hp=parseHours(draft.hours);draft.hOld=draft.hours&&fmtHours(draft.hp)!==draft.hours.trim()?draft.hours:''}
+ const h=draft.hp;
+ return `<div class="hours">
+ <div class="hpair">${hPair(h,'o','','여는 시간')}${hPair(h,'c','','닫는 시간')}</div>
+ <div class="swrow sm">브레이크타임 있음<button class="sw ${h.brk?'on':''}" data-act="hbrk" aria-label="브레이크타임 여부"></button></div>
+ ${h.brk?`<div class="hpair">${hPair(h,'b','','쉬는 시작')}${hPair(h,'e','','쉬는 끝')}</div>`:''}
+ <div class="sublab">쉬는 날</div>
+ <div class="qchips">${DAYS.map(d=>`<button data-hoff="${d}" class="${!h.always&&h.off.includes(d)?'on':''}">${d}</button>`).join('')}<button data-hoff="all" class="${h.always?'on':''}">연중무휴</button></div>
+ ${draft.hOld?`<div class="hold">예전에 적힌 내용: <b>${esc(draft.hOld)}</b><br>위에서 고르면 새 내용으로 바뀌어요</div>`:''}
+ <div class="hprev" id="hPrev">${draft.hours?'저장될 내용: '+esc(draft.hours):'아직 고르지 않았어요'}</div>
+ </div>`;
+}
+function hoursChanged(){const h=draft.hp;draft.hOld='';draft.hours=fmtHours(h).slice(0,60);const e=$('#hPrev');if(e)e.textContent=draft.hours?'저장될 내용: '+draft.hours:'아직 고르지 않았어요';const o=body.querySelector('.hold');if(o)o.remove()}
+function extraFieldHTML(k,l,mx,ph,ed){
+ const lab=`<span>${l}${ed?'':' <small>(선택)</small>'}</span>`;
+ if(k==='hours')return `<div class="field">${lab}${hoursHTML()}</div>`;
+ if(k==='parking'){const v=draft.parking,on=v==='가능'||(!!v&&v!=='불가'&&!/불가|없|안\s*됨|어려/.test(v)),off=!!v&&!on;
+  return `<div class="field"><div class="ynrow">주차<span class="yn"><button data-park="가능" class="${on?'on':''}">가능</button><button data-park="불가" class="${off?'on':''}">불가</button></span></div>${v&&v!=='가능'&&v!=='불가'?`<div class="hold">예전에 적힌 내용: <b>${esc(v)}</b> (버튼을 누르면 바뀌어요)</div>`:''}</div>`}
+ if(k==='tags'){const t=tagList(draft.tags);return `<div class="field">${lab}<div class="qchips">${TAGS.map(([v,n])=>`<button data-tag="${v}" class="${t.includes(v)?'on':''}">${n}</button>`).join('')}</div></div>`}
+ if(k==='rinfo')return `<div class="field">${lab}<div class="qchips">${RINFOS.map(v=>`<button type="button" data-rinfo="${v}" class="${tagList(draft.rinfo).includes(v)?'on':''}">${v}</button>`).join('')}</div><input id="x_rinfo" maxlength="${mx}" placeholder="직접 적어도 돼요 (예: 12시엔 10분 대기)" value="${esc(draft.rinfo)}" style="margin-top:8px"></div>`;
+ if(k==='memo')return `<label class="field">${lab}<textarea id="x_${k}" maxlength="${mx}" style="height:64px" placeholder="${ph}">${esc(draft[k])}</textarea></label>`;
+ return `<label class="field">${lab}<input id="x_${k}" maxlength="${mx}" placeholder="${ph}" value="${esc(draft[k])}"></label>`;
+}
 const extraOf=x=>{const o={};EXTRA.forEach(([k])=>{o[k]=typeof x[k]==='string'?x[k]:''});return o};
 const CATS={'한식':'#ff6b3d','중식':'#ea4c89','일식':'#3a7bf0','고기':'#c2682f','카페':'#8b5cf6','분식':'#f5a524'};
 const FOOD={
@@ -669,7 +738,7 @@ const starStr=n=>'★★★★★'.slice(0,Math.round(n))+'☆☆☆☆☆'.slic
 const today=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')};
 
 let mode='car',filter='all',query='',selected=null,view='list',sheetState='mid',picking=null,is3D=false,sat=false;
-const emptyDraft=()=>({name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',kid:null,kurl:null,editId:null,...extraOf({})});
+const emptyDraft=()=>({name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',kid:null,kurl:null,editId:null,hp:null,hOld:'',...extraOf({})});
 let draft=emptyDraft();
 let dupWarn=null,delArm=null,delT=0,rvEdit=null,bookOpen=false;
 function arm(key,btn,label){ /* 삭제는 한 번 더 눌러야 실행 (실수 방지) */
@@ -1066,7 +1135,7 @@ function renderDetail(){
  <div class="src">${c.real&&w.real?'OSM 도로망 길찾기 기준 · 실시간 교통 미반영':'길찾기 결과를 받는 중 · ~ 표시는 직선거리 추정'}</div>
  <div class="resv ${p.reserve?'ok':'no'}">${p.reserve?'<b>예약 가능</b>':'<b>예약 불가</b>'}<span>${esc(p.rinfo||(p.reserve?'예약 방법 정보 없음':'현장 대기'))}</span></div>
  <div class="rows">
-  ${EXTRA.filter(([k])=>k!=='rinfo').map(([k,l])=>`<div class="row"><span>${l}</span><span class="${p[k]?'':'none'}">${p[k]?esc(p[k]):'아직 없어요'}</span></div>`).join('')}
+  ${EXTRA.filter(([k])=>k!=='rinfo').map(([k,l])=>`<div class="row"><span>${l}</span><span class="${p[k]?'':'none'}">${p[k]?esc(k==='tags'?tagList(p[k]).map(v=>(TAGS.find(x=>x[0]===v)||[v,v])[1]).join(' · '):k==='parking'?parkView(p[k]):p[k]):'아직 없어요'}</span></div>`).join('')}
  </div>
  ${canEdit(p)&&EXTRA.some(([k])=>!p[k])?`<button class="fillme" data-act="editplace">비어 있는 정보를 아시나요? 채워 주세요</button>`:''}
  ${kl&&kl.r?`<div class="rows klive">
@@ -1148,9 +1217,9 @@ function renderAdd(){
  ${kmsg&&!ed?`<div class="khint">${esc(kmsg)}</div>`:''}
  ${draft.kid?`<div class="field"><span>가게 이름</span><div class="kname"><b>${esc(draft.name)}</b><small>카카오맵 장소 이름이에요. 저장하지 않고 볼 때마다 카카오에서 불러와요</small></div></div>`:`<label class="field"><span>가게 이름</span><input id="fName" maxlength="30" placeholder="예: 부강 손두부" value="${esc(draft.name)}"></label>`}
  <div class="field"><span>카테고리</span><div class="pick">${Object.keys(CATS).map(c=>`<button data-cat="${c}" class="${draft.cat===c?'on':''}"><i style="background:${CATS[c]}"></i>${c}</button>`).join('')}</div></div>
- <label class="field"><span>가격대</span><input id="fPrice" maxlength="20" placeholder="예: 1인 1만원대" value="${esc(draft.price)}"></label>
+ <div class="field"><span>가격대 <small>(1인 기준)</small></span><div class="qchips">${PRICES.map(v=>`<button type="button" data-price="${v}" class="${draft.price==='1인 '+v?'on':''}">${v}</button>`).join('')}</div><input id="fPrice" maxlength="20" placeholder="직접 적어도 돼요 (예: 1인 9천원)" value="${esc(draft.price)}" style="margin-top:8px"></div>
  <div class="swrow">예약 가능<button class="sw ${draft.reserve?'on':''}" data-act="resv" aria-label="예약 가능 여부"></button></div>
- ${EXTRA.map(([k,l,mx,ph])=>`<label class="field"><span>${l}${ed?'':' <small>(선택)</small>'}</span>${k==='memo'?`<textarea id="x_${k}" maxlength="${mx}" style="height:64px" placeholder="${ph}">${esc(draft[k])}</textarea>`:`<input id="x_${k}" maxlength="${mx}" placeholder="${ph}" value="${esc(draft[k])}">`}</label>`).join('')}
+ ${EXTRA.map(([k,l,mx,ph])=>extraFieldHTML(k,l,mx,ph,ed)).join('')}
  <div class="field"><span>위치</span><button class="locbtn ${t?'set':''}" data-act="pick">${IC.pin}${t?`위치 지정됨 · 차 ${fmtMin(t.c.min)} · 도보 ${fmtMin(t.w.min)}`:'지도에서 가게 위치 찍기'}</button></div>
  ${ed?'':`<div class="field"><span>첫 리뷰</span>${nickHTML()}<div class="stars" id="fStars">${[1,2,3,4,5].map(i=>`<button data-fstar="${i}" class="${i<=draft.s?'on':''}" aria-label="${i}점">★</button>`).join('')}</div>
  <textarea id="fText" style="margin-top:8px;height:80px" placeholder="추천 메뉴나 팁을 적어 주세요">${esc(draft.t)}</textarea></div>`}
@@ -1400,6 +1469,12 @@ body.addEventListener('click',e=>{
  if(b.dataset.ph){openLb(b.dataset.ph);return}
  if(b.dataset.rvx!=null){const f=rvFiles.splice(+b.dataset.rvx,1)[0];if(f)URL.revokeObjectURL(f.url);paintRvAttach();return}
  if(b.dataset.ks){const r=ks.res.find(x=>String(x.id)===b.dataset.ks);if(r)openKpoi(r);return}
+ if(b.dataset.price){const v='1인 '+b.dataset.price;draft.price=draft.price===v?'':v;const i=$('#fPrice');if(i)i.value=draft.price;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',draft.price==='1인 '+x.dataset.price));return}
+ if(b.dataset.rinfo){const t=tagList(draft.rinfo),v=b.dataset.rinfo,j=t.indexOf(v);if(j>=0)t.splice(j,1);else t.push(v);draft.rinfo=t.join(', ').slice(0,40);const i=$('#x_rinfo');if(i)i.value=draft.rinfo;b.classList.toggle('on',j<0);return}
+ if(b.dataset.tag){const t=tagList(draft.tags),v=b.dataset.tag,j=t.indexOf(v);if(j>=0)t.splice(j,1);else t.push(v);draft.tags=TAGS.map(x=>x[0]).filter(x=>t.includes(x)).join(',');b.classList.toggle('on',j<0);return}
+ if(b.dataset.park){draft.parking=draft.parking===b.dataset.park?'':b.dataset.park;return renderAddKeep()}
+ if(b.dataset.hoff){const h=draft.hp;if(b.dataset.hoff==='all'){h.always=!h.always;if(h.always)h.off=[]}else{h.always=false;const j=h.off.indexOf(b.dataset.hoff);if(j>=0)h.off.splice(j,1);else h.off.push(b.dataset.hoff)}
+  hoursChanged();b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.hoff==='all'?h.always:!h.always&&h.off.includes(x.dataset.hoff)));return}
  if(b.dataset.cat){draft.cat=b.dataset.cat;document.querySelectorAll('.pick button').forEach(x=>x.classList.toggle('on',x.dataset.cat===draft.cat));return}
  const act=b.dataset.act;
  if(act==='back')return back();
@@ -1430,6 +1505,7 @@ body.addEventListener('click',e=>{
  if(act==='book'){bookOpen=!bookOpen;const y=body.scrollTop;renderDetail();body.scrollTop=y;if(bookOpen){const bx=$('.bookbox');if(bx)bx.scrollIntoView({block:'nearest',behavior:'smooth'})}return}
  if(act==='share')return sharePlace(selected);
  if(act==='resv'){draft.reserve=!draft.reserve;b.classList.toggle('on',draft.reserve);return}
+ if(act==='hbrk'){draft.hp.brk=!draft.hp.brk;hoursChanged();return renderAddKeep()}
  if(act==='pick')return startPick('place');
  if(act==='pickhq')return startPick('hq');
  if(act==='resethq'){store.hq=null;HQ=HQ_DEFAULT;save();hqMk.setLngLat([HQ.lng,HQ.lat]);map.getSource('rings')&&map.getSource('rings').setData(ringsData());places.forEach(p=>{paintLabel(p);want(p,'car');want(p,'walk')});return renderHQ()}
@@ -1511,7 +1587,7 @@ async function kakaoLive(p){
  redraw();
 }
 function renderAddKeep(){if(view!=='add')return;const y=body.scrollTop;renderAdd();body.scrollTop=y}
-body.addEventListener('input',e=>{const id=e.target.id;if(id==='nick'){store.nick=e.target.value.slice(0,20);save()}if(id&&id.startsWith('x_')&&id.slice(2) in draft)draft[id.slice(2)]=e.target.value;if(id==='fName')draft.name=e.target.value;if(id==='fPrice')draft.price=e.target.value;if(id==='fText')draft.t=e.target.value});
+body.addEventListener('input',e=>{const id=e.target.id;if(id==='nick'){store.nick=e.target.value.slice(0,20);save()}if(id&&id.startsWith('x_')&&id.slice(2) in draft)draft[id.slice(2)]=e.target.value;if(id==='fName')draft.name=e.target.value;if(id==='fPrice')draft.price=e.target.value;if(id==='fText')draft.t=e.target.value;const hp=e.target.dataset&&e.target.dataset.hp;if(hp&&draft.hp){draft.hp[hp]=e.target.value;const k=hp[0];if(hp[1]==='h'&&e.target.value!==''&&draft.hp[k+'m']===''){draft.hp[k+'m']='0';const m=body.querySelector(`[data-hp="${k}m"]`);if(m)m.value='0'}hoursChanged()}if(id==='fPrice')body.querySelectorAll('[data-price]').forEach(x=>x.classList.toggle('on',draft.price==='1인 '+x.dataset.price));if(id==='x_rinfo')body.querySelectorAll('[data-rinfo]').forEach(x=>x.classList.toggle('on',tagList(draft.rinfo).includes(x.dataset.rinfo)))});
 
 let spinning=false;
 $('#diceBtn').onclick=()=>{
