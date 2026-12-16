@@ -178,6 +178,7 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .own{display:flex;align-items:center;gap:6px;margin-top:10px;padding:8px 10px;border-radius:12px;background:var(--soft,#f4f5f7);font-size:12.5px;color:var(--sub,#666)}
 .own span{margin-right:auto;font-weight:600}
 .row .none{color:#a3a6ad}
+.row span:last-child{white-space:pre-line}
 .kname{padding:11px 13px;border-radius:12px;background:var(--soft,#f4f5f7)}.kname b{display:block;font-size:15px}.kname small{display:block;margin-top:2px;font-size:12px;color:var(--sub,#666)}
 .rpt{background:none;border:0;padding:4px 2px;font-size:12px;color:#9a9ca3;text-decoration:underline}
 .rpt.on{color:#e5484d}
@@ -280,7 +281,8 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .swrow.sm{margin-top:10px;padding:8px 0;background:none;font-size:14px}
 .sublab{font-size:13px;font-weight:600;color:var(--sub);margin:6px 0 7px}
 .hold{margin-top:8px;font-size:12.5px;color:var(--sub);line-height:1.5}.hold b{color:var(--ink)}
-.hprev{margin-top:10px;font-size:13px;font-weight:600;color:var(--ink)}
+.hprev{margin-top:10px;font-size:12.5px;color:var(--sub);line-height:1.5}
+.hours textarea{margin-top:6px;height:86px;line-height:1.5}
 .ynrow{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:14px;background:var(--soft);font-weight:600}
 .yn{display:flex;gap:6px}.yn button{height:34px;padding:0 14px;border-radius:10px;background:#fff;font-weight:600;font-size:13.5px;border:0}.yn button.on{background:var(--ink);color:#fff}
 .locbtn{width:100%;min-height:52px;border-radius:14px;border:1.5px dashed #cfd1d6;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;color:var(--sub);padding:8px 12px}
@@ -788,7 +790,7 @@ function fmtHours(h){
  if(o&&c)a.push(o+'~'+c);else if(o)a.push(o+' 오픈');else if(c)a.push(c+' 마감');
  if(h.brk){const x=hm(h.bh,h.bm),y=hm(h.eh,h.em);if(x&&y)a.push('브레이크 '+x+'~'+y)}
  if(h.always)a.push('연중무휴');else if(h.off.length)a.push(DAYS.filter(d=>h.off.includes(d)).join('·')+' 휴무');
- return a.join(', ');
+ return a.join('\n');
 }
 function parseHours(s){
  const h={oh:'',om:'',ch:'',cm:'',brk:false,bh:'',bm:'',eh:'',em:'',off:[],always:false};s=s||'';
@@ -806,7 +808,7 @@ function parseHours(s){
 const hSel=(k,max,step,ph,v)=>`<select data-hp="${k}" aria-label="${ph}"><option value="">${ph}</option>${Array.from({length:Math.ceil(max/step)},(_,i)=>i*step).map(x=>`<option value="${x}" ${v!==''&&+v===x?'selected':''}>${String(x).padStart(2,'0')}</option>`).join('')}</select>`;
 const hPair=(h,a,b,lab)=>`<div class="hrow"><span>${lab}</span>${hSel(a+'h',24,1,'시',h[a+'h'])}<i>:</i>${hSel(a+'m',60,5,'분',h[a+'m'])}</div>`;
 function hoursHTML(){
- if(!draft.hp){draft.hp=parseHours(draft.hours);draft.hOld=draft.hours&&fmtHours(draft.hp)!==draft.hours.trim()?draft.hours:''}
+ if(!draft.hp)draft.hp=parseHours(draft.hours);
  const h=draft.hp;
  return `<div class="hours">
  <div class="hpair">${hPair(h,'o','','여는 시간')}${hPair(h,'c','','닫는 시간')}</div>
@@ -814,11 +816,11 @@ function hoursHTML(){
  ${h.brk?`<div class="hpair">${hPair(h,'b','','쉬는 시작')}${hPair(h,'e','','쉬는 끝')}</div>`:''}
  <div class="sublab">쉬는 날</div>
  <div class="qchips">${DAYS.map(d=>`<button data-hoff="${d}" class="${!h.always&&h.off.includes(d)?'on':''}">${d}</button>`).join('')}<button data-hoff="all" class="${h.always?'on':''}">연중무휴</button></div>
- ${draft.hOld?`<div class="hold">예전에 적힌 내용: <b>${esc(draft.hOld)}</b><br>위에서 고르면 새 내용으로 바뀌어요</div>`:''}
- <div class="hprev" id="hPrev">${draft.hours?'저장될 내용: '+esc(draft.hours):'아직 고르지 않았어요'}</div>
+ <div class="hprev">저장될 내용 · 한 줄에 하나씩 (평일·토요일이 다르면 줄을 나눠 직접 고쳐 주세요)</div>
+ <textarea id="x_hours" maxlength="60" placeholder="평일 11:00~21:00&#10;브레이크 15:00~17:00&#10;토요일 11:00~20:00&#10;일요일 휴무">${esc(draft.hours)}</textarea>
  </div>`;
 }
-function hoursChanged(){const h=draft.hp;draft.hOld='';draft.hours=fmtHours(h).slice(0,60);const e=$('#hPrev');if(e)e.textContent=draft.hours?'저장될 내용: '+draft.hours:'아직 고르지 않았어요';const o=body.querySelector('.hold');if(o)o.remove()}
+function hoursChanged(){draft.hours=fmtHours(draft.hp).slice(0,60);const e=$('#x_hours');if(e)e.value=draft.hours}
 function extraFieldHTML(k,l,mx,ph,ed){
  const lab=`<span>${l}${ed?'':' <small>(선택)</small>'}</span>`;
  if(k==='hours')return `<div class="field">${lab}${hoursHTML()}</div>`;
