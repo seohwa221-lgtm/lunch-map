@@ -484,6 +484,8 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
 /* 목록 위에 보이는 출발 회사 이름. 나중에 로그인한 계정의 회사 이름·위치로 바꿀 때 여기만 고치면 됨 */
 const ORIGIN_NAME='아우모비오 일렉트로닉스';
 const HQ_DEFAULT={lng:127.36085055,lat:36.49870388};
+/* 위도·경도 1도가 몇 m인지 (걸어서 5·10·15분 반경 링 그릴 때 씀) */
+const mLat=111320,mLng=111320*Math.cos(HQ_DEFAULT.lat*Math.PI/180);
 if(store.hq&&!store.hq.v2)store.hq=null;
 let HQ=store.hq||HQ_DEFAULT;
 
