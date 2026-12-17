@@ -104,5 +104,15 @@ await T('A create place named caf- ✗',setDoc(doc(A,'places/caf-fake01'),{co:'a
 // 신고는 그대로
 await T('A report cafe review',setDoc(doc(A,'reports/review_r_caf2_u_a'),{t:'review',id:'r_caf2',uid:'u_a',why:'기타',ts:1,co:'aumovio'}),true);
 
+// 구내식당 없음 표시(nocaf): 회사 관리자만, 참/거짓만
+await T('admin A mark main site no cafeteria',updateDoc(doc(AD,'companies/aumovio'),{nocaf:true}),true);
+await T('admin A unmark main site',updateDoc(doc(AD,'companies/aumovio'),{nocaf:false}),true);
+await T('admin A mark other site no cafeteria',updateDoc(doc(AD,'sites/aumovio--seoul1'),{nocaf:true}),true);
+await T('admin A nocaf not bool ✗',updateDoc(doc(AD,'sites/aumovio--seoul1'),{nocaf:'yes'}),false);
+await T('admin A company nocaf not bool ✗',updateDoc(doc(AD,'companies/aumovio'),{nocaf:1}),false);
+await T('member A mark no cafeteria ✗',updateDoc(doc(A,'sites/aumovio--seoul1'),{nocaf:false}),false);
+await T('member A mark company no cafeteria ✗',updateDoc(doc(A,'companies/aumovio'),{nocaf:true}),false);
+await T('admin B mark A site ✗',updateDoc(doc(BD,'sites/aumovio--seoul1'),{nocaf:false}),false);
+
 console.log(fail?`${fail} FAILED`:'ALL PASS');
 await env.cleanup();process.exit(fail?1:0);

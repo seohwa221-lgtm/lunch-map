@@ -1147,7 +1147,10 @@ body.kb .upd{display:none!important}
 .lbl.caf b{background:#0f9a74;color:#fff;border-color:#fff}
 .lbl.caf.sel b{background:var(--ink)}
 #cafSec,#cafForm{scroll-margin-top:70px}
-.cafhint{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:4px 0 8px;padding:12px;border-radius:14px;border:1.5px dashed #0f9a74;background:color-mix(in srgb,#0f9a74 6%,#fff);color:var(--ink)}
+.cafhint{display:flex;flex-direction:column;align-items:stretch;gap:2px;margin:4px 0 8px;padding:6px 8px 6px 6px;border-radius:14px;border:1.5px dashed #0f9a74;background:color-mix(in srgb,#0f9a74 6%,#fff);color:var(--ink)}
+.cafhint .cfgo{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:6px;border:0;background:none;color:inherit;font:inherit}
+.cafhint .cfno{flex:none;align-self:flex-end;margin:0 2px 2px;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--sub);font-size:12.5px;font-weight:600;white-space:nowrap}
+.arow.nocafrow small{display:block;color:var(--sub)}
 .cafhint .ci{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,#fff)}
 .cafhint .ci svg{width:22px;height:22px}
 .cafhint b{display:block;font-size:14.5px;color:#0f9a74}
@@ -2329,8 +2332,10 @@ function cafItemHTML(p,a){const st=siteOf(p.site,p.co);
   <div class="info"><div class="nm">${esc(p.name)}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${pubRevs(p).length})</span>`:'<span>리뷰 없음</span>'}<span>· ${IC_LOCK}우리 회사만</span></div></div>
   <div class="time cafb"><b>구내식당</b><small>${esc(st?st.name:'')}</small></div></div>`}
 /* 관리자에게만: 지금 근무지에 구내식당이 없으면 등록 안내 */
-function cafHintHTML(){if(GM||query||!cloud||!isCoAdmin(CO)||!canSeeCo(CO)||cafsHere().length)return '';
-  return `<button class="cafhint" data-act="cafadd"><span class="ci" style="--c:${CATS[CAF]}">${ico(CAF,CATS[CAF])}</span><span><b>구내식당 등록하기</b><small>${esc((mySite()||mainSite()).name)} 구내식당을 등록하면 목록 맨 위에 보이고, 우리 회사 사람끼리 후기를 남길 수 있어요</small></span></button>`}
+/* 근무지에 구내식당이 없다고 관리자가 표시했는지 (기본 근무지는 회사 문서, 나머지는 sites 문서의 nocaf) */
+function noCaf(id){return id===CO?(companies.get(CO)||{}).nocaf===true:!!(sites.get(id)||{}).nocaf}
+function cafHintHTML(){if(GM||query||!cloud||!isCoAdmin(CO)||!canSeeCo(CO)||cafsHere().length||noCaf(curSiteId()))return '';
+  return `<div class="cafhint"><button class="cfgo" data-act="cafadd"><span class="ci" style="--c:${CATS[CAF]}">${ico(CAF,CATS[CAF])}</span><span><b>구내식당 등록하기</b><small>${esc((mySite()||mainSite()).name)} 구내식당을 등록하면 목록 맨 위에 보이고, 우리 회사 사람끼리 후기를 남길 수 있어요. 없으면 ‘구내식당이 없어요’를 눌러 주세요</small></span></button><button class="cfno" data-act="cafnone">구내식당이 없어요</button></div>`}
 function renderList(){
  const grS=p=>{const x=grOf(p);return x?(x.g==='N'?-1000:0)+x.score:-2000};
  const arr=places.filter(visible).sort(GM?(a,b)=>grS(b)-grS(a)||pubRevs(b).length-pubRevs(a).length||a.name.localeCompare(b.name,'ko'):(a,b)=>(b.caf?1:0)-(a.caf?1:0)||getT(a,mode).min-getT(b,mode).min);
@@ -3064,6 +3069,7 @@ body.addEventListener('click',e=>{
  if(cloud&&member()&&!inCo()&&NEED_LOGIN[act])return toast('다른 회사 지도에는 글을 쓸 수 없어요');
  if(GM&&(act==='addplace'||act==='manualadd'||act==='kreg'||act==='compose'||act==='editplace'||act==='post'))return toast('등록·후기 쓰기는 ‘우리 회사’ 지도에서 할 수 있어요');
  if(act==='cafadd'){if(isCoAdmin(CO))openCafAdmin(null);return}
+ if(act==='cafnone'){if(isCoAdmin(CO))setNoCaf(curSiteId(),true,b);return}
  if(act==='qclr')return clearQuery(false);
  if(act==='compose')return openCompose({pid:selected&&selected.id});
  if(act==='cosw')return coLocked()?null:openPage('companies');
@@ -3567,7 +3573,7 @@ function siteStart(force){
 function loadSiteData(co){
  const {db,fs}=cloud,again=()=>{if(!gate.hidden&&/^site/.test(gateView))renderGate()};
  fs.getDocs(fs.query(fs.collection(db,'sites'),fs.where('co','==',co))).then(s=>{
-  s.docs.forEach(d=>{const x=d.data();if(x&&typeof x.lat==='number'&&typeof x.lng==='number')sites.set(d.id,{id:d.id,co:x.co,name:x.name||'근무지',addr:x.addr||'',lat:x.lat,lng:x.lng,hc:x.hc|0})});again()}).catch(e=>console.warn('sites',e&&e.code));
+  s.docs.forEach(d=>{const x=d.data();if(x&&typeof x.lat==='number'&&typeof x.lng==='number')sites.set(d.id,{id:d.id,co:x.co,name:x.name||'근무지',addr:x.addr||'',lat:x.lat,lng:x.lng,hc:x.hc|0,nocaf:x.nocaf===true})});again()}).catch(e=>console.warn('sites',e&&e.code));
  /* 근무지마다 가입한 동료 수 (위치 권한이 없을 때 추천 순서) */
  fs.getDocs(fs.query(fs.collection(db,'users'),fs.where('co','==',co))).then(s=>{const m={};
   s.docs.forEach(d=>{if(cloud.uid&&d.id===cloud.uid)return;const x=d.data()||{},k=x.site&&x.site!==co&&sites.has(x.site)?x.site:co;m[k]=(m[k]||0)+1});siteCnt=m;again()}).catch(e=>{console.warn('site users',e&&e.code);siteCnt={};again()});
@@ -3815,7 +3821,7 @@ function startListen(force){
   /* 이 회사 근무지 목록 (누구나 읽기) */
   fs.onSnapshot(fs.query(col('sites'),W('co','==',co)),snap=>{if(!live())return;
    [...sites.keys()].forEach(k=>{if(sites.get(k).co===co)sites.delete(k)});
-   snap.docs.forEach(d=>{const x=d.data();if(x&&typeof x.lat==='number'&&typeof x.lng==='number')sites.set(d.id,{id:d.id,co:x.co,name:x.name||'근무지',addr:x.addr||'',lat:x.lat,lng:x.lng,hc:x.hc|0})});
+   snap.docs.forEach(d=>{const x=d.data();if(x&&typeof x.lat==='number'&&typeof x.lng==='number')sites.set(d.id,{id:d.id,co:x.co,name:x.name||'근무지',addr:x.addr||'',lat:x.lat,lng:x.lng,hc:x.hc|0,nocaf:x.nocaf===true})});
    syncHQ();pageRefresh('sites');grRepaint();if(!gate.hidden&&/^site/.test(gateView))renderGate();
   },e=>console.warn('sites',e&&e.code)),
   /* 구내식당: 그 회사 사람·관리자만 읽을 수 있음 (손님·다른 회사는 구독 안 함) */
@@ -5502,6 +5508,7 @@ function cafAdminHTML(co,L){
  const ed=cafEd.id&&cafMap.get(cafEd.id);
  return `<div id="cafSec" class="pintro" style="margin-top:26px"><b>구내식당 ${cs.length}곳</b><br>근무지 구내식당을 등록하면 그 근무지 사람들 목록·지도 맨 위에 보이고, 후기·별점·사진을 남길 수 있어요. 다른 회사와 전체 지도에는 보이지 않고, 후기는 ‘우리 회사만’이나 ‘나만 보기’로만 올라가요.</div>
  ${cs.length?`<div class="alist">${cs.map(c=>`<div class="arow"><div><b>${esc(c.name)}</b><small>${esc(sn(c.site))}${c.hours?' · '+esc(c.hours):''} · 후기 ${(cloudReviews[c.id]||[]).length}개</small></div><div class="abtns"><button data-cafview="${esc(c.id)}">지도에서 보기</button><button data-cafedit="${esc(c.id)}">고치기</button><button class="red" data-cafdel="${esc(c.id)}">${delArm==='c'+c.id?'한 번 더 누르면 삭제 (후기는 남아요)':'삭제'}</button></div></div>`).join('')}</div>`:''}
+ ${(()=>{const fr=L.filter(x=>!cs.some(c=>c.site===x.id));return fr.length?`<div class="alist" style="margin-top:10px">${fr.map(x=>{const n=noCaf(x.id);return `<div class="arow nocafrow"><div><b>${esc(x.name)}</b><small>${n?'구내식당 없음으로 표시함 · 목록에 등록 안내가 안 보여요':'구내식당 미등록 · 관리자에게 목록 맨 위 등록 안내가 보여요'}</small></div><div class="abtns"><button data-nocaf="${esc(x.id)}" data-v="${n?0:1}">${n?'없음 표시 풀기':'구내식당 없음'}</button></div></div>`}).join('')}</div>`:''})()}
  <div class="epf" id="cafForm" style="margin-top:14px"><div class="field"><span>${ed?esc(ed.name)+' 고치기':'구내식당 등록'}</span></div>
   <label class="field"><span>근무지</span><select id="cfSite">${L.map(s=>`<option value="${esc(s.id)}" ${s.id===cafEd.site?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
   <label class="field"><span>이름</span><input id="cfName" maxlength="30" placeholder="예: 본관 구내식당" value="${esc(cafEd.name)}"></label>
@@ -5517,8 +5524,14 @@ function cafLoad(c){cafEd={id:c.id,site:c.site,name:c.name,hours:c.hours||'',mem
 /* 관리자 화면을 근무지 탭의 구내식당 칸으로 열기 */
 function openCafAdmin(c){if(c)cafLoad(c);else cafEd={id:null,site:curSiteId(),name:'',hours:'',memo:'',ll:null};
  openAdminTab('site',c?'#cafForm':'#cafSec')}
+/* 근무지 구내식당 없음 표시 켜기·끄기. 나중에 생기면 관리자 화면에서 언제든 등록 가능 */
+function setNoCaf(id,v,btn){if(!cloud)return;const {db,fs}=cloud,main=id===CO;if(btn)btn.disabled=true;
+ return fs.updateDoc(fs.doc(db,main?'companies':'sites',id),{nocaf:v}).then(()=>{if(main){const c=companies.get(CO);if(c)c.nocaf=v}else{const x=sites.get(id);if(x)x.nocaf=v}
+  toast(v?'구내식당 없음으로 표시했어요. 생기면 관리자 화면 근무지 탭에서 등록할 수 있어요':'구내식당 없음 표시를 풀었어요');if(view==='list')renderList();if(pg&&pg.name==='admin')drawPage(false)})
+  .catch(err=>{console.error(err);if(btn)btn.disabled=false;toast('저장하지 못했어요')})}
 function cafAdminClick(t){
  const {db,fs}=cloud,co=CO;
+ const nc=t.closest('[data-nocaf]');if(nc){setNoCaf(nc.dataset.nocaf,nc.dataset.v==='1',nc);return true}
  const cv=t.closest('[data-cafview]');if(cv){const c=cafMap.get(cv.dataset.cafview);if(!c)return true;closePage();
   if(c.site!==curSiteId()){toast(c.name+'은 '+((siteOf(c.site,c.co)||{}).name||'다른 근무지')+' 사람들에게 보여요');map.flyTo({center:[c.lng,c.lat],zoom:16});return true}
   const p=places.find(x=>x.id===c.id);if(p)select(p.id);else map.flyTo({center:[c.lng,c.lat],zoom:16});return true}
@@ -5538,7 +5551,7 @@ function cafAdminClick(t){
   const e=cafEd,name=e.name||CAF;if(!e.ll){toast('지도에서 구내식당 위치를 찍어 주세요');return true}
   const d={site:e.site||co,name,lat:e.ll.lat,lng:e.ll.lng,hours:e.hours,memo:e.memo};sv.disabled=true;
   const id=e.id||newCafId(),pr=e.id?fs.updateDoc(fs.doc(db,'cafes',id),d):fs.setDoc(fs.doc(db,'cafes',id),{co,...d,uid:cloud.uid,ts:Date.now()});
-  pr.then(()=>{cafEd={id:null,site:'',name:'',hours:'',memo:'',ll:null};toast(e.id?name+' 정보를 고쳤어요':name+'을 등록했어요. 이 근무지 사람들 목록 맨 위에 보여요');drawPage(false)})
+  pr.then(()=>{if(noCaf(d.site))setNoCaf(d.site,false);cafEd={id:null,site:'',name:'',hours:'',memo:'',ll:null};toast(e.id?name+' 정보를 고쳤어요':name+'을 등록했어요. 이 근무지 사람들 목록 맨 위에 보여요');drawPage(false)})
    .catch(err=>{console.error(err);sv.disabled=false;toast(err&&err.code==='permission-denied'?'관리자만 등록할 수 있어요':'저장하지 못했어요')});return true}
  return false;
 }
