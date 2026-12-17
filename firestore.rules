@@ -866,8 +866,8 @@ service cloud.firestore {
           && !(request.auth.uid in resource.data.ms)
           && request.resource.data.ms[request.auth.uid] == myTeam()
           && request.resource.data.ms.size() <= resource.data.max)
-        // 나가기: 내 계정 하나만 빼기 (모집한 사람은 나가기 대신 취소)
-        || (meetOpen() && meetMs() && resource.data.uid != request.auth.uid
+        // 나가기: 내 계정 하나만 빼기 (모집한 사람은 나가기 대신 취소). 탈퇴할 때 지난 모임에서도 빠질 수 있게 마감 뒤에도 허용
+        || (signedIn() && resource.data.co == myCo() && meetMs() && resource.data.uid != request.auth.uid
           && request.auth.uid in resource.data.ms
           && !(request.auth.uid in request.resource.data.ms))
         // 모집 취소: 모집한 사람만

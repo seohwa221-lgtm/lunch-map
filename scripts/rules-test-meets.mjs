@@ -1,4 +1,4 @@
-// 점심 같이 먹기 모집(meets) 보안 시험: 같은 회사만 보고·참여, 가득 찼거나 지난 모임엔 참여 불가, 남의 모집 고치기 불가, 참여·나가기는 본인만
+// 점심 같이 먹기 모집(meets) 보안 시험: 같은 회사만 보고·참여, 가득 찼거나 지난 모임엔 참여 불가, 남의 모집 고치기 불가, 참여·나가기는 본인만, 탈퇴할 때는 지난 모임에서도 빠질 수 있음
 // 실행: npm i firebase-tools@14 @firebase/rules-unit-testing firebase@11 --legacy-peer-deps && npx firebase emulators:exec --only firestore --project demo-gm 'node scripts/rules-test-meets.mjs'
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
 import {readFileSync} from 'fs';
@@ -23,6 +23,7 @@ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();const S=(p,v
  await S('meets/old',{...base,at:NOW-3600e3,max:4,ms:{u_a2:U.u_a2}});
  await S('meets/full',{...base,at:NOW+3600e3,max:2,ms:{u_a2:U.u_a2,u_a3:U.u_a3}});
  await S('meets/gone',{...base,at:NOW+3600e3,max:4,ms:{u_a2:U.u_a2},cx:true});
+ await S('meets/past2',{...base,at:NOW-3600e3,max:4,ms:{u_a2:U.u_a2,u_a3:U.u_a3},us:['u_a2','u_a3']});
  await S('meets/m9u',{...base,uid:'u_a',n:U.u_a,at:NOW+3600e3,max:4,ms:{u_a:U.u_a}});
  await S('meets/bco',{...base,co:'ahnlab-com',site:'ahnlab-com',uid:'u_b',n:U.u_b,at:NOW+3600e3,max:4,ms:{u_b:U.u_b}});
 });
@@ -86,6 +87,10 @@ await T('A2 leaves m1',updateDoc(doc(A2,'meets/m1'),{'ms.u_a2':deleteField()}),t
 await T('host leaves own meet ✗',updateDoc(doc(A,'meets/m1'),{'ms.u_a':deleteField()}),false);
 await T('host kicks joiner ✗',updateDoc(doc(A,'meets/m1'),{'ms.u_a3':deleteField()}),false);
 await T('A3 leaves expired ✗',updateDoc(doc(A3,'meets/old'),{'ms.u_a3':deleteField()}),false);
+// 탈퇴할 때: 마감된 모임에서도 내 이름만 뺄 수 있음, 남은 못 뺌, 모은 사람은 못 나감
+await T('A4 kicks A3 from past2 ✗',updateDoc(doc(A4,'meets/past2'),{'ms.u_a3':deleteField(),us:['u_a2']}),false);
+await T('A2 (host) leaves past2 ✗',updateDoc(doc(A2,'meets/past2'),{'ms.u_a2':deleteField(),us:['u_a3']}),false);
+await T('A3 leaves past2 after close',updateDoc(doc(A3,'meets/past2'),{'ms.u_a3':deleteField(),us:['u_a2']}),true);
 // 고치기·취소·삭제
 await T('A2 edits A meet ✗',updateDoc(doc(A2,'meets/m1'),{t:'바꿈'}),false);
 await T('A2 cancels A meet ✗',updateDoc(doc(A2,'meets/m1'),{cx:true}),false);
