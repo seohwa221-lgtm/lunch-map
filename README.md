@@ -120,7 +120,7 @@
 │     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/55">#55</a> 규칙 GitHub 자동 게시  <sub>12/17 11:41</sub>
 │     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/56">#56</a> 열쇠 파일 없이 인증  <sub>12/17 11:48</sub>
 │
-└─ <b>✨ 화면·문서</b>  <sub>12</sub></sub>
+└─ <b>✨ 화면·문서</b>  <sub>13</sub></sub>
    ├─ 화면 다듬기
    │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/7">#7</a> 목록 패널 · 필터 흐림  <sub>12/16 00:31</sub>
    │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/8">#8</a> 목록 끌 때 글자 선택 막기  <sub>12/16 00:34</sub>
@@ -134,7 +134,8 @@
       ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/79">#79</a> 타임라인 그림  <sub>12/17 18:29</sub>
       ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/80">#80</a> 작업 기록 웹페이지  <sub>12/17 18:41</sub>
       ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/81">#81</a> README 작업 타임라인  <sub>12/17 18:46</sub>
-      └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/82">#82</a> README 작업 뿌리  <sub>12/17 18:55</sub>
+      ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/82">#82</a> README 작업 뿌리  <sub>12/17 18:55</sub>
+      └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/83">#83</a> 마인드맵·타임라인 삭제  <sub>12/17 19:00</sub>
 </pre>
 
 ---
@@ -150,21 +151,117 @@
 | 🛠️ 관리 | 운영자(전체)·회사 관리자(회사별) 역할, 신고 처리, 가입자 관리, 엑셀로 멤버 미리 등록, 시험 계정으로 일반 화면 보기 |
 | 🔔 알림 | 좋아요·댓글·팔로우 앱 안 알림, 종류별 끄기, 휴대폰 푸시 |
 
-## 어떻게 만들어졌나요
+## 🧱 백엔드 구조
+
+서버 프로그램은 따로 없습니다. 화면(`index.html`)이 Firebase에 직접 읽고 쓰고, 서버가 해야 할 일 두 가지(보안 규칙 게시, 휴대폰 푸시 발송)는 GitHub Actions가 대신합니다. 아래 내용은 저장소의 `index.html`, `firestore.rules`, `.github/workflows/`, `scripts/push-notifs.mjs`와 Google Cloud 설정에서 확인한 것만 적었습니다.
+
+### 1. 앱이 직접 연결하는 곳
 
 ```mermaid
 flowchart LR
-  U["사용자<br/>휴대폰·PC 브라우저"] --> GP["GitHub Pages<br/>index.html 한 파일"]
-  GP --> FB["Firebase (무료 요금제)<br/>로그인 · Firestore 데이터<br/>보안 규칙"]
-  GP --> EXT["무료 외부 서비스<br/>MapLibre·OpenFreeMap 지도<br/>카카오 장소 검색 · OSRM 길찾기"]
-  GA["GitHub Actions"] -. main에 합치면 규칙 자동 게시 .-> FB
-  GA -. 5분마다 휴대폰 푸시 발송 .-> U
+  APP["📱 index.html<br/>휴대폰·PC 브라우저"]
+  subgraph FB["🔥 Firebase · bugangmatjip (Spark 무료)"]
+    AUTH["Authentication<br/>이메일·비밀번호 + 인증 메일"]
+    FS[("Cloud Firestore<br/>컬렉션 20개")]
+    RULES{{"보안 규칙<br/>firestore.rules"}}
+  end
+  subgraph EXT["🌐 무료 외부 서비스"]
+    KAKAO["카카오 장소 검색<br/>키워드·업종"]
+    OFM["OpenFreeMap<br/>지도 타일"]
+    OSRM["OSRM<br/>차·도보 경로"]
+  end
+  APP -->|로그인·가입| AUTH
+  APP -->|읽기·쓰기 요청| RULES -->|통과한 것만| FS
+  APP --> KAKAO
+  APP --> OFM
+  APP --> OSRM
 ```
 
-서버 프로그램 없이 화면(`index.html`)이 Firebase와 외부 서비스에 직접 요청하고, "누가 무엇을 쓸 수 있는지"는 Firebase 보안 규칙(`firestore.rules`)이 검사합니다.
-데이터 구조, 보안 규칙, 무료 사용량, 카카오 정책 대응은 **[앱 구조 자세히(docs/ARCHITECTURE.md)](docs/ARCHITECTURE.md)** 에 정리했습니다.
+### 2. GitHub가 서버 대신 하는 일
 
----
+```mermaid
+flowchart LR
+  MAIN["🐙 main 브랜치<br/>PR 합치기"]
+  MAIN -->|매번| PAGES["GitHub Pages<br/>사이트 배포"]
+  MAIN -->|firestore.rules 바뀔 때| A1["Actions<br/>규칙 게시"]
+  CRON["⏰ 5분마다"] --> A2["Actions<br/>휴대폰 알림 보내기"]
+  A1 --> WIF["Workload Identity<br/>키 파일 없이 신원 증명"]
+  A2 --> WIF
+  WIF --> SA["서비스 계정<br/>github-rules-deploy"]
+  SA -->|firebase deploy| RULES{{"Firestore<br/>보안 규칙"}}
+  SA -->|새 알림 조회| FS[("Firestore<br/>notifs · push")]
+  SA -->|Web Push| PS["브라우저<br/>푸시 서버"] --> PHONE["📱 sw.js<br/>알림 표시"]
+```
+
+### Firestore 데이터 (컬렉션 20개)
+
+```mermaid
+flowchart LR
+  subgraph C1["🏢 회사·가입"]
+    companies["companies<br/>회사·출발지·관리자"]
+    domains["domains<br/>메일 도메인 → 회사"]
+    members["members<br/>명함·초대·운영자 지정 소속"]
+    roster["roster<br/>엑셀 미리 등록 멤버"]
+    cardReqs["cardReqs<br/>명함 인증 요청"]
+    invites["invites<br/>동료 초대 코드"]
+    testers["testers<br/>회사별 보기 전용 시험 계정"]
+  end
+  subgraph C2["🍽️ 맛집"]
+    places["places<br/>가게 (카카오는 장소 ID만)"]
+  end
+  subgraph C3["📸 후기·사진"]
+    reviews["reviews<br/>후기·별점·공개 범위"]
+    comments["comments<br/>댓글"]
+    photos["photos<br/>작은 사진 240px"]
+    photoMd["photoMd<br/>피드 사진 1080px"]
+    photoData["photoData<br/>큰 사진 1600px"]
+  end
+  subgraph C4["👥 사람·소셜"]
+    users["users<br/>공개 프로필"]
+    private["private<br/>가입 메일 (비공개)"]
+    follows["follows<br/>팔로우"]
+  end
+  subgraph C5["🔔 알림·관리"]
+    notifs["notifs<br/>앱 안 알림"]
+    push["push<br/>푸시 받을 기기"]
+    pushcfg["pushcfg<br/>푸시 키 (개인 키는 앱이 못 읽음)"]
+    reports["reports<br/>신고"]
+  end
+  domains --> companies
+  places --> reviews --> comments
+  reviews --> photos --> photoMd & photoData
+  users --> follows
+  notifs --> push
+```
+
+### 좋아요 하나가 휴대폰 알림이 되기까지
+
+```mermaid
+sequenceDiagram
+  participant B as 동료 브라우저
+  participant FS as Firestore
+  participant GA as GitHub Actions (5분마다)
+  participant PS as 브라우저 푸시 서버
+  participant A as 내 휴대폰 (sw.js)
+  B->>FS: 후기에 좋아요 + notifs 문서 만들기 (규칙 검사)
+  GA->>FS: 최근 6시간, 아직 안 보낸 알림 조회 (runQuery)
+  GA->>FS: 받는 사람의 기기 목록 (push) 읽기
+  GA->>PS: Web Push 보내기 (VAPID 서명)
+  PS->>A: 알림 표시 → 누르면 앱 열림
+  GA->>FS: notifs에 보냄 표시 (p=true), 사라진 기기는 삭제
+```
+
+### 보안을 지키는 장치
+
+| 무엇 | 어떻게 |
+|---|---|
+| 데이터 읽기·쓰기 | `firestore.rules`가 모든 요청을 검사: 인증 메일을 마친 같은 회사 사람만 쓰기, 본인 글만 수정, 글자 수·좌표 범위 검사, 운영자·회사 관리자 권한 구분 |
+| Firebase 웹 키 | 원래 공개되는 키. Google Cloud에서 우리 사이트 주소(github.io, Firebase 인증 주소)와 Firebase 관련 API에서만 쓰이게 제한 |
+| GitHub Actions 인증 | 서비스 계정 키 파일 없이 Workload Identity Federation. 이 저장소의 main에서 실행될 때만 허용 |
+| 푸시 개인 키 | `pushcfg/vapid`에 저장, 규칙상 앱은 읽을 수 없고 Actions의 서비스 계정만 사용 |
+| 비용 | 전부 무료 요금제(Firebase Spark, 공개 저장소 Actions, GitHub Pages). 결제 수단 없음 |
+
+데이터 필드, 규칙 세부, 무료 한도, 카카오 정책 대응은 **[앱 구조 자세히(docs/ARCHITECTURE.md)](docs/ARCHITECTURE.md)** 에 있습니다.
 
 ---
 
