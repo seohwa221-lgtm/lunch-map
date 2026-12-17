@@ -364,6 +364,9 @@ html,body{background:#f6f4ef}
 .bar{height:52px;gap:0;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:16px;box-shadow:var(--shadow);padding:0 6px 0 14px}
 .logo{width:auto;height:auto;padding:0 12px 0 0;gap:7px;display:flex;align-items:center;background:none;color:var(--ink);box-shadow:none;border-radius:0;font:800 17px/1 Pretendard,sans-serif;letter-spacing:-.02em}
 .logo svg{width:26px;height:26px;flex:none;display:block}
+button.logo{border:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s,transform .15s}
+button.logo:active{opacity:.6;transform:scale(.96)}
+button.logo:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
 .search{height:36px;background:var(--soft);border:0;box-shadow:none;border-radius:11px;padding:0 12px;backdrop-filter:none}
 .chip{height:34px;padding:0 13px;background:rgba(255,255,255,.96);border:0;box-shadow:0 1px 2px rgba(16,24,40,.08),0 2px 8px rgba(16,24,40,.06);font-weight:600;font-size:13px;color:var(--ink)}
 .chip.on{background:var(--ink);color:#fff}
@@ -1190,7 +1193,7 @@ body.kb .upd{display:none!important}
 
 <header class="top">
   <div class="bar">
-    <div class="logo" aria-label="부강면"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M35.5 32C35.5 32 26 24 26 15.5A9.5 9.5 0 0 1 45 15.5C45 24 35.5 32 35.5 32Z" fill="#ffb400"/><circle cx="35.5" cy="15.5" r="3.6" fill="#fff"/><path d="M17 46.5C17 46.5 3.5 35.5 3.5 25.5A13.5 13.5 0 0 1 30.5 25.5C30.5 35.5 17 46.5 17 46.5Z" fill="#ff4208" stroke="#fff" stroke-width="2.8" paint-order="stroke"/><path d="M9.5 22.5H24.5C24.5 27.7 21.3 30.5 17 30.5S9.5 27.7 9.5 22.5Z" fill="#fff"/><rect x="14.5" y="30" width="5" height="2" rx="1" fill="#fff"/></svg><span class="lname">부강면</span></div>
+    <button type="button" class="logo" id="logoBtn" aria-label="부강면 · 처음 화면으로" title="처음 화면으로"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M35.5 32C35.5 32 26 24 26 15.5A9.5 9.5 0 0 1 45 15.5C45 24 35.5 32 35.5 32Z" fill="#ffb400"/><circle cx="35.5" cy="15.5" r="3.6" fill="#fff"/><path d="M17 46.5C17 46.5 3.5 35.5 3.5 25.5A13.5 13.5 0 0 1 30.5 25.5C30.5 35.5 17 46.5 17 46.5Z" fill="#ff4208" stroke="#fff" stroke-width="2.8" paint-order="stroke"/><path d="M9.5 22.5H24.5C24.5 27.7 21.3 30.5 17 30.5S9.5 27.7 9.5 22.5Z" fill="#fff"/><rect x="14.5" y="30" width="5" height="2" rx="1" fill="#fff"/></svg><span class="lname">부강면</span></button>
     <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="식당 검색 · 새 맛집 등록" autocomplete="off" enterkeyhint="search"><button type="button" class="qx" id="qx" hidden aria-label="검색어 지우기"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></label>
     <button class="mebtn guest" id="meBtn" hidden aria-label="로그인"><span class="mel">로그인</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </div>
@@ -3230,6 +3233,32 @@ function pickKakao(r){
 }
 $('#kpoiBtn').onclick=()=>setKpoi(!kpoiOn);
 $('#homeBtn').onclick=()=>map.flyTo({center:[HQ.lng,HQ.lat],zoom:15.5,pitch:is3D?55:0,padding:pad(),duration:900});
+/* '부강면' 로고: 누르면 처음 화면으로. 검색어·종류 필터·'전체 지도'·주변 식당 점·차/도보·열린 가게·지도 위 화면·지도 위치를 처음처럼 되돌림.
+   로그인과 저장된 설정(출발 위치·근무지·목록 접기)은 그대로. 등록·수정 중이거나 쓰던 글(10자 이상)이 있으면 한 번 더 눌러야 함 */
+let homeArm=0;
+function goHome(){
+ if(picking)return toast('위치를 먼저 정하거나 취소해 주세요');
+ if(spinning)return;
+ if((view==='add'||updDirty())&&Date.now()-homeArm>3000){homeArm=Date.now();return toast('쓰던 내용이 지워져요. 한 번 더 누르면 처음 화면으로 가요')}
+ homeArm=0;
+ if(!lb.hidden)closeLb();
+ if(pg)closePage();
+ /* 검색어 */
+ clearTimeout(ksT);const q=$('#q');q.value='';q.blur();query='';syncQ();
+ /* 종류 필터·전체 지도·주변 식당·차/도보 */
+ fsel.clear();gmCo='';ftOpen(false);chipsEl.scrollLeft=0;
+ if(GM){GM=false;document.body.classList.remove('gm');buildPlaces();rebuildMarkers();kpoiPaint();gmPaint()}
+ if(kpoiOn)setKpoi(false);
+ if(mode!=='car'){mode='car';places.forEach(paintLabel)}
+ /* 열린 가게·묶음·등록 화면 → 목록 */
+ if(view==='add'||draft.editId){draftFilesFree();draft=emptyDraft()}
+ fromBld=null;fromKclu=null;bldIds=[];kcluIds=[];highlightBuilding(null);kLive=null;kSel=null;photosOff();rvFilesClear();
+ view='list';selected=null;rvEdit=null;rvStar=0;delArm=null;bookOpen=false;dupWarn=null;kq='';kres=[];kmsg='';clearRoute();tmpMk.remove();
+ $('#toast').classList.remove('show');
+ renderChips();if(!isDesk())setSheet('mid');render();queueDeclutter();
+ fitNear(900);
+}
+$('#logoBtn').onclick=goHome;
 
 const _satNoop=e=>{sat=!sat;e.currentTarget.classList.toggle('on',sat);if(map.getLayer('sat'))map.setLayoutProperty('sat','visibility',sat?'visible':'none')};
 
