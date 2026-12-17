@@ -7,6 +7,174 @@
 
 ---
 
+## 🌳 작업 뿌리
+
+앱을 테마 → 세부 기능 → 그 부분을 바꾼 커밋(PR) 순서로 뻗어 나가게 정리했습니다. 번호를 누르면 그 커밋으로 가고, 옆의 작은 글씨는 합친 시각(한국 시간)입니다.
+
+```mermaid
+mindmap
+  root((🌳 부강 점심지도))
+    🗺️ 지도
+      길찾기·출발지 4
+      핀·위치 찍기 2
+      건물 표시 4
+      주변 식당·묶음 8
+      지도 그림 2
+    🍽️ 맛집
+      등록·검색 6
+      가게 정보 7
+      예약·공유 1
+    📸 후기·피드
+      사진·좋아요 1
+      피드·댓글·팔로우 3
+      후기 쓰기 2
+    🔐 로그인·가입
+      회사 메일 로그인 3
+      둘러보기 5
+      다른 가입 방법 1
+      소속 3
+    🛠️ 운영·관리
+      운영자 6
+      관리자 화면 2
+      시험 계정 2
+    🔔 알림
+      알림·푸시 1
+    🛡️ 보안·데이터
+      저장 1
+      정책·신고 2
+      보안 규칙 3
+    ✨ 화면·문서
+      화면 다듬기 6
+      문서 5
+```
+
+<!-- 새 커밋 추가: 아래 <pre> 안 알맞은 테마·세부 기능 밑에 "├─ <a href="PR 주소">#번호</a> 한 줄 설명  <sub>MM/DD HH:MM</sub>" 한 줄을 넣고, 마지막 줄은 └─ 로 바꾼다. 테마 옆 <sub> 숫자도 고친다. -->
+
+<pre>
+🌳 <b>부강 점심지도</b>
+├─ <b>🗺️ 지도</b>  <sub>20</sub>
+│  ├─ 길찾기·출발지
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/4">#4</a> 카카오맵 길찾기 출발지 자동 지정  <sub>12/16 00:09</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/5">#5</a> 휴대폰 길찾기 출발지  <sub>12/16 00:18</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/6">#6</a> 카카오 공식 길찾기 링크  <sub>12/16 00:22</sub>
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/65">#65</a> 회사 바꾸면 출발지도 바꾸기  <sub>12/17 13:29</sub>
+│  ├─ 핀·위치 찍기
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/9">#9</a> 위치 찍기 시작점 고정  <sub>12/16 00:37</sub>
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/27">#27</a> 핀에 대표 사진  <sub>12/16 11:51</sub>
+│  ├─ 건물 표시
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/10">#10</a> 가게 건물 테두리  <sub>12/16 00:40</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/11">#11</a> 모든 건물 칠해지던 문제  <sub>12/16 00:43</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/12">#12</a> 핀 있는 건물 하나만  <sub>12/16 00:48</sub>
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/28">#28</a> 건물 하나만 칠하기 · 리뷰 사진  <sub>12/16 13:29</sub>
+│  ├─ 주변 식당·묶음
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/22">#22</a> 카카오 점·반경 링 표시  <sub>12/16 10:14</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/24">#24</a> 식당 점 덜 확대해도 보이게  <sub>12/16 10:45</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/46">#46</a> 같은 건물 핀 하나로 묶기  <sub>12/17 01:13</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/47">#47</a> 주변 식당 숫자 동그라미  <sub>12/17 07:08</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/71">#71</a> 확대·축소에 맞춰 합치고 나누기  <sub>12/17 16:52</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/72">#72</a> 주변 식당은 버튼으로, 핀 강조  <sub>12/17 17:05</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/76">#76</a> 묶음 누르면 식당 목록  <sub>12/17 17:38</sub>
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/77">#77</a> 묶음 목록 아이콘 수정  <sub>12/17 17:40</sub>
+│  └─ 지도 그림
+│     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/23">#23</a> 도로 번호 빈 네모 수정  <sub>12/16 10:38</sub>
+│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/52">#52</a> 역·터미널·랜드마크  <sub>12/17 11:06</sub>
+│
+├─ <b>🍽️ 맛집</b>  <sub>14</sub>
+│  ├─ 등록·검색
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/1">#1</a> 카카오 장소 검색으로 등록  <sub>12/15 22:48</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/13">#13</a> 음식점·카페만 검색  <sub>12/16 08:22</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/21">#21</a> 검색창으로 등록 · 주변 식당  <sub>12/16 10:09</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/32">#32</a> 업종어 검색 · 자동 검색  <sub>12/16 15:14</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/66">#66</a> 검색어 쉽게 지우기  <sub>12/17 13:37</sub>
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/68">#68</a> 필터 다시 누르면 전체  <sub>12/17 13:38</sub>
+│  ├─ 가게 정보
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/3">#3</a> 중복 막기 · 내 글 수정  <sub>12/15 23:57</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/20">#20</a> 누구나 정보 수정  <sub>12/16 09:56</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/33">#33</a> 원클릭 입력 · 영업시간 선택  <sub>12/16 18:50</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/43">#43</a> 영업시간 줄 나눠 쓰기  <sub>12/17 01:00</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/44">#44</a> 영업시간 칸 높이  <sub>12/17 12:57</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/73">#73</a> 상세: 사진 자리 · 버튼 작게  <sub>12/17 17:06</sub>
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/74">#74</a> 차로·걸어서 버튼 크기  <sub>12/17 17:22</sub>
+│  └─ 예약·공유
+│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/18">#18</a> 예약·공유 버튼  <sub>12/16 09:41</sub>
+│
+├─ <b>📸 후기·피드</b>  <sub>6</sub>
+│  ├─ 사진·좋아요
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/26">#26</a> 가게 사진 · 좋아요 1등 대표 사진  <sub>12/16 11:34</sub>
+│  ├─ 피드·댓글·팔로우
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/35">#35</a> 회사별 피드·댓글·팔로우·프로필  <sub>12/16 22:26</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/37">#37</a> 피드 가게 이름 바로 표시  <sub>12/16 22:38</sub>
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/45">#45</a> 팔로워 숫자 오류 수정  <sub>12/17 01:04</sub>
+│  └─ 후기 쓰기
+│     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/62">#62</a> 나만 보기 공개 범위  <sub>12/17 13:01</sub>
+│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/63">#63</a> 내 후기 고치기 버튼  <sub>12/17 13:19</sub>
+│
+├─ <b>🔐 로그인·가입</b>  <sub>12</sub>
+│  ├─ 회사 메일 로그인
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/15">#15</a> 회사 메일로만 로그인  <sub>12/16 08:56</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/16">#16</a> 자동 로그인 · 마이페이지  <sub>12/16 09:17</sub>
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/31">#31</a> Enter 시 비밀번호 사라짐  <sub>12/16 15:09</sub>
+│  ├─ 둘러보기
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/34">#34</a> 로그인 없이 둘러보기  <sub>12/16 19:26</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/38">#38</a> 비로그인 수정: 안내 문구  <sub>12/16 23:45</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/40">#40</a> 비로그인 쓰기: 안내 문구  <sub>12/16 23:48</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/49">#49</a> 회사 고르기 + 맛집 정보만  <sub>12/17 10:43</sub>
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/50">#50</a> 예전 기기에서도 회사 고르기  <sub>12/17 10:46</sub>
+│  ├─ 다른 가입 방법
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/51">#51</a> 명함 인증 · 동료 초대  <sub>12/17 11:01</sub>
+│  └─ 소속
+│     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/64">#64</a> 회사 메일이면 바로 그 회사  <sub>12/17 13:24</sub>
+│     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/67">#67</a> 회사 메일 계정 소속 고정  <sub>12/17 13:37</sub>
+│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/69">#69</a> 고정 계정은 다른 회사 안 보임  <sub>12/17 14:53</sub>
+│
+├─ <b>🛠️ 운영·관리</b>  <sub>10</sub>
+│  ├─ 운영자
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/41">#41</a> 앱 전체 운영자  <sub>12/17 00:23</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/42">#42</a> 모든 회사 후기 보기  <sub>12/17 00:38</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/53">#53</a> 관리자는 서화 한 명  <sub>12/17 11:13</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/54">#54</a> 운영자/회사 관리자 · 엑셀 멤버  <sub>12/17 11:26</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/59">#59</a> 명함 승인 회사 · 정보 바꾸기  <sub>12/17 12:44</sub>
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/60">#60</a> 프로필 버튼 정리  <sub>12/17 12:56</sub>
+│  ├─ 관리자 화면
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/57">#57</a> 탭 가로 스크롤 · 여백  <sub>12/17 12:28</sub>
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/58">#58</a> [관리하기] 버튼 수정  <sub>12/17 12:32</sub>
+│  └─ 시험 계정
+│     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/39">#39</a> 다른 회사 가입 점검용  <sub>12/16 23:47</sub>
+│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/70">#70</a> 회사별 보기 전용 · 일반 화면  <sub>12/17 15:18</sub>
+│
+├─ <b>🔔 알림</b>  <sub>1</sub>
+│  └─ 알림·푸시
+│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/61">#61</a> 알림 설정 · 휴대폰 푸시  <sub>12/17 12:59</sub>
+│
+├─ <b>🛡️ 보안·데이터</b>  <sub>6</sub>
+│  ├─ 저장
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/2">#2</a> Firebase에 저장해 동료와 공유  <sub>12/15 23:27</sub>
+│  ├─ 정책·신고
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/30">#30</a> 카카오 정책 맞춤 · 신고  <sub>12/16 15:01</sub>
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/36">#36</a> 개인정보 동의 · 없어진 가게  <sub>12/16 22:33</sub>
+│  └─ 보안 규칙
+│     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/48">#48</a> 보안 점검  <sub>12/17 07:36</sub>
+│     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/55">#55</a> 규칙 GitHub 자동 게시  <sub>12/17 11:41</sub>
+│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/56">#56</a> 열쇠 파일 없이 인증  <sub>12/17 11:48</sub>
+│
+└─ <b>✨ 화면·문서</b>  <sub>11</sub>
+   ├─ 화면 다듬기
+   │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/7">#7</a> 목록 패널 · 필터 흐림  <sub>12/16 00:31</sub>
+   │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/8">#8</a> 목록 끌 때 글자 선택 막기  <sub>12/16 00:34</sub>
+   │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/14">#14</a> 주황 점 잘림  <sub>12/16 08:42</sub>
+   │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/17">#17</a> 출발 문구 회사 이름  <sub>12/16 09:40</sub>
+   │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/19">#19</a> 출발 문구 한 줄  <sub>12/16 09:43</sub>
+   │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/29">#29</a> 첫 화면 안내  <sub>12/16 14:03</sub>
+   └─ 문서
+      ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/25">#25</a> README 앱 구조  <sub>12/16 10:48</sub>
+      ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/78">#78</a> README 새로 쓰기  <sub>12/17 18:01</sub>
+      ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/79">#79</a> 타임라인 그림  <sub>12/17 18:29</sub>
+      ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/80">#80</a> 작업 기록 웹페이지  <sub>12/17 18:41</sub>
+      └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/81">#81</a> README 작업 타임라인  <sub>12/17 18:46</sub>
+</pre>
+
+---
+
 ## 작업 타임라인
 
 > 2026-12-15 밤 ~ 12-17 · Pull Request **80개** · 운영 비용 0원<br>
