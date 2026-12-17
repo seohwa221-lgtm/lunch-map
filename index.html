@@ -600,7 +600,8 @@ textarea,.field input{border:1px solid var(--line)}
 .ftabs button{flex:1;height:48px;font-weight:700;font-size:14.5px;color:var(--pg);position:relative}
 .ftabs button.on{color:var(--pk)}
 .ftabs button.on::after{content:"";position:absolute;left:50%;bottom:0;width:48px;height:4px;border-radius:2px;background:var(--pk);transform:translateX(-50%)}
-.ftabs.adm button{font-size:13px}
+.ftabs.adm{overflow-x:auto;scrollbar-width:none}.ftabs.adm::-webkit-scrollbar{display:none}
+.ftabs.adm button{font-size:13.5px;flex:0 0 auto;padding:0 13px;white-space:nowrap}
 /* 운영자: 전체 회사 탭에서 회사 고르기 */
 .cofbar{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 4px;scrollbar-width:none}
 .cofbar::-webkit-scrollbar{display:none}
@@ -2888,6 +2889,8 @@ function drawPage(top){
  pageEl.innerHTML=`<header class="pghead"><button class="pgback" data-pg="back" aria-label="뒤로">${IC.back}</button><h1>${title}</h1><div class="pgacts">${P.acts?P.acts():''}</div></header><div class="pgbody">${P.render()}</div>${P.foot?`<footer class="pgfoot">${P.foot()}</footer>`:''}`;
  Object.entries(keep).forEach(([id,k])=>{const i=document.getElementById(id);if(i&&!i.dataset.fresh){i.value=k.v;if(k.f){i.focus();try{i.setSelectionRange(k.s,k.s)}catch(e){}}}});
  const nb=pageEl.querySelector('.pgbody');if(nb)nb.scrollTop=y;
+ /* 관리자 탭이 화면보다 길면 지금 탭이 보이게 가로로 맞춤 */
+ const at=pageEl.querySelector('.ftabs.adm'),ao=at&&at.querySelector('.on');if(ao)at.scrollLeft=Math.max(0,ao.offsetLeft-(at.clientWidth-ao.offsetWidth)/2);
  watchMd(pageEl);
  if(P.after)P.after();
 }
@@ -3487,7 +3490,7 @@ PAGES.admin={title:'관리자',
     const mb=coMembers&&coMembers.get(u.uid);
     return `<div class="urow" data-user="${esc(u.uid)}">${avHTML(u.uid,44)}<div><b>${esc(u.team)}${SUPER.includes(u.uid)?' <em class="admtag">운영자</em>':(companies.get(CO)||{}).admins&&companies.get(CO).admins.includes(u.uid)?' <em class="admtag">관리자</em>':''}${mb?`<span class="vlab">${esc(VIA_NAME[mb.via]||'')}</span>`:''}</b><small>${esc(pv?pv.email:'메일 정보 없음')} · 가입 ${u.ts?esc(fmtWhen(u.ts)):'-'}${mb?' · '+(mb.via==='invite'?esc(nameOf(mb.by,'동료'))+' 초대':mb.via==='roster'?esc(nameOf(mb.by,'관리자'))+' 미리 등록':esc(nameOf(mb.by,'관리자'))+' 승인'):''}</small><small>가게 ${c.p} · 후기 ${c.r} · 받은 좋아요 ${c.l}${c.last?' · 최근 후기 '+esc(fmtWhen(c.last)):''}</small>${mb&&u.uid!==cloud.uid?`<div class="abtns" style="margin-top:6px"><button class="red" data-akick="${esc(u.uid)}">${delArm==='k'+u.uid?'한 번 더 누르면 내보내기':'회사에서 내보내기'}</button></div>`:''}</div></div>`}).join('')}</div>`;
   }
-  if(t==='roster')return tabs+rosterHTML();
+  if(t==='roster')return tabs+'<div class="epf">'+rosterHTML()+'</div>';
   if(t==='hid'){
    if(!hidR.length&&!hidP.length)return tabs+'<div class="pempty"><b>숨긴 글이 없어요</b><span>사진·댓글은 그 후기·가게 화면에서 다시 보이게 할 수 있어요</span></div>';
    return tabs+`<div class="alist">${hidP.map(p=>`<div class="arow"><div><b>가게</b><p>${esc(p.name)}</p></div><div class="abtns"><button data-aunhide="place|${esc(p.id)}">다시 보이게</button></div></div>`).join('')}${hidR.map(r=>`<div class="arow"><div><b>후기 · ${esc(nameOf(r.uid,r.n))}</b><p>${esc(r.t.slice(0,80))}</p></div><div class="abtns"><button data-post="${esc(r.id)}">보기</button><button data-aunhide="review|${esc(r.id)}">다시 보이게</button></div></div>`).join('')}</div>`;
@@ -3502,7 +3505,7 @@ PAGES.admin={title:'관리자',
   <button class="submit" data-acsave="1">회사 정보 저장</button>
   <div class="field" style="margin-top:22px"><span>회사 관리자 ${ad.length}명</span><div class="ulist">${ad.map(uid=>`<div class="urow">${avHTML(uid,36)}<div><b>${esc(nameOf(uid,'(프로필 없음)'))}</b></div>${isSuperMe()?`<button class="pill sm ghost" data-acrm="${esc(uid)}">빼기</button>`:''}</div>`).join('')}${ad.length?'':'<div class="ro">아직 없어요. 운영자가 지정해요</div>'}</div>
   ${isSuperMe()?`<select id="acAdd"><option value="">회사 관리자로 지정할 사람 고르기</option>${coUsers.filter(u=>!ad.includes(u.uid)).map(u=>`<option value="${esc(u.uid)}">${esc(u.team)}</option>`).join('')}</select><button class="btn" style="width:100%;margin-top:8px" data-acadd="1">회사 관리자로 지정</button>`:'<small class="ro">회사 관리자 지정·해제는 운영자만 할 수 있어요</small>'}</div>
-  ${isSuperMe()?`<div class="field" style="margin-top:22px"><span>전체 관리자</span><button class="btn" style="width:100%" data-achide="1">${c.hidden?'회사 목록에 다시 보이기':'회사 목록에서 숨기기'}</button></div>`:''}
+  ${isSuperMe()?`<div class="field" style="margin-top:22px"><span>운영자 전용</span><button class="btn" style="width:100%" data-achide="1">${c.hidden?'회사 목록에 다시 보이기':'회사 목록에서 숨기기'}</button></div>`:''}
   </div>`;
  },
  click(e){
