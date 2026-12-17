@@ -346,6 +346,31 @@ h2{font-weight:800;letter-spacing:-.025em}
 .trip{background:var(--soft);border:1.5px solid transparent;box-shadow:none}
 .trip .ic{background:#fff;border:0}
 .trip.car.on{background:#eef3ff;border-color:var(--car)}.trip.walk.on{background:#ebf8f1;border-color:var(--walk)}
+/* 상세 화면: 사진이 위, 차·도보 시간은 작은 버튼으로 그 아래 */
+.trips.mini{margin-top:10px;gap:6px}
+.trips.mini .trip{padding:5px 9px 5px 6px;gap:7px;border-radius:11px}
+.trips.mini .trip .ic{width:26px;height:26px;border-radius:8px}
+.trips.mini .trip .ic svg{width:15px;height:15px}
+.trips.mini .trip small{display:inline;font-size:11.5px;margin-right:4px}
+.trips.mini .trip b{font-size:14.5px}
+.trips.mini .trip em{font-size:11px;line-height:1.3}
+.phbox{margin-top:12px}
+.phhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.phhead b{font-size:14.5px;font-weight:800}.phhead b small{font-size:13px;color:var(--sub);font-weight:600;margin-left:2px}
+.phhead button{font-size:13px;font-weight:700;color:var(--accent);padding:4px 0}
+.phstrip{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain}
+.phstrip::-webkit-scrollbar{display:none}
+.phstrip>*{position:relative;flex:none;width:150px;height:150px;border-radius:14px;overflow:hidden;background:var(--soft);padding:0;border:0;scroll-snap-align:start}
+.phstrip.one>*{width:100%;height:190px}
+.phstrip .ph1{width:100%;height:170px}
+.phstrip img{width:100%;height:100%;object-fit:cover;display:block}
+.phstrip .sk{background:linear-gradient(100deg,var(--soft) 40%,#fafafb 50%,var(--soft) 60%);background-size:200% 100%;animation:phsk 1.2s linear infinite}
+@keyframes phsk{to{background-position:-100% 0}}
+.phstrip .lk{position:absolute;right:6px;bottom:6px;padding:2px 7px;border-radius:9px;background:rgba(0,0,0,.55);color:#fff;font-size:11.5px;font-weight:700}
+.phstrip .lk.on{background:#e5484d}
+.phstrip .best{position:absolute;left:6px;top:6px;padding:2px 6px;border-radius:8px;background:#fee500;color:#191919;font-size:10.5px;font-weight:800}
+.phempty{width:100%;height:96px;border:1.5px dashed #d6d8de;border-radius:14px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--sub)}
+.phempty b{font-size:14px;color:var(--ink)}.phempty small{font-size:12px}
 .resv{border:0}
 .resv.ok{background:#e8f6ee;color:#0e7a44}.resv.no{background:var(--soft);color:var(--sub)}
 .tags span{background:var(--soft);color:#4a4d55;border:0}
@@ -1669,6 +1694,9 @@ function confirmPick(){
 }
 /* ---------- UI ---------- */
 const body=$('#body');
+body.addEventListener('wheel',e=>{const st=e.target.closest('.phstrip');if(!st||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
+ const max=st.scrollWidth-st.clientWidth;if(max<2)return;if((e.deltaY>0&&st.scrollLeft>=max-1)||(e.deltaY<0&&st.scrollLeft<=0))return;
+ st.scrollLeft+=e.deltaY;e.preventDefault()},{passive:false});
 function renderChips(){if(typeof syncRings==='function')syncRings();$('#chips').innerHTML=FILTERS.map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${CATS[k]?`<i style="background:${CATS[k]}"></i>`:''}${l}</button>`).join('');requestAnimationFrame(()=>typeof chipFade==='function'&&chipFade())}
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;/* 이미 고른 칩을 한 번 더 누르면 '전체'로 */filter=b.dataset.f===filter&&filter!=='all'?'all':b.dataset.f;renderChips();if(filter==='all')chipsEl.scrollTo({left:0,behavior:'smooth'});openPanel();if(view==='list')renderList();else if(view==='bld')renderBld();queueDeclutter()});
 $('#q').addEventListener('input',e=>{query=e.target.value.trim();syncQ();topSearchSchedule();if(!query&&!e.isTrusted&&!isDesk()&&!picking&&sheetState==='full')setSheet('mid');openPanel();
@@ -1787,7 +1815,8 @@ function renderDetail(){
  <div class="catl"><i style="background:${CATS[p.cat]}"></i>${esc(p.cat)} · ${esc(p.price||'가격 정보 없음')}${p.by&&canRead()?` · ${esc(p.by)} 등록`:''}</div>
  <h2>${esc(p.name)}</h2>
  <div class="rate">${!canRead()&&!p.local?'<small>평점·후기는 로그인 후 볼 수 있어요</small>':a?`<span class="star">${starStr(a)}</span><b>${a.toFixed(1)}</b><small>리뷰 ${n}개</small>`:'<small>아직 리뷰가 없어요</small>'}</div>
- <div class="trips">
+ ${p.local?'':`<div id="phBox" class="phbox">${photosHTML(p)}</div>`}
+ <div class="trips mini">
   <button class="trip car ${mode==='car'?'on':''}" data-mode="car"><span class="ic">${IC.car}</span><span><small>차로</small><b>${fmtMin(c.min)}${c.real?'':'~'}</b><em>${fmtKm(c.km)} · 주차 포함</em></span></button>
   <button class="trip walk ${mode==='walk'?'on':''}" data-mode="walk"><span class="ic">${IC.walk}</span><span><small>걸어서</small><b>${fmtMin(w.min)}${w.real?'':'~'}</b><em>${w.min>40?'걷기엔 멀어요':fmtKm(w.km)}</em></span></button>
  </div>
@@ -1805,7 +1834,6 @@ function renderDetail(){
  ${kinfo?`<a class="btn" style="margin-top:12px" href="${esc(kinfo)}" target="_blank" rel="noopener">카카오맵에서 영업시간·메뉴·사진 보기</a>`:''}
  <div class="acts"><a class="btn pri" href="${kakao}" target="_blank" rel="noopener">${IC.pin}카카오맵 길찾기</a><button class="btn ${bookOpen?'on':''}" data-act="book" ${p.reserve?'':'disabled'}>예약</button><button class="btn" data-act="share">공유</button></div>
  ${bookOpen&&p.reserve?bookHTML(p,kl,kinfo):''}
- ${p.local?'':`<div id="phBox">${photosHTML(p)}</div>`}
  ${mine(p)?`<div class="own"><span>내가 등록한 가게</span><button data-act="editplace">정보 수정</button><button data-act="delplace" class="${delArm==='p'+p.id?'danger':''}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:canEdit(p)?`<div class="own"><span>정보가 틀렸나요? 누구나 고칠 수 있어요</span><button data-act="editplace">정보 수정</button></div>`:''}
  ${p.local?'':`<div class="edited">${p.eby&&canRead()?`마지막 수정 · ${esc(p.eby)}${p.ets?` · ${esc(fmtWhen(p.ets))}`:''} · `:''}${rptBtn('place',p.id,'정보 신고')}</div>`}
  ${!p.local&&rptCount('place',p.id)>=RPT_HIDE?`<div class="rptbar">신고가 ${rptCount('place',p.id)}건 들어온 가게예요. 정보가 맞지 않을 수 있으니 [정보 수정]으로 바로잡아 주세요</div>`:''}
@@ -1981,6 +2009,7 @@ let rvFiles=[];/* 리뷰에 붙일 사진 (최대 3장, 올리기 전) */
 function rvFilesClear(){rvFiles.forEach(f=>URL.revokeObjectURL(f.url));rvFiles=[]}
 function paintRvAttach(){const y=body.scrollTop,ta=$('#rvText'),tv=ta?ta.value:'',st=rvStar;renderDetail();rvStar=st;const t2=$('#rvText');if(t2)t2.value=tv;document.querySelectorAll('#rvStars button').forEach((x,i)=>x.classList.toggle('on',i<rvStar));body.scrollTop=y}
 let pho={pid:null,list:[],ready:false,unsub:null},phBusy=false,lbId=null;
+const IC_CAM='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 /* 신고가 쌓인 사진은 목록·대표 사진에서 뺌 */
 function phoFilter(){pho.list=(pho.all||[]).filter(x=>rptCount('photo',x.id)<RPT_HIDE)}
 function photosOff(){if(pho.unsub)pho.unsub();pho={pid:null,list:[],ready:false,unsub:null};closeLb()}
@@ -2004,12 +2033,14 @@ function photosOn(p){
  pho.unsub=()=>{u1();u2()};
 }
 function photosHTML(p){
- const n=pho.pid===p.id?pho.list.length:0,me=cloud&&cloud.uid;
+ const me=cloud&&cloud.uid;
  if(!canRead())return '';
- return `<h3>사진 <small>${n}장</small></h3><div class="phgrid">
-  <button class="phadd" data-act="phadd" ${phBusy?'disabled':''}><b>${phBusy?'…':'+'}</b>${phBusy?'올리는 중':'사진 올리기'}</button>
-  ${pho.pid===p.id?pho.list.map((x,i)=>`<button data-ph="${esc(x.id)}"><img src="${esc(x.th)}" alt="" loading="lazy">${x===pubPhoto()&&x.lc>0?'<span class="best">대표</span>':x.vis==='me'?`<span class="best">${IC_ME}</span>`:''}<span class="lk ${x.likes.includes(me)?'on':''}">♥ ${x.lc}</span></button>`).join(''):''}
- </div>${n?'<div class="phnote">좋아요가 가장 많은 사진이 목록 그림으로 쓰여요. 사진을 눌러 크게 보고 좋아요를 눌러 주세요</div>':pho.ready?'<div class="phnote">첫 사진을 올려 주세요. 목록 그림으로 쓰여요</div>':''}`;
+ /* 상세 화면 위쪽(제목·별점 바로 아래)에 가로로 넘기는 사진 줄. 사진이 없으면 '첫 사진 올리기' 한 칸 */
+ if(pho.pid!==p.id||!pho.ready)return `<div class="phstrip">${p.cover?`<span class="ph1"><img src="${esc(p.cover)}" alt=""></span>`:'<span class="sk"></span><span class="sk"></span>'}</div>`;
+ const n=pho.list.length;
+ if(!n)return `<button class="phempty" data-act="phadd" ${phBusy?'disabled':''}>${IC_CAM}<b>${phBusy?'올리는 중…':'아직 사진이 없어요'}</b><small>${phBusy?'':'첫 사진을 올려 주세요 · 목록 그림으로 쓰여요'}</small></button>`;
+ return `<div class="phhead"><b>사진 <small>${n}장</small></b><button data-act="phadd" ${phBusy?'disabled':''}>${phBusy?'올리는 중…':'+ 사진 올리기'}</button></div>
+ <div class="phstrip ${n===1?'one':''}">${pho.list.map(x=>`<button data-ph="${esc(x.id)}"><img src="${esc(x.th)}" alt="" loading="lazy">${x===pubPhoto()&&x.lc>0?'<span class="best">대표</span>':x.vis==='me'?`<span class="best">${IC_ME}</span>`:''}<span class="lk ${x.likes.includes(me)?'on':''}">♥ ${x.lc}</span></button>`).join('')}</div>`;
 }
 function paintPhotos(){const el=$('#phBox');if(el&&selected&&view==='detail')el.innerHTML=photosHTML(selected);
  document.querySelectorAll('.rvphs[data-rid]').forEach(x=>{const r=selected&&selected.reviews.find(y=>y.id===x.dataset.rid);x.innerHTML=r?rvPhotosHTML(r):''})}
