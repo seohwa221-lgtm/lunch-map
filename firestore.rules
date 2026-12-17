@@ -76,6 +76,11 @@ service cloud.firestore {
     function myTeam() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.team;
     }
+    // 알림 설정: users.np = {like, comment, follow, push} (true/false만)
+    function npOk() {
+      return !('np' in request.resource.data) || (request.resource.data.np is map
+        && request.resource.data.np.keys().hasOnly(['like','comment','follow','push']));
+    }
     function isSuper() {
       return request.auth != null && request.auth.uid in SUPER();
     }
@@ -498,7 +503,8 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn() || isSuper() || (request.auth != null && request.auth.uid == uid);
       allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['team','co','bio','av','agree','ts'])
+        && request.resource.data.keys().hasOnly(['team','co','bio','av','agree','ts','np'])
+        && npOk()
         && str(request.resource.data.team, 1, 20)
         && request.resource.data.co == myCo()
         && str(request.resource.data.get('bio', ''), 0, 150)
@@ -507,7 +513,8 @@ service cloud.firestore {
         && request.resource.data.get('ts', 0) is int;
       // 운영자: 누구의 프로필이든 이름·소개·사진·소속 고치기 (소속이 빈 칸이면 회사 없음)
       allow update: if isSuper()
-        && request.resource.data.keys().hasOnly(['team','co','bio','av','agree','ts'])
+        && request.resource.data.keys().hasOnly(['team','co','bio','av','agree','ts','np'])
+        && npOk()
         && str(request.resource.data.team, 1, 20)
         && request.resource.data.co is string
         && (request.resource.data.co == '' || exists(/databases/$(database)/documents/companies/$(request.resource.data.co)))
@@ -546,6 +553,23 @@ service cloud.firestore {
 
     // ---------- 앱 안 알림 ----------
     // 받는 사람(to)만 읽고 '읽음' 표시·삭제. 만드는 건 알림을 일으킨 사람(from)
+    // 휴대폰 푸시 받는 기기: 문서 id = 내uid_기기주소해시. 본인만 읽고·쓰고·지움 (보내기는 GitHub Actions가 서비스 계정으로)
+    match /push/{pid} {
+      allow read, delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create, update: if request.auth != null
+        && pid.matches(request.auth.uid + '_[0-9a-f]{40}')
+        && request.resource.data.keys().hasOnly(['uid','ep','p256','au','ts','ua'])
+        && request.resource.data.uid == request.auth.uid
+        && str(request.resource.data.ep, 12, 1000) && request.resource.data.ep.matches('https://.*')
+        && str(request.resource.data.p256, 20, 200)
+        && str(request.resource.data.au, 8, 100)
+        && str(request.resource.data.get('ua', ''), 0, 120)
+        && request.resource.data.ts is int;
+    }
+    // 푸시 공개 키(누구나 읽음). 개인 키(pushcfg/vapid)는 앱에서 못 읽음 — GitHub Actions만 사용
+    match /pushcfg/{d} {
+      allow read: if d == 'pub';
+    }
     match /notifs/{nid} {
       allow read: if request.auth != null && resource.data.to == request.auth.uid;
       allow create: if signedIn()
