@@ -88,6 +88,33 @@ service cloud.firestore {
     function myTeam() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.team;
     }
+    // ---------- 표시 이름 = '팀 · 이름' (2026-12-17) ----------
+    // users.dept(팀) + users.nm(실명)을 따로 받고, users.team(화면에 보이는 이름)은 반드시 dept + ' · ' + nm
+    // 실명: 한글 2~6자 또는 영문 2~20자. 팀: 한글·영문·숫자로 시작, 1~15자 (이모지·특수문자 안 됨)
+    function nmOk(v) {
+      return v is string && v.matches('^([가-힣]{2,6}|[A-Za-z][A-Za-z .-]{0,18}[A-Za-z])$');
+    }
+    function deptOk(v) {
+      return v is string && v.matches('^[가-힣A-Za-z0-9][가-힣A-Za-z0-9 &()/.-]{0,14}$');
+    }
+    function rosterRef() {
+      return /databases/$(database)/documents/roster/$(request.auth.token.email.lower());
+    }
+    // 본인이 이름을 정할 때: 회사 관리자가 미리 등록한 메일(roster)이면 그 이름·팀으로 고정, 아니면 형식 검사
+    function selfNameOk(d) {
+      return d.team == d.dept + ' · ' + d.nm
+        && ((exists(rosterRef()) && get(rosterRef()).data.co == d.co)
+          ? (d.nm == get(rosterRef()).data.nm
+            && (get(rosterRef()).data.get('team', '') == '' ? deptOk(d.dept) : d.dept == get(rosterRef()).data.team))
+          : (nmOk(d.nm) && deptOk(d.dept)));
+    }
+    // 관리자(운영자·회사 관리자)가 고칠 때: 글자 종류만 검사 (명단에 적힌 이름도 넣을 수 있게 조금 넓게)
+    function admNameOk(d) {
+      return d.nm is string && d.dept is string
+        && d.nm.matches('^[가-힣A-Za-z0-9 ()&/._-]{1,30}$')
+        && d.dept.matches('^[가-힣A-Za-z0-9 ()&/._-]{1,30}$')
+        && d.team == d.dept + ' · ' + d.nm;
+    }
     // 알림 설정: users.np = {like, comment, follow, push} (true/false만)
     function npOk() {
       return !('np' in request.resource.data) || (request.resource.data.np is map
@@ -541,11 +568,23 @@ service cloud.firestore {
     // users: 누구나 볼 수 있는 프로필 (이름=team, 회사, 소개, 사진). 본인만 쓰기
     match /users/{uid} {
       allow read: if viewer() || isSuper() || (request.auth != null && request.auth.uid == uid);
-      allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['team','co','bio','av','agree','ts','np'])
+      // 본인: 처음 만들 때는 이름·팀 필수. 고칠 때는 이름(team·nm·dept)을 건드릴 때만 검사 (예전 이름인 사람도 알림 설정 등은 바꿀 수 있게)
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['team','nm','dept','co','bio','av','agree','ts','np'])
         && npOk()
-        && str(request.resource.data.team, 1, 20)
+        && str(request.resource.data.team, 1, 70)
         && request.resource.data.co == myCo()
+        && selfNameOk(request.resource.data)
+        && str(request.resource.data.get('bio', ''), 0, 150)
+        && (request.resource.data.get('av', '') == '' || jpeg(request.resource.data.av, 30000))
+        && request.resource.data.get('agree', 0) is int
+        && request.resource.data.get('ts', 0) is int;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['team','nm','dept','co','bio','av','agree','ts','np'])
+        && npOk()
+        && str(request.resource.data.team, 1, 70)
+        && request.resource.data.co == myCo()
+        && (!changed().hasAny(['team','nm','dept']) || selfNameOk(request.resource.data))
         && str(request.resource.data.get('bio', ''), 0, 150)
         && (request.resource.data.get('av', '') == '' || jpeg(request.resource.data.av, 30000))
         && request.resource.data.get('agree', 0) is int
@@ -558,11 +597,16 @@ service cloud.firestore {
         && request.resource.data.co == getAfter(/databases/$(database)/documents/testers/$(uid)).data.co
         && str(request.resource.data.get('bio', ''), 0, 150)
         && request.resource.data.agree is int && request.resource.data.ts is int;
+      // 회사 관리자: 자기 회사 사람의 이름·팀만 고치기
+      allow update: if mod(resource.data.co)
+        && changed().hasOnly(['team','nm','dept'])
+        && admNameOk(request.resource.data);
       // 운영자: 누구의 프로필이든 이름·소개·사진·소속 고치기 (소속이 빈 칸이면 회사 없음)
       allow update: if isSuper()
-        && request.resource.data.keys().hasOnly(['team','co','bio','av','agree','ts','np'])
+        && request.resource.data.keys().hasOnly(['team','nm','dept','co','bio','av','agree','ts','np'])
         && npOk()
-        && str(request.resource.data.team, 1, 20)
+        && str(request.resource.data.team, 1, 70)
+        && (!changed().hasAny(['team','nm','dept']) || admNameOk(request.resource.data))
         && request.resource.data.co is string
         && (request.resource.data.co == '' || exists(/databases/$(database)/documents/companies/$(request.resource.data.co)))
         && str(request.resource.data.get('bio', ''), 0, 150)
