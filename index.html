@@ -93,6 +93,9 @@ body.picking .chips{display:none}
 .rb{width:42px;height:42px;display:grid;place-items:center;font-size:11.5px;font-weight:800}
 .rb+.rb{border-top:1px solid var(--line)}
 .rb.on{background:var(--ink);color:#fff}
+.kbtn{height:38px;padding:0 13px 0 11px;border-radius:999px;background:rgba(255,255,255,.96);color:var(--ink);font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;box-shadow:var(--shadow);white-space:nowrap}
+.kbtn svg{color:#f08a5d}
+.kbtn.on{background:var(--ink);color:#fff}.kbtn.on svg{color:#ffb38f}
 body.v-detail .add,body.v-bld .add,body.v-hq .add,body.v-add .add{display:none}
 .add{height:44px;padding:0 16px 0 12px;border-radius:14px;background:var(--accent);color:#fff;font-weight:700;display:flex;align-items:center;gap:6px;box-shadow:0 10px 24px rgba(255,90,44,.35)}
 body.picking .fabs{display:none}
@@ -362,28 +365,30 @@ textarea,.field input{border:1px solid var(--line)}
 .toast{background:rgba(23,24,27,.94);color:#fff;border:0;font-weight:600}
 .rv .av{border:0}
 /* 지도 핀 */
-.lbl{height:34px;transform-origin:17px 100%}
-.lbl .pin{width:34px;height:34px;border:2.5px solid #fff;box-shadow:0 3px 8px rgba(16,24,40,.28)}
-.lbl .pin svg{width:17px;height:17px}
-.lbl b{margin-left:6px;padding:6px 10px;border-radius:10px;background:#fff;border:0;box-shadow:0 1px 2px rgba(16,24,40,.10),0 4px 12px rgba(16,24,40,.14);color:var(--ink);font-size:12.5px;font-weight:700;max-width:140px}
+.lbl{height:40px;transform-origin:20px 100%}
+/* 등록 맛집 핀: 지도에서 가장 먼저 눈에 들어오게 (조금 크게, 두꺼운 흰 테두리, 가게 색 후광, 진한 그림자) */
+.lbl .pin{width:40px;height:40px;border:3px solid #fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent),0 6px 14px rgba(16,24,40,.38)}
+.lbl .pin svg{width:20px;height:20px}
+.lbl b{margin-left:6px;padding:6px 10px;border-radius:10px;background:#fff;border:0;border-left:3px solid var(--c);box-shadow:0 1px 2px rgba(16,24,40,.12),0 5px 14px rgba(16,24,40,.2);color:var(--ink);font-size:13px;font-weight:800;max-width:140px}
 .lbl span{margin-left:5px;padding:5px 9px;border-radius:9px;background:var(--ink);color:#fff;font-size:12px;border:0}
 .lbl.sel{transform:scale(1.12)}
 .lbl.sel b{background:var(--ink);color:#fff;max-width:none}
 .lbl.sel span{background:var(--c);color:#fff;border:0}
 .lbl.spin b{background:var(--ink);color:#fff;display:block;max-width:none}
-.hq .pin{width:42px;height:42px;--c:#17181b}
+.hq .pin{width:42px;height:42px;--c:#17181b;box-shadow:0 4px 10px rgba(16,24,40,.3)}
+.hq b{border-left:0}
 .hq .pin svg{width:21px;height:21px}
 .hq b{background:#fff;color:var(--ink);max-width:none}
 /* 같은 건물 핀: 가게 수를 핀 안에, 이름표는 '가장 가까운 가게 외 N곳' */
-.lbl.grp .pin.cnt{background:#fff;border:2.5px solid var(--c);box-shadow:0 0 0 2.5px #fff,0 3px 8px rgba(16,24,40,.28)}
-.lbl.grp .pin.cnt em{transform:rotate(45deg);font-style:normal;font-weight:800;font-size:14px;line-height:1;color:var(--c);letter-spacing:-.3px;display:flex;align-items:baseline}
+.lbl.grp .pin.cnt{background:#fff;border:3px solid var(--c);box-shadow:0 0 0 3px #fff,0 6px 14px rgba(16,24,40,.38)}
+.lbl.grp .pin.cnt em{transform:rotate(45deg);font-style:normal;font-weight:800;font-size:15px;line-height:1;color:var(--c);letter-spacing:-.3px;display:flex;align-items:baseline}
 .lbl.grp .pin.cnt em small{font-size:9.5px;font-weight:700;margin-left:1px}
 .lbl.grp b u{text-decoration:none;display:inline-block;max-width:90px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 .lbl.grp b{max-width:none}
 .lbl.grp.sel .pin.cnt{background:var(--c)}
 .lbl.grp.sel .pin.cnt em{color:#fff}
 /* 축소했을 때 합친 동그라미 */
-.clu .cb{width:var(--s,40px);height:var(--s,40px);border-radius:50%;background:rgba(23,24,27,.9);border:3px solid #fff;box-shadow:0 0 0 5px rgba(255,90,54,.28),0 4px 12px rgba(16,24,40,.3);display:grid;place-items:center;transition:transform .15s,opacity .15s}
+.clu .cb{width:var(--s,40px);height:var(--s,40px);border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 0 0 5px rgba(255,90,54,.25),0 6px 14px rgba(16,24,40,.35);display:grid;place-items:center;transition:transform .15s,opacity .15s}
 .clu .cb b{color:#fff;font-size:15px;font-weight:800}
 .mk.clu:hover .cb{transform:scale(1.08)}
 .mk.clu.dim .cb{opacity:.45}
@@ -859,6 +864,7 @@ body.tester .toast{margin-top:36px}
 <div class="cross" id="cross" aria-hidden="true"><svg width="40" height="52" viewBox="0 0 40 52"><path d="M20 50C20 50 4 31 4 19a16 16 0 0 1 32 0c0 12-16 31-16 31z" fill="#f26b3a" stroke="#2a2722" stroke-width="2.5"/><circle cx="20" cy="19" r="6" fill="#fff" stroke="#2a2722" stroke-width="2"/></svg><i></i></div>
 
 <div class="fabs">
+  <button class="kbtn" id="kpoiBtn" aria-pressed="false" title="카카오에 있는 주변 음식점·카페를 지도에 함께 보여 줘요"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16l-1.5-5h-13z"/><path d="M5 10v9h14v-9M10 19v-5h4v5"/></svg><span>주변 식당 보기</span></button>
   <div class="ctl"><button class="rb" id="homeBtn" aria-label="회사로 이동"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
   <button class="dice" id="diceBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>오늘 뭐 먹지?</button>
 </div>
@@ -1057,7 +1063,7 @@ const urlCo=(new URLSearchParams(location.search).get('c')||'').toLowerCase().re
 let CO=urlCo||store.co||DEF_CO.id,coPinned=!!urlCo;
 const coInfo=(id=CO)=>companies.get(id)||{...DEF_CO,id,name:id==='aumovio'?DEF_CO.name:'회사 지도',origin:'출발지'};
 const coHQ=()=>{const c=coInfo();return{lng:c.lng,lat:c.lat}};
-/* 위도·경도 1도가 몇 m인지 (걸어서 5·10·15분 반경 링 그릴 때 씀) */
+/* 위도·경도 1도가 몇 m인지 (걸어서 5·10분 반경 링 그릴 때 씀) */
 const mLat=111320;let mLng=111320*Math.cos(DEF_CO.lat*Math.PI/180);
 if(store.hq&&!store.hq.v2)store.hq=null;
 /* 직접 바꾼 출발 위치는 회사마다 따로 기억 (store.hqs[회사번호]). 예전 값(store.hq)은 아우모비오 것 */
@@ -1175,7 +1181,7 @@ const starStr=n=>'★★★★★'.slice(0,Math.round(n))+'☆☆☆☆☆'.slic
 const today=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')};
 
 let bldIds=[],bldKind='bld',fromBld=null;
-let mode='car',filter='all',query='',selected=null,view='list',sheetState='mid',picking=null,is3D=false,sat=false;
+let mode='car',filter='all',query='',selected=null,view='list',sheetState='mid',picking=null,is3D=false,sat=false,kpoiOn=false;
 const emptyDraft=()=>({name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',kid:null,kurl:null,editId:null,hp:null,hOld:'',...extraOf({})});
 let draft=emptyDraft();
 let dupWarn=null,delArm=null,delT=0,rvEdit=null,bookOpen=false;
@@ -1244,9 +1250,11 @@ map.on('load',()=>{
  map.addLayer({id:'route-est',type:'line',source:'route',filter:['==',['get','est'],true],layout:{'line-cap':'round'},paint:{'line-color':'#fff','line-width':3,'line-dasharray':[1,2]}});
  /* 도보 반경 링 */
  map.addSource('rings',{type:'geojson',data:ringsData()});
- map.addLayer({id:'rings-fill',type:'fill',source:'rings',filter:['==',['get','k'],'area'],paint:{'fill-color':'#ff5a36','fill-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.04]}},firstSym);
- map.addLayer({id:'rings-line',type:'line',source:'rings',filter:['==',['get','k'],'line'],paint:{'line-color':'#ff5a36','line-width':1.4,'line-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.6],'line-dasharray':[2,2]}});
- map.addLayer({id:'rings-label',type:'symbol',source:'rings',minzoom:13.6,filter:['==',['get','k'],'label'],layout:{'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':11.5,'text-allow-overlap':true},paint:{'text-color':'#d9472a','text-halo-color':'#ffffff','text-halo-width':2}});
+ /* 평소엔 숨기고 '걸어서 10분' 필터를 켰을 때만 옅게 보여 줌 (syncRings) */
+ map.addLayer({id:'rings-fill',type:'fill',source:'rings',filter:['==',['get','k'],'area'],layout:{visibility:'none'},paint:{'fill-color':'#12a05a','fill-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.025]}},firstSym);
+ map.addLayer({id:'rings-line',type:'line',source:'rings',filter:['==',['get','k'],'line'],layout:{visibility:'none'},paint:{'line-color':'#12a05a','line-width':1,'line-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.35],'line-dasharray':[3,3]}});
+ map.addLayer({id:'rings-label',type:'symbol',source:'rings',minzoom:13.6,filter:['==',['get','k'],'label'],layout:{visibility:'none','text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':11,'text-allow-overlap':true},paint:{'text-color':'#12a05a','text-opacity':.75,'text-halo-color':'#ffffff','text-halo-width':2}});
+ syncRings();
  /* 카카오 주변 음식점·카페 점과 이름 (지도 줌 14 이상)
     가까운 점끼리는 숫자 동그라미로 묶고(MapLibre 기본 클러스터), 확대하면 풀림.
     묶는 거리(화면 px)가 작으면 도심에선 동그라미가 수십 개 깔려 지도를 덮으므로 넉넉히 잡음:
@@ -1254,10 +1262,10 @@ map.on('load',()=>{
  addLandmarks('lm');
  map.addSource('kpoi',{type:'geojson',data:{type:'FeatureCollection',features:[]},maxzoom:19,cluster:true,clusterRadius:isDesk()?110:96,clusterMaxZoom:18});
  const KPONE=['!',['has','point_count']];
- map.addLayer({id:'kpoi-clu',type:'circle',source:'kpoi',minzoom:14,filter:['has','point_count'],paint:{'circle-radius':['step',['get','point_count'],14,10,16,50,19,150,22],'circle-color':'#fffaf5','circle-stroke-color':'#f08a5d','circle-stroke-width':2,'circle-opacity':.95}});
- map.addLayer({id:'kpoi-clu-n',type:'symbol',source:'kpoi',minzoom:14,filter:['has','point_count'],layout:{'text-field':['get','point_count_abbreviated'],'text-font':['Noto Sans Bold'],'text-size':['step',['get','point_count'],12,50,13],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#c75a2b'}});
- map.addLayer({id:'kpoi-dot',type:'circle',source:'kpoi',minzoom:14,filter:KPONE,paint:{'circle-radius':['interpolate',['linear'],['zoom'],14,3,18,6],'circle-color':['match',['get','c'],'CE7','#a07be0','#f08a5d'],'circle-stroke-color':'#ffffff','circle-stroke-width':1.5}});
- map.addLayer({id:'kpoi-name',type:'symbol',source:'kpoi',minzoom:14,filter:KPONE,layout:{'text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':11.5,'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':0.7,'text-justify':'auto','text-max-width':9},paint:{'text-color':'#6b5a4c','text-halo-color':'#ffffff','text-halo-width':1.6}});
+ map.addLayer({id:'kpoi-clu',layout:{visibility:kpoiOn?'visible':'none'},type:'circle',source:'kpoi',minzoom:14,filter:['has','point_count'],paint:{'circle-radius':['step',['get','point_count'],14,10,16,50,19,150,22],'circle-color':'#fffaf5','circle-stroke-color':'#f08a5d','circle-stroke-width':2,'circle-opacity':.95}});
+ map.addLayer({id:'kpoi-clu-n',type:'symbol',source:'kpoi',minzoom:14,filter:['has','point_count'],layout:{visibility:kpoiOn?'visible':'none','text-field':['get','point_count_abbreviated'],'text-font':['Noto Sans Bold'],'text-size':['step',['get','point_count'],12,50,13],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#c75a2b'}});
+ map.addLayer({id:'kpoi-dot',layout:{visibility:kpoiOn?'visible':'none'},type:'circle',source:'kpoi',minzoom:14,filter:KPONE,paint:{'circle-radius':['interpolate',['linear'],['zoom'],14,3,18,6],'circle-color':['match',['get','c'],'CE7','#a07be0','#f08a5d'],'circle-stroke-color':'#ffffff','circle-stroke-width':1.5}});
+ map.addLayer({id:'kpoi-name',type:'symbol',source:'kpoi',minzoom:14,filter:KPONE,layout:{visibility:kpoiOn?'visible':'none','text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':11.5,'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':0.7,'text-justify':'auto','text-max-width':9},paint:{'text-color':'#6b5a4c','text-halo-color':'#ffffff','text-halo-width':1.6}});
  addLandmarks('st');
  ['kpoi-dot','kpoi-name'].forEach(id=>{
   map.on('click',id,e=>{const f=e.features&&e.features[0];if(f)openKpoi(KP.pois.get(String(f.properties.id)))});
@@ -1282,9 +1290,17 @@ map.on('load',()=>{
  무료 쿼터(장소 검색 하루 10만 건)를 아끼려고: 지도를 14 이상 확대했을 때만, 화면을 약 500m 칸으로 나눠
  처음 보는 칸만 (한 번에 최대 24칸) 불러오고, 한 번 불러온 칸은 다시 부르지 않음 */
 const KP={tiles:new Set(),pois:new Map()},KTX=0.006,KTY=0.005;let kpT=0,kpBusy=false;
+/* 주변 식당은 처음엔 숨김: 지도에 등록 맛집 핀만 또렷하게. '주변 식당 보기' 버튼을 눌렀을 때만 불러오고 보여 줌 */
+function setKpoi(on){kpoiOn=on;
+ ['kpoi-clu','kpoi-clu-n','kpoi-dot','kpoi-name'].forEach(id=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',on?'visible':'none')});
+ const b=$('#kpoiBtn');if(b){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'주변 식당 숨기기':'주변 식당 보기'}
+ if(!on)return;
+ if(map.getZoom()<14){map.easeTo({zoom:14.6,duration:600});toast('조금 확대해서 주변 식당을 보여 드려요')}
+ else kpoiSchedule();
+}
 function kpoiSchedule(){clearTimeout(kpT);kpT=setTimeout(kpoiLoad,400)}
 async function kpoiLoad(){
- if(!KAKAO_JS_KEY||kpBusy||map.getZoom()<14)return;
+ if(!kpoiOn||!KAKAO_JS_KEY||kpBusy||map.getZoom()<14)return;
  let k;try{k=await loadKakao()}catch(e){return}
  const b=map.getBounds(),c=map.getCenter(),todo=[];
  for(let x=Math.floor(b.getWest()/KTX);x<=Math.floor(b.getEast()/KTX);x++)
@@ -1398,8 +1414,9 @@ function applyTheme(layers){
   else if(l.type==='symbol'){set(id,'text-color','#5f5c55');set(id,'text-halo-color','#ffffff');set(id,'text-halo-width',1.6)}
  });
 }
+function syncRings(){const v=filter==='walk10'?'visible':'none';['rings-fill','rings-line','rings-label'].forEach(id=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',v)})}
 function ringsData(){
- const f=[],R=[[5,'#12a05a'],[10,'#12a05a'],[15,'#12a05a']];
+ const f=[],R=[[5,'#12a05a'],[10,'#12a05a']];
  R.forEach(([m,c])=>{
   const r=m/60*4.5*1000*0.78,pts=[];
   for(let i=0;i<=96;i++){const a=i/96*2*Math.PI;pts.push([HQ.lng+r*Math.cos(a)/mLng,HQ.lat+r*Math.sin(a)/mLat])}
@@ -1411,13 +1428,14 @@ function ringsData(){
 }
 function fitNear(d=0){const near=places.filter(p=>hav(HQ,p)<(isDesk()?4:2.5)).map(p=>[p.lng,p.lat]).concat([[HQ.lng,HQ.lat]]);const b=near.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(near[0],near[0]));map.setPadding({top:0,right:0,bottom:0,left:0});map.fitBounds(b,{padding:pad(),pitch:is3D?55:0,bearing:map.getBearing(),maxZoom:16,duration:d})}
 
-/* 마커 */
+/* 마커 (등록 맛집 핀 크기: CSS .lbl .pin 과 같게) */
+const PW=40,PH=PW/2;
 const marks=new Map();
 function makeMarker(p){
  const wrap=document.createElement('div');wrap.className='mk';
  const el=document.createElement('div');el.className='lbl';wrap.appendChild(el);
  wrap.addEventListener('click',e=>{e.stopPropagation();select(p.id)});
- const mk=new maplibregl.Marker({element:wrap,anchor:'bottom-left',offset:[-17,-7]}).setLngLat([p.lng,p.lat]).addTo(map);
+ const mk=new maplibregl.Marker({element:wrap,anchor:'bottom-left',offset:[-PH,-8]}).setLngLat([p.lng,p.lat]).addTo(map);
  marks.set(p.id,{mk,el,wrap,p});paintLabel(p);
 }
 function paintLabel(p){
@@ -1462,7 +1480,7 @@ function grpMarker(g){
  if(!m){
   const wrap=document.createElement('div');wrap.className='mk';
   const el=document.createElement('div');el.className='lbl grp';wrap.appendChild(el);
-  const mk=new maplibregl.Marker({element:wrap,anchor:'bottom-left',offset:[-17,-7]}).setLngLat([g.lng,g.lat]).addTo(map);
+  const mk=new maplibregl.Marker({element:wrap,anchor:'bottom-left',offset:[-PH,-8]}).setLngLat([g.lng,g.lat]).addTo(map);
   m={mk,el,wrap,g,txt:''};gmarks.set(g.key,m);
   wrap.addEventListener('click',e=>{e.stopPropagation();openBld(m.g.ps.map(p=>p.id),'bld')});
  }
@@ -1498,9 +1516,9 @@ function zoomClu(ps){
 
 /* 라벨 겹침 정리: 글자 폭을 미리 재서 계산 (깜빡임 방지) */
 const mctx=document.createElement('canvas').getContext('2d');
-const textW=t=>{mctx.font='700 12.5px Pretendard, sans-serif';return mctx.measureText(t).width};
-const fullW=p=>34+6+20+Math.min(140,textW(p.name));
-const grpW=m=>34+6+20+Math.min(90,textW(m.name))+textW(' 외 '+(m.g.ps.length-1)+'곳');
+const textW=t=>{mctx.font='800 13px Pretendard, sans-serif';return mctx.measureText(t).width};
+const fullW=p=>PW+6+23+Math.min(140,textW(p.name));
+const grpW=m=>PW+6+23+Math.min(90,textW(m.name))+textW(' 외 '+(m.g.ps.length-1)+'곳');
 let raf=0;
 function declutter(){
  raf=0;const z=map.getZoom(),placed=[];
@@ -1530,10 +1548,10 @@ function declutter(){
 
  const selL=selected&&marks.get(selected.id)?{pt:map.project([selected.lng,selected.lat]),p:selected}:null;
  let hqFar=z<12||(!!selected&&!isDesk());
- if(selL&&!hqFar){const sw=fullW(selL.p)+70,sx=selL.pt.x+sw/2-17,hx=hp.x+hw/2-21;if(Math.abs(sx-hx)<(sw+hw)/2+4&&Math.abs(selL.pt.y-hp.y)<44)hqFar=true}
+ if(selL&&!hqFar){const sw=fullW(selL.p)+70,sx=selL.pt.x+sw/2-PH,hx=hp.x+hw/2-21;if(Math.abs(sx-hx)<(sw+hw)/2+4&&Math.abs(selL.pt.y-hp.y)<44)hqFar=true}
  hl.classList.toggle('far',hqFar);
  /* 출발 핀·이름표에 가려지는 가게 핀은 출발 핀 위로 올려서 눌러지게 */
- const hqR=hqFar?hp.x+21:hp.x-21+hw,underHQ=pt=>pt.x+17>hp.x-21&&pt.x-17<hqR&&pt.y-38<hp.y&&pt.y>hp.y-48;
+ const hqR=hqFar?hp.x+21:hp.x-21+hw,underHQ=pt=>pt.x+PH>hp.x-21&&pt.x-PH<hqR&&pt.y-PW-4<hp.y&&pt.y>hp.y-48;
  placed.push(hqFar?{x:hp.x,y:hp.y,w:42,icon:true}:{x:hp.x+hw/2-21,y:hp.y,w:hw});
  marks.forEach(m=>{if(!shownS.has(m.p)){m.wrap.style.display='none';m.gone=false}});
  const bldOn=view==='bld'?bldIds.join(','):'';
@@ -1544,13 +1562,13 @@ function declutter(){
  for(const L of list){
   const el=L.el;L.wrap.style.display='';
   el.classList.toggle('sel',L.sel||!!L.on);
-  let far=(z<11.8||!!selected||L.pt.y<(isDesk()?120:130)||L.pt.x-17+L.w>innerWidth-8)&&!L.sel&&!L.on,gone=false;
-  const w=L.w,cx=L.pt.x+w/2-17;
-  if(!L.sel&&!far)for(const q of placed){if(Math.abs(q.x-cx)<(q.w+w)/2+4&&Math.abs(q.y-L.pt.y)<38){far=true;break}}
-  if(far&&!L.sel&&!L.on){const lim=L.m.gone?30:24;for(const q of placed){const qx=q.icon?q.x:q.x-q.w/2+17;if(Math.hypot(qx-L.pt.x,q.y-L.pt.y)<lim){gone=true;break}}}
+  let far=(z<11.8||!!selected||L.pt.y<(isDesk()?120:130)||L.pt.x-PH+L.w>innerWidth-8)&&!L.sel&&!L.on,gone=false;
+  const w=L.w,cx=L.pt.x+w/2-PH;
+  if(!L.sel&&!far)for(const q of placed){if(Math.abs(q.x-cx)<(q.w+w)/2+4&&Math.abs(q.y-L.pt.y)<PW+4){far=true;break}}
+  if(far&&!L.sel&&!L.on){const lim=L.m.gone?30:24;for(const q of placed){const qx=q.icon?q.x:q.x-q.w/2+PH;if(Math.hypot(qx-L.pt.x,q.y-L.pt.y)<lim){gone=true;break}}}
   L.m.gone=gone;
   el.classList.toggle('far',far);
-  if(!gone)placed.push(far?{x:L.pt.x,y:L.pt.y,w:36,icon:true}:{x:cx,y:L.pt.y,w});
+  if(!gone)placed.push(far?{x:L.pt.x,y:L.pt.y,w:PW+2,icon:true}:{x:cx,y:L.pt.y,w});
   el.classList.toggle('hide',gone);el.classList.toggle('dim',!!picking||(!!selected&&!L.sel)||(view==='bld'&&!L.on));
   L.wrap.style.zIndex=L.sel?10:L.on?9:underHQ(L.pt)?6:far?1:2;
  }
@@ -1651,7 +1669,7 @@ function confirmPick(){
 }
 /* ---------- UI ---------- */
 const body=$('#body');
-function renderChips(){$('#chips').innerHTML=FILTERS.map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${CATS[k]?`<i style="background:${CATS[k]}"></i>`:''}${l}</button>`).join('');requestAnimationFrame(()=>typeof chipFade==='function'&&chipFade())}
+function renderChips(){if(typeof syncRings==='function')syncRings();$('#chips').innerHTML=FILTERS.map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${CATS[k]?`<i style="background:${CATS[k]}"></i>`:''}${l}</button>`).join('');requestAnimationFrame(()=>typeof chipFade==='function'&&chipFade())}
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;/* 이미 고른 칩을 한 번 더 누르면 '전체'로 */filter=b.dataset.f===filter&&filter!=='all'?'all':b.dataset.f;renderChips();if(filter==='all')chipsEl.scrollTo({left:0,behavior:'smooth'});openPanel();if(view==='list')renderList();else if(view==='bld')renderBld();queueDeclutter()});
 $('#q').addEventListener('input',e=>{query=e.target.value.trim();syncQ();topSearchSchedule();if(!query&&!e.isTrusted&&!isDesk()&&!picking&&sheetState==='full')setSheet('mid');openPanel();
  /* 휴대폰: 검색 중엔 목록을 끝까지 펴서 키보드에 가려지지 않게 (카카오 결과까지 보이도록) */
@@ -2294,6 +2312,7 @@ function pickKakao(r){
  /* 카카오 좌표는 지도를 그 위치로 옮기는 데만 쓰고, 저장되는 위치는 사용자가 확인한 핀 위치입니다 */
  startPick('place',[+r.x,+r.y]);
 }
+$('#kpoiBtn').onclick=()=>setKpoi(!kpoiOn);
 $('#homeBtn').onclick=()=>map.flyTo({center:[HQ.lng,HQ.lat],zoom:15.5,pitch:is3D?55:0,padding:pad(),duration:900});
 
 const _satNoop=e=>{sat=!sat;e.currentTarget.classList.toggle('on',sat);if(map.getLayer('sat'))map.setLayoutProperty('sat','visibility',sat?'visible':'none')};
