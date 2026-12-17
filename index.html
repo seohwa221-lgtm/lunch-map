@@ -1079,7 +1079,7 @@ function rosterLock(){const r=cloud&&cloud.roster;return r&&r.nm?{nm:r.nm,dept:r
 /* 이름 칸 검사: 문제가 있으면 안내 문구, 괜찮으면 '' */
 function nameErr(dept,nm){const L=rosterLock();
  if(!(L&&L.dept)){if(!dept)return '팀(부서)을 입력해 주세요';if(!DEPT_RE.test(dept))return '팀은 한글·영문·숫자로 15자까지 적어 주세요 (이모지·특수문자 안 돼요)'}
- if(!L){if(!nm)return '이름(실명)을 입력해 주세요';if(!NM_RE.test(nm))return '이름은 실명으로 한글 2~6자나 영문으로 적어 주세요 (별명·이모지 안 돼요)'}
+ if(!L){if(!nm)return '이름을 입력해 주세요';if(!NM_RE.test(nm))return '이름은 한글 2~6자나 영문으로 적어 주세요 (이모지·특수문자 안 돼요)'}
  return ''}
 /* 내 프로필 이름이 '팀 · 이름' 형식에 맞는지 (명단에 등록된 사람은 명단과 같아야 함) */
 function nameGood2(p){return !!(p&&typeof p.nm==='string'&&typeof p.dept==='string'&&p.nm&&p.dept&&p.team===dispName(p.dept,p.nm))}
@@ -1091,7 +1091,7 @@ function guessName(t){t=squish(t).replace(/[·|/,]/g,' ').replace(/\s+/g,' ');co
 /* 이름·팀 두 칸 HTML (pre: 입력칸 id 앞글자) */
 function nameFields(pre,dept,nm){const L=rosterLock(),dl=!!(L&&L.dept),nl=!!L;
  return `<div class="nmrow"><label class="field"><span>팀 (부서)</span><input id="${pre}Dept" maxlength="15" placeholder="예: 품질팀" value="${esc(dl?L.dept:dept)}" ${dl?'readonly class="lock"':''}></label>
- <label class="field"><span>이름 (실명)</span><input id="${pre}Nm" maxlength="20" placeholder="예: 김서화" value="${esc(nl?L.nm:nm)}" ${nl?'readonly class="lock"':''}></label></div>
+ <label class="field"><span>이름</span><input id="${pre}Nm" maxlength="20" placeholder="예: 김서화" value="${esc(nl?L.nm:nm)}" ${nl?'readonly class="lock"':''}></label></div>
  <p class="nmprev">후기·댓글에 <b id="${pre}Prev">${esc(dispName((dl?L.dept:dept)||'팀',(nl?L.nm:nm)||'이름'))}</b> (으)로 보여요${nl?'<br><small>회사 관리자가 등록한 이름이라 바꿀 수 없어요. 틀렸다면 관리자에게 말해 주세요</small>':''}</p>`}
 function readName(pre){const L=rosterLock();const dept=L&&L.dept?L.dept:squish(($('#'+pre+'Dept')||{}).value),nm=L?L.nm:squish(($('#'+pre+'Nm')||{}).value);return {dept,nm,err:nameErr(dept,nm)}}
 document.addEventListener('input',e=>{const m=/^(g|ep|ue)(Dept|Nm)$/.exec(e.target.id||'');if(!m)return;const pv=$('#'+m[1]+'Prev');if(!pv)return;
@@ -2596,7 +2596,7 @@ function renderGate(){
  if(gateView==='team'){
   const P=cloud.profile||{},old=P.team||'',agreed=!!P.agree,fix=!!old&&!nameGood(P);
   const g0=P.nm!=null?{dept:P.dept||'',nm:P.nm||''}:guessName(old),gv=gateTeam||g0;
-  gbody.innerHTML=`<p class="gsub">${fix?`이제 이름은 <b>팀 · 실명</b>으로 보여요. 팀과 이름을 따로 적어 주세요.${old?`<br><small>지금 이름: ${esc(old)}</small>`:''}`:old?'개인정보 처리방침이 새로 생겼어요. 확인하고 동의해 주세요.':'후기·댓글에 <b>팀 · 실명</b>으로 보여요. 별명은 쓸 수 없어요.'}</p>
+  gbody.innerHTML=`<p class="gsub">${fix?`이제 이름은 <b>팀 · 이름</b>으로 보여요. 팀과 이름을 따로 적어 주세요.${old?`<br><small>지금 이름: ${esc(old)}</small>`:''}`:old?'개인정보 처리방침이 새로 생겼어요. 확인하고 동의해 주세요.':'후기·댓글에 <b>팀 · 이름</b>으로 보여요. 별명 말고 이름을 적어 주세요.'}</p>
   ${nameFields('g',gv.dept,gv.nm)}
   <div class="gco">소속 <b>${esc(coInfo(cloud.co).name)}</b><span class="vbadge sm" title="${esc(VIA_NAME[cloud.via]||'회사 인증')}">${IC_CHECK}</span></div>
   ${agreed?'':`<label class="gchk agree"><input type="checkbox" id="gAgree" ${gateAgree?'checked':''}><span><b>[필수]</b> 개인정보 수집·이용에 동의합니다 <button type="button" class="lnk" data-g="privacy">내용 보기</button></span></label>`}${msg}
@@ -3641,7 +3641,7 @@ PAGES.editprofile={title:'프로필 편집',
   ${nameFields('ep',u.dept||guessName(u.team).dept,u.nm||guessName(u.team).nm)}
   <label class="field"><span>소개 <small>(150자)</small></span><textarea id="epBio" maxlength="150" placeholder="예: 국밥과 돈까스를 좋아하는 품질팀 막내">${esc(u.bio)}</textarea></label>
   <div class="field"><span>소속</span><div class="ro">${esc(coInfo(cloud.co).name)} ${badgeHTML(cloud.uid,cloud.co)}</div></div>
-  <p class="note">이름은 <b>팀 · 실명</b>으로 보여요. 바꾸면 내가 쓴 후기·가게의 작성자 이름도 같이 바뀌어요.</p></div>`;
+  <p class="note">이름은 <b>팀 · 이름</b>으로 보여요. 바꾸면 내가 쓴 후기·가게의 작성자 이름도 같이 바뀌어요.</p></div>`;
  },
  click(e){
   if(e.target.closest('[data-epav]')){$('#avFile').click();return true}
@@ -4070,7 +4070,7 @@ PAGES.uedit={title:'가입자 정보 바꾸기',
   if(!isSuperMe()&&!isCoAdmin(CO))return '<div class="pempty"><b>관리자만 쓸 수 있어요</b></div>';
   if(!ued||!ued.loaded)return '<div class="pempty"><span>불러오는 중…</span></div>';
   const u=ued.u||{},m=ued.m,p=ued.p,co=(m&&m.co)||u.co||'',gs=u.nm!=null?{dept:u.dept||'',nm:u.nm||''}:guessName(u.team||'');
-  const nmF=`<div class="nmrow"><label class="field"><span>팀 (부서)</span><input id="ueDept" maxlength="30" value="${esc(gs.dept)}"></label><label class="field"><span>이름 (실명)</span><input id="ueNm" maxlength="30" value="${esc(gs.nm)}"></label></div>
+  const nmF=`<div class="nmrow"><label class="field"><span>팀 (부서)</span><input id="ueDept" maxlength="30" value="${esc(gs.dept)}"></label><label class="field"><span>이름</span><input id="ueNm" maxlength="30" value="${esc(gs.nm)}"></label></div>
   <p class="nmprev">지금 보이는 이름 <b>${esc(u.team||'-')}</b> → <b id="uePrev">${esc(dispName(gs.dept||'팀',gs.nm||'이름'))}</b>${ued.ros?'<br><small>미리 등록한 멤버 명단의 이름·팀도 같이 바뀌어요</small>':''}</p>`;
   if(!isSuperMe())return `<div class="epf uedf"><div class="meta">메일 <b>${esc(p&&p.email||'정보 없음')}</b></div>${nmF}<button class="submit" data-uesave="1">저장</button></div>`;
   const list=[...companies.values()].sort((a,b)=>a.name.localeCompare(b.name,'ko'));
