@@ -126,14 +126,15 @@
 │     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/55">#55</a> 규칙 GitHub 자동 게시  <sub>12/17 11:41</sub>
 │     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/56">#56</a> 열쇠 파일 없이 인증  <sub>12/17 11:48</sub>
 │
-└─ <b>✨ 화면·문서</b>  <sub>13</sub></sub>
+└─ <b>✨ 화면·문서</b>  <sub>14</sub></sub>
    ├─ 화면 다듬기
    │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/7">#7</a> 목록 패널 · 필터 흐림  <sub>12/16 00:31</sub>
    │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/8">#8</a> 목록 끌 때 글자 선택 막기  <sub>12/16 00:34</sub>
    │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/14">#14</a> 주황 점 잘림  <sub>12/16 08:42</sub>
    │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/17">#17</a> 출발 문구 회사 이름  <sub>12/16 09:40</sub>
    │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/19">#19</a> 출발 문구 한 줄  <sub>12/16 09:43</sub>
-   │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/29">#29</a> 첫 화면 안내  <sub>12/16 14:03</sub>
+   │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/29">#29</a> 첫 화면 안내  <sub>12/16 14:03</sub>
+   │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/114">#114</a> 새 버전 새로고침 안내  <sub>12/18 00:22</sub>
    └─ 문서
       ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/25">#25</a> README 앱 구조  <sub>12/16 10:48</sub>
       ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/78">#78</a> README 새로 쓰기  <sub>12/17 18:01</sub>
@@ -286,3 +287,4 @@ sequenceDiagram
 1. 작업 브랜치에서 `index.html`·`firestore.rules` 수정
 2. Pull Request를 `main`에 합치기
 3. 자동 진행: GitHub Pages가 몇 분 안에 사이트 배포, 규칙이 바뀌었으면 GitHub Actions가 Firebase에 게시
+4. 이미 앱을 열어 둔 사람에게는 화면 아래에 "새 버전이 있어요 [새로고침]"이 저절로 뜸 (버전 번호를 따로 올릴 필요 없음)
