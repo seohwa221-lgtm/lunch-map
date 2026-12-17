@@ -1,0 +1,50 @@
+# main에 firestore.rules가 바뀌어 올라오면 Firebase(bugangmatjip)에 규칙을 자동으로 게시합니다.
+# Actions 탭에서 [Run workflow]로 직접 실행할 수도 있습니다.
+# 필요한 것: 저장소 Secret FIREBASE_SERVICE_ACCOUNT (서비스 계정 키 JSON 내용 전체)
+name: Firestore 규칙 게시
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - firestore.rules
+      - firebase.json
+      - .firebaserc
+      - .github/workflows/deploy-firestore-rules.yml
+  workflow_dispatch:
+
+concurrency:
+  group: firestore-rules
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      - name: 서비스 계정 키 준비
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::저장소 Secret FIREBASE_SERVICE_ACCOUNT가 없습니다."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+
+      - name: 규칙 게시
+        run: npx --yes firebase-tools@16 deploy --only firestore:rules --project bugangmatjip --non-interactive
+
+      - name: 키 파일 지우기
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"
