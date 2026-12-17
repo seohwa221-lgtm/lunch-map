@@ -25,7 +25,9 @@ rules_version = '2';
 // - 회사 메일 인증이 어려운 사람은 개인 메일(인증 필수)로 가입한 뒤 둘 중 하나로 회사 사람이 됨 → members/{uid} 문서
 //   1) 명함 인증: cardReqs/{uid}에 명함 사진을 올리면 그 회사 관리자(또는 운영자)가 승인. 승인하면 명함 문서를 반드시 같이 지움
 //   2) 동료 초대: 같은 회사 사람이 만든 초대(invites/{코드}, 7일·최대 30명)로 바로 가입. 쓸 때마다 사용 횟수가 1씩 늘어남
-// - 메일 도메인으로 정해진 회사가 있으면 그게 먼저(members는 무시)
+// - members 문서가 있으면 그 회사가 먼저, 없으면 메일 도메인 회사 (회사 메일 사람은 운영자만 members를 만들 수 있음)
+// [운영자 2026-12-17]
+// - 운영자는 명함 승인 때 들어갈 회사를 고를 수 있고, 가입한 사람의 소속(members via 'admin')·이름·소개·사진을 바꿀 수 있음
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -63,11 +65,12 @@ service cloud.firestore {
     }
     // 등록된 회사 사람인지 (메일 인증 + (그 도메인이 등록된 회사 또는 명함·초대로 들어온 회사))
     function signedIn() {
-      return verified() && (hasDom() || isMem());
+      return verified() && (isMem() || hasDom());
     }
+    // 내 회사: members 문서가 있으면 그게 먼저(운영자가 소속을 바꾼 경우 포함), 없으면 메일 도메인 회사
     function myCo() {
-      return hasDom() ? get(/databases/$(database)/documents/domains/$(dom())).data.co
-        : get(/databases/$(database)/documents/members/$(request.auth.uid)).data.co;
+      return isMem() ? get(/databases/$(database)/documents/members/$(request.auth.uid)).data.co
+        : get(/databases/$(database)/documents/domains/$(dom())).data.co;
     }
     function myTeam() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.team;
@@ -165,6 +168,15 @@ service cloud.firestore {
 
     // ---------- 명함 인증·동료 초대 ----------
     // members/{uid}: 회사 메일 없이 들어온 회사 사람. via = 'card'(명함 승인) | 'invite'(동료 초대), by = 승인한 관리자 또는 초대한 사람
+    function adminMember() {
+      return isSuper()
+        && request.resource.data.keys().hasOnly(['co', 'via', 'by', 'ts'])
+        && request.resource.data.keys().hasAll(['co', 'via', 'by', 'ts'])
+        && request.resource.data.via == 'admin'
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.ts is int
+        && exists(/databases/$(database)/documents/companies/$(request.resource.data.co));
+    }
     match /members/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || mod(resource.data.co));
       allow create: if request.resource.data.keys().hasOnly(['co', 'via', 'by', 'code', 'ts'])
@@ -182,13 +194,16 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.used < get(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.max
             && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.used
                 == get(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.used + 1)
-          // 2) 명함 승인: 그 회사 관리자가, 그 회사로 온 명함 요청을 승인하면서 명함 문서를 같이 지움
+          // 2) 명함 승인: 그 회사 관리자가, 그 회사로 온 명함 요청을 승인하면서 명함 문서를 같이 지움 (운영자는 다른 회사로 승인 가능)
           || (request.auth != null && request.auth.uid != uid && mod(request.resource.data.co)
             && request.resource.data.via == 'card'
             && !('code' in request.resource.data)
             && request.resource.data.by == request.auth.uid
-            && get(/databases/$(database)/documents/cardReqs/$(uid)).data.co == request.resource.data.co
+            && exists(/databases/$(database)/documents/cardReqs/$(uid))
+            && (isSuper() || get(/databases/$(database)/documents/cardReqs/$(uid)).data.co == request.resource.data.co)
             && !existsAfter(/databases/$(database)/documents/cardReqs/$(uid)))
+          // 4) 운영자: 누구든 원하는 회사로 소속 정하기
+          || adminMember()
           // 3) 미리 등록된 멤버: 회사 관리자가 올린 명단(roster)에 내 인증된 메일이 있으면 본인이 바로 들어감
           || (verified() && request.auth.uid == uid && !hasDom()
             && request.resource.data.via == 'roster'
@@ -196,6 +211,8 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/roster/$(request.auth.token.email.lower())).data.co == request.resource.data.co
             && get(/databases/$(database)/documents/roster/$(request.auth.token.email.lower())).data.by == request.resource.data.by)
         );
+      // 운영자: 소속 바꾸기
+      allow update: if adminMember();
       // 본인이 나가거나, 그 회사 관리자가 내보내기
       allow delete: if request.auth != null && (request.auth.uid == uid || mod(resource.data.co));
     }
@@ -471,6 +488,14 @@ service cloud.firestore {
         && (request.resource.data.get('av', '') == '' || jpeg(request.resource.data.av, 30000))
         && request.resource.data.get('agree', 0) is int
         && request.resource.data.get('ts', 0) is int;
+      // 운영자: 누구의 프로필이든 이름·소개·사진·소속 고치기 (소속이 빈 칸이면 회사 없음)
+      allow update: if isSuper()
+        && request.resource.data.keys().hasOnly(['team','co','bio','av','agree','ts'])
+        && str(request.resource.data.team, 1, 20)
+        && request.resource.data.co is string
+        && (request.resource.data.co == '' || exists(/databases/$(database)/documents/companies/$(request.resource.data.co)))
+        && str(request.resource.data.get('bio', ''), 0, 150)
+        && (request.resource.data.get('av', '') == '' || jpeg(request.resource.data.av, 30000));
       allow delete: if (signedIn() && request.auth.uid == uid) || isSuper();
     }
     // private: 관리자만 보는 가입 정보(메일). 본인·전체 관리자·그 회사 관리자만 읽음
@@ -481,6 +506,9 @@ service cloud.firestore {
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.co == myCo()
         && request.resource.data.ts is int;
+      // 운영자: 소속 바꾸기
+      allow update: if isSuper() && changed().hasOnly(['co'])
+        && exists(/databases/$(database)/documents/companies/$(request.resource.data.co));
       allow delete: if (request.auth != null && request.auth.uid == uid) || isSuper();
     }
 
