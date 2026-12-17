@@ -946,6 +946,9 @@ body.tester .toast{margin-top:36px}
 .mtbar .gmsw button{font-size:12.5px;padding:0 11px;height:30px}
 .mtbar .gmsw button{flex:none}
 @media(max-width:420px){.mtbar .gmsw .em{display:none}.tb{padding:0 10px}.mtbar .gmsw button{padding:0 9px}.mtbar .tside{gap:5px}}
+/* 좁은 휴대폰: [우리 회사|전체 지도]가 보일 때 [주변 식당]은 아이콘만 (글자까지 넣으면 [전체 지도]가 가려짐) */
+.mtbar .gmsw{flex:none}
+@media(max-width:440px){.tside:has(#gmSw:not([hidden])) .tb.kp{width:36px;padding:0;justify-content:center}.tside:has(#gmSw:not([hidden])) .tb.kp span{display:none}}
 
 /* ===== 휴대폰에서 앱처럼 (키보드·손가락 크기·홈 화면 추가) ===== */
 :root{--kb:0px}
@@ -3451,7 +3454,9 @@ async function startProfile(){
  cloud.co=co;cloud.via=via;
  if(!co)joinOn();
  else if(store.inv){delete store.inv;save();invInfo=null;toast('이미 '+coInfo(co).name+' 지도에 가입돼 있어요')}
- cloud.unprof=fs.onSnapshot(fs.doc(db,'users',uid),d=>{cloud.profile=d.exists()?d.data():null;if(cloud.profile)users.set(uid,userOf(uid,cloud.profile));checkAccess();pageRefresh('me');syncHQ();siteReqApply()},e=>{console.error(e);cloud.profile=null;checkAccess()});
+ /* 방금 내가 저장해 서버가 받았다고 답한 프로필을, 메일 인증 직후 이어진 실시간 연결이 '없음'으로 잘못 보내는 경우가 있음
+    (가입 직후 로그인 안 된 것처럼 보이던 문제). 저장이 끝난 프로필은 지워진 게 아니므로 그 '없음'은 무시하고 방금 저장한 내용을 그대로 씀 */
+ cloud.unprof=fs.onSnapshot(fs.doc(db,'users',uid),d=>{if(!d.exists()&&cloud.profSaved===uid&&cloud.profile&&cloud.profile.team)return;cloud.profile=d.exists()?d.data():null;if(cloud.profile)users.set(uid,userOf(uid,cloud.profile));checkAccess();pageRefresh('me');syncHQ();siteReqApply()},e=>{console.error(e);cloud.profile=null;checkAccess()});
  /* 내가 보낸 근무지 추가 요청 (승인되면 내 근무지로 바꿈) */
  cloud.siteReq=null;siteReqDone='';
  if(co&&cloud.tester!==uid)cloud.unsitereq=fs.onSnapshot(fs.doc(db,'siteReqs',uid),d=>{if(cloud.uid!==uid)return;cloud.siteReq=d.exists()?d.data():null;siteReqApply();if(!gate.hidden&&/^site/.test(gateView))renderGate()},e=>{console.warn('siteReqs',e&&e.code);cloud.siteReq=null});
@@ -3476,7 +3481,7 @@ async function saveProfile(ch){
  const prev=cloud.profile||{},t=ch.team||prev.team;
  /* 소속 회사가 바뀌었으면 예전 회사의 근무지는 비움 (기본 근무지로) */
  const data={...ch,co:cloud.co,...(prev.co&&prev.co!==cloud.co&&prev.site&&!('site' in ch)?{site:''}:{}),...(prev.ts?{}:{ts:Date.now()})};
- await fs.setDoc(fs.doc(db,'users',uid),data,{merge:true});
+ await fs.setDoc(fs.doc(db,'users',uid),data,{merge:true});cloud.profSaved=uid;
  cloud.profile={...prev,...data};users.set(uid,userOf(uid,cloud.profile));
  fs.setDoc(fs.doc(db,'private',uid),{email:u.email,co:cloud.co,ts:prev.ts||Date.now()}).catch(console.warn);
  if(prev.team&&t!==prev.team){
