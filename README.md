@@ -165,7 +165,7 @@ flowchart LR
   APP["📱 index.html<br/>휴대폰·PC 브라우저"]
   subgraph FB["🔥 Firebase · bugangmatjip (Spark 무료)"]
     AUTH["Authentication<br/>이메일·비밀번호 + 인증 메일"]
-    FS[("Cloud Firestore<br/>컬렉션 20개")]
+    FS[("Cloud Firestore<br/>컬렉션 22개")]
     RULES{{"보안 규칙<br/>firestore.rules"}}
   end
   subgraph EXT["🌐 무료 외부 서비스"]
@@ -196,7 +196,7 @@ flowchart LR
   SA -->|Web Push| PS["브라우저<br/>푸시 서버"] --> PHONE["📱 sw.js<br/>알림 표시"]
 ```
 
-### Firestore 데이터 (컬렉션 20개)
+### Firestore 데이터 (컬렉션 22개)
 
 ```mermaid
 flowchart LR
@@ -206,6 +206,8 @@ flowchart LR
     members["members<br/>명함·초대·운영자 지정 소속"]
     roster["roster<br/>엑셀 미리 등록 멤버"]
     cardReqs["cardReqs<br/>명함 인증 요청"]
+    sites["sites<br/>근무지(지도 출발점)"]
+    siteReqs["siteReqs<br/>근무지 추가 요청"]
     invites["invites<br/>동료 초대 코드"]
     testers["testers<br/>회사별 보기 전용 시험 계정"]
   end

@@ -1,0 +1,72 @@
+// 근무지 보안 시험: 근무지(sites)·근무지 추가 요청(siteReqs)·내 근무지(users.site)를 다른 회사 사람이 건드리지 못하는지 검사
+// 실행: npm i firebase-tools@14 @firebase/rules-unit-testing firebase@11 --legacy-peer-deps && npx firebase emulators:exec --only firestore --project demo-gm 'node scripts/rules-test-sites.mjs'
+import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
+import {readFileSync} from 'fs';
+import {collection,query,where,getDocs,getDoc,doc,setDoc,updateDoc,deleteDoc,writeBatch} from 'firebase/firestore';
+const env=await initializeTestEnvironment({projectId:'demo-gm',firestore:{rules:readFileSync(new URL('../firestore.rules',import.meta.url),'utf8'),host:'127.0.0.1',port:8080}});
+const SUPER='eCz6kMRV6XWWYydBk6g5kGGOtR73';
+await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();const S=(p,v)=>setDoc(doc(d,p),v);
+ await S('domains/aumovio.com',{co:'aumovio'});await S('domains/ahnlab.com',{co:'ahnlab-com'});
+ await S('companies/aumovio',{name:'A',origin:'본사',lat:36.5,lng:127.3,domains:['aumovio.com'],uid:'x',ts:1,admins:['adm_a']});
+ await S('companies/ahnlab-com',{name:'B',origin:'판교',lat:37.4,lng:127.1,domains:['ahnlab.com'],uid:'x',ts:1,admins:['adm_b']});
+ await S('sites/aumovio--seoul1',{co:'aumovio',name:'서울',addr:'서울',lat:37.5,lng:127.0,uid:'adm_a',ts:1});
+ await S('sites/ahnlab-com--x1y2',{co:'ahnlab-com',name:'B2',addr:'',lat:37.3,lng:127.0,uid:'adm_b',ts:1});
+ await S('users/u_a',{team:'개발 · 김가',nm:'김가',dept:'개발',co:'aumovio',agree:1,ts:1});
+ await S('users/u_b',{team:'보안 · 이나',nm:'이나',dept:'보안',co:'ahnlab-com',agree:1,ts:1});
+ await S('siteReqs/u_b',{co:'ahnlab-com',name:'광교',addr:'수원',lat:37.29,lng:127.05,email:'lee@ahnlab.com',ts:1,st:'wait'});
+});
+const ctx=(uid,email)=>env.authenticatedContext(uid,{email,email_verified:true}).firestore();
+const A=ctx('u_a','kim@aumovio.com'),A2=ctx('u_a2','park@aumovio.com'),B=ctx('u_b','lee@ahnlab.com'),AD=ctx('adm_a','boss@aumovio.com'),BD=ctx('adm_b','boss@ahnlab.com'),SU=ctx(SUPER,'seohwa@gmail.com'),G=env.unauthenticatedContext().firestore();
+let fail=0;const T=async(name,p,ok)=>{try{await (ok?assertSucceeds(p):assertFails(p));console.log('PASS',name)}catch(e){fail++;console.log('FAIL',name,String(e).slice(0,120))}};
+const site=(co,x={})=>({co,name:'연구소',addr:'주소',lat:37.0,lng:127.0,uid:'adm_a',ts:Date.now(),...x});
+// 근무지 문서
+await T('guest read sites',getDocs(query(collection(G,'sites'),where('co','==','aumovio'))),true);
+await T('admin A create own site',setDoc(doc(AD,'sites/aumovio--lab001'),site('aumovio')),true);
+await T('admin A create other co site ✗',setDoc(doc(AD,'sites/ahnlab-com--lab001'),site('ahnlab-com')),false);
+await T('admin A site id mismatch ✗',setDoc(doc(AD,'sites/ahnlab-com--lab002'),site('aumovio')),false);
+await T('admin A site outside Korea ✗',setDoc(doc(AD,'sites/aumovio--lab003'),site('aumovio',{lat:10})),false);
+await T('admin A site extra key ✗',setDoc(doc(AD,'sites/aumovio--lab004'),site('aumovio',{hack:1})),false);
+await T('member A create site ✗',setDoc(doc(A,'sites/aumovio--lab005'),site('aumovio',{uid:'u_a'})),false);
+await T('admin B update A site ✗',updateDoc(doc(BD,'sites/aumovio--seoul1'),{name:'x'}),false);
+await T('admin B delete A site ✗',deleteDoc(doc(BD,'sites/aumovio--seoul1')),false);
+await T('admin A rename own site',updateDoc(doc(AD,'sites/aumovio--seoul1'),{name:'서울 사무소'}),true);
+await T('admin A change site co ✗',updateDoc(doc(AD,'sites/aumovio--seoul1'),{co:'ahnlab-com'}),false);
+await T('super create site anywhere',setDoc(doc(SU,'sites/ahnlab-com--su01'),site('ahnlab-com',{uid:SUPER})),true);
+// 내 근무지 고르기 (users.site)
+await T('A set own co site',updateDoc(doc(A,'users/u_a'),{site:'aumovio--seoul1'}),true);
+await T('A set main site (co id)',updateDoc(doc(A,'users/u_a'),{site:'aumovio'}),true);
+await T('A set empty site',updateDoc(doc(A,'users/u_a'),{site:''}),true);
+await T('A set other co site ✗',updateDoc(doc(A,'users/u_a'),{site:'ahnlab-com--x1y2'}),false);
+await T('A set missing site ✗',updateDoc(doc(A,'users/u_a'),{site:'aumovio--nope99'}),false);
+await T('A new profile with site',setDoc(doc(A2,'users/u_a2'),{team:'영업 · 박다',nm:'박다',dept:'영업',co:'aumovio',agree:1,ts:1,site:'aumovio--seoul1'}),true);
+await T('B new profile with A site ✗',setDoc(doc(ctx('u_b2','choi@ahnlab.com'),'users/u_b2'),{team:'영업 · 최라',nm:'최라',dept:'영업',co:'ahnlab-com',agree:1,ts:1,site:'aumovio--seoul1'}),false);
+await T('A edit other user site ✗',updateDoc(doc(A,'users/u_b'),{site:'ahnlab-com--x1y2'}),false);
+// 근무지가 지워져도 프로필의 다른 내용은 고칠 수 있음
+await env.withSecurityRulesDisabled(async c=>{await updateDoc(doc(c.firestore(),'users/u_a'),{site:'aumovio--gone01'})});
+await T('A edit bio with deleted site',updateDoc(doc(A,'users/u_a'),{bio:'hi'}),true);
+// 근무지 추가 요청
+const rq=(x={})=>({co:'aumovio',name:'청주',addr:'충북 청주',lat:36.6,lng:127.4,email:'kim@aumovio.com',ts:Date.now(),st:'wait',...x});
+await T('A request own co site',setDoc(doc(A,'siteReqs/u_a'),rq()),true);
+await T('A request for other co ✗',setDoc(doc(A,'siteReqs/u_a'),rq({co:'ahnlab-com'})),false);
+await T('A request as other uid ✗',setDoc(doc(A,'siteReqs/u_b'),rq()),false);
+await T('A request with other email ✗',setDoc(doc(A,'siteReqs/u_a'),rq({email:'x@aumovio.com'})),false);
+await T('A request already approved ✗',setDoc(doc(A,'siteReqs/u_a'),rq({st:'ok'})),false);
+await T('A read own request',getDoc(doc(A,'siteReqs/u_a')),true);
+await T('B read A request ✗',getDoc(doc(B,'siteReqs/u_a')),false);
+await T('admin B read A request ✗',getDoc(doc(BD,'siteReqs/u_a')),false);
+await T('admin B list A requests ✗',getDocs(query(collection(BD,'siteReqs'),where('co','==','aumovio'))),false);
+await T('admin A list A requests',getDocs(query(collection(AD,'siteReqs'),where('co','==','aumovio'))),true);
+await T('admin A list all requests ✗',getDocs(collection(AD,'siteReqs')),false);
+await T('super list all requests',getDocs(collection(SU,'siteReqs')),true);
+await T('admin B approve A request ✗',(()=>{const b=writeBatch(BD);b.set(doc(BD,'sites/ahnlab-com--bb01'),site('ahnlab-com',{uid:'adm_b'}));b.update(doc(BD,'siteReqs/u_a'),{st:'ok',site:'ahnlab-com--bb01'});return b.commit()})(),false);
+await T('admin A approve without site ✗',updateDoc(doc(AD,'siteReqs/u_a'),{st:'ok',site:'aumovio--none00'}),false);
+await T('admin A approve with other co site ✗',updateDoc(doc(AD,'siteReqs/u_a'),{st:'ok',site:'ahnlab-com--x1y2'}),false);
+await T('admin A approve (batch)',(()=>{const b=writeBatch(AD);b.set(doc(AD,'sites/aumovio--cj0001'),site('aumovio',{rq:'u_a'}));b.update(doc(AD,'siteReqs/u_a'),{st:'ok',site:'aumovio--cj0001'});return b.commit()})(),true);
+await T('A then picks approved site',updateDoc(doc(A,'users/u_a'),{site:'aumovio--cj0001'}),true);
+await T('A deletes own request',deleteDoc(doc(A,'siteReqs/u_a')),true);
+await T('admin B reject B request',updateDoc(doc(BD,'siteReqs/u_b'),{st:'no',why:'이미 있는 근무지예요'}),true);
+await T('A delete B request ✗',deleteDoc(doc(A,'siteReqs/u_b')),false);
+await T('super change user co clears site',updateDoc(doc(SU,'users/u_a'),{co:'ahnlab-com',site:''}),true);
+await T('super change user co keeps old site ✗',updateDoc(doc(SU,'users/u_a2'),{co:'ahnlab-com'}),false);
+await env.cleanup();
+console.log(fail?`${fail} FAILED`:'ALL PASS');process.exit(fail?1:0);

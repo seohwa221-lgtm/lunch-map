@@ -37,6 +37,12 @@ rules_version = '2';
 //   그 회사 사람처럼 읽을 수만 있음(viewer). 쓰기 규칙은 모두 signedIn()(메일 인증 필수)이라 시험 계정은 아무것도 못 씀
 // [운영자 2026-12-17]
 // - 운영자는 명함 승인 때 들어갈 회사를 고를 수 있고, 가입한 사람의 소속(members via 'admin')·이름·소개·사진을 바꿀 수 있음
+// [근무지 2026-12-17]
+// - 회사(= 메일 도메인·계열사, 바꿀 수 없음) 안에 근무지가 여러 곳일 수 있음. 기본 근무지 = 회사 문서의 위치(번호 = 회사 번호)
+// - 추가 근무지는 sites/{회사번호--영문숫자} 문서. 그 회사 관리자(또는 운영자)만 만들고·고치고·지움. 누구나 읽음(회사 위치처럼 공개 정보)
+// - users.site = 내가 고른 근무지 번호. 빈 칸이거나 회사 번호면 기본 근무지. 내 회사의 근무지만 고를 수 있음
+// - 목록에 없으면 siteReqs/{내 계정}에 이름·주소·위치를 보내 요청 → 그 회사 관리자가 승인(같은 요청에서 sites 문서를 만들어야 함)하거나 거절
+// - 후기·가게는 지금처럼 회사 단위로 같이 봄 (근무지는 거리 계산의 출발지만 바꿈)
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -191,6 +197,14 @@ service cloud.firestore {
     // 우리나라 안 좌표
     function inKorea(d) {
       return d.lat is number && d.lat > 33.0 && d.lat < 39.0 && d.lng is number && d.lng > 124.0 && d.lng < 132.0;
+    }
+
+    // 고른 근무지가 그 사람 회사의 근무지인지 (없거나 빈 칸·회사 번호 = 기본 근무지)
+    function siteOk(d) {
+      return !('site' in d) || d.site == '' || d.site == d.co
+        || (d.site is string && d.site.size() <= 60
+          && exists(/databases/$(database)/documents/sites/$(d.site))
+          && get(/databases/$(database)/documents/sites/$(d.site)).data.co == d.co);
     }
 
     // ---------- 회사 ----------
@@ -576,24 +590,64 @@ service cloud.firestore {
 
     // ---------- 프로필 ----------
     // users: 누구나 볼 수 있는 프로필 (이름=team, 회사, 소개, 사진). 본인만 쓰기
+    // ---------- 근무지 ----------
+    function siteDocOk(d, id) {
+      return d.keys().hasOnly(['co', 'name', 'addr', 'lat', 'lng', 'uid', 'ts', 'rq'])
+        && d.keys().hasAll(['co', 'name', 'addr', 'lat', 'lng', 'uid', 'ts'])
+        && d.co is string && id.matches('^' + d.co + '--[a-z0-9]{4,12}$')
+        && exists(/databases/$(database)/documents/companies/$(d.co))
+        && str(d.name, 1, 30) && str(d.addr, 0, 60) && inKorea(d)
+        && d.ts is int && (!('rq' in d) || str(d.rq, 1, 128));
+    }
+    match /sites/{id} {
+      allow read: if true;
+      allow create: if mod(request.resource.data.co) && siteDocOk(request.resource.data, id)
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if mod(resource.data.co) && changed().hasOnly(['name', 'addr', 'lat', 'lng'])
+        && siteDocOk(request.resource.data, id);
+      allow delete: if mod(resource.data.co);
+    }
+    // 근무지 추가 요청: 본인이 자기 회사에만 보냄. 그 회사 관리자가 승인(sites 문서를 같이 만듦)·거절
+    function siteReqOk(d) {
+      return d.keys().hasOnly(['co', 'name', 'addr', 'lat', 'lng', 'email', 'ts', 'st'])
+        && d.keys().hasAll(['co', 'name', 'addr', 'lat', 'lng', 'email', 'ts', 'st'])
+        && signedIn() && d.co == myCo()
+        && str(d.name, 1, 30) && str(d.addr, 1, 60) && inKorea(d)
+        && d.email == request.auth.token.email
+        && d.st == 'wait' && d.ts is int;
+    }
+    match /siteReqs/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || mod(resource.data.co));
+      allow create: if request.auth != null && request.auth.uid == uid && siteReqOk(request.resource.data);
+      allow update: if (request.auth != null && request.auth.uid == uid && siteReqOk(request.resource.data))
+        || (mod(resource.data.co) && changed().hasOnly(['st', 'site', 'why'])
+          && ((request.resource.data.st == 'ok' && request.resource.data.site is string
+              && existsAfter(/databases/$(database)/documents/sites/$(request.resource.data.site))
+              && getAfter(/databases/$(database)/documents/sites/$(request.resource.data.site)).data.co == resource.data.co)
+            || (request.resource.data.st == 'no' && str(request.resource.data.why, 1, 60))));
+      allow delete: if request.auth != null && (request.auth.uid == uid || mod(resource.data.co));
+    }
+
     match /users/{uid} {
       allow read: if viewer() || isSuper() || (request.auth != null && request.auth.uid == uid);
       // 본인: 처음 만들 때는 이름·팀 필수. 고칠 때는 이름(team·nm·dept)을 건드릴 때만 검사 (예전 이름인 사람도 알림 설정 등은 바꿀 수 있게)
       allow create: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['team','nm','dept','co','bio','av','agree','ts','np'])
+        && request.resource.data.keys().hasOnly(['team','nm','dept','co','bio','av','agree','ts','np','site'])
         && npOk()
         && str(request.resource.data.team, 1, 70)
         && request.resource.data.co == myCo()
+        && siteOk(request.resource.data)
         && selfNameOk(request.resource.data)
         && str(request.resource.data.get('bio', ''), 0, 150)
         && (request.resource.data.get('av', '') == '' || jpeg(request.resource.data.av, 30000))
         && request.resource.data.get('agree', 0) is int
         && request.resource.data.get('ts', 0) is int;
       allow update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['team','nm','dept','co','bio','av','agree','ts','np'])
+        && request.resource.data.keys().hasOnly(['team','nm','dept','co','bio','av','agree','ts','np','site'])
         && npOk()
         && str(request.resource.data.team, 1, 70)
         && request.resource.data.co == myCo()
+        && (!changed().hasAny(['site','co']) || siteOk(request.resource.data))
         && (!changed().hasAny(['team','nm','dept']) || selfNameOk(request.resource.data))
         && str(request.resource.data.get('bio', ''), 0, 150)
         && (request.resource.data.get('av', '') == '' || jpeg(request.resource.data.av, 30000))
@@ -613,8 +667,9 @@ service cloud.firestore {
         && admNameOk(request.resource.data);
       // 운영자: 누구의 프로필이든 이름·소개·사진·소속 고치기 (소속이 빈 칸이면 회사 없음)
       allow update: if isSuper()
-        && request.resource.data.keys().hasOnly(['team','nm','dept','co','bio','av','agree','ts','np'])
+        && request.resource.data.keys().hasOnly(['team','nm','dept','co','bio','av','agree','ts','np','site'])
         && npOk()
+        && (!changed().hasAny(['site','co']) || siteOk(request.resource.data))
         && str(request.resource.data.team, 1, 70)
         && (!changed().hasAny(['team','nm','dept']) || admNameOk(request.resource.data))
         && request.resource.data.co is string
