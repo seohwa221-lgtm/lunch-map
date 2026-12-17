@@ -120,7 +120,7 @@
 │     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/55">#55</a> 규칙 GitHub 자동 게시  <sub>12/17 11:41</sub>
 │     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/56">#56</a> 열쇠 파일 없이 인증  <sub>12/17 11:48</sub>
 │
-└─ <b>✨ 화면·문서</b>  <sub>12</sub></sub>
+└─ <b>✨ 화면·문서</b>  <sub>13</sub></sub>
    ├─ 화면 다듬기
    │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/7">#7</a> 목록 패널 · 필터 흐림  <sub>12/16 00:31</sub>
    │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/8">#8</a> 목록 끌 때 글자 선택 막기  <sub>12/16 00:34</sub>
@@ -134,7 +134,8 @@
       ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/79">#79</a> 타임라인 그림  <sub>12/17 18:29</sub>
       ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/80">#80</a> 작업 기록 웹페이지  <sub>12/17 18:41</sub>
       ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/81">#81</a> README 작업 타임라인  <sub>12/17 18:46</sub>
-      └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/82">#82</a> README 작업 뿌리  <sub>12/17 18:55</sub>
+      ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/82">#82</a> README 작업 뿌리  <sub>12/17 18:55</sub>
+      └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/83">#83</a> 마인드맵·타임라인 삭제  <sub>12/17 19:00</sub>
 </pre>
 
 ---
