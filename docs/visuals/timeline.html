@@ -1,0 +1,57 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="common.css">
+<style>
+.stats{display:flex;gap:10px;margin:22px 0 30px}
+.st{flex:1;background:#fff;border:1px solid #eff3f4;border-radius:18px;padding:14px 16px;box-shadow:0 2px 10px rgba(15,20,25,.05)}
+.st b{display:block;font-size:30px;font-weight:800;letter-spacing:-.8px}
+.st span{font-size:15px;color:#536471;font-weight:600}
+.tl{position:relative}
+.tl:before{content:"";position:absolute;left:110px;top:14px;bottom:30px;width:4px;border-radius:4px;background:linear-gradient(#ff5a2c,#ff3d5a 60%,#ffb4a0)}
+.row{display:flex;position:relative;margin-bottom:18px}
+.when{width:92px;text-align:right;padding-top:4px}
+.when b{display:block;font-size:20px;font-weight:800;letter-spacing:-.5px}
+.when span{display:block;font-size:14px;color:#536471;font-weight:600;margin-top:2px;line-height:1.35}
+.dot{position:absolute;left:99px;top:6px;width:26px;height:26px;border-radius:50%;background:#fff;border:4px solid #ff5a2c;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#ff5a2c}
+.row.big .dot{background:linear-gradient(135deg,#ff5a2c,#ff3d5a);border-color:#fff;color:#fff;box-shadow:0 0 0 4px #ffd9cb}
+.card{margin-left:52px;flex:1;background:#fff;border:1px solid #eef0f2;border-radius:20px;padding:16px 18px 14px;box-shadow:0 4px 16px rgba(15,20,25,.06)}
+.row.big .card{border:2px solid #ff8a65}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.card h3{font-size:22px;font-weight:800;letter-spacing:-.6px}
+.pr{font-size:14px;font-weight:700;color:#536471;white-space:nowrap}
+.bar{height:8px;border-radius:8px;background:#f2f4f5;margin:10px 0 12px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#ff5a2c,#ff3d5a)}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:16px;font-weight:600;background:#f7f8f9;border-radius:10px;padding:6px 10px;line-height:1.25}
+.chip:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:22px;padding:16px 18px;border-radius:16px;background:#f7f8f9}
+.legend div{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:600;color:#3b4650}
+.legend i{width:11px;height:11px;border-radius:50%;background:var(--c)}
+.legend s{text-decoration:none;color:#8b98a5;font-weight:700}
+.end{margin:6px 0 0 152px;font-size:15px;color:#536471;font-weight:600}
+</style>
+<div id="c">
+<div class="kick">🗺️ 부강 점심지도 · 작업 타임라인</div>
+<h1>3일 동안 <em>PR 76개</em>로<br>만든 사내 맛집 지도</h1>
+<p class="sub">2026년 12월 15일 밤 첫 PR부터 12월 17일 저녁까지,<br>main에 합친 Pull Request를 시간 순서로 묶었습니다.</p>
+<div class="stats">
+ <div class="st"><b>76</b><span>합친 PR</span></div>
+ <div class="st"><b>43시간</b><span>첫 PR → 마지막 PR</span></div>
+ <div class="st"><b>0원</b><span>운영 비용</span></div>
+</div>
+<div class="tl" id="tl"></div>
+<div class="legend" id="lg"></div>
+</div>
+<script>
+const C={map:['지도·길찾기','#2f80ed'],place:['맛집 등록·정보','#ff5a2c'],post:['사진·후기·피드','#e6457a'],auth:['로그인·회사','#7b61ff'],admin:['운영·관리자','#00a37a'],noti:['알림·푸시','#ffb400'],sec:['저장·보안·규칙','#536471']};
+const S=[
+ ['12/15','밤 22:48<br>~23:57','첫 공유 버전','1~3',3,[['place','카카오 장소 검색으로 등록'],['sec','Firebase로 동료와 공유'],['place','중복 막기 · 내 글 수정']]],
+ ['12/16','새벽 00:09<br>~00:48','지도·길찾기 다듬기','4~12',9,[['map','카카오맵 길찾기 출발지 고정'],['map','핀 고정 · 위치 찍기'],['map','가게 건물 테두리']]],
+ ['12/16','낮 08:22<br>~19:26','회사 메일 로그인과 사진','13~34',22,[['auth','회사 메일 로그인'],['place','누구나 고치는 가게 정보'],['place','예약 · 공유'],['post','사진 · 좋아요 · 리뷰 사진'],['sec','카카오 정책 맞춤 · 신고'],['auth','로그인 없이 둘러보기']]],
+ ['12/16','밤 22:26<br>~23:48','큰 개편: 회사별 커뮤니티','35~40',6,[['map','회사별 지도'],['post','피드 · 댓글 · 팔로우 · 프로필'],['admin','관리자 화면'],['sec','개인정보 동의 · 데이터 이전']],1],
+ ['12/17','새벽 00:23<br>~07:08','운영자와 지도 묶기','41~47',7,[['admin','앱 전체 운영자'],['place','영업시간 줄 나눠 쓰기'],['map','핀 묶기 · 숫자 동그라미']]],
+ ['12/17','오전 07:36<br>~12:56','보안 · 가입 · 역할','48~60',13,[['sec','보안 점검'],['auth','회사 고르기'],['auth','명함 인증 · 동료 초대'],['admin','운영자 / 회사 관리자 · 엑셀 멤버 등록'],['sec','규칙 자동 게시']]],
+ ['12/17','오후 12:59<br>~17:40','알림과 마무리','61~77',16,[['noti','알림 설정 · 휴대폰 푸시'],['post','나만 보기 후기'],['auth','회사 메일 계정 소속 고정'],['admin','시험 계정으로 일반 화면 보기'],['map','묶음 원 → 식당 목록']]],
+];
+const tl=document.getElementById('tl');
+S.forEach((s,i)=>{tl.insertAdjacentHTML('beforeend',`<div class="row${s[6]?' big':''}"><div class="when"><b>${s[0]}</b><span>${s[1]}</span></div><div class="dot">${i+1}</div><div class="card"><div class="top"><h3>${s[2]}</h3><span class="pr">PR ${s[3]} · ${s[4]}개</span></div><div class="bar"><i style="width:${s[4]/22*100}%"></i></div><div class="chips">${s[5].map(c=>`<span class="chip" style="--c:${C[c[0]][1]}">${c[1]}</span>`).join('')}</div></div></div>`)});
+document.getElementById('lg').innerHTML=Object.values(C).map(c=>`<div style="--c:${c[1]}"><i></i>${c[0]}</div>`).join('');
+</script>

@@ -174,7 +174,8 @@ lunch-map/
 └─ docs/
    ├─ ARCHITECTURE.md         이 문서
    ├─ HISTORY.md              PR 전체 작업 기록
-   └─ images/                 README 스크린샷
+   ├─ images/                 README 스크린샷·타임라인·작업 흐름 그림
+   └─ visuals/                그림 원본(HTML)
 ```
 
 ## 설정값 위치 (`index.html`)

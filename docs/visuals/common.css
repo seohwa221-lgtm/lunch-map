@@ -1,0 +1,8 @@
+@font-face{font-family:P;src:url(PretendardVariable.woff2) format('woff2');font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:P;color:#0f1419;background:#fff;width:760px;-webkit-font-smoothing:antialiased}
+#c{padding:40px 36px 36px;background:linear-gradient(180deg,#fff6f1 0,#fff 260px)}
+.kick{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #ffd9cb;color:#e8461b;font-weight:700;font-size:17px;padding:7px 14px;border-radius:99px}
+h1{font-size:40px;font-weight:800;letter-spacing:-1.2px;margin:16px 0 8px;line-height:1.2}
+h1 em{font-style:normal;background:linear-gradient(90deg,#ff5a2c,#ff3d5a);-webkit-background-clip:text;color:transparent}
+.sub{font-size:19px;color:#536471;line-height:1.5}

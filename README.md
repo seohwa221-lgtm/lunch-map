@@ -43,17 +43,7 @@ flowchart LR
 2026년 12월 15일 밤 ~ 12월 17일 저녁, Pull Request **76개**를 `main`에 합쳤습니다.
 PR마다 링크가 달린 전체 목록은 **[작업 기록(docs/HISTORY.md)](docs/HISTORY.md)** 에 있습니다.
 
-```mermaid
-timeline
-  title 점심지도 작업 흐름
-  12월 15일 밤 : 카카오 검색 등록 : Firebase로 동료와 공유
-  12월 16일 새벽 : 카카오맵 길찾기 : 핀 고정·건물 표시
-  12월 16일 낮 : 회사 메일 로그인 : 사진·좋아요·리뷰 사진 : 누구나 고치는 가게 정보 : 신고·카카오 정책 맞춤
-  12월 16일 밤 : 회사별 지도 : 피드·댓글·팔로우·프로필 : 관리자 화면·개인정보 동의
-  12월 17일 새벽 : 앱 전체 운영자 : 지도 핀·점 묶기
-  12월 17일 오전 : 보안 점검 : 명함 인증·동료 초대 : 운영자·회사 관리자 역할 : 규칙 자동 게시
-  12월 17일 오후 : 알림 설정·휴대폰 푸시 : 나만 보기 후기 : 회사 소속 고정 : 지도 화면 정리
-```
+<img src="docs/images/timeline.png" width="560" alt="3일 동안의 작업 타임라인: 7단계, PR 76개">
 
 | 날짜 | 주요 작업 | PR |
 |---|---|---|
@@ -64,6 +54,12 @@ timeline
 | 12/17 새벽 | 앱 전체 운영자, 영업시간 입력 개선, 지도 핀·주변 식당 묶기 | [#41](https://github.com/seohwa221-lgtm/lunch-map/pull/41)~[#47](https://github.com/seohwa221-lgtm/lunch-map/pull/47) |
 | 12/17 오전 | 보안 점검, 회사 고르기, 명함 인증·동료 초대, 운영자·회사 관리자·엑셀 멤버 등록, 규칙 자동 게시 | [#48](https://github.com/seohwa221-lgtm/lunch-map/pull/48)~[#60](https://github.com/seohwa221-lgtm/lunch-map/pull/60) |
 | 12/17 오후 | 알림 설정·휴대폰 푸시, 나만 보기, 회사 소속 고정, 시험 계정, 지도 묶음·상세 화면 정리 | [#61](https://github.com/seohwa221-lgtm/lunch-map/pull/61)~[#77](https://github.com/seohwa221-lgtm/lunch-map/pull/77) |
+
+## 작업 흐름 (workflow)
+
+요청 한 줄이 실제 사이트에 반영되기까지의 과정입니다.
+
+<img src="docs/images/workflow.png" width="560" alt="요청 → 작업 스레드 → 시험 → PR 머지 → 사이트 배포·규칙 게시·푸시 → 실사이트 확인">
 
 ---
 
