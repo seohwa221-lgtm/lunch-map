@@ -286,3 +286,4 @@ sequenceDiagram
 1. 작업 브랜치에서 `index.html`·`firestore.rules` 수정
 2. Pull Request를 `main`에 합치기
 3. 자동 진행: GitHub Pages가 몇 분 안에 사이트 배포, 규칙이 바뀌었으면 GitHub Actions가 Firebase에 게시
+4. 이미 앱을 열어 둔 사람에게는 화면 아래에 "새 버전이 있어요 [새로고침]"이 저절로 뜸 (버전 번호를 따로 올릴 필요 없음)

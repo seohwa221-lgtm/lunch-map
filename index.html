@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="부강면">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
-<style>
+<style data-v>
 :root{--amber:#fc860b;--red:#ee2d0c;--brandG:linear-gradient(120deg,#ffa214 0%,#fc860b 25%,#ff4208 70%,#ee2d0c 100%);--ink:#16171a;--sub:#6c6e75;--mute:#a4a6ad;--line:#eeeef1;--card:#fff;--soft:#f5f5f7;--accent:#ff4208;--car:#2f6bff;--walk:#12a05a;--shadow:0 10px 30px rgba(20,20,30,.13),0 2px 6px rgba(20,20,30,.06);--sheetH:40vh}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:#fbf1df;color:var(--ink);font:15px/1.5 Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
@@ -990,6 +990,17 @@ body.tester .toast{margin-top:36px}
 }
 /* 전체 화면 버튼 */
 #fsBtn[hidden]{display:none!important}
+/* 새 버전 안내: 아래쪽 작은 검은 알약. 휴대폰은 아래 탭 위, 컴퓨터는 화면 아래 가운데. 키보드가 뜨면 숨김 */
+.upd{position:fixed;left:50%;bottom:calc(var(--tabH) + 12px);transform:translateX(-50%);z-index:25;display:flex;align-items:center;gap:4px;max-width:calc(100% - 24px);padding:5px 4px 5px 16px;border-radius:16px;background:rgba(15,20,25,.94);color:#fff;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.22);white-space:nowrap;animation:updIn .25s cubic-bezier(.2,.8,.2,1)}
+.upd[hidden]{display:none!important}
+.upd span{overflow:hidden;text-overflow:ellipsis}
+.upd .ugo{flex:none;height:34px;margin-left:8px;padding:0 14px;border-radius:11px;background:var(--accent);color:#fff;font-size:14px;font-weight:800}
+.upd .ugo.warn{background:#fff;color:var(--red)}
+.upd .ux{flex:none;width:34px;height:34px;border-radius:10px;color:#aab4bd;font-size:20px;line-height:1}
+@keyframes updIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translateX(-50%)}}
+body.kb .upd{display:none!important}
+@media(max-width:859px){body.picking .upd{bottom:calc(env(safe-area-inset-bottom) + 12px)}body:has(#page:not([hidden]) .pgfoot) .upd{bottom:calc(var(--tabH) + 80px)}}
+@media(min-width:860px){.upd{bottom:24px}}
 </style>
 </head>
 <body>
@@ -1040,7 +1051,7 @@ body.tester .toast{margin-top:36px}
 <div class="gate" id="gate" hidden><button class="gx" data-g="close" aria-label="닫고 계속 둘러보기">×</button><div class="gintro" id="gintro"></div><div class="gbox"><h1><span class="gl"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M35.5 32C35.5 32 26 24 26 15.5A9.5 9.5 0 0 1 45 15.5C45 24 35.5 32 35.5 32Z" fill="#ffb400"/><circle cx="35.5" cy="15.5" r="3.6" fill="#fff"/><path d="M17 46.5C17 46.5 3.5 35.5 3.5 25.5A13.5 13.5 0 0 1 30.5 25.5C30.5 35.5 17 46.5 17 46.5Z" fill="#ff4208" stroke="#fff" stroke-width="2.8" paint-order="stroke"/><path d="M9.5 22.5H24.5C24.5 27.7 21.3 30.5 17 30.5S9.5 27.7 9.5 22.5Z" fill="#fff"/><rect x="14.5" y="30" width="5" height="2" rx="1" fill="#fff"/></svg></span>부강면</h1><div id="gbody"></div></div></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script>
+<script data-v>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3634,6 +3645,62 @@ if('serviceWorker' in navigator){
  navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(e=>console.warn('sw',e));
  navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.t==='open'&&d.url){try{const h=new URL(d.url).hash;if(h&&h!==location.hash)location.hash=h}catch(_){}}});
 }
+/* ---------- 새 버전 안내 ----------
+ main에 합쳐 GitHub Pages에 새 화면이 올라가면, 이미 열어 둔 화면 아래쪽에 "새 버전이 있어요 [새로고침]"을 띄움.
+ 버전 번호를 손으로 올리지 않음: 지금 화면의 <style data-v>·<script data-v> 내용과, 서버에 있는 최신 index.html의 같은 부분을 비교함
+ → 앱 코드가 바뀐 배포면 자동으로 알아채고, 문서(README 등)만 바뀐 배포는 띄우지 않음.
+ 확인: 연 뒤 20초, 이 화면으로 돌아올 때(탭 전환·앱 다시 열기·창 클릭), 인터넷 다시 연결, 보고 있는 동안 5분마다 (1분에 한 번까지).
+ 서버에는 cache:'no-cache'로 물어봄(안 바뀌었으면 304라 거의 데이터 안 씀). ETag가 지난번과 같으면 비교를 건너뜀.
+ 저절로 새로고침하지 않음(쓰던 글이 날아가지 않게). [새로고침]을 눌렀을 때만, 쓰던 글이 있으면 한 번 더 눌러야 함. ×로 닫으면 그 버전은 다시 안 띄움. */
+const UPD={me:'',etag:'',last:0,busy:false,closed:'',show:''};
+function verOf(doc){
+ const els=doc.querySelectorAll('style[data-v],script[data-v]');if(!els.length)return '';
+ let h=0x811c9dc5,n=0;for(const el of els){const t=el.textContent;n+=t.length;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}h^=0x2f;h=Math.imul(h,16777619)}
+ return (h>>>0).toString(36)+'.'+n.toString(36);
+}
+UPD.me=verOf(document);
+function updDirty(){
+ return [...document.querySelectorAll('#page textarea,#page input,.gate textarea,.gate input,.sheet textarea,.sheet input,.rptbox textarea,.sheetm textarea')]
+  .some(el=>el.offsetParent&&!el.closest('.search')&&(el.type==='text'||el.type==='search'||el.type==='url'||el.tagName==='TEXTAREA')&&el.value.trim().length>=10);
+}
+function updShow(v){
+ UPD.show=v;let el=$('#upd');
+ if(!el){
+  el=document.createElement('div');el.id='upd';el.className='upd';el.setAttribute('role','status');
+  el.innerHTML='<span>새 버전이 있어요</span><button type="button" class="ugo">새로고침</button><button type="button" class="ux" aria-label="안내 닫기">×</button>';
+  el.querySelector('.ugo').onclick=e=>{
+   const b=e.currentTarget;
+   if(!b.classList.contains('warn')&&updDirty()){b.classList.add('warn');b.textContent='쓰던 글이 지워져요 · 그래도 새로고침';return}
+   b.disabled=true;b.textContent='여는 중…';location.reload();
+  };
+  el.querySelector('.ux').onclick=()=>{UPD.closed=UPD.show;el.hidden=true};
+  document.body.appendChild(el);
+ }
+ const b=el.querySelector('.ugo');b.classList.remove('warn');b.disabled=false;b.textContent='새로고침';el.hidden=false;
+}
+async function updCheck(force){
+ if(!UPD.me||UPD.busy||navigator.onLine===false)return;
+ if(!force&&Date.now()-UPD.last<60000)return;
+ UPD.busy=true;UPD.last=Date.now();
+ try{
+  if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration('./').then(r=>r&&r.update()).catch(()=>{});
+  const res=await fetch(new URL('./',location.href).pathname,{cache:'no-cache',credentials:'same-origin'});
+  if(!res.ok)return;
+  const tag=res.headers.get('etag')||res.headers.get('last-modified')||'';
+  if(tag&&tag===UPD.etag)return;
+  const v=verOf(new DOMParser().parseFromString(await res.text(),'text/html'));
+  if(!v)return;
+  UPD.etag=tag;
+  if(v===UPD.me){const el=$('#upd');if(el)el.hidden=true}
+  else if(v!==UPD.closed)updShow(v);
+ }catch(_){}finally{UPD.busy=false}
+}
+setTimeout(()=>updCheck(true),20000);
+setInterval(()=>{if(document.visibilityState==='visible')updCheck(true)},5*60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updCheck()});
+addEventListener('focus',()=>updCheck());
+addEventListener('online',()=>updCheck(true));
+addEventListener('pageshow',e=>{if(e.persisted)updCheck(true)});
 /* ---------- 휴대폰에서 앱처럼 ----------
  1) 키보드: 올라오면 body.kb + --kb(키보드가 가리는 높이). 아래 탭을 숨기고, 아래에 붙은 화면(목록 시트·지도 위 화면·아래 메뉴)을
     키보드 바로 위로 올림. 아이폰은 화면 크기가 안 바뀌어서 visualViewport로 재고, 안드로이드는 화면이 줄어든 만큼으로 판단.
