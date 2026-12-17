@@ -8,7 +8,7 @@
 
 ## 한눈에 보기
 
-> 시간 순서 타임라인은 [README의 작업 타임라인](../README.md#작업-타임라인)에 있습니다.
+> 테마별 커밋 정리는 [README의 작업 뿌리](../README.md#-작업-뿌리)에 있습니다.
 
 ```mermaid
 pie showData
