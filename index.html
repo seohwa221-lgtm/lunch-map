@@ -2513,6 +2513,8 @@ gate.addEventListener('click',async e=>{
  const g=b.dataset.g,{au,auth}=cloud;
  if(g==='login'||g==='signup'||g==='reset'){gateIntro=false;return setGate(g)}
  if(g==='logout'){gatePw='';au.signOut(auth).catch(console.error);return}
+ /* 소속이 정해진 계정은 초대·명함·회사 등록 화면으로 갈 수 없음 (회사 메일 계정은 그 회사로 고정, 바꾸기는 운영자만) */
+ if(/^(join|conew|card|cardpick|doinv|docard|docoreg|copick)$/.test(g)&&cloud.co){gateView='team';return checkAccess()}
  if(g==='join'||g==='conew')return setGate(g);
  if(g==='card'){gateCard.img='';return setGate('card')}
  if(g==='cardpick'){cardFile.click();return}
@@ -2580,6 +2582,8 @@ function parseInvite(v){v=String(v||'').trim();const m=v.match(/[?&]inv=([A-Za-z
 /* 초대 코드로 그 회사에 들어가기: 내 소속(members) 만들기 + 초대 사용 횟수 1 늘리기를 한 번에. 실패하면 이유 글을 돌려줌 */
 async function redeemInvite(code){
  const {db,fs}=cloud,uid=cloud.uid;if(!uid)return '먼저 로그인해 주세요';
+ /* 이미 소속이 있는 계정(회사 메일 인증 포함)은 초대로 회사를 바꿀 수 없음 (규칙에서도 막힘) */
+ if(cloud.co){if(store.inv===code){delete store.inv;save()}invInfo=null;return '이미 '+coInfo(cloud.co).name+' 소속이라 초대로 회사를 바꿀 수 없어요'}
  let co='';
  try{
   await fs.runTransaction(db,async tx=>{
@@ -3264,7 +3268,7 @@ function feedList(){
 }
 const PAGES={};
 PAGES.feed={title:()=>'<span class="brand">피드</span>',lock:'피드',lockWhat:'후기 피드',
- acts:()=>`<button class="pgic" data-page="companies" title="회사 바꾸기">${esc(coInfo().name)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>`,
+ acts:()=>`<button class="pgic" data-page="companies" title="다른 회사 지도 둘러보기">${esc(coInfo().name)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>`,
  on(){const t=pg.tab||'co';if(t==='all'){if(isSuperMe())loadSuperFeed();else loadExplore()}if(t==='follow')loadFollowFeed();const l=feedList();if(l){loadRvPhotos(l.slice(0,pg.n+6));ensureUsers(l.slice(0,pg.n+6).map(r=>r.uid))}},
  render(){
   /* 운영자 화면에서 [후기 보기]로 왔거나, 후기를 보고 돌아왔으면 보던 탭·회사 그대로 */
@@ -3598,7 +3602,7 @@ PAGES.settings={title:'설정',
 PAGES.companies={title:'회사 지도',
  render(){
   const list=[...companies.values()].filter(c=>!c.hidden||c.id===CO||(cloud&&cloud.co===c.id)||isSuperMe()).sort((a,b)=>(b.id===(cloud&&cloud.co))-(a.id===(cloud&&cloud.co))||a.name.localeCompare(b.name));
-  return `<p class="pintro">회사마다 자기 맛집 지도가 있어요. 다른 회사 지도는 둘러보기만 할 수 있고, 글은 내 회사 지도에만 쓸 수 있어요.</p>
+  return `<p class="pintro">${member()?`내 소속은 <b>${esc(coInfo(cloud.co).name)}</b>${cloud.via==='mail'?' (회사 메일 인증)':''}이고 바꿀 수 없어요. 다른 회사를 눌러도 그 회사 지도를 <b>둘러보기만</b> 하고, 글은 내 회사 지도에만 쓸 수 있어요.`:'회사마다 자기 맛집 지도가 있어요. 다른 회사 지도는 둘러보기만 할 수 있고, 글은 내 회사 지도에만 쓸 수 있어요.'}</p>
   <div class="colist">${list.map(c=>`<button class="corow ${c.id===CO?'on':''}" data-co="${esc(c.id)}"><span class="coic">${FACTORY}</span><div><b>${esc(c.name)}${cloud&&cloud.co===c.id?' <em>내 회사</em>':''}${c.hidden?' <em class="g">숨김</em>':''}</b><small>${esc(c.origin)}${c.addr?' · '+esc(c.addr):''}</small></div>${c.id===CO?'<i>보는 중</i>':''}</button>`).join('')}</div>
   <div class="conew"><b>우리 회사 지도가 없나요?</b><span>회사 메일로 가입하면 회사를 등록하고 바로 우리 회사 지도를 만들 수 있어요. 회사 관리자는 운영자가 지정해요.</span>
   ${cloud&&cloud.co?'':'<button class="pill" data-conew="1">회사 메일로 가입하고 만들기</button>'}</div>`;
