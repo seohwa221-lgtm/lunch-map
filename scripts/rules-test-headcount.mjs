@@ -1,0 +1,33 @@
+// 근무자 수(hc) 보안 시험: 맛집 등급 가입률 계산에 쓰는 근무지·회사의 근무자 수를 그 회사 관리자만 바꾸는지 검사
+// 실행: npm i firebase-tools@14 @firebase/rules-unit-testing firebase@11 --legacy-peer-deps && npx firebase emulators:exec --only firestore --project demo-gm 'node scripts/rules-test-headcount.mjs'
+import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
+import {readFileSync} from 'fs';
+import {doc,setDoc,updateDoc} from 'firebase/firestore';
+const env=await initializeTestEnvironment({projectId:'demo-gm',firestore:{rules:readFileSync(new URL('../firestore.rules',import.meta.url),'utf8'),host:'127.0.0.1',port:8080}});
+await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();const S=(p,v)=>setDoc(doc(d,p),v);
+ await S('domains/aumovio.com',{co:'aumovio'});await S('domains/ahnlab.com',{co:'ahnlab-com'});
+ await S('companies/aumovio',{name:'A',origin:'본사',lat:36.5,lng:127.3,domains:['aumovio.com'],uid:'x',ts:1,admins:['adm_a']});
+ await S('companies/ahnlab-com',{name:'B',origin:'판교',lat:37.4,lng:127.1,domains:['ahnlab.com'],uid:'x',ts:1,admins:['adm_b']});
+ await S('sites/aumovio--seoul1',{co:'aumovio',name:'서울',addr:'서울',lat:37.5,lng:127.0,uid:'adm_a',ts:1});
+ await S('users/u_a',{team:'개발 · 김가',nm:'김가',dept:'개발',co:'aumovio',agree:1,ts:1});
+});
+const ctx=(uid,email)=>env.authenticatedContext(uid,{email,email_verified:true}).firestore();
+const A=ctx('u_a','kim@aumovio.com'),AD=ctx('adm_a','boss@aumovio.com'),BD=ctx('adm_b','boss@ahnlab.com'),G=env.unauthenticatedContext().firestore();
+let fail=0;const T=async(name,p,ok)=>{try{await (ok?assertSucceeds(p):assertFails(p));console.log('PASS',name)}catch(e){fail++;console.log('FAIL',name,String(e).slice(0,120))}};
+await T('admin A set site hc',updateDoc(doc(AD,'sites/aumovio--seoul1'),{hc:350}),true);
+await T('admin A clear site hc (0)',updateDoc(doc(AD,'sites/aumovio--seoul1'),{hc:0}),true);
+await T('admin A site hc negative ✗',updateDoc(doc(AD,'sites/aumovio--seoul1'),{hc:-1}),false);
+await T('admin A site hc too big ✗',updateDoc(doc(AD,'sites/aumovio--seoul1'),{hc:2000000}),false);
+await T('admin A site hc not int ✗',updateDoc(doc(AD,'sites/aumovio--seoul1'),{hc:'500'}),false);
+await T('admin A site hc float ✗',updateDoc(doc(AD,'sites/aumovio--seoul1'),{hc:12.5}),false);
+await T('admin A create site with hc',setDoc(doc(AD,'sites/aumovio--lab777'),{co:'aumovio',name:'연구소',addr:'',lat:37.0,lng:127.0,uid:'adm_a',ts:Date.now(),hc:80}),true);
+await T('member A set site hc ✗',updateDoc(doc(A,'sites/aumovio--seoul1'),{hc:10}),false);
+await T('admin B set A site hc ✗',updateDoc(doc(BD,'sites/aumovio--seoul1'),{hc:10}),false);
+await T('guest set site hc ✗',updateDoc(doc(G,'sites/aumovio--seoul1'),{hc:10}),false);
+await T('admin A set company hc',updateDoc(doc(AD,'companies/aumovio'),{hc:1200}),true);
+await T('admin A company hc negative ✗',updateDoc(doc(AD,'companies/aumovio'),{hc:-5}),false);
+await T('admin A company hc string ✗',updateDoc(doc(AD,'companies/aumovio'),{hc:'1200'}),false);
+await T('member A set company hc ✗',updateDoc(doc(A,'companies/aumovio'),{hc:5}),false);
+await T('admin B set A company hc ✗',updateDoc(doc(BD,'companies/aumovio'),{hc:5}),false);
+await T('admin A company name still ok',updateDoc(doc(AD,'companies/aumovio'),{name:'아우모비오'}),true);
+await env.cleanup();console.log(fail?`${fail} FAILED`:'ALL PASS');process.exit(fail?1:0);

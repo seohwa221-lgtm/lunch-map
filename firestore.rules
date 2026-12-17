@@ -267,7 +267,9 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/domains/$(dom())).data.co == co;
       // 회사 관리자: 이름·출발지·위치 고치기, 같은 회사 사람을 관리자로 올리기·본인 그만두기. 숨김(hidden)·색(color)과 다른 관리자 빼기는 운영자만
       allow update: if mod(co)
-        && changed().hasOnly(['name', 'origin', 'addr', 'lat', 'lng', 'admins', 'hidden', 'color'])
+        && changed().hasOnly(['name', 'origin', 'addr', 'lat', 'lng', 'admins', 'hidden', 'color', 'hc'])
+        // 기본 근무지(회사 위치)의 근무자 수: 회사 관리자. 맛집 등급 가입률 계산용
+        && hcOk(request.resource.data)
         // 전체 지도 마커 대표색(#rrggbb): 운영자만. 비어 있으면 앱이 기본색을 자동 배정
         && (!('color' in request.resource.data) || (request.resource.data.color is string && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')))
         && str(request.resource.data.name, 1, 30) && str(request.resource.data.origin, 1, 30)
@@ -672,19 +674,24 @@ service cloud.firestore {
     // ---------- 프로필 ----------
     // users: 누구나 볼 수 있는 프로필 (이름=team, 회사, 소개, 사진). 본인만 쓰기
     // ---------- 근무지 ----------
+    // 근무자 수(선택, 맛집 등급의 가입률 계산용): 0~1,000,000 정수. 0이면 '모름'
+    function hcOk(d) {
+      return !('hc' in d) || (d.hc is int && d.hc >= 0 && d.hc <= 1000000);
+    }
     function siteDocOk(d, id) {
-      return d.keys().hasOnly(['co', 'name', 'addr', 'lat', 'lng', 'uid', 'ts', 'rq'])
+      return d.keys().hasOnly(['co', 'name', 'addr', 'lat', 'lng', 'uid', 'ts', 'rq', 'hc'])
         && d.keys().hasAll(['co', 'name', 'addr', 'lat', 'lng', 'uid', 'ts'])
         && d.co is string && id.matches('^' + d.co + '--[a-z0-9]{4,12}$')
         && exists(/databases/$(database)/documents/companies/$(d.co))
         && str(d.name, 1, 30) && str(d.addr, 0, 60) && inKorea(d)
-        && d.ts is int && (!('rq' in d) || str(d.rq, 1, 128));
+        && d.ts is int && (!('rq' in d) || str(d.rq, 1, 128))
+        && hcOk(d);
     }
     match /sites/{id} {
       allow read: if true;
       allow create: if mod(request.resource.data.co) && siteDocOk(request.resource.data, id)
         && request.resource.data.uid == request.auth.uid;
-      allow update: if mod(resource.data.co) && changed().hasOnly(['name', 'addr', 'lat', 'lng'])
+      allow update: if mod(resource.data.co) && changed().hasOnly(['name', 'addr', 'lat', 'lng', 'hc'])
         && siteDocOk(request.resource.data, id);
       allow delete: if mod(resource.data.co);
     }
