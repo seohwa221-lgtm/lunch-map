@@ -8,7 +8,7 @@
 <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="theme-color" content="#f6f4ef">
+<meta name="theme-color" content="#ff4208">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
-:root{--ink:#16171a;--sub:#6c6e75;--mute:#a4a6ad;--line:#eeeef1;--card:#fff;--soft:#f5f5f7;--accent:#ff5a2c;--car:#2f6bff;--walk:#12a05a;--shadow:0 10px 30px rgba(20,20,30,.13),0 2px 6px rgba(20,20,30,.06);--sheetH:40vh}
+:root{--amber:#fc860b;--violet:#5a249c;--brandG:linear-gradient(120deg,#fc860b 0%,#ff4208 52%,#5a249c 130%);--ink:#16171a;--sub:#6c6e75;--mute:#a4a6ad;--line:#eeeef1;--card:#fff;--soft:#f5f5f7;--accent:#ff4208;--car:#2f6bff;--walk:#12a05a;--shadow:0 10px 30px rgba(20,20,30,.13),0 2px 6px rgba(20,20,30,.06);--sheetH:40vh}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:#fbf1df;color:var(--ink);font:15px/1.5 Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
 button,input,textarea{font:inherit;color:inherit}
@@ -61,7 +61,7 @@ svg{display:block}
 .dice:active svg{transform:rotate(180deg)}
 .dice svg{transition:transform .3s}
 body.v-detail .dice,body.v-bld .dice,body.v-kclu .dice,body.v-hq .dice,body.v-add .dice,body.picking .dice{display:none}
-.tmp{width:26px;height:26px;border-radius:50%;background:var(--accent);border:4px solid #fff;box-shadow:0 0 0 6px rgba(255,90,44,.3),var(--shadow)}
+.tmp{width:26px;height:26px;border-radius:50%;background:var(--accent);border:4px solid #fff;box-shadow:0 0 0 6px rgba(255,66,8,.3),var(--shadow)}
 
 .top{position:fixed;top:0;left:0;right:0;z-index:5;padding:calc(env(safe-area-inset-top) + 12px) 14px 0;pointer-events:none}
 .top>*{pointer-events:auto}
@@ -81,7 +81,7 @@ body.v-detail .dice,body.v-bld .dice,body.v-kclu .dice,body.v-hq .dice,body.v-ad
 .chip i{width:7px;height:7px;border-radius:50%}
 .chip.on{background:var(--ink);color:#fff}
 .pickbar{display:none;margin-top:8px;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;background:var(--ink);color:#fff;font-weight:600;box-shadow:var(--shadow)}
-.pbtns{display:flex;gap:6px;flex:none}.pickbar .ok{background:var(--accent)!important;color:#fff}
+.pbtns{display:flex;gap:6px;flex:none}.pickbar .ok{background:var(--brandG)!important;color:#fff}
 .cross{display:none;position:fixed;left:50%;z-index:4;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
 .pickpin{cursor:grab;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25));touch-action:none}.pickpin:active{cursor:grabbing}.pickpin i{display:none}
 .cross i{position:absolute;left:50%;bottom:-4px;width:10px;height:4px;margin-left:-5px;border-radius:50%;background:rgba(0,0,0,.35)}
@@ -117,7 +117,7 @@ body.gm #kpoiBtn,body.gm #diceBtn{display:none}
 .kbtn svg{color:#f08a5d}
 .kbtn.on{background:var(--ink);color:#fff}.kbtn.on svg{color:#ffb38f}
 body.v-detail .add,body.v-bld .add,body.v-kclu .add,body.v-hq .add,body.v-add .add{display:none}
-.add{height:44px;padding:0 16px 0 12px;border-radius:14px;background:var(--accent);color:#fff;font-weight:700;display:flex;align-items:center;gap:6px;box-shadow:0 10px 24px rgba(255,90,44,.35)}
+.add{height:44px;padding:0 16px 0 12px;border-radius:14px;background:var(--brandG);color:#fff;font-weight:700;display:flex;align-items:center;gap:6px;box-shadow:0 10px 24px rgba(255,66,8,.35)}
 body.picking .fabs{display:none}
 @media(min-width:860px){.fabs{bottom:36px;right:20px}}
 
@@ -335,11 +335,11 @@ input.lock{background:#f3f3f5;color:#555}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
 .sw.on{background:var(--walk)}.sw.on::after{transform:translateX(20px)}
 .swrow{display:flex;align-items:center;justify-content:space-between;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--soft);font-weight:600}
-.submit{width:100%;height:54px;margin-top:20px;border-radius:16px;background:var(--accent);color:#fff;font-weight:800;font-size:16px}
+.submit{width:100%;height:54px;margin-top:20px;border-radius:16px;background:var(--brandG);color:#fff;font-weight:800;font-size:16px}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translate(-50%,-20px);opacity:0;z-index:40;padding:11px 16px;border-radius:14px;background:rgba(22,23,26,.94);color:#fff;font-size:13.5px;font-weight:600;pointer-events:none;transition:.25s;max-width:calc(100% - 40px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 /* ===== 세련된 기본 테마 ===== */
-:root{--ink:#17181b;--sub:#6b6e76;--mute:#a2a5ad;--line:#ececef;--card:#fff;--soft:#f4f4f6;--accent:#ff5a36;--lime:#e9f6c8;--car:#2f6bff;--walk:#12a05a;--shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.10);--bd:1px solid #ececef}
+:root{--amber:#fc860b;--violet:#5a249c;--brandG:linear-gradient(120deg,#fc860b 0%,#ff4208 52%,#5a249c 130%);--ink:#17181b;--sub:#6b6e76;--mute:#a2a5ad;--line:#ececef;--card:#fff;--soft:#f4f4f6;--accent:#ff4208;--lime:#e9f6c8;--car:#2f6bff;--walk:#12a05a;--shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.10);--bd:1px solid #ececef}
 html,body{background:#f6f4ef}
 .bar{height:52px;gap:0;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:16px;box-shadow:var(--shadow);padding:0 6px 0 14px}
 .logo{width:auto;height:auto;padding:0 12px 0 0;gap:7px;display:flex;align-items:center;background:none;color:var(--ink);box-shadow:none;border-radius:0;font:800 17px/1 Pretendard,sans-serif;letter-spacing:-.02em}
@@ -351,7 +351,7 @@ html,body{background:#f6f4ef}
 .pickbar{border:0;box-shadow:var(--shadow)}
 .ctl{border:0;box-shadow:var(--shadow);background:#fff;border-radius:14px}
 .rb{width:44px;height:44px}
-.add{height:46px;padding:0 18px;border-radius:14px;background:var(--accent);color:#fff;border:0;box-shadow:0 8px 20px rgba(255,90,54,.32);font-weight:700}
+.add{height:46px;padding:0 18px;border-radius:14px;background:var(--brandG);color:#fff;border:0;box-shadow:0 8px 20px rgba(255,66,8,.32);font-weight:700}
 .dice{height:46px;padding:0 16px;border-radius:14px;background:#fff;color:var(--ink);border:0;box-shadow:var(--shadow);font-weight:700}
 .dice svg{color:var(--accent)}
 .dice:hover,.add:hover{transform:translateY(-1px)}
@@ -366,7 +366,7 @@ html,body{background:#f6f4ef}
 .lhead{border-bottom:0}
 h2{font-weight:800;letter-spacing:-.025em}
 .lhead h2{font-size:18px;white-space:nowrap}.lhead{flex-wrap:wrap;row-gap:2px}.lhead>.from{flex:0 0 100%;flex-wrap:nowrap;white-space:nowrap;font-size:12px;min-width:0;padding-top:3px}.lhead .fromt{overflow:hidden;text-overflow:ellipsis;min-width:0}.lhead>div:first-child{min-width:0;overflow:hidden;padding:3px 0 0}
-.from{color:var(--sub);font-weight:600}.from>i{background:var(--accent);box-shadow:0 0 0 3px #ffe3db}
+.from{color:var(--sub);font-weight:600}.from>i{background:var(--accent);box-shadow:0 0 0 3px #ffdccf}
 .seg{background:var(--soft);border:0;border-radius:11px}
 .seg button{height:32px}
 .seg button.on{background:#fff;box-shadow:0 1px 3px rgba(16,24,40,.12);border:0}
@@ -423,7 +423,7 @@ textarea,.field input{border:1px solid var(--line)}
 .locbtn{border:1.5px dashed #cfd1d6}.locbtn.set{background:#eef3ff;border:1.5px solid var(--car);color:var(--car)}
 .swrow{background:var(--soft);border:0}
 .sw{border:0}.sw.on{background:var(--walk)}.sw::after{border:0;top:3px;left:3px}
-.submit{background:var(--accent);color:#fff;border:0;box-shadow:0 8px 20px rgba(255,90,54,.3)}
+.submit{background:var(--brandG);color:#fff;border:0;box-shadow:0 8px 20px rgba(255,66,8,.3)}
 .toast{background:rgba(23,24,27,.94);color:#fff;border:0;font-weight:600}
 .rv .av{border:0}
 /* 지도 핀 */
@@ -450,7 +450,7 @@ textarea,.field input{border:1px solid var(--line)}
 .lbl.grp.sel .pin.cnt{background:var(--c)}
 .lbl.grp.sel .pin.cnt em{color:#fff}
 /* 축소했을 때 합친 동그라미 */
-.clu .cb{width:var(--s,40px);height:var(--s,40px);border-radius:50%;background:var(--cbg,var(--accent));border:3px solid #fff;box-shadow:0 0 0 5px rgba(255,90,54,.25),0 6px 14px rgba(16,24,40,.35);display:grid;place-items:center;transition:transform .15s,opacity .15s}
+.clu .cb{width:var(--s,40px);height:var(--s,40px);border-radius:50%;background:var(--cbg,var(--accent));border:3px solid #fff;box-shadow:0 0 0 5px rgba(255,66,8,.25),0 6px 14px rgba(16,24,40,.35);display:grid;place-items:center;transition:transform .15s,opacity .15s}
 .clu .cb b{color:#fff;font-size:15px;font-weight:800}
 .mk.clu:hover .cb{transform:scale(1.08)}
 .mk.clu.dim .cb{opacity:.45}
@@ -493,12 +493,12 @@ textarea,.field input{border:1px solid var(--line)}
  background-image:repeating-linear-gradient(32deg,transparent 0 46px,rgba(214,186,150,.28) 46px 48px),repeating-linear-gradient(-58deg,transparent 0 70px,rgba(214,186,150,.22) 70px 73px)}
 .gate.intro .gbox{display:none}
 .gate.intro .gintro{padding:12px 0 24px;display:flex;flex-direction:column;justify-content:center;width:100%;max-width:440px;margin:auto;position:relative}
-.gi-badge{width:58px;height:58px;border-radius:18px;background:linear-gradient(140deg,#ff7a45,#f2542d);color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px rgba(242,84,45,.35)}
+.gi-badge{width:58px;height:58px;border-radius:18px;background:var(--brandG);color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px rgba(255,66,8,.35)}
 .gi-badge svg{width:30px;height:30px}
 .gi-eyebrow{margin-top:18px;display:inline-flex;align-self:flex-start;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:#fff;border:1px solid #f0dcc4;font-size:12px;font-weight:700;color:#a4532c;letter-spacing:.02em}
-.gi-eyebrow i{width:7px;height:7px;border-radius:50%;background:#f2542d}
+.gi-eyebrow i{width:7px;height:7px;border-radius:50%;background:#ff4208}
 .gintro h1{margin-top:12px;font-size:34px;line-height:1.15;letter-spacing:-.03em;color:#231d17}
-.gintro h1 em{font-style:normal;color:#f2542d}
+.gintro h1 em{font-style:normal;color:#ff4208}
 .gi-lead{margin-top:10px;font-size:15.5px;line-height:1.6;color:#5d5248}
 .gi-feats{margin-top:20px;display:grid;gap:8px}
 .gi-feats div{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.8);backdrop-filter:blur(6px);border:1px solid rgba(240,220,196,.8)}
@@ -513,7 +513,7 @@ textarea,.field input{border:1px solid var(--line)}
 .gi-lock code{font-family:inherit;font-weight:700;color:#fff}
 .gi-btns{margin-top:18px;display:grid;gap:8px}
 .gi-btns button{display:block;width:100%;text-align:center;height:52px;border-radius:16px;font-size:16px;font-weight:800}
-.gi-btns .go{background:linear-gradient(140deg,#ff7a45,#f2542d);color:#fff;box-shadow:0 10px 22px rgba(242,84,45,.3)}
+.gi-btns .go{background:var(--brandG);color:#fff;box-shadow:0 10px 22px rgba(255,66,8,.3)}
 .gi-btns .sub{background:#fff;color:#231d17;border:1px solid #ecd9c3}
 .gi-foot{margin-top:14px;text-align:center;font-size:12px;color:#9a8b7d}
 @media (min-width:860px){.gintro h1{font-size:40px}}
@@ -539,7 +539,7 @@ textarea,.field input{border:1px solid var(--line)}
 .jrow{display:flex;gap:6px;margin-top:10px}.jrow input{flex:1;min-width:0}.jrow .btn{width:auto!important;margin:0!important;padding:0 14px;flex:none}
 .jinv{margin-bottom:6px;padding:12px 14px;border-radius:14px;background:#fff4ec;border:1px solid #ffd9c2;font-size:13.5px;line-height:1.5}
 .gi-inv{margin-bottom:14px;padding:14px;border-radius:16px;background:#fff;border:1.5px solid #ffcfb3;font-size:14.5px;line-height:1.5;color:#231d17}
-.gi-inv b{color:#f2542d}
+.gi-inv b{color:#ff4208}
 .cardpv{display:block;width:100%;max-height:220px;object-fit:contain;border-radius:12px;background:#f1f3f5;margin-top:8px}
 .ghelp{margin-top:14px;font-size:13px;color:var(--sub)}
 /* 근무지 고르기 (가입·설정) */
@@ -604,7 +604,7 @@ textarea,.field input{border:1px solid var(--line)}
 .nv.on{color:var(--pk)}.nv.on svg{stroke-width:2.6}
 .nv.on.nv-feed svg path,.nv.on.nv-notifs svg path{fill:currentColor}
 .nv em{position:absolute;top:5px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--like);color:#fff;font:700 11px/18px Pretendard,sans-serif;font-style:normal;border:2px solid #fff}
-.nv-plus b{width:46px;height:32px;border-radius:11px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#ff7a45,#ff3d5a);box-shadow:-3px 0 0 #2ee6d6,3px 0 0 #ff2d6f}
+.nv-plus b{width:46px;height:32px;border-radius:11px;display:grid;place-items:center;color:#fff;background:var(--brandG);box-shadow:-3px 0 0 var(--amber),3px 0 0 var(--violet)}
 .nv-plus span{color:#8b98a5}
 .nv-me .avi{width:28px!important;height:28px!important;font-size:12px!important}
 .nv-me.on .avi{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--pk)}
@@ -651,30 +651,30 @@ textarea,.field input{border:1px solid var(--line)}
 .pill:disabled{opacity:.5}
 .lockbox{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;margin:14px 0;padding:26px 20px;border-radius:18px;background:#f6f3ee;color:var(--pg);font-size:13.5px;line-height:1.5}
 .lockbox b{color:var(--ink);font-size:15.5px}
-.lockbox .lkic{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:#f2542d}.lockbox .lkic svg{width:22px;height:22px}
+.lockbox .lkic{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:#ff4208}.lockbox .lkic svg{width:22px;height:22px}
 .lockbox .pill{margin-top:6px}
 .pgbody>.lockbox{margin:28px 16px}
 .cptop{display:flex;align-items:center;gap:10px;margin:14px 0 4px;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid #f0dcc6;font-size:13px;line-height:1.5;color:#5b4a3b}
 .cptop b{color:#231d17}.cptop button{flex:none;height:36px;padding:0 16px;border-radius:18px;background:#231d17;color:#fff;font-weight:800;font-size:13.5px}
 .copick{position:fixed;inset:0;z-index:60;overflow-y:auto;background:radial-gradient(1100px 560px at 90% -10%,#ffd9b8 0%,transparent 60%),radial-gradient(800px 480px at -10% 110%,#ffe9c7 0%,transparent 55%),#fbf3e6;-webkit-overflow-scrolling:touch}
 .copick .cpw{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 34px) 18px calc(env(safe-area-inset-bottom) + 28px)}
-.copick .cpe{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:#f2542d;background:#fff;padding:5px 11px;border-radius:99px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.copick .cpe{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:#ff4208;background:#fff;padding:5px 11px;border-radius:99px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
 .copick h1{margin:14px 0 6px;font-size:30px;line-height:1.2;letter-spacing:-.03em;color:#231d17}
-.copick h1 em{font-style:normal;color:#f2542d}
+.copick h1 em{font-style:normal;color:#ff4208}
 .copick .cpl{margin:0 0 18px;color:#6b5f52;font-size:14.5px;line-height:1.55}
 .copick .cps{display:flex;gap:8px;margin-bottom:12px}
 .copick .cps input{flex:1;min-width:0;height:48px;border-radius:14px;border:1px solid #eadfce;background:#fff;padding:0 14px;font:inherit;font-size:16px;color:#231d17}
 .copick .cps button{flex:none;height:48px;padding:0 14px;border-radius:14px;background:#231d17;color:#fff;font-weight:800;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
-.copick .cps button.on{background:#f2542d}
+.copick .cps button.on{background:#ff4208}
 .copick .cpmsg{font-size:12.5px;color:#8a7d6e;margin:-4px 2px 10px}
 .copick .cplist{display:flex;flex-direction:column;gap:10px}
 .copick .cprow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border-radius:18px;padding:14px;box-shadow:0 1px 2px rgba(60,40,20,.06),0 6px 18px rgba(60,40,20,.06);transition:transform .12s}
 .copick .cprow:active{transform:scale(.985)}
-.copick .cprow .coic{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#f2542d}.copick .cprow .coic svg{width:24px;height:24px}.copick .cpe svg,.copick .cps button svg{width:15px;height:15px}
+.copick .cprow .coic{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#ff4208}.copick .cprow .coic svg{width:24px;height:24px}.copick .cpe svg,.copick .cps button svg{width:15px;height:15px}
 .copick .cprow>div{flex:1;min-width:0}
 .copick .cprow b{display:block;font-size:16px;color:#231d17}
 .copick .cprow small{display:block;color:#8a7d6e;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.copick .cprow i{flex:none;font-style:normal;font-size:12.5px;font-weight:800;color:#f2542d;background:#fff1e6;padding:5px 9px;border-radius:99px}
+.copick .cprow i{flex:none;font-style:normal;font-size:12.5px;font-weight:800;color:#ff4208;background:#fff1e6;padding:5px 9px;border-radius:99px}
 .copick .cpnone{padding:22px;text-align:center;color:#8a7d6e;font-size:13.5px}
 .copick .cpf{margin-top:18px;padding:16px;border-radius:18px;border:1px dashed #e2d3bd;color:#6b5f52;font-size:13px;line-height:1.5}
 .copick .cpf b{display:block;color:#231d17;font-size:14px;margin-bottom:2px}
@@ -988,7 +988,7 @@ body.tester .toast{margin-top:36px}
 
 <header class="top">
   <div class="bar">
-    <div class="logo" aria-label="부강면"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M35.5 32C35.5 32 26 24 26 15.5A9.5 9.5 0 0 1 45 15.5C45 24 35.5 32 35.5 32Z" fill="#ffb400"/><circle cx="35.5" cy="15.5" r="3.6" fill="#fff"/><path d="M17 46.5C17 46.5 3.5 35.5 3.5 25.5A13.5 13.5 0 0 1 30.5 25.5C30.5 35.5 17 46.5 17 46.5Z" fill="#ff5a2c" stroke="#fff" stroke-width="2.8" paint-order="stroke"/><path d="M9.5 22.5H24.5C24.5 27.7 21.3 30.5 17 30.5S9.5 27.7 9.5 22.5Z" fill="#fff"/><rect x="14.5" y="30" width="5" height="2" rx="1" fill="#fff"/></svg><span class="lname">부강면</span></div>
+    <div class="logo" aria-label="부강면"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M35.5 32C35.5 32 26 24 26 15.5A9.5 9.5 0 0 1 45 15.5C45 24 35.5 32 35.5 32Z" fill="#ffb400"/><circle cx="35.5" cy="15.5" r="3.6" fill="#fff"/><path d="M17 46.5C17 46.5 3.5 35.5 3.5 25.5A13.5 13.5 0 0 1 30.5 25.5C30.5 35.5 17 46.5 17 46.5Z" fill="#ff4208" stroke="#fff" stroke-width="2.8" paint-order="stroke"/><path d="M9.5 22.5H24.5C24.5 27.7 21.3 30.5 17 30.5S9.5 27.7 9.5 22.5Z" fill="#fff"/><rect x="14.5" y="30" width="5" height="2" rx="1" fill="#fff"/></svg><span class="lname">부강면</span></div>
     <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="식당 검색 · 새 맛집 등록" autocomplete="off" enterkeyhint="search"><button type="button" class="qx" id="qx" hidden aria-label="검색어 지우기"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></label>
     <button class="mebtn guest" id="meBtn" hidden aria-label="로그인"><span class="mel">로그인</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </div>
@@ -1450,8 +1450,8 @@ map.on('load',()=>{
  try{map.setLight({anchor:'viewport',intensity:0.04,color:'#ffffff',position:[1.15,210,40]})}catch(e){}
  /* 가게가 있는 건물 강조 */
  map.addSource('bhl',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
- map.addLayer({id:'bhl-fill',type:'fill',source:'bhl',paint:{'fill-color':'#ff5a2c','fill-opacity':0.22}});
- map.addLayer({id:'bhl-line',type:'line',source:'bhl',layout:{'line-join':'round'},paint:{'line-color':'#ff5a2c','line-width':3}});
+ map.addLayer({id:'bhl-fill',type:'fill',source:'bhl',paint:{'fill-color':'#ff4208','fill-opacity':0.22}});
+ map.addLayer({id:'bhl-line',type:'line',source:'bhl',layout:{'line-join':'round'},paint:{'line-color':'#ff4208','line-width':3}});
  /* 경로 */
  map.addSource('route',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addLayer({id:'route-case',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':10}});
@@ -1683,7 +1683,7 @@ function bldGroups(list){
  bldCache={sig,list,groups};return groups;
 }
 const byTime=(a,b)=>getT(a,mode).min-getT(b,mode).min;
-const grpCol=ps=>GM?(ps.every(p=>p.co===ps[0].co)?coColor(ps[0].co):'#3a3a40'):ps.every(p=>p.cat===ps[0].cat)?CATS[ps[0].cat]:'#ff5a36';
+const grpCol=ps=>GM?(ps.every(p=>p.co===ps[0].co)?coColor(ps[0].co):'#3a3a40'):ps.every(p=>p.cat===ps[0].cat)?CATS[ps[0].cat]:'#ff4208';
 /* 전체 지도: 묶음 동그라미를 회사 색으로 (한 회사면 단색, 여러 회사면 회사 색 조각) */
 function cluBg(ps){const cs=[...new Set(ps.map(p=>p.co))].sort().slice(0,4).map(coColor);if(cs.length<2)return cs[0]||'';const k=100/cs.length;return `conic-gradient(${cs.map((c,i)=>`${c} ${i*k}% ${(i+1)*k}%`).join(',')})`}
 /* 건물 핀: 건물마다 하나 (가게 묶음이 바뀌면 새로 만듦) */
@@ -2887,7 +2887,7 @@ function introHTML(){
  <h1>우리 회사 사람들이<br><em>진짜 가는 맛집</em></h1>
  <p class="gi-lead">같은 회사 동료들이 직접 가 보고 남긴 후기로 채우는 회사 근처 점심 지도예요.</p>
  <div class="gi-feats">
-  <div>${ic('#f2542d','<path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19"/><circle cx="10" cy="7.5" r="3.5"/><path d="M20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.2a3.5 3.5 0 0 1 0 6.6"/>')}<span><b>우리 회사끼리 보는 후기</b><small>'우리 회사만' 후기는 인증한 동료끼리만 봐요</small></span></div>
+  <div>${ic('#ff4208','<path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19"/><circle cx="10" cy="7.5" r="3.5"/><path d="M20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.2a3.5 3.5 0 0 1 0 6.6"/>')}<span><b>우리 회사끼리 보는 후기</b><small>'우리 회사만' 후기는 인증한 동료끼리만 봐요</small></span></div>
   <div>${ic('#12a05a','<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>')}<span><b>다른 회사와 나누는 전체 지도</b><small>'전체 공개' 후기는 다른 회사 사람들과 함께 봐요</small></span></div>
   <div>${ic('#2f6bff','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/>')}<span><b>회사에서 몇 분?</b><small>차·도보 이동 시간과 길찾기를 바로</small></span></div>
  </div>

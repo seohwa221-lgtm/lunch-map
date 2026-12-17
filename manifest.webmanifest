@@ -11,7 +11,7 @@
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#fbf1df",
-  "theme_color": "#ff5a2c",
+  "theme_color": "#ff4208",
   "categories": ["food", "lifestyle", "social"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
