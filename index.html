@@ -1663,8 +1663,10 @@ const DECO_MINZ=14.5;
 const DECO_ROADS=new Set(['motorway','trunk','primary','secondary','tertiary','minor']);
 const DECO_COLS=['#ff9eb5','#7fd6c0','#ffd166','#8ec5ff','#c3a6ff','#ffad85'];
 const mppNow=()=>40075016.686*Math.cos(map.getCenter().lat*Math.PI/180)/(512*2**map.getZoom());
-function decoVisible(c){const W=DECO.w,H=DECO.h,M=40,out=[];let run=[];
- const inS=c.map(ll=>{const q=map.project(ll);return q.x>-M&&q.y>-M&&q.x<W+M&&q.y<H+M});
+function decoVisible(c){const W=DECO.w,H=DECO.h,pd=pad(),out=[];let run=[];
+ /* 목록 패널·아래 시트에 가려진 곳은 빼고, 실제로 지도가 보이는 부분만 */
+ const x0=Math.max(-40,pd.left-60),y0=Math.max(-40,pd.top-90),x1=W+40,y1=H-Math.max(0,pd.bottom-60);
+ const inS=c.map(ll=>{const q=map.project(ll);return q.x>x0&&q.y>y0&&q.x<x1&&q.y<y1});
  /* 양 끝 중 하나라도 화면 안에 있는 선분은 살림 */
  for(let i=1;i<c.length;i++){if(inS[i-1]||inS[i]){if(!run.length)run.push(c[i-1]);run.push(c[i])}else if(run.length){out.push(run);run=[]}}
  if(run.length)out.push(run);return out}
@@ -1718,7 +1720,7 @@ function decoTick(now){
  DECO.raf=0;if(document.hidden||DECO.moving||!DECO.items.length)return;
  if(DECO.last&&now-DECO.last<32){DECO.raf=requestAnimationFrame(decoTick);return} /* 초당 30번이면 충분 */
  const dt=DECO.last?Math.min(.1,(now-DECO.last)/1000):0;DECO.last=now;
- const ctx=DECO.ctx,z=map.getZoom(),s=Math.max(.8,Math.min(1.35,.9+(z-15)*.22)),mpp=mppNow();
+ const ctx=DECO.ctx,z=map.getZoom(),s=Math.max(.95,Math.min(1.5,1.05+(z-15)*.22)),mpp=mppNow();
  ctx.clearRect(0,0,DECO.w,DECO.h);
  DECO.items.forEach((it,k)=>{
   it.d+=it.v*dt;
