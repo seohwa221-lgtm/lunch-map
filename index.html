@@ -288,7 +288,7 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .sublab{font-size:13px;font-weight:600;color:var(--sub);margin:6px 0 7px}
 .hold{margin-top:8px;font-size:12.5px;color:var(--sub);line-height:1.5}.hold b{color:var(--ink)}
 .hprev{margin-top:10px;font-size:12.5px;color:var(--sub);line-height:1.5}
-.hours textarea{margin-top:6px;height:86px;line-height:1.5}
+.hours textarea{margin-top:6px;height:116px;line-height:1.5}
 .ynrow{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:14px;background:var(--soft);font-weight:600}
 .yn{display:flex;gap:6px}.yn button{height:34px;padding:0 14px;border-radius:10px;background:#fff;font-weight:600;font-size:13.5px;border:0}.yn button.on{background:var(--ink);color:#fff}
 .locbtn{width:100%;min-height:52px;border-radius:14px;border:1.5px dashed #cfd1d6;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;color:var(--sub);padding:8px 12px}
@@ -3367,7 +3367,6 @@ PAGES.profile={title:()=>{const u=users.get(pg.arg);return u?esc(u.team):'프로
   ${u.bio?`<p class="pbio">${esc(u.bio)}</p>`:uid===me?'<p class="pbio none">소개를 적어 보세요</p>':''}
   <div class="pbtns">${uid===me?`<button class="pill ghost" data-page="editprofile">프로필 편집</button><button class="pill ghost" data-page="invite">동료 초대</button>`
    :`<button class="pill ${following.has(uid)?'ghost':''}" data-follow="${esc(uid)}">${following.has(uid)?'팔로잉':'팔로우'}</button><button class="pill ghost" data-pshare="1">공유</button>`}</div>
-  ${isSuperMe()?`<div style="padding:0 16px 8px"><button class="pill ghost sm" data-page="uedit" data-arg="${esc(uid)}">운영자: 이 사람 정보·소속 바꾸기</button></div>`:''}
   ${isCoAdmin(u.co)&&uid!==me?`<div class="padm">관리자에게만 보이는 정보 · 이 사람의 가게 ${places.filter(p=>p.uid===uid).length} · 후기 ${posts?posts.length:'-'} · 사진 ${ph}</div>`:''}
   </section>
   <div class="ptabs"><button data-tab="grid" class="${t==='grid'?'on':''}" aria-label="격자">${IC_GRID}</button><button data-tab="list" class="${t==='list'?'on':''}" aria-label="목록">${IC_LIST}</button></div>
