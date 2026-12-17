@@ -75,7 +75,7 @@
 │     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/62">#62</a> 나만 보기 공개 범위  <sub>12/17 13:01</sub>
 │     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/63">#63</a> 내 후기 고치기 버튼  <sub>12/17 13:19</sub>
 │
-├─ <b>🔐 로그인·가입</b>  <sub>12</sub>
+├─ <b>🔐 로그인·가입</b>  <sub>13</sub>
 │  ├─ 회사 메일 로그인
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/15">#15</a> 회사 메일로만 로그인  <sub>12/16 08:56</sub>
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/16">#16</a> 자동 로그인 · 마이페이지  <sub>12/16 09:17</sub>
@@ -91,7 +91,8 @@
 │  └─ 소속
 │     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/64">#64</a> 회사 메일이면 바로 그 회사  <sub>12/17 13:24</sub>
 │     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/67">#67</a> 회사 메일 계정 소속 고정  <sub>12/17 13:37</sub>
-│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/69">#69</a> 고정 계정은 다른 회사 안 보임  <sub>12/17 14:53</sub>
+│     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/69">#69</a> 고정 계정은 다른 회사 안 보임  <sub>12/17 14:53</sub>
+│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/103">#103</a> 근무지 고르기 · 추가 요청  <sub>12/17 22:40</sub>
 │
 ├─ <b>🛠️ 운영·관리</b>  <sub>10</sub>
 │  ├─ 운영자
