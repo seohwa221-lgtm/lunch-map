@@ -1295,7 +1295,8 @@ function sheetPx(){const H=innerHeight-tabPx();return sheetState==='mini'?118:sh
 function setSheet(s){sheetState=s;document.documentElement.style.setProperty('--sheetH',sheetPx()+'px')}
 const folded=()=>document.body.classList.contains('folded');
 const gmH=()=>document.body.classList.contains('hasgm')?44:0;
-const pad=()=>isDesk()?{top:110+gmH(),bottom:60,left:folded()?60:400,right:190}:{top:150+gmH(),bottom:Math.min(sheetPx(),innerHeight*0.5)+40+tabPx(),left:50,right:90};
+/* PC 위쪽 여백: 검색창·칩 줄 아래로 핀 머리(40px)까지 보이게 */
+const pad=()=>isDesk()?{top:160+gmH(),bottom:60,left:folded()?60:400,right:190}:{top:150+gmH(),bottom:Math.min(sheetPx(),innerHeight*0.5)+40+tabPx(),left:50,right:90};
 
 const map=new maplibregl.Map({
  container:'map',style:'https://tiles.openfreemap.org/styles/liberty',
