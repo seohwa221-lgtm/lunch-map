@@ -15,7 +15,8 @@ rules_version = '2';
 // - 가게 정보는 같은 회사 사람 누구나 고칠 수 있음(마지막 수정자·시각 같이 저장). 가게 삭제·후기 수정은 쓴 사람만
 // - 카카오 정책: 카카오에서 고른 가게는 장소 ID(kid)·링크(kurl)만 저장하고 이름·주소는 저장하지 않음
 // [관리자]
-// - 역할 3가지 (2026-12-17): 운영자(SUPER, 아래 uid 목록 = 서화) / 회사 관리자(companies.admins, 운영자만 지정) / 일반 이용자
+// - 역할 3가지 (2026-12-17): 운영자(SUPER, 아래 uid 목록 = 서화) / 회사 관리자(companies.admins) / 일반 이용자
+// - 회사 관리자 지정: 운영자, 또는 그 회사 관리자가 같은 회사 사람을 올림. 다른 관리자 빼기는 운영자만, 본인 그만두기는 누구나
 // - 회사 관리자는 자기 회사 글 숨기기(hid)·삭제, 신고 정리, 명함 승인·거절, 회사에서 내보내기, 멤버 미리 등록(roster), 회사 이름·출발지 수정
 // - 회사를 처음 등록한 사람도 일반 이용자 (자동으로 관리자가 되지 않음)
 // [보안 점검 2026-12-17]
@@ -207,6 +208,33 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/sites/$(d.site)).data.co == d.co);
     }
 
+    // ---------- 회사 관리자 지정 (2026-12-17) ----------
+    // 회사 관리자는 같은 회사 사람을 관리자로 올릴 수 있음(한 번에 한 명, 맨 뒤에 붙이기). 다른 관리자 빼기는 운영자만, 본인 그만두기는 됨
+    // '같은 회사 사람' = myCo()와 같은 판단: members 문서가 있으면 그 회사, 없으면 가입 메일(private.email, 본인이 인증된 메일로만 씀)의 도메인 회사
+    function coMemberOf(t, co) {
+      return t is string && t.size() > 0 && t.size() <= 128
+        && !exists(/databases/$(database)/documents/testers/$(t))
+        && get(/databases/$(database)/documents/users/$(t)).data.co == co
+        && (exists(/databases/$(database)/documents/members/$(t))
+          ? get(/databases/$(database)/documents/members/$(t)).data.co == co
+          : get(/databases/$(database)/documents/domains/$(get(/databases/$(database)/documents/private/$(t)).data.email.lower().split('@')[1])).data.co == co);
+    }
+    function adminAdd(co) {
+      let old = resource.data.get('admins', []);
+      let nw = request.resource.data.get('admins', []);
+      return nw.size() == old.size() + 1
+        && nw == old.concat([nw[nw.size() - 1]])
+        && !(nw[nw.size() - 1] in old)
+        && coMemberOf(nw[nw.size() - 1], co);
+    }
+    function adminQuit() {
+      let old = resource.data.get('admins', []);
+      let nw = request.resource.data.get('admins', []);
+      return request.auth.uid in old && !(request.auth.uid in nw)
+        && nw.size() == old.size() - 1
+        && nw.toSet() == old.toSet().difference([request.auth.uid].toSet());
+    }
+
     // ---------- 회사 ----------
     match /companies/{co} {
       allow read: if true;
@@ -225,7 +253,7 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.ts is int
         && getAfter(/databases/$(database)/documents/domains/$(dom())).data.co == co;
-      // 회사 관리자: 이름·출발지·위치 고치기. 회사 관리자 목록(admins)·숨김(hidden)은 운영자만
+      // 회사 관리자: 이름·출발지·위치 고치기, 같은 회사 사람을 관리자로 올리기·본인 그만두기. 숨김(hidden)·색(color)과 다른 관리자 빼기는 운영자만
       allow update: if mod(co)
         && changed().hasOnly(['name', 'origin', 'addr', 'lat', 'lng', 'admins', 'hidden', 'color'])
         // 전체 지도 마커 대표색(#rrggbb): 운영자만. 비어 있으면 앱이 기본색을 자동 배정
@@ -234,7 +262,9 @@ service cloud.firestore {
         && str(request.resource.data.get('addr', ''), 0, 60)
         && inKorea(request.resource.data)
         && request.resource.data.get('admins', []) is list && request.resource.data.get('admins', []).size() <= 10
-        && (!changed().hasAny(['admins', 'hidden', 'color']) || isSuper());
+        // 관리자 목록(admins): 운영자는 마음대로. 회사 관리자는 같은 회사 사람 한 명을 더하거나, 자기만 빼기(그만두기)
+        && (!changed().hasAny(['admins', 'hidden', 'color']) || isSuper()
+          || (changed().hasOnly(['admins']) && (adminAdd(co) || adminQuit())));
       allow delete: if isSuper();
     }
     match /domains/{d} {

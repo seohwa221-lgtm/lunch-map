@@ -4500,6 +4500,19 @@ function siteAdminClick(t){
    .catch(err=>{console.error(err);ad.disabled=false;toast('추가하지 못했어요')});return true}
  return false;
 }
+/* 회사 관리자 지정: 운영자 또는 그 회사 관리자. 같은 회사 사람만(규칙이 소속을 다시 검사), 한 번에 한 명 맨 뒤에 붙임 */
+function canPromote(uid){
+ if(!isCoAdmin(CO)||!uid||uid===cloud.uid||SUPER.includes(uid)||testerUids().has(uid))return false;
+ const c=companies.get(CO)||{},ad=Array.isArray(c.admins)?c.admins:[];
+ const u=users.get(uid);return !ad.includes(uid)&&ad.length<10&&(!u||!u.co||u.co===CO);
+}
+function promoteAdmin(uid,btn){
+ const {db,fs}=cloud,c=companies.get(CO)||{},ad=Array.isArray(c.admins)?c.admins:[];
+ if(ad.includes(uid)){toast('이미 관리자예요');return}
+ if(ad.length>=10){toast('관리자는 한 회사에 10명까지예요');return}
+ fs.updateDoc(fs.doc(db,'companies',CO),{admins:ad.concat(uid)}).then(()=>{toast(nameOf(uid,'그 사람')+'님을 관리자로 지정했어요');drawPage(false)})
+  .catch(err=>{console.error(err);if(btn)btn.disabled=false;toast('지정하지 못했어요. 회사 메일 인증이나 명함·초대로 이 회사 소속이 확인된 사람만 관리자로 올릴 수 있어요')});
+}
 PAGES.admin={title:'관리자',
  on(){
   if(!isCoAdmin(CO)&&!isSuperMe())return;const {db,fs}=cloud;
@@ -4542,7 +4555,7 @@ PAGES.admin={title:'관리자',
    const l=coUsers.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
    return tabs+`<div class="pintro">가입자 ${l.length}명 · 메일은 관리자만 볼 수 있어요</div><div class="ulist">${l.map(u=>{const c=cnt(u.uid),pv=adminEmails&&adminEmails.get(u.uid)||allAdm.priv.get(u.uid);
     const mb=coMembers&&coMembers.get(u.uid);
-    return `<div class="urow" data-user="${esc(u.uid)}">${avHTML(u.uid,44)}<div><b>${esc(u.team)}${SUPER.includes(u.uid)?' <em class="admtag">운영자</em>':testerUids().has(u.uid)?' <em class="admtag">시험 계정</em>':(companies.get(CO)||{}).admins&&companies.get(CO).admins.includes(u.uid)?' <em class="admtag">관리자</em>':''}${mb?`<span class="vlab">${esc(VIA_NAME[mb.via]||'')}</span>`:''}</b><small>${esc(pv?pv.email:'메일 정보 없음')} · 가입 ${u.ts?esc(fmtWhen(u.ts)):'-'}${mb?' · '+(mb.via==='invite'?esc(nameOf(mb.by,'동료'))+' 초대':mb.via==='roster'?esc(nameOf(mb.by,'관리자'))+' 미리 등록':mb.via==='admin'?'운영자가 소속 지정':esc(nameOf(mb.by,'관리자'))+' 승인'):''}</small><small>가게 ${c.p} · 후기 ${c.r} · 받은 좋아요 ${c.l}${c.last?' · 최근 후기 '+esc(fmtWhen(c.last)):''}</small>${!nameGood2(u)&&!testerUids().has(u.uid)?`<small class="nmbad">이름이 '팀 · 이름' 형식이 아니에요 · 다음 접속 때 다시 적게 돼요</small>`:''}${isSuperMe()||isCoAdmin(CO)?`<div class="abtns" style="margin-top:6px">${isSuperMe()?`<button data-uedit="${esc(u.uid)}">정보 바꾸기</button>`:isCoAdmin(CO)&&!SUPER.includes(u.uid)?`<button data-uedit="${esc(u.uid)}">이름·팀 고치기</button>`:''}${mb&&u.uid!==cloud.uid?`<button class="red" data-akick="${esc(u.uid)}">${delArm==='k'+u.uid?'한 번 더 누르면 내보내기':'회사에서 내보내기'}</button>`:''}</div>`:''}</div></div>`}).join('')}</div>`;
+    return `<div class="urow" data-user="${esc(u.uid)}">${avHTML(u.uid,44)}<div><b>${esc(u.team)}${SUPER.includes(u.uid)?' <em class="admtag">운영자</em>':testerUids().has(u.uid)?' <em class="admtag">시험 계정</em>':(companies.get(CO)||{}).admins&&companies.get(CO).admins.includes(u.uid)?' <em class="admtag">관리자</em>':''}${mb?`<span class="vlab">${esc(VIA_NAME[mb.via]||'')}</span>`:''}</b><small>${esc(pv?pv.email:'메일 정보 없음')} · 가입 ${u.ts?esc(fmtWhen(u.ts)):'-'}${mb?' · '+(mb.via==='invite'?esc(nameOf(mb.by,'동료'))+' 초대':mb.via==='roster'?esc(nameOf(mb.by,'관리자'))+' 미리 등록':mb.via==='admin'?'운영자가 소속 지정':esc(nameOf(mb.by,'관리자'))+' 승인'):''}</small><small>가게 ${c.p} · 후기 ${c.r} · 받은 좋아요 ${c.l}${c.last?' · 최근 후기 '+esc(fmtWhen(c.last)):''}</small>${!nameGood2(u)&&!testerUids().has(u.uid)?`<small class="nmbad">이름이 '팀 · 이름' 형식이 아니에요 · 다음 접속 때 다시 적게 돼요</small>`:''}${isSuperMe()||isCoAdmin(CO)?`<div class="abtns" style="margin-top:6px">${isSuperMe()?`<button data-uedit="${esc(u.uid)}">정보 바꾸기</button>`:isCoAdmin(CO)&&!SUPER.includes(u.uid)?`<button data-uedit="${esc(u.uid)}">이름·팀 고치기</button>`:''}${canPromote(u.uid)?`<button data-apromo="${esc(u.uid)}">${delArm==='m'+u.uid?'한 번 더 누르면 관리자로 지정':'관리자로 지정'}</button>`:''}${mb&&u.uid!==cloud.uid?`<button class="red" data-akick="${esc(u.uid)}">${delArm==='k'+u.uid?'한 번 더 누르면 내보내기':'회사에서 내보내기'}</button>`:''}</div>`:''}</div></div>`}).join('')}</div>`;
   }
   if(t==='roster')return tabs+'<div class="epf">'+rosterHTML()+'</div>';
   if(t==='site')return tabs+siteAdminHTML();
@@ -4558,8 +4571,9 @@ PAGES.admin={title:'관리자',
   <div class="field"><span>회사 출발 위치</span><button class="locbtn set" data-acpick="1">${IC.pin}${c.lat.toFixed(5)}, ${c.lng.toFixed(5)} · 지도에서 다시 찍기</button></div>
   <div class="field"><span>메일 도메인</span><div class="ro">${(c.domains||[]).map(d=>'@'+esc(d)).join(', ')}</div></div>
   <button class="submit" data-acsave="1">회사 정보 저장</button>
-  <div class="field" style="margin-top:22px"><span>회사 관리자 ${ad.length}명</span><div class="ulist">${ad.map(uid=>`<div class="urow">${avHTML(uid,36)}<div><b>${esc(nameOf(uid,'(프로필 없음)'))}</b></div>${isSuperMe()?`<button class="pill sm ghost" data-acrm="${esc(uid)}">빼기</button>`:''}</div>`).join('')}${ad.length?'':'<div class="ro">아직 없어요. 운영자가 지정해요</div>'}</div>
-  ${isSuperMe()?`<select id="acAdd"><option value="">회사 관리자로 지정할 사람 고르기</option>${coUsers.filter(u=>!ad.includes(u.uid)).map(u=>`<option value="${esc(u.uid)}">${esc(u.team)}</option>`).join('')}</select><button class="btn" style="width:100%;margin-top:8px" data-acadd="1">회사 관리자로 지정</button>`:'<small class="ro">회사 관리자 지정·해제는 운영자만 할 수 있어요</small>'}</div>
+  <div class="field" style="margin-top:22px"><span>회사 관리자 ${ad.length}명</span><div class="ulist">${ad.map(uid=>`<div class="urow">${avHTML(uid,36)}<div><b>${esc(nameOf(uid,'(프로필 없음)'))}${uid===cloud.uid?' (나)':''}</b></div>${isSuperMe()?`<button class="pill sm ghost" data-acrm="${esc(uid)}">빼기</button>`:uid===cloud.uid?`<button class="pill sm ghost" data-acquit="1">${delArm==='quit'?'한 번 더 누르면 그만두기':'그만두기'}</button>`:''}</div>`).join('')}${ad.length?'':'<div class="ro">아직 없어요</div>'}</div>
+  ${(()=>{const cand=coUsers.filter(u=>canPromote(u.uid)||(isSuperMe()&&!ad.includes(u.uid)));return `<select id="acAdd"><option value="">회사 관리자로 지정할 사람 고르기</option>${cand.map(u=>`<option value="${esc(u.uid)}">${esc(u.team)}</option>`).join('')}</select><button class="btn" style="width:100%;margin-top:8px" data-acadd="1">회사 관리자로 지정</button>`})()}
+  <small class="ro">관리자는 신고 정리·글 숨기기·가입 승인·회사에서 내보내기를 할 수 있어요. ${isSuperMe()?'운영자는 누구든 빼거나 넣을 수 있어요':'같은 회사 사람을 관리자로 올릴 수 있고, 다른 관리자를 빼는 건 운영자만 할 수 있어요'}</small></div>
   ${isSuperMe()?`<div class="field" style="margin-top:22px"><span>전체 지도 마커 색 (운영자 전용)</span><div style="display:flex;gap:8px;align-items:center"><input type="color" id="acColor" value="${esc(coColor(CO))}" style="width:56px;height:40px;padding:0;border:0;background:none"><button class="btn" style="flex:1" data-accolor="1">이 색으로 저장</button><button class="btn" data-accolor="auto">자동</button></div><small>비슷한 색의 회사가 있으면 앱이 자동으로 조금 다르게 보여 줘요</small></div>`:''}
   ${isSuperMe()?`<div class="field" style="margin-top:22px"><span>운영자 전용</span><button class="btn" style="width:100%" data-achide="1">${c.hidden?'회사 목록에 다시 보이기':'회사 목록에서 숨기기'}</button></div>`:''}
   </div>`;
@@ -4585,6 +4599,7 @@ PAGES.admin={title:'관리자',
     toast(r.nm+'님을 '+coInfo(co).name+'(으)로 승인했어요');loadMembers();allAdm.at=0}).catch(err=>{console.error(err);ap.disabled=false;toast('승인하지 못했어요')});return true}
   const rj=t.closest('[data-crej]');if(rj){const uid=rj.dataset.crej,sel=pageEl.querySelector(`select[data-crwhy="${CSS.escape(uid)}"]`),why=(sel&&sel.value||'기타').slice(0,60);rj.disabled=true;
    fs.updateDoc(fs.doc(db,'cardReqs',uid),{st:'no',img:'',why}).then(()=>toast('거절했어요. 명함 사진은 지웠어요')).catch(err=>{console.error(err);rj.disabled=false;toast('거절하지 못했어요')});return true}
+  const pm=t.closest('[data-apromo]');if(pm){const uid=pm.dataset.apromo;if(delArm!=='m'+uid){delArm='m'+uid;drawPage(false);return true}pm.disabled=true;delArm=null;promoteAdmin(uid,pm);return true}
   const kk=t.closest('[data-akick]');if(kk){const uid=kk.dataset.akick;if(delArm!=='k'+uid){delArm='k'+uid;drawPage(false);return true}kk.disabled=true;
    const em=((adminEmails&&adminEmails.get(uid))||allAdm.priv.get(uid)||{}).email;
    fs.deleteDoc(fs.doc(db,'members',uid)).then(()=>{delArm=null;toast('회사에서 내보냈어요');loadMembers();
@@ -4604,8 +4619,10 @@ PAGES.admin={title:'관리자',
    if(coEdit&&coEdit.ll){ch.lat=coEdit.ll.lat;ch.lng=coEdit.ll.lng}
    fs.updateDoc(fs.doc(db,'companies',CO),ch).then(()=>{coEdit=null;toast('회사 정보를 저장했어요')}).catch(err=>{console.error(err);toast('저장하지 못했어요')});return true}
   const rm=t.closest('[data-acrm]');if(rm){if(!isSuperMe())return true;fs.updateDoc(fs.doc(db,'companies',CO),{admins:(c.admins||[]).filter(x=>x!==rm.dataset.acrm)}).then(()=>toast('관리자에서 뺐어요')).catch(()=>toast('바꾸지 못했어요'));return true}
-  if(t.closest('[data-acadd]')){if(!isSuperMe())return true;const v=$('#acAdd').value;if(!v){toast('사람을 골라 주세요');return true}
-   fs.updateDoc(fs.doc(db,'companies',CO),{admins:(c.admins||[]).concat(v)}).then(()=>toast('관리자로 지정했어요')).catch(()=>toast('바꾸지 못했어요'));return true}
+  if(t.closest('[data-acadd]')){if(!isCoAdmin(CO))return true;const v=$('#acAdd').value;if(!v){toast('사람을 골라 주세요');return true}
+   promoteAdmin(v);return true}
+  const aq=t.closest('[data-acquit]');if(aq){if(delArm!=='quit'){delArm='quit';drawPage(false);return true}aq.disabled=true;
+   fs.updateDoc(fs.doc(db,'companies',CO),{admins:(c.admins||[]).filter(x=>x!==cloud.uid)}).then(()=>{delArm=null;toast('관리자를 그만뒀어요');closePage()}).catch(err=>{console.error(err);aq.disabled=false;toast('바꾸지 못했어요')});return true}
   const cb=t.closest('[data-accolor]');if(cb){if(!isSuperMe())return true;const v=cb.dataset.accolor==='auto'?fs.deleteField():$('#acColor').value;
    fs.updateDoc(fs.doc(db,'companies',CO),{color:v}).then(()=>toast('마커 색을 바꿨어요')).catch(()=>toast('바꾸지 못했어요'));return true}
   if(t.closest('[data-achide]')){fs.updateDoc(fs.doc(db,'companies',CO),{hidden:!c.hidden}).then(()=>toast('바꿨어요')).catch(()=>toast('바꾸지 못했어요'));return true}
