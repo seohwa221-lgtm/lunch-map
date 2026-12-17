@@ -5,7 +5,7 @@ rules_version = '2';
 // [회사]
 // - 회사마다 지도가 따로 있음. 모든 글(가게·후기·사진·댓글·신고)에 회사 번호(co)가 붙음
 // - 회사 메일 도메인 → 회사 번호는 domains/{도메인} 문서가 정함. 메일 인증을 마친 계정의 도메인이 등록돼 있으면 그 회사 사람
-// - 아직 등록 안 된 회사 메일로 인증한 사람은 자기 회사를 새로 등록할 수 있고(그 사람이 회사 관리자), gmail·naver 같은 개인 메일은 안 됨
+// - 아직 등록 안 된 회사 메일로 인증한 사람은 자기 회사를 새로 등록할 수 있고(그 사람도 일반 이용자), gmail·naver 같은 개인 메일은 안 됨
 // [공개 범위]
 // - 지도(가게)·회사 목록·프로필·팔로우는 로그인 없이 누구나 볼 수 있음
 // - 후기(reviews)·사진·댓글은 '전체 공개'(vis=all)면 누구나, '우리 회사만'(vis=co)이면 같은 회사 사람만 볼 수 있음
@@ -14,14 +14,15 @@ rules_version = '2';
 // - 가게 정보는 같은 회사 사람 누구나 고칠 수 있음(마지막 수정자·시각 같이 저장). 가게 삭제·후기 수정은 쓴 사람만
 // - 카카오 정책: 카카오에서 고른 가게는 장소 ID(kid)·링크(kurl)만 저장하고 이름·주소는 저장하지 않음
 // [관리자]
-// - 전체 관리자(SUPER, 아래 uid 목록)와 회사 관리자(companies.admins)는 자기 회사 글을 숨기거나(hid) 지우고, 신고를 정리할 수 있음
+// - 관리자는 전체 관리자(SUPER, 아래 uid 목록 = 서화 계정) 한 명뿐. 글 숨기기(hid)·삭제, 신고 정리, 명함 승인, 회사에서 내보내기, 회사 정보 수정은 SUPER만
+// - 회사별 관리자 역할은 없앰(2026-12-17). 회사를 처음 등록한 사람도 일반 이용자. companies.admins는 더 이상 쓰지 않음
 // [보안 점검 2026-12-17]
 // - 시험 계정 예외 삭제, 가게 문서 이름은 영문·숫자·_·-만(화면에 끼워 넣는 코드 차단)
 // - 큰 사진(photoData·photoMd)은 번호로 하나씩만 열 수 있고 목록 조회는 막음('우리 회사만' 사진 보호)
 // - 신고 목록은 그 회사 사람·관리자·신고한 본인만 읽음 / 알림은 실제 팔로우·내 글에 대한 것만 보낼 수 있음
 // [회사 메일 없이 들어오기 2026-12-17]
 // - 회사 메일 인증이 어려운 사람은 개인 메일(인증 필수)로 가입한 뒤 둘 중 하나로 회사 사람이 됨 → members/{uid} 문서
-//   1) 명함 인증: cardReqs/{uid}에 명함 사진을 올리면 그 회사 관리자(또는 전체 관리자)가 승인. 승인하면 명함 문서를 반드시 같이 지움
+//   1) 명함 인증: cardReqs/{uid}에 명함 사진을 올리면 관리자(SUPER)가 승인. 승인하면 명함 문서를 반드시 같이 지움
 //   2) 동료 초대: 같은 회사 사람이 만든 초대(invites/{코드}, 7일·최대 30명)로 바로 가입. 쓸 때마다 사용 횟수가 1씩 늘어남
 // - 메일 도메인으로 정해진 회사가 있으면 그게 먼저(members는 무시)
 service cloud.firestore {
@@ -73,10 +74,9 @@ service cloud.firestore {
     function isSuper() {
       return request.auth != null && request.auth.uid in SUPER();
     }
-    // 그 회사의 관리자(또는 전체 관리자)인지
+    // 관리자인지: 전체 관리자(SUPER)만. (co는 예전 호출 모양을 유지하려고 남겨 둔 인자)
     function mod(co) {
-      return isSuper() || (signedIn() && co is string
-        && request.auth.uid in get(/databases/$(database)/documents/companies/$(co)).data.get('admins', []));
+      return isSuper();
     }
     function isOwner() {
       return signedIn() && resource.data.uid == request.auth.uid;
@@ -127,29 +127,28 @@ service cloud.firestore {
     // ---------- 회사 ----------
     match /companies/{co} {
       allow read: if true;
-      // 아직 등록 안 된 내 회사 메일 도메인으로 새 회사 만들기 (만든 사람이 회사 관리자). domains 문서와 같이 만들어야 함
+      // 아직 등록 안 된 내 회사 메일 도메인으로 새 회사 만들기 (만든 사람도 일반 이용자, 관리 권한 없음). domains 문서와 같이 만들어야 함
       allow create: if verified() && !publicMail(dom())
         && !exists(/databases/$(database)/documents/domains/$(dom()))
         && !isMem()
         && co.matches('^[a-z0-9-]{2,30}$')
         && request.resource.data.keys().hasOnly(['name', 'origin', 'addr', 'lat', 'lng', 'domains', 'admins', 'uid', 'ts'])
-        && request.resource.data.keys().hasAll(['name', 'origin', 'lat', 'lng', 'domains', 'admins', 'uid', 'ts'])
+        && request.resource.data.keys().hasAll(['name', 'origin', 'lat', 'lng', 'domains', 'uid', 'ts'])
         && str(request.resource.data.name, 1, 30) && str(request.resource.data.origin, 1, 30)
         && str(request.resource.data.get('addr', ''), 0, 60)
         && inKorea(request.resource.data)
         && request.resource.data.domains == [dom()]
-        && request.resource.data.admins == [request.auth.uid]
+        && request.resource.data.get('admins', []) == []
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.ts is int
         && getAfter(/databases/$(database)/documents/domains/$(dom())).data.co == co;
-      // 회사 관리자: 이름·출발지·위치·관리자 목록 고치기. 숨김(hidden)은 전체 관리자만
-      allow update: if mod(co)
+      // 전체 관리자만: 이름·출발지·위치·숨김 고치기 (예전 admins 필드는 비우기만 허용)
+      allow update: if isSuper()
         && changed().hasOnly(['name', 'origin', 'addr', 'lat', 'lng', 'admins', 'hidden'])
         && str(request.resource.data.name, 1, 30) && str(request.resource.data.origin, 1, 30)
         && str(request.resource.data.get('addr', ''), 0, 60)
         && inKorea(request.resource.data)
-        && request.resource.data.admins is list && request.resource.data.admins.size() >= 1 && request.resource.data.admins.size() <= 10
-        && (!changed().hasAny(['hidden']) || isSuper());
+        && (!changed().hasAny(['admins']) || request.resource.data.admins == []);
       allow delete: if isSuper();
     }
     match /domains/{d} {
@@ -180,7 +179,7 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.used < get(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.max
             && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.used
                 == get(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.used + 1)
-          // 2) 명함 승인: 그 회사 관리자가, 그 회사로 온 명함 요청을 승인하면서 명함 문서를 같이 지움
+          // 2) 명함 승인: 관리자(SUPER)가, 그 회사로 온 명함 요청을 승인하면서 명함 문서를 같이 지움
           || (request.auth != null && request.auth.uid != uid && mod(request.resource.data.co)
             && request.resource.data.via == 'card'
             && !('code' in request.resource.data)
@@ -188,10 +187,10 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/cardReqs/$(uid)).data.co == request.resource.data.co
             && !existsAfter(/databases/$(database)/documents/cardReqs/$(uid)))
         );
-      // 본인이 나가거나, 그 회사 관리자가 내보내기
+      // 본인이 나가거나, 관리자(SUPER)가 내보내기
       allow delete: if request.auth != null && (request.auth.uid == uid || mod(resource.data.co));
     }
-    // cardReqs/{uid}: 명함 인증 요청 (명함 사진 img는 승인·거절하면 바로 지워짐). 본인과 그 회사 관리자만 봄
+    // cardReqs/{uid}: 명함 인증 요청 (명함 사진 img는 승인·거절하면 바로 지워짐). 본인과 관리자(SUPER)만 봄
     function cardOk(d, uid) {
       return d.keys().hasOnly(['co', 'img', 'nm', 'email', 'ts', 'st'])
         && d.keys().hasAll(['co', 'img', 'nm', 'email', 'ts', 'st'])
@@ -236,7 +235,7 @@ service cloud.firestore {
         && resource.data.exp > request.time
         && !isMem()
         && getAfter(/databases/$(database)/documents/members/$(request.auth.uid)).data.code == code;
-      // 만든 사람·회사 관리자가 초대 취소
+      // 만든 사람·관리자(SUPER)가 초대 취소
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || mod(resource.data.co));
     }
 
@@ -353,7 +352,7 @@ service cloud.firestore {
       allow update: if hideOnly()
         || (isOwner() && changed().hasOnly(['t','n']) && str(request.resource.data.t, 1, 500)
           && (!changed().hasAny(['n']) || request.resource.data.n == myTeam()));
-      // 쓴 사람, 회사 관리자, 그 후기를 쓴 사람
+      // 쓴 사람, 관리자(SUPER), 그 후기를 쓴 사람
       allow delete: if isOwner() || mod(resource.data.co)
         || (signedIn() && reviewDoc(resource.data.rid).data.uid == request.auth.uid);
     }
@@ -414,7 +413,7 @@ service cloud.firestore {
     }
 
     // ---------- 신고 ----------
-    // 문서 이름 = 종류_대상ID_내계정 이라 한 사람이 한 번만. co는 신고한 글이 속한 회사(그 회사 관리자가 처리)
+    // 문서 이름 = 종류_대상ID_내계정 이라 한 사람이 한 번만. co는 신고한 글이 속한 회사(관리자가 처리)
     match /reports/{rid} {
       // 누가 신고했는지 들어 있어서: 그 회사 사람(신고 수로 글 가리기)·관리자·신고한 본인만
       allow read: if isSuper()
@@ -449,7 +448,7 @@ service cloud.firestore {
         && request.resource.data.get('ts', 0) is int;
       allow delete: if (signedIn() && request.auth.uid == uid) || isSuper();
     }
-    // private: 관리자만 보는 가입 정보(메일). 본인·전체 관리자·그 회사 관리자만 읽음
+    // private: 관리자만 보는 가입 정보(메일). 본인·관리자(SUPER)만 읽음
     match /private/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || isSuper() || mod(resource.data.co));
       allow create, update: if signedIn() && request.auth.uid == uid
