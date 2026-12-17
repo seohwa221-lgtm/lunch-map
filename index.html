@@ -1106,14 +1106,19 @@ const rkey=(p,m)=>`${m}|${HQ.lng.toFixed(5)},${HQ.lat.toFixed(5)}|${p.lng.toFixe
 function est(p,m){const km=hav(HQ,p)*1.35;return{km,min:m==='car'?Math.max(2,Math.round(km/35*60)+2):Math.max(1,Math.round(km/4.5*60)),real:false}}
 function getT(p,m){return store.routes[rkey(p,m)]||est(p,m)}
 let queue=[],busy=false;
-function want(p,m){const k=rkey(p,m);if(store.routes[k]||queue.some(q=>q.k===k))return;queue.push({p,m,k});pump()}
+/* 길찾기 요청은 '요청한 순간의 출발지(h)'로 보냄. 회사를 바꾼 뒤에 남은 요청이 새 회사 출발지로 계산돼
+ 옛 회사 자리에 저장되던 문제 방지 */
+function want(p,m){const k=rkey(p,m);if(store.routes[k]||queue.some(q=>q.k===k))return;queue.push({p,m,k,h:{lng:HQ.lng,lat:HQ.lat}});pump()}
+/* 예전 버그로 잘못 저장된 길(출발점이 그 출발지와 2km 넘게 떨어진 것)은 지움 → 다시 계산 */
+(()=>{let n=0;for(const [k,v] of Object.entries(store.routes||{})){const a=k.split('|')[1];if(!a||!v||!Array.isArray(v.geom)||!v.geom.length)continue;const [lng,lat]=a.split(',').map(Number);const g=v.geom[0];
+ if(!(Math.abs(g[1]-lat)<0.02&&Math.abs(g[0]-lng)<0.025)){delete store.routes[k];n++}}if(n)save()})();
 async function pump(){
  if(busy)return;busy=true;
  while(queue.length){
-  const {p,m,k}=queue.shift();
+  const {p,m,k,h}=queue.shift();if(h.lng!==HQ.lng||h.lat!==HQ.lat)continue;  /* 출발지가 바뀌었으면 버림 (필요하면 새 출발지로 다시 요청됨) */
   const prof=m==='car'?'routed-car/route/v1/driving':'routed-foot/route/v1/foot';
   try{
-   const r=await fetch(`https://routing.openstreetmap.de/${prof}/${HQ.lng},${HQ.lat};${p.lng},${p.lat}?overview=full&geometries=geojson`);
+   const r=await fetch(`https://routing.openstreetmap.de/${prof}/${h.lng},${h.lat};${p.lng},${p.lat}?overview=full&geometries=geojson`);
    const j=await r.json();
    if(j.code==='Ok'&&j.routes[0]){const rt=j.routes[0];store.routes[k]={km:rt.distance/1000,min:Math.max(1,Math.round(rt.duration/60))+(m==='car'?2:0),geom:rt.geometry.coordinates,real:true};save();onRoute(p,m)}
   }catch(e){}
