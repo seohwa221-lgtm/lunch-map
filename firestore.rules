@@ -89,8 +89,16 @@ service cloud.firestore {
       return isSuper() || (signedIn() && co is string
         && request.auth.uid in get(/databases/$(database)/documents/companies/$(co)).data.get('admins', []));
     }
+    // 운영자(서화)의 계정들: SUPER 두 계정 + 로그인 기능 전에 쓰던 예전 익명 계정 (index.html의 SELF와 같아야 함)
+    function SELF() {
+      return SUPER().concat(['p8BVTemNx9TNwfrTH3BusmJKXsx1']);
+    }
+    // 이 계정 번호가 나인지 (운영자는 자기 다른 계정의 글도 내 글)
+    function isMe(u) {
+      return request.auth != null && (u == request.auth.uid || (request.auth.uid in SELF() && u in SELF()));
+    }
     function isOwner() {
-      return signedIn() && resource.data.uid == request.auth.uid;
+      return signedIn() && isMe(resource.data.uid);
     }
     function changed() {
       return request.resource.data.diff(resource.data).affectedKeys();
@@ -375,9 +383,10 @@ service cloud.firestore {
       allow update: if
         legacyFix(['co', 'vis'])
         || hideOnly()
-        // 쓴 사람: 별점·글·공개 범위·작성자 이름
+        // 쓴 사람: 별점·글·공개 범위·작성자 이름 (운영자의 다른 계정 글이면 계정 번호를 지금 계정으로 옮김)
         || (isOwner()
-          && changed().hasOnly(['s','t','n','vis'])
+          && changed().hasOnly(['s','t','n','vis','uid'])
+          && request.resource.data.uid == request.auth.uid
           && (!changed().hasAny(['n']) || request.resource.data.n == myTeam())
           && request.resource.data.vis in ['all', 'co', 'me']
           && request.resource.data.s is int && request.resource.data.s >= 1 && request.resource.data.s <= 5
@@ -450,7 +459,8 @@ service cloud.firestore {
           && reviewDoc(request.resource.data.rid).data.uid == resource.data.uid
           && reviewDoc(request.resource.data.rid).data.pid == resource.data.pid)
         // 후기의 공개 범위를 바꾸면 첨부 사진도 같이
-        || (isOwner() && changed().hasOnly(['vis']) && request.resource.data.vis in ['all', 'co', 'me']);
+        || (isOwner() && changed().hasOnly(['vis', 'uid']) && request.resource.data.uid == request.auth.uid
+          && request.resource.data.vis in ['all', 'co', 'me']);
       allow delete: if isOwner() || mod(resource.data.co);
     }
     match /photoData/{id} {

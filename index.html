@@ -804,6 +804,8 @@ textarea,.field input{border:1px solid var(--line)}
 .rvbar button{display:flex;align-items:center;gap:4px;height:34px;padding:0 8px;border-radius:17px;color:var(--pg);font-size:13px;font-weight:700}
 .rvbar button svg{width:19px;height:19px}
 .rvbar .more{margin-left:auto;color:var(--pk)}
+.rvbar .redit{margin-left:auto;color:var(--ink,#111);background:#f2f3f5}.rvbar .redit+.more{margin-left:0}
+.editpill{height:30px;padding:0 12px;border-radius:15px;background:#f2f3f5;font-size:12.5px;font-weight:800;color:#111;flex:none}
 .from .cosw{display:inline-flex;align-items:center;gap:2px;font:inherit;color:inherit;cursor:pointer;padding:0;max-width:100%}
 .from .cosw svg{flex:none}
 /* 로그인 창: 소속·동의 */
@@ -982,6 +984,11 @@ const FB_VER='13.5.1';
 const PUBLIC_MAIL=/^(gmail\.com|googlemail\.com|naver\.com|daum\.net|hanmail\.net|kakao\.com|nate\.com|hotmail\.com|outlook\.com|outlook\.kr|live\.com|live\.co\.kr|msn\.com|yahoo\.com|yahoo\.co\.kr|icloud\.com|me\.com|mac\.com|proton\.me|protonmail\.com|gmx\.com|aol\.com|korea\.com|empas\.com|lycos\.co\.kr|zoho\.com|mail\.com|yandex\.com|qq\.com|163\.com|mailinator\.com|guerrillamail\.com|guerrillamail\.net|guerrillamailblock\.com|sharklasers\.com|grr\.la|pokemail\.net|spam4\.me|10minutemail\.com|10minutemail\.net|temp-mail\.org|tempmail\.com|tempmail\.net|tempmailo\.com|tmpmail\.org|tmpmail\.net|yopmail\.com|yopmail\.net|yopmail\.fr|dispostable\.com|maildrop\.cc|getnada\.com|nada\.email|trashmail\.com|trashmail\.de|mohmal\.com|emailondeck\.com|throwawaymail\.com|mailnesia\.com|tempr\.email|inboxkitten\.com|1secmail\.com|1secmail\.net|1secmail\.org|minuteinbox\.com|mail\.tm|mail\.gw|mintemail\.com|fakeinbox\.com|spamgourmet\.com|mailcatch\.com|burnermail\.io|tempinbox\.com|emailfake\.com|fakemail\.net|mytemp\.email|luxusmail\.org|dropmail\.me|10mail\.org|emltmp\.com|spambox\.us|harakirimail\.com|mailpoof\.com|tempail\.com|tempmailaddress\.com|discard\.email|33mail\.com|anonaddy\.me|simplelogin\.com|duck\.com|mozmail\.com|privaterelay\.appleid\.com|relay\.firefox\.com)$/;
 /* 관리자 화면을 여는 전체 관리자 계정 (규칙 firestore.rules의 SUPER()와 같아야 함) */
 const SUPER=['eCz6kMRV6XWWYydBk6g5kGGOtR73','1XBuKNV57ZbvqpZhhGcuR338eHQ2'];
+/* 운영자(서화)의 계정들: 위 두 계정 + 로그인 기능 전에 쓰던 예전 익명 계정. 이 중 어느 계정으로 들어와도 서로의 글을 '내 글'로 고치고 지울 수 있음
+   (규칙 firestore.rules의 SELF()와 같아야 함). 고치면 글의 계정이 지금 계정으로 옮겨짐 */
+const SELF=SUPER.concat(['p8BVTemNx9TNwfrTH3BusmJKXsx1']);
+/* 이 계정 번호(uid)가 나인지 */
+function isMe(u){return !!(u&&cloud&&cloud.uid&&(u===cloud.uid||(SELF.includes(cloud.uid)&&SELF.includes(u))))}
 /* 작성자 이름: 로그인하면 마이페이지의 팀 이름으로 고정 */
 const author=()=>cloud&&cloud.profile&&cloud.profile.team?cloud.profile.team:((store.nick||'').trim().slice(0,20)||'익명');
 const mailDom=m=>{const d=String(m||'').trim().toLowerCase().split('@');return d.length===2&&d[0]&&/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d[1])?d[1]:''};
@@ -1076,7 +1083,7 @@ function migrateNames(){
 /* 카카오 가게 문서 이름: 아우모비오는 예전처럼 k+ID, 다른 회사는 회사번호_k+ID (회사마다 같은 가게를 따로 등록) */
 const kDocId=kid=>(CO==='aumovio'?'':CO+'_')+'k'+kid;
 /* 내가 쓴 글인지: 공유 모드면 익명 로그인 번호(uid)가 같은지, 아니면 내 브라우저에 저장된 글인지 */
-function mine(x){return !!x&&(x.local?true:!!(cloud&&cloud.uid&&x.uid===cloud.uid))}
+function mine(x){return !!x&&(x.local?true:isMe(x.uid))}
 /* 가게 정보는 회사 메일로 로그인한 사람이면 누구나 고칠 수 있음 (삭제는 등록한 사람만). 로그인 전엔 버튼을 누르면 로그인 창이 뜸 */
 function canEdit(p){return !!p&&(p.local?true:!!cloud&&(!member()||inCo()))}
 /* 수정 시각을 '방금 / 3시간 전 / 12월 16일'처럼 표시 */
@@ -1739,7 +1746,7 @@ function renderDetail(){
  ${p.reviews.map(r=>!r.local&&rptHidden('review',r.id)?`<div class="rv rvhid">신고가 쌓여 가려진 후기예요<button data-show="${esc(rptKey('review',r.id))}">보기</button></div>`:r.local?`<div class="rv"><header><span class="av" style="background:${CATS[p.cat]}">${esc(r.n[0])}</span><b>${esc(r.n)}</b><span class="s">${starStr(r.s)}</span><small>${esc(r.d)}</small></header><p>${esc(r.t)}</p>${mine(r)&&r.id?`<div class="rvown"><button data-rvedit="${esc(r.id)}">수정</button><button data-rvdel="${esc(r.id)}" class="${delArm==='r'+r.id?'danger':''}">${delArm==='r'+r.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:''}</div>`
   :`<div class="rv rvs ${r.hid?'ishid':''}" data-post="${esc(r.id)}"><header><button class="avbtn" data-user="${esc(r.uid||'')}">${avHTML(r.uid,34,r.n)}</button><div class="who"><b>${esc(nameOf(r.uid,r.n))}${badgeHTML(r.uid,r.co)}</b><small><span class="s">${starStr(r.s)}</span> · ${esc(r.ts?fmtWhen(r.ts):r.d)}${r.vis==='co'?' · '+IC_LOCK+'우리 회사만':r.vis==='me'?' · '+IC_ME+'나만 보기':''}${r.hid?' · 숨김':''}</small></div></header>
   <p class="clamp">${esc(r.t)}</p><div class="rvphs" data-rid="${esc(r.id)}">${rvPhotosHTML(r)}</div>
-  <div class="rvbar"><button class="lk ${r.likes.includes(cloud&&cloud.uid)?'on':''}" data-rlike="${esc(r.id)}">${IC_HEART}<span>${r.lc||''}</span></button><button data-post="${esc(r.id)}">${IC_CMT}<span>${r.cc||''}</span></button><button class="more" data-post="${esc(r.id)}">자세히</button></div></div>`).join('')}`}`;
+  <div class="rvbar"><button class="lk ${r.likes.includes(cloud&&cloud.uid)?'on':''}" data-rlike="${esc(r.id)}">${IC_HEART}<span>${r.lc||''}</span></button><button data-post="${esc(r.id)}">${IC_CMT}<span>${r.cc||''}</span></button>${isMe(r.uid)?`<button class="redit" data-redit="${esc(r.id)}">고치기</button>`:''}<button class="more" data-post="${esc(r.id)}">자세히</button></div></div>`).join('')}`}`;
 }
 
 /* ---------- 예약 ----------
@@ -1992,7 +1999,7 @@ function paintLb(){
  const me=cloud&&cloud.uid,on=x.likes.includes(me);
  lb.hidden=false;
  lb.innerHTML=`<img src="${esc(lbImg[x.id]||x.th)}" alt=""><div class="lbinfo">${esc(x.by)} · ${esc(fmtWhen(x.ts))}${lbImg[x.id]?'':' · 불러오는 중…'}</div>
- <div class="lbbtns"><button class="like ${on?'on':''}" data-lb="like">♥ 좋아요 ${x.lc}</button>${x.uid===me?`<button data-lb="del" class="${delArm==='ph'+x.id?'danger':''}">${delArm==='ph'+x.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}${x.uid!==me?`<button data-lb="rpt">${rptMine('photo',x.id)?'신고 취소':'신고'}</button>`:''}<button data-lb="close">닫기</button></div>`;
+ <div class="lbbtns"><button class="like ${on?'on':''}" data-lb="like">♥ 좋아요 ${x.lc}</button>${isMe(x.uid)?`<button data-lb="del" class="${delArm==='ph'+x.id?'danger':''}">${delArm==='ph'+x.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}${x.uid!==me?`<button data-lb="rpt">${rptMine('photo',x.id)?'신고 취소':'신고'}</button>`:''}<button data-lb="close">닫기</button></div>`;
 }
 async function openLb(id){
  lbId=id;delArm=null;paintLb();
@@ -2061,6 +2068,7 @@ function endPick(){picking=null;document.body.classList.remove('picking');pickMk
 $('#pickCancel').onclick=endPick;$('#pickOk').onclick=confirmPick;
 
 body.addEventListener('click',e=>{
+ if(e.target.closest('[data-redit]'))return;/* 내 후기 고치기 버튼은 아래 document 처리에서 */
  if(e.target.closest('[data-login]'))return askLogin(null,'');
  /* 후기 카드: 사람 → 프로필, 하트 → 좋아요, 나머지 → 후기 자세히 (사진은 크게 보기) */
  const sb=e.target.closest('[data-user],[data-rlike],[data-post]');
@@ -2308,7 +2316,7 @@ async function removeReview(p,r){
  if(r.local){store.reviews[p.id]=(store.reviews[p.id]||[]).filter(q=>q.id!==r.id);save();localRefresh();return}
  const {db,fs}=cloud;await cloudUid();
  /* 이 리뷰에 첨부한 사진도 같이 삭제 */
- await Promise.all(pho.list.filter(x=>x.rid===r.id&&x.uid===cloud.uid).map(x=>deletePhoto(x).catch(console.error)));
+ await Promise.all(pho.list.filter(x=>x.rid===r.id&&isMe(x.uid)).map(x=>deletePhoto(x).catch(console.error)));
  await fs.deleteDoc(fs.doc(db,'reviews',r.id));
 }
 /* ---------- 회사 메일 로그인 ----------
@@ -3097,7 +3105,7 @@ function cardHTML(r,full){
  return `<article class="card ${r.hid?'ishid':''}" ${full?'':`data-post="${esc(r.id)}"`}>
  <header class="ch"><button class="avbtn" data-user="${esc(r.uid||'')}">${avHTML(r.uid,40,r.n)}</button>
   <div class="who"><button class="nm" data-user="${esc(r.uid||'')}">${esc(nameOf(r.uid,r.n))}</button>${badgeHTML(r.uid,r.co)}<small>${r.co!==CO||!inCo()&&cloud&&cloud.co?esc(c.name)+' · ':''}${esc(r.ts?fmtWhen(r.ts):r.d)} · ${r.vis==='co'?IC_LOCK+' 우리 회사만':r.vis==='me'?IC_ME+' 나만 보기':IC_GLOBE}${r.hid?' · <b class="hidtag">숨김</b>':''}</small></div>
-  <button class="dots3" data-menu="${esc(r.id)}" aria-label="더 보기">${IC_DOTS}</button></header>
+  ${isMe(r.uid)?`<button class="editpill" data-redit="${esc(r.id)}">고치기</button>`:''}<button class="dots3" data-menu="${esc(r.id)}" aria-label="더 보기">${IC_DOTS}</button></header>
  ${placeChip(r)}
  ${carHTML(r,ph)}
  <div class="acts2"><button class="lk ${liked?'on':''}" data-rlike="${esc(r.id)}" aria-label="좋아요">${IC_HEART}</button><button data-post="${esc(r.id)}" aria-label="댓글">${IC_CMT}</button>${r.vis==='me'?'':`<button data-share="${esc(r.id)}" aria-label="공유">${IC_SEND}</button>`}</div>
@@ -3109,9 +3117,9 @@ function cardHTML(r,full){
 /* 카드의 ⋯ 메뉴 */
 let menuFor=null;
 function menuHTML(r){
- const me=cloud&&cloud.uid,own=r.uid===me,adm=isCoAdmin(r.co);
+ const own=isMe(r.uid),adm=isCoAdmin(r.co);
  return `<div class="sheetm" id="sheetm"><div class="smbox">
-  ${own?`<button data-mact="edit">수정</button><button data-mact="del" class="red">${delArm==='rv'+r.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}
+  ${own?`<button data-mact="edit">후기 고치기 (글·별점·사진·공개 범위)</button><button data-mact="del" class="red">${delArm==='rv'+r.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}
   ${!own&&member()?`<button data-mact="rpt">${rptMine('review',r.id)?'신고 취소':'신고'}</button>`:''}
   ${adm?`<button data-mact="hide">${r.hid?'다시 보이게 (관리자)':'숨기기 (관리자)'}</button>${own?'':`<button data-mact="adel" class="red">${delArm==='ad'+r.id?'한 번 더 누르면 삭제':'삭제 (관리자)'}</button>`}`:''}
   <button data-mact="link">링크 복사</button><button data-mact="place">가게 보기</button>
@@ -3120,6 +3128,7 @@ function menuHTML(r){
 function openMenu(rid){menuFor=rid;delArm=null;paintMenu()}
 function paintMenu(){let m=$('#sheetm');if(m)m.remove();const r=menuFor&&allRev(menuFor);if(!r)return;document.body.insertAdjacentHTML('beforeend',menuHTML(r))}
 document.addEventListener('click',async e=>{
+ const ed=e.target.closest('[data-redit]');if(ed){e.stopPropagation();e.preventDefault();return openCompose({edit:ed.dataset.redit})}
  const mb=e.target.closest('[data-menu]');if(mb){e.stopPropagation();return openMenu(mb.dataset.menu)}
  const m=e.target.closest('#sheetm');if(!m)return;
  const b=e.target.closest('[data-mact]');const r=menuFor&&allRev(menuFor);
@@ -3345,6 +3354,8 @@ async function submitCompose(){
   let rid=c.edit;
   if(c.edit){
    const r=allRev(c.edit);const ch={s:c.s,t:t.slice(0,3000),vis:c.vis};if(r&&r.n!==author())ch.n=author();
+   /* 운영자의 다른 계정(예전 익명 계정 등)으로 쓴 글이면 지금 계정으로 옮김 */
+   if(r&&r.uid!==cloud.uid)ch.uid=cloud.uid;
    const old=r?{...r}:null;
    await fs.updateDoc(fs.doc(db,'reviews',c.edit),ch);if(r)Object.assign(r,ch);
    /* 공개 범위가 바뀌면 이 후기의 댓글도 같은 범위로 (나만 보기로 바꾸면 다른 사람 댓글도 나만 봄) */
@@ -3352,8 +3363,8 @@ async function submitCompose(){
     await Promise.all(cs.map(d=>fs.updateDoc(d.ref,{vis:c.vis,ru:cloud.uid}).catch(console.warn)))}
    const before=photosOfRev(r||{id:c.edit});
    /* 뺀 사진 지우기, 공개 범위가 바뀌면 남은 사진도 같이 */
-   await Promise.all(before.filter(x=>!c.keep.some(k=>k.id===x.id)&&x.uid===cloud.uid).map(x=>deletePhoto(x).catch(console.warn)));
-   await Promise.all(c.keep.filter(x=>x.uid===cloud.uid).map(x=>fs.updateDoc(fs.doc(db,'photos',x.id),{vis:c.vis}).catch(()=>{})));
+   await Promise.all(before.filter(x=>!c.keep.some(k=>k.id===x.id)&&isMe(x.uid)).map(x=>deletePhoto(x).catch(console.warn)));
+   await Promise.all(c.keep.filter(x=>isMe(x.uid)).map(x=>fs.updateDoc(fs.doc(db,'photos',x.id),{vis:c.vis,uid:cloud.uid}).catch(()=>{})));
    rvPh.set(c.edit,c.keep.slice());
   }else{
    rid=await cloudAddReview(p.id,{n:author(),s:c.s,t:t.slice(0,3000),d:today(),vis:c.vis});
