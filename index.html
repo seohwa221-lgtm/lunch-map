@@ -1663,7 +1663,8 @@ const DECO_MINZ=14.5;
 const DECO_ROADS=new Set(['motorway','trunk','primary','secondary','tertiary','minor']);
 const DECO_COLS=['#ff9eb5','#7fd6c0','#ffd166','#8ec5ff','#c3a6ff','#ffad85'];
 const mppNow=()=>40075016.686*Math.cos(map.getCenter().lat*Math.PI/180)/(512*2**map.getZoom());
-function decoPath(c){const d=[0];for(let i=1;i<c.length;i++)d.push(d[i-1]+hav({lng:c[i-1][0],lat:c[i-1][1]},{lng:c[i][0],lat:c[i][1]}));return{c,d,len:d[d.length-1]}}
+/* 길이는 미터(hav는 km) */
+function decoPath(c){const d=[0];for(let i=1;i<c.length;i++)d.push(d[i-1]+1000*hav({lng:c[i-1][0],lat:c[i-1][1]},{lng:c[i][0],lat:c[i][1]}));return{c,d,len:d[d.length-1]}}
 function decoAt(p,x){const d=p.d;x=Math.max(0,Math.min(p.len,x));let i=1;while(i<d.length-1&&d[i]<x)i++;
  const s=(x-d[i-1])/((d[i]-d[i-1])||1),a=p.c[i-1],b=p.c[i];return{ll:[a[0]+(b[0]-a[0])*s,a[1]+(b[1]-a[1])*s],a,b}}
 function decoSize(){const cv=DECO.cv;if(!cv)return;const m=map.getCanvas(),dpr=Math.min(2,devicePixelRatio||1);
