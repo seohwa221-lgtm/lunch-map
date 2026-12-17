@@ -1290,7 +1290,9 @@ const starStr=n=>'★★★★★'.slice(0,Math.round(n))+'☆☆☆☆☆'.slic
 const today=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')};
 
 let bldIds=[],bldKind='bld',fromBld=null,kcluIds=[],fromKclu=null;
-let mode='car',filter='all',query='',selected=null,view='list',sheetState='mid',picking=null,is3D=false,sat=false,kpoiOn=false;
+/* fsel: 고른 종류들(여러 개). 비어 있으면 '전체' */
+let fsel=new Set();
+let mode='car',query='',selected=null,view='list',sheetState='mid',picking=null,is3D=false,sat=false,kpoiOn=false;
 const emptyDraft=()=>({name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',kid:null,kurl:null,editId:null,hp:null,hOld:'',...extraOf({})});
 let draft=emptyDraft();
 let dupWarn=null,delArm=null,delT=0,rvEdit=null,bookOpen=false;
@@ -1304,11 +1306,14 @@ const FILTERS=[['all','전체'],['한식','한식'],['중식','중식'],['일식
 function visible(p){
  if(GM&&gmCo&&p.co!==gmCo)return false;
  if(query){const q=query.toLowerCase();if(!(p.name+p.cat+(p.menu||'')+(p.memo||'')).toLowerCase().includes(q))return false}
- if(filter==='all')return true;
- if(filter==='walk10')return GM||getT(p,'walk').min<=10;
- if(filter==='resv')return p.reserve;
- if(filter==='top')return avg(p)>=4.5;
- return p.cat===filter;
+ if(!fsel.size)return true;
+ /* 음식 종류끼리는 '또는'(한식이나 중식), 조건(걸어서 10분·예약·평점)은 '그리고' */
+ const cats=[...fsel].filter(k=>CATS[k]);
+ if(cats.length&&!cats.includes(p.cat))return false;
+ if(fsel.has('walk10')&&!GM&&getT(p,'walk').min>10)return false;
+ if(fsel.has('resv')&&!p.reserve)return false;
+ if(fsel.has('top')&&!(avg(p)>=4.5))return false;
+ return true;
 }
 
 /* ---------- 지도 ---------- */
@@ -1529,7 +1534,7 @@ function applyTheme(layers){
   else if(l.type==='symbol'){set(id,'text-color','#5f5c55');set(id,'text-halo-color','#ffffff');set(id,'text-halo-width',1.6)}
  });
 }
-function syncRings(){const v=filter==='walk10'&&!GM?'visible':'none';['rings-fill','rings-line','rings-label'].forEach(id=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',v)})}
+function syncRings(){const v=fsel.has('walk10')&&!GM?'visible':'none';['rings-fill','rings-line','rings-label'].forEach(id=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',v)})}
 function ringsData(){
  const f=[],R=[[5,'#12a05a'],[10,'#12a05a']];
  R.forEach(([m,c])=>{
@@ -1905,12 +1910,12 @@ const body=$('#body');
 body.addEventListener('wheel',e=>{const st=e.target.closest('.phstrip');if(!st||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
  const max=st.scrollWidth-st.clientWidth;if(max<2)return;if((e.deltaY>0&&st.scrollLeft>=max-1)||(e.deltaY<0&&st.scrollLeft<=0))return;
  st.scrollLeft+=e.deltaY;e.preventDefault()},{passive:false});
-function renderChips(){if(typeof syncRings==='function')syncRings();const gco=GM?[...new Set(places.map(p=>p.co).filter(Boolean))].sort().map(id=>`<button class="chip gc ${gmCo===id?'on':''}" data-gc="${esc(id)}"><i style="background:${coColor(id)}"></i>${esc(coShort(id))}</button>`).join(''):'';$('#chips').innerHTML=gco+(gco?'<i class="csep" aria-hidden="true"></i>':'')+FILTERS.filter(([k])=>!(GM&&(k==='walk10'))).map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${CATS[k]?`<i style="background:${CATS[k]}"></i>`:''}${l}</button>`).join('');ftPaint();requestAnimationFrame(()=>typeof chipFade==='function'&&chipFade())}
+function renderChips(){if(typeof syncRings==='function')syncRings();const gco=GM?[...new Set(places.map(p=>p.co).filter(Boolean))].sort().map(id=>`<button class="chip gc ${gmCo===id?'on':''}" data-gc="${esc(id)}"><i style="background:${coColor(id)}"></i>${esc(coShort(id))}</button>`).join(''):'';$('#chips').innerHTML=gco+(gco?'<i class="csep" aria-hidden="true"></i>':'')+FILTERS.filter(([k])=>!(GM&&(k==='walk10'))).map(([k,l])=>`<button class="chip ${(k==='all'?!fsel.size:fsel.has(k))?'on':''}" data-f="${k}" aria-pressed="${k==='all'?!fsel.size:fsel.has(k)}">${CATS[k]?`<i style="background:${CATS[k]}"></i>`:''}${l}</button>`).join('');ftPaint();requestAnimationFrame(()=>typeof chipFade==='function'&&chipFade())}
 /* [종류] 버튼: 고른 게 있으면 그 이름을 보여 주고 까맣게 */
-function ftPaint(){const b=$('#ftBtn');if(!b)return;const fl=filter!=='all'?((FILTERS.find(([k])=>k===filter)||[])[1]||''):'';const parts=[GM&&gmCo?coShort(gmCo):'',fl].filter(Boolean);b.classList.toggle('on',parts.length>0);$('#ftLbl').textContent=parts.join(' · ')||'종류'}
+function ftPaint(){const b=$('#ftBtn');if(!b)return;const fl=FILTERS.filter(([k])=>fsel.has(k)).map(([,l])=>l);const parts=[GM&&gmCo?coShort(gmCo):'',...fl].filter(Boolean);b.classList.toggle('on',parts.length>0);$('#ftLbl').textContent=parts.join(' · ')||'종류'}
 function ftOpen(on){const t=$('#mtbar');if(!t)return;t.classList.toggle('open',on);$('#ftBtn').setAttribute('aria-expanded',on);if(on)setTimeout(()=>{const c=chipsEl.querySelector('.chip.on');if(c)chipsEl.scrollLeft+=c.getBoundingClientRect().left-chipsEl.getBoundingClientRect().left-40;chipFade()},420)}
 $('#ftBtn').addEventListener('click',()=>ftOpen(!$('#mtbar').classList.contains('open')));
-$('#chips').addEventListener('click',e=>{const g=e.target.closest('[data-gc]');if(g){gmCo=gmCo===g.dataset.gc?'':g.dataset.gc;renderChips();setTimeout(()=>ftOpen(false),220);openPanel();if(view==='list')renderList();queueDeclutter();return}const b=e.target.closest('[data-f]');if(!b)return;/* 이미 고른 칩을 한 번 더 누르면 '전체'로 */filter=b.dataset.f===filter&&filter!=='all'?'all':b.dataset.f;renderChips();setTimeout(()=>ftOpen(false),220);if(filter==='all')chipsEl.scrollTo({left:0,behavior:'smooth'});openPanel();if(view==='list')renderList();else if(view==='bld')renderBld();queueDeclutter()});
+$('#chips').addEventListener('click',e=>{const g=e.target.closest('[data-gc]');if(g){gmCo=gmCo===g.dataset.gc?'':g.dataset.gc;renderChips();openPanel();if(view==='list')renderList();queueDeclutter();return}const b=e.target.closest('[data-f]');if(!b)return;/* 여러 개 고를 수 있음: 누르면 켜고, 켜진 걸 다시 누르면 끔. '전체'는 모두 끔. 접기는 맨 왼쪽 [종류] 버튼으로만 */const k=b.dataset.f;if(k==='all')fsel.clear();else if(fsel.has(k))fsel.delete(k);else fsel.add(k);const sl=chipsEl.scrollLeft;renderChips();chipsEl.scrollLeft=sl;openPanel();if(view==='list')renderList();else if(view==='bld')renderBld();queueDeclutter()});
 $('#q').addEventListener('input',e=>{query=e.target.value.trim();syncQ();topSearchSchedule();if(!query&&!e.isTrusted&&!isDesk()&&!picking&&sheetState==='full')setSheet('mid');openPanel();
  /* 휴대폰: 검색 중엔 목록을 끝까지 펴서 키보드에 가려지지 않게 (카카오 결과까지 보이도록) */
  if(query&&!isDesk()&&!picking&&sheetState!=='full')setSheet('full');if(view==='list')renderList();else back();queueDeclutter()});
@@ -2587,7 +2592,6 @@ function pickKakao(r){
  startPick('place',[+r.x,+r.y]);
 }
 $('#kpoiBtn').onclick=()=>setKpoi(!kpoiOn);
-map.on('dragstart',()=>ftOpen(false));
 $('#homeBtn').onclick=()=>map.flyTo({center:[HQ.lng,HQ.lat],zoom:15.5,pitch:is3D?55:0,padding:pad(),duration:900});
 
 const _satNoop=e=>{sat=!sat;e.currentTarget.classList.toggle('on',sat);if(map.getLayer('sat'))map.setLayoutProperty('sat','visibility',sat?'visible':'none')};
@@ -3106,7 +3110,7 @@ function setGM(on){
  if(on===GM){gmPaint();return}
  GM=on;gmCo='';
  /* '걸어서 10분'은 우리 회사 지도에만 있는 칩: 전체 지도로 가면 '전체'로 돌려 놓음 (칩이 없어 끌 수 없으니) */
- if(GM&&filter==='walk10')filter='all';
+ if(GM)fsel.delete('walk10');
  document.body.classList.toggle('gm',GM);
  if(view!=='list'){highlightBuilding(null);selected=null;clearRoute();tmpMk.remove();photosOff();view='list'}
  if(query){$('#q').value='';query='';syncQ();clearTimeout(ksT)}
