@@ -687,6 +687,7 @@ textarea,.field input{border:1px solid var(--line)}
 .vis{display:flex;gap:6px;margin-top:6px}
 .vis button{height:30px;padding:0 12px;border-radius:15px;border:1px solid #dfe3e6;font-size:12.5px;font-weight:700;color:var(--pg);display:flex;align-items:center;gap:4px}
 .vis button.on{background:var(--pk);border-color:var(--pk);color:#fff}
+.vishint{font-size:11.5px;color:var(--pg);margin-top:5px;line-height:1.4}
 .cmpsec{padding:14px 16px 0}
 .cmpsec>label{display:flex;justify-content:space-between;font-weight:800;font-size:14px;margin-bottom:8px}
 .cmpsec>label small{color:var(--pg);font-weight:600}
@@ -1110,7 +1111,9 @@ function onRoute(p,m){
 }
 const fmtKm=k=>k<1?Math.round(k*1000)+'m':k.toFixed(1)+'km';
 const fmtMin=m=>m>=60?Math.floor(m/60)+'시간'+(m%60?' '+m%60+'분':''):m+'분';
-const avg=p=>p.reviews.length?p.reviews.reduce((a,r)=>a+r.s,0)/p.reviews.length:0;
+/* 평점·후기 수에는 '나만 보기' 후기를 빼고 셈 (쓴 사람 화면에서도 다른 사람과 같은 숫자) */
+const pubRevs=p=>p.reviews.filter(r=>r.vis!=='me');
+const avg=p=>{const l=pubRevs(p);return l.length?l.reduce((a,r)=>a+r.s,0)/l.length:0};
 const starStr=n=>'★★★★★'.slice(0,Math.round(n))+'☆☆☆☆☆'.slice(0,5-Math.round(n));
 const today=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')};
 
@@ -1606,7 +1609,7 @@ chipsEl.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&c
 const segHTML=()=>`<div class="seg"><button data-mode="car" class="${mode==='car'?'on':''}">${IC.car}차</button><button data-mode="walk" class="${mode==='walk'?'on':''}">${IC.walk}도보</button></div>`;
 function itemHTML(p){const t=getT(p,mode),a=avg(p),far=mode==='walk'&&t.min>40;
   return `<div class="item" data-id="${esc(p.id)}">${p.cover?`<div class="thumb ph"><img src="${esc(p.cover)}" alt="" loading="lazy"></div>`:`<div class="thumb" style="--c:${CATS[p.cat]}">${ico(p.cat,CATS[p.cat])}</div>`}
-  <div class="info"><div class="nm">${esc(p.name)}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${p.reviews.length})</span><span>· ${esc(p.cat)}</span>`:canRead()||p.local?`<span>리뷰 없음</span><span>· ${esc(p.cat)}</span>`:`<span>${esc(p.cat)}</span>${p.price?`<span>· ${esc(p.price)}</span>`:''}`}${p.reserve?'<span class="badge">예약 가능</span>':''}</div></div>
+  <div class="info"><div class="nm">${esc(p.name)}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${pubRevs(p).length})</span><span>· ${esc(p.cat)}</span>`:canRead()||p.local?`<span>리뷰 없음</span><span>· ${esc(p.cat)}</span>`:`<span>${esc(p.cat)}</span>${p.price?`<span>· ${esc(p.price)}</span>`:''}`}${p.reserve?'<span class="badge">예약 가능</span>':''}</div></div>
   <div class="time ${far?'far':''} ${t.real?'':'est'}"><b>${far?'도보 비추천':fmtMin(t.min)}</b><small>${mode==='car'?'차':'도보'} · ${fmtKm(t.km)}</small></div></div>`}
 function renderList(){
  const arr=places.filter(visible).sort((a,b)=>getT(a,mode).min-getT(b,mode).min);
@@ -1686,8 +1689,8 @@ function openBld(ids,kind){
 }
 
 function renderDetail(){
- const p=selected,c=getT(p,'car'),w=getT(p,'walk'),a=avg(p),n=p.reviews.length;
- const dist=[5,4,3,2,1].map(s=>[s,p.reviews.filter(r=>r.s===s).length]);
+ const p=selected,c=getT(p,'car'),w=getT(p,'walk'),a=avg(p),n=pubRevs(p).length;
+ const dist=[5,4,3,2,1].map(s=>[s,pubRevs(p).filter(r=>r.s===s).length]);
  /* 카카오맵 길찾기: 출발지 = 앱의 출발지(공장 입구), 도착지 = 가게. 차/도보는 지금 고른 방식대로.
   휴대폰에서는 카카오가 이 링크를 앱 링크(출발지 sp·도착지 ep 포함)로 바꿔 카카오맵 앱을 열어 줌 */
  const kakao=`https://map.kakao.com/link/by/${mode==='walk'?'walk':'car'}/${encodeURIComponent(myHQ()?'출발지':coInfo().origin)},${HQ.lat},${HQ.lng}/${encodeURIComponent(p.name)},${p.lat},${p.lng}`;
@@ -1726,7 +1729,7 @@ function renderDetail(){
  ${rvEdit?'<div class="rvbtns"><button class="btn" data-act="rvcancel">취소</button><button class="btn pri" data-act="post">리뷰 수정 완료</button></div>':'<button class="btn pri" data-act="post">리뷰 등록</button>'}</div>`
  :`<button class="wbtn" data-act="compose"><span class="av sm">${avHTML(cloud&&cloud.uid,28)}</span><span>${member()&&inCo()?'이 가게 후기를 남겨 주세요 · 사진 여러 장, 긴 글 OK':'로그인하고 이 가게 후기 쓰기'}</span><b>후기 쓰기</b></button>`}
  ${p.reviews.map(r=>!r.local&&rptHidden('review',r.id)?`<div class="rv rvhid">신고가 쌓여 가려진 후기예요<button data-show="${esc(rptKey('review',r.id))}">보기</button></div>`:r.local?`<div class="rv"><header><span class="av" style="background:${CATS[p.cat]}">${esc(r.n[0])}</span><b>${esc(r.n)}</b><span class="s">${starStr(r.s)}</span><small>${esc(r.d)}</small></header><p>${esc(r.t)}</p>${mine(r)&&r.id?`<div class="rvown"><button data-rvedit="${esc(r.id)}">수정</button><button data-rvdel="${esc(r.id)}" class="${delArm==='r'+r.id?'danger':''}">${delArm==='r'+r.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:''}</div>`
-  :`<div class="rv rvs ${r.hid?'ishid':''}" data-post="${esc(r.id)}"><header><button class="avbtn" data-user="${esc(r.uid||'')}">${avHTML(r.uid,34,r.n)}</button><div class="who"><b>${esc(nameOf(r.uid,r.n))}${badgeHTML(r.uid,r.co)}</b><small><span class="s">${starStr(r.s)}</span> · ${esc(r.ts?fmtWhen(r.ts):r.d)}${r.vis==='co'?' · '+IC_LOCK+'우리 회사만':''}${r.hid?' · 숨김':''}</small></div></header>
+  :`<div class="rv rvs ${r.hid?'ishid':''}" data-post="${esc(r.id)}"><header><button class="avbtn" data-user="${esc(r.uid||'')}">${avHTML(r.uid,34,r.n)}</button><div class="who"><b>${esc(nameOf(r.uid,r.n))}${badgeHTML(r.uid,r.co)}</b><small><span class="s">${starStr(r.s)}</span> · ${esc(r.ts?fmtWhen(r.ts):r.d)}${r.vis==='co'?' · '+IC_LOCK+'우리 회사만':r.vis==='me'?' · '+IC_ME+'나만 보기':''}${r.hid?' · 숨김':''}</small></div></header>
   <p class="clamp">${esc(r.t)}</p><div class="rvphs" data-rid="${esc(r.id)}">${rvPhotosHTML(r)}</div>
   <div class="rvbar"><button class="lk ${r.likes.includes(cloud&&cloud.uid)?'on':''}" data-rlike="${esc(r.id)}">${IC_HEART}<span>${r.lc||''}</span></button><button data-post="${esc(r.id)}">${IC_CMT}<span>${r.cc||''}</span></button><button class="more" data-post="${esc(r.id)}">자세히</button></div></div>`).join('')}`}`;
 }
@@ -1898,20 +1901,27 @@ function photosOn(p){
  photosOff();if(!p||p.local||!cloud)return;
  const {db,fs}=cloud;pho.pid=p.id;
  if(!canRead()){pho.ready=true;return}
- pho.unsub=fs.onSnapshot(canSeeCo(CO)?fs.query(fs.collection(db,'photos'),fs.where('pid','==',p.id),fs.where('co','==',CO)):fs.query(fs.collection(db,'photos'),fs.where('pid','==',p.id),fs.where('vis','==','all')),snap=>{
-  if(pho.pid!==p.id)return;
-  pho.all=snap.docs.map(d=>{const x=d.data();return{id:d.id,th:x.th||'',uid:x.uid||'',by:x.by||'',ts:x.ts||0,rid:x.rid||'',likes:Array.isArray(x.likes)?x.likes:[],lc:x.lc|0,hid:!!x.hid,co:x.co}}).filter(x=>!x.hid||isCoAdmin(CO))
+ const col=fs.collection(db,'photos'),part={pub:[],me:[]};
+ const build=()=>{
+  const seen=new Set();
+  pho.all=part.pub.concat(part.me).filter(d=>!seen.has(d.id)&&seen.add(d.id)).map(d=>{const x=d.data();return{id:d.id,th:x.th||'',uid:x.uid||'',by:x.by||'',ts:x.ts||0,rid:x.rid||'',likes:Array.isArray(x.likes)?x.likes:[],lc:x.lc|0,hid:!!x.hid,co:x.co,vis:visOf(x.vis)}}).filter(x=>!x.hid||isCoAdmin(CO))
    .sort((a,b)=>b.lc-a.lc||a.ts-b.ts);
   phoFilter();
   pho.ready=true;paintPhotos();syncCover(p.id);if(lbId)paintLb();
+ };
+ const u1=fs.onSnapshot(fs.query(col,fs.where('pid','==',p.id),...pubW(fs,CO)),snap=>{
+  if(pho.pid!==p.id)return;part.pub=snap.docs;build();
  },e=>{if(e&&e.code==='permission-denied'&&!canSeeCo(CO)&&pho.pid===p.id)return setTimeout(()=>{if(pho.pid===p.id)photosOn(p)});console.error(e);pho.ready=true;paintPhotos()});
+ /* 내 '나만 보기' 사진 (나에게만 보임, 대표 사진은 안 됨) */
+ const u2=canSeeCo(CO)&&cloud.uid?fs.onSnapshot(fs.query(col,fs.where('pid','==',p.id),...meW(fs)),snap=>{if(pho.pid!==p.id)return;part.me=snap.docs;build()},e=>console.warn('my photos',e&&e.code)):()=>{};
+ pho.unsub=()=>{u1();u2()};
 }
 function photosHTML(p){
  const n=pho.pid===p.id?pho.list.length:0,me=cloud&&cloud.uid;
  if(!canRead())return '';
  return `<h3>사진 <small>${n}장</small></h3><div class="phgrid">
   <button class="phadd" data-act="phadd" ${phBusy?'disabled':''}><b>${phBusy?'…':'+'}</b>${phBusy?'올리는 중':'사진 올리기'}</button>
-  ${pho.pid===p.id?pho.list.map((x,i)=>`<button data-ph="${esc(x.id)}"><img src="${esc(x.th)}" alt="" loading="lazy">${i===0&&x.lc>0?'<span class="best">대표</span>':''}<span class="lk ${x.likes.includes(me)?'on':''}">♥ ${x.lc}</span></button>`).join(''):''}
+  ${pho.pid===p.id?pho.list.map((x,i)=>`<button data-ph="${esc(x.id)}"><img src="${esc(x.th)}" alt="" loading="lazy">${x===pubPhoto()&&x.lc>0?'<span class="best">대표</span>':x.vis==='me'?`<span class="best">${IC_ME}</span>`:''}<span class="lk ${x.likes.includes(me)?'on':''}">♥ ${x.lc}</span></button>`).join(''):''}
  </div>${n?'<div class="phnote">좋아요가 가장 많은 사진이 목록 그림으로 쓰여요. 사진을 눌러 크게 보고 좋아요를 눌러 주세요</div>':pho.ready?'<div class="phnote">첫 사진을 올려 주세요. 목록 그림으로 쓰여요</div>':''}`;
 }
 function paintPhotos(){const el=$('#phBox');if(el&&selected&&view==='detail')el.innerHTML=photosHTML(selected);
@@ -1923,10 +1933,12 @@ function rvPhotos(r){
  return pho.list.filter(x=>x.rid===r.id||(!x.rid&&x.uid===r.uid&&latest&&latest.id===r.id)).sort((a,b)=>a.ts-b.ts);
 }
 function rvPhotosHTML(r){const l=rvPhotos(r);return l.length?`<div class="rvpics">${l.map(x=>`<button data-ph="${esc(x.id)}"><img src="${esc(x.th)}" alt="" loading="lazy"></button>`).join('')}</div>`:''}
+/* 대표 사진 후보: '나만 보기' 사진은 빼고 좋아요 1등 */
+function pubPhoto(){return pho.list.find(x=>x.vis!=='me')||null}
 /* 목록 그림(cover)을 좋아요 1등 사진과 맞춤. 누가 보든 같은 값을 쓰므로 여러 명이 동시에 고쳐도 결과는 같음 */
 function syncCover(pid){
  const p=places.find(x=>x.id===pid);if(!p||p.local||!cloud||!cloud.ok||!canRead()||pho.pid!==pid||!pho.unsub||!pho.ready)return;
- const best=pho.list[0]||null,want={coverId:best?best.id:'',cover:best?best.th:''};
+ const best=pubPhoto(),want={coverId:best?best.id:'',cover:best?best.th:''};
  if(want.coverId===(p.coverId||'')&&want.cover===(p.cover||''))return;
  const {db,fs}=cloud;fs.updateDoc(fs.doc(db,'places',pid),want).catch(e=>console.warn('cover',e));
 }
@@ -1949,7 +1961,7 @@ async function uploadPhoto(p,file,rid,vis){
  const [img,md,th]=await Promise.all([shrink(file,1600,400000,false).catch(()=>shrink(file,1000,400000,false)),shrink(file,1080,118000,false).catch(()=>shrink(file,720,118000,false)),shrink(file,240,28000,true)]);
  const {db,fs}=cloud,uid=await cloudUid(),ref=fs.doc(fs.collection(db,'photos'));
  const b=fs.writeBatch(db);
- b.set(ref,{pid:p.id,th,uid,by:author(),ts:Date.now(),likes:[],lc:0,co:cloud.co,vis:vis==='co'?'co':'all',...(rid?{rid}:{})});
+ b.set(ref,{pid:p.id,th,uid,by:author(),ts:Date.now(),likes:[],lc:0,co:cloud.co,vis:visOf(vis),...(rid?{rid}:{})});
  b.set(fs.doc(db,'photoData',ref.id),{img,uid});
  b.set(fs.doc(db,'photoMd',ref.id),{img:md,uid});
  await b.commit();
@@ -2255,7 +2267,7 @@ async function cloudAddPlace(p,first){
 }
 async function cloudAddReview(pid,r){
  const {db,fs}=cloud;
- const ref=await fs.addDoc(fs.collection(db,'reviews'),{pid,n:r.n,s:r.s,t:r.t,d:r.d,ts:Date.now(),uid:await cloudUid(),co:cloud.co,vis:r.vis==='co'?'co':'all',likes:[],lc:0,cc:0});
+ const ref=await fs.addDoc(fs.collection(db,'reviews'),{pid,n:r.n,s:r.s,t:r.t,d:r.d,ts:Date.now(),uid:await cloudUid(),co:cloud.co,vis:visOf(r.vis),likes:[],lc:0,cc:0});
  return ref.id;
 }
 /* 회사 메일 로그인이 끝난 상태인지 확인하고 계정 번호(uid)를 돌려줌 */
@@ -2598,12 +2610,19 @@ function stopListen(){if(cloud&&cloud.unsub){cloud.unsub.forEach(f=>{try{f()}cat
 let listenKey='';
 function startListen(force){
  if(!cloud)return;
- const key=CO+'|'+(canSeeCo(CO)?'m':canRead()?'g':'x');
+ const key=CO+'|'+(cloud.uid||'')+'|'+(canSeeCo(CO)?'m':canRead()?'g':'x');
  if(!force&&key===listenKey&&cloud.unsub.length)return;
  listenKey=key;stopListen();
  const {db,fs}=cloud,co=CO,W=fs.where,col=n=>fs.collection(db,n);
  /* 같은 회사 사람: 그 회사 글 전부 / 그 외: 전체 공개 글만 */
- const vq=n=>canSeeCo(CO)?fs.query(col(n),W('co','==',co)):fs.query(col(n),W('co','==',co),W('vis','==','all'));
+ const vq=n=>canSeeCo(CO)?fs.query(col(n),W('co','==',co),W('vis','in',VIS_PUB)):fs.query(col(n),W('co','==',co),W('vis','==','all'));
+ /* 내 '나만 보기' 후기 (내 회사 지도를 볼 때만) */
+ const myUid=canSeeCo(CO)&&cloud.co===co?cloud.uid:null,rs={pub:[],me:[]};
+ const revBuild=()=>{
+   const m={},all=[],seen=new Set();
+   rs.pub.concat(rs.me).filter(x=>!seen.has(x.id)&&seen.add(x.id)).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(x=>{const r=revOf(x);all.push(r);if(r.hid&&!isCoAdmin(co))return;(m[x.pid]=m[x.pid]||[]).push(r)});
+   cloudReviews=m;coReviews=all;cloudState='on';cloudRefresh();pageRefresh('reviews');
+ };
  cloudState='connecting';
  /* 로그아웃 직후에는 '회사 사람용' 구독이 권한 오류로 끊길 수 있음 → 손님용으로 다시 구독 */
  const fail=e=>{if(key!==listenKey)return;if(e&&e.code==='permission-denied'&&key.endsWith('|m')&&!canSeeCo(CO))return setTimeout(()=>startListen(true));console.error(e);cloudState='error';if(view==='list')renderListSoft()};
@@ -2623,18 +2642,34 @@ function startListen(force){
   /* 손님(로그인 전): 후기·프로필은 아예 불러오지 않음 (규칙에서도 막힘) */
   ...(key.endsWith('|x')?(cloudReviews={},coReviews=[],coUsers=[],[]):[
   fs.onSnapshot(vq('reviews'),snap=>{if(!live())return;
-   const m={},all=[];
-   snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(x=>{const r=revOf(x);all.push(r);if(r.hid&&!isCoAdmin(co))return;(m[x.pid]=m[x.pid]||[]).push(r)});
-   cloudReviews=m;coReviews=all;cloudState='on';cloudRefresh();pageRefresh('reviews');
+   rs.pub=snap.docs.map(d=>({...d.data(),id:d.id}));revBuild();
   },fail),
+  ...(myUid?[fs.onSnapshot(fs.query(col('reviews'),W('co','==',co),...meW(fs)),snap=>{if(!live())return;
+   rs.me=snap.docs.map(d=>({...d.data(),id:d.id}));revBuild();
+  },e=>console.warn('my reviews',e&&e.code))]:[]),
   /* 이 회사 사람들의 프로필 (이름·사진·소개): 피드·관리자 화면에서 씀 */
   fs.onSnapshot(fs.query(col('users'),W('co','==',co)),snap=>{if(!live())return;
    coUsers=snap.docs.map(d=>{const u=userOf(d.id,d.data());users.set(d.id,u);return u});pageRefresh('users');
   },e=>console.warn('users',e&&e.code))])];
  if(key.endsWith('|x')){cloudRefresh();pageRefresh('reviews')}
 }
+/* 공개 범위: all=전체(모든 회사), co=회사 안(같은 회사만), me=나만 보기(쓴 사람만. 운영자·관리자도 못 봄)
+ 규칙(firestore.rules canSee)이 '쿼리 조건만 보고' 허락하므로, 목록을 불러올 때는 항상
+ ① 공개 글: vis in [all, co] (+ 같은 회사면 co==회사) 또는 vis==all  ② 내 나만 보기 글: uid==나 && vis==me 로 나눠서 불러옴 */
+const VIS_PUB=['all','co'];
+const VIS_HINT={all:'모든 회사 사람이 볼 수 있어요',co:'우리 회사 사람만 볼 수 있어요',me:'나만 볼 수 있어요. 평점·후기 수에 들어가지 않고, 운영자도 볼 수 없어요'};
+function visOf(v){return v==='co'||v==='me'?v:'all'}
+/* 공개 글 조건: 그 회사 글을 다 볼 수 있으면 회사+공개범위, 아니면 전체 공개만 */
+function pubW(fs,co){return canSeeCo(co)?[fs.where('co','==',co),fs.where('vis','in',VIS_PUB)]:[fs.where('vis','==','all')]}
+/* 내 '나만 보기' 글 조건 (댓글은 후기 주인 ru 기준) */
+function meW(fs,field){return [fs.where(field||'uid','==',cloud.uid),fs.where('vis','==','me')]}
+/* 후기 하나의 사진·댓글 쿼리 */
+function rvSubQ(name,r){const {db,fs}=cloud,c=fs.collection(db,name),W=fs.where;
+ if(r.vis==='me')return r.uid&&r.uid===cloud.uid?fs.query(c,W('rid','==',r.id),...meW(fs,name==='comments'?'ru':'uid')):null;
+ return fs.query(c,W('rid','==',r.id),...pubW(fs,r.co));
+}
 /* 후기 문서 → 화면용 */
-function revOf(x){return{id:x.id,pid:x.pid,uid:x.uid||null,ts:x.ts||0,n:x.n||'익명',s:Math.min(5,Math.max(1,x.s|0)),t:x.t||'',d:x.d||'',co:x.co||CO,vis:x.vis==='co'?'co':'all',likes:Array.isArray(x.likes)?x.likes:[],lc:x.lc|0,cc:x.cc|0,hid:!!x.hid}}
+function revOf(x){return{id:x.id,pid:x.pid,uid:x.uid||null,ts:x.ts||0,n:x.n||'익명',s:Math.min(5,Math.max(1,x.s|0)),t:x.t||'',d:x.d||'',co:x.co||CO,vis:visOf(x.vis),likes:Array.isArray(x.likes)?x.likes:[],lc:x.lc|0,cc:x.cc|0,hid:!!x.hid}}
 /* 내 회사(메일 도메인으로 찾음)와 내 프로필은 로그인한 동안만 */
 async function startProfile(){
  const {db,fs}=cloud;stopProfile();const uid=cloud.uid,u=cloud.auth.currentUser;
@@ -2699,12 +2734,15 @@ async function withdraw(){
  /* Firebase는 로그인한 지 오래되면 계정 삭제를 막으므로, 글을 지우기 전에 먼저 확인 */
  if(Date.now()-new Date(auth.currentUser.metadata.lastSignInTime).getTime()>4*60*1000)throw Object.assign(new Error('re-login'),{code:'auth/requires-recent-login'});
  const get=q=>fs.getDocs(q).then(s=>s.docs).catch(e=>{console.warn(e);return []});
- const [rv,ph,cm1,cm2,fo,nt]=await Promise.all([get(fs.query(col('reviews'),W('uid','==',uid),W('co','==',cloud.co))),get(fs.query(col('photos'),W('uid','==',uid),W('co','==',cloud.co))),
-  get(fs.query(col('comments'),W('uid','==',uid),W('co','==',cloud.co))),get(fs.query(col('comments'),W('uid','==',uid),W('vis','==','all'))),
+ const pw=[W('co','==',cloud.co),W('vis','in',VIS_PUB)];
+ const [rv1,rv2,ph1,ph2,cm1,cm2,cm3,fo,nt]=await Promise.all([get(fs.query(col('reviews'),W('uid','==',uid),...pw)),get(fs.query(col('reviews'),...meW(fs))),
+  get(fs.query(col('photos'),W('uid','==',uid),...pw)),get(fs.query(col('photos'),...meW(fs))),
+  get(fs.query(col('comments'),W('uid','==',uid),...pw)),get(fs.query(col('comments'),W('uid','==',uid),W('vis','==','all'))),get(fs.query(col('comments'),...meW(fs,'ru'))),
   get(fs.query(col('follows'),W('a','==',uid))),get(fs.query(col('notifs'),W('to','==',uid)))]);
+ const rv=rv1.concat(rv2),ph=ph1.concat(ph2);
  const fol2=await get(fs.query(col('follows'),W('b','==',uid)));
  await Promise.all(ph.map(d=>{const b=fs.writeBatch(db);b.delete(fs.doc(db,'photoData',d.id));b.delete(fs.doc(db,'photoMd',d.id));b.delete(d.ref);return b.commit().catch(console.warn)}));
- await Promise.all([...rv,...cm1,...cm2,...fo,...nt].map(d=>fs.deleteDoc(d.ref).catch(console.warn)));
+ await Promise.all([...rv,...cm1,...cm2,...cm3,...fo,...nt].map(d=>fs.deleteDoc(d.ref).catch(console.warn)));
  void fol2;/* 나를 팔로우한 기록은 그 사람 것이라 지울 수 없음 (프로필이 없어져 화면에서 빠짐) */
  const {ps}=myItems();await Promise.all(ps.map(p=>fs.deleteDoc(fs.doc(db,'places',p.id)).catch(console.warn)));
  await fs.deleteDoc(fs.doc(db,'private',uid)).catch(console.warn);
@@ -2725,6 +2763,7 @@ const IC_HEART='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stro
 const IC_CMT='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.5L3.5 20.5l1.4-4.5A8.4 8.4 0 1 1 20.5 11.6z"/></svg>';
 const IC_SEND='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21.5 3.5 10.6 13.4M21.5 3.5l-6.7 17-4.2-7.1-7.1-4.2z"/></svg>';
 const IC_LOCK='<svg class="il" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
+const IC_ME='<svg class="il" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.8 4.2-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg>';
 const IC_GLOBE='<svg class="il" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.6 5.7 3.6 9s-1.1 6.3-3.6 9c-2.5-2.7-3.6-5.7-3.6-9S9.5 5.7 12 3z"/></svg>';
 const IC_CHECK='<svg viewBox="0 0 24 24" width="100%" height="100%"><path fill="currentColor" d="M12 1.6l2.4 1.8 3-.3 1.2 2.8 2.8 1.2-.3 3 1.8 2.4-1.8 2.4.3 3-2.8 1.2-1.2 2.8-3-.3L12 22.4l-2.4-1.8-3 .3-1.2-2.8-2.8-1.2.3-3L1.1 12l1.8-2.4-.3-3 2.8-1.2 1.2-2.8 3 .3z"/><path d="m7.6 12.2 3 3 5.8-6.1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const IC_DOTS='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
@@ -2812,17 +2851,17 @@ async function toggleFollow(uid){
 /* 다른 회사 후기·내 회사 밖에서 불러온 후기 (피드 '전체'·팔로잉·프로필용) */
 const revCache=new Map();
 const allRev=id=>coReviews.find(r=>r.id===id)||revCache.get(id)||null;
-/* 후기 사진: 후기 번호별 작은 사진 목록. 한 번에 30개씩 불러옴 */
+/* 후기 사진: 후기 번호별 작은 사진 목록. 한 번에 15개씩 불러옴 */
 const rvPh=new Map(),rvPhTry=new Set();
 async function loadRvPhotos(list){
  if(!cloud)return;const {db,fs}=cloud;
  const need=list.filter(r=>r&&!rvPhTry.has(r.id));if(!need.length)return;
  need.forEach(r=>rvPhTry.add(r.id));
- const groups=new Map();need.forEach(r=>{const k=canSeeCo(r.co)?'m:'+r.co:'g';(groups.get(k)||groups.set(k,[]).get(k)).push(r.id)});
+ const groups=new Map();need.forEach(r=>{const k=r.vis==='me'?(r.uid===cloud.uid?'me':null):canSeeCo(r.co)?'m:'+r.co:'g';if(!k){rvPh.set(r.id,[]);return}(groups.get(k)||groups.set(k,[]).get(k)).push(r.id)});
  const jobs=[];
- groups.forEach((ids,k)=>{for(let i=0;i<ids.length;i+=30){const part=ids.slice(i,i+30);
-  const q=k==='g'?fs.query(fs.collection(db,'photos'),fs.where('rid','in',part),fs.where('vis','==','all')):fs.query(fs.collection(db,'photos'),fs.where('rid','in',part),fs.where('co','==',k.slice(2)));
-  jobs.push(fs.getDocs(q).then(s=>{part.forEach(id=>{if(!rvPh.has(id))rvPh.set(id,[])});s.docs.forEach(d=>{const x=d.data();if(x.hid&&!isCoAdmin(x.co))return;(rvPh.get(x.rid)||rvPh.set(x.rid,[]).get(x.rid)).push({id:d.id,th:x.th,uid:x.uid,ts:x.ts||0,likes:x.likes||[],lc:x.lc|0,pid:x.pid,co:x.co,rid:x.rid})});
+ groups.forEach((ids,k)=>{for(let i=0;i<ids.length;i+=15){const part=ids.slice(i,i+15);/* in 조건 두 개를 곱한 수가 30을 넘으면 안 됨 */
+  const c=fs.collection(db,'photos'),q=k==='g'?fs.query(c,fs.where('rid','in',part),fs.where('vis','==','all')):k==='me'?fs.query(c,fs.where('rid','in',part),...meW(fs)):fs.query(c,fs.where('rid','in',part),...pubW(fs,k.slice(2)));
+  jobs.push(fs.getDocs(q).then(s=>{part.forEach(id=>{if(!rvPh.has(id))rvPh.set(id,[])});s.docs.forEach(d=>{const x=d.data();if(x.hid&&!isCoAdmin(x.co))return;(rvPh.get(x.rid)||rvPh.set(x.rid,[]).get(x.rid)).push({id:d.id,th:x.th,uid:x.uid,ts:x.ts||0,likes:x.likes||[],lc:x.lc|0,pid:x.pid,co:x.co,rid:x.rid,vis:visOf(x.vis)})});
    part.forEach(id=>rvPh.get(id).sort((a,b)=>a.ts-b.ts))}).catch(e=>{console.warn('rvph',e&&e.code);part.forEach(id=>rvPhTry.delete(id))}))}});
  await Promise.all(jobs);pageRefresh('photos');
 }
@@ -2989,11 +3028,11 @@ function cardHTML(r,full){
  if(!full&&rptHidden('review',r.id))return `<article class="card rvhid">신고가 쌓여 가려진 후기예요<button data-showr="${esc(r.id)}">보기</button></article>`;
  return `<article class="card ${r.hid?'ishid':''}" ${full?'':`data-post="${esc(r.id)}"`}>
  <header class="ch"><button class="avbtn" data-user="${esc(r.uid||'')}">${avHTML(r.uid,40,r.n)}</button>
-  <div class="who"><button class="nm" data-user="${esc(r.uid||'')}">${esc(nameOf(r.uid,r.n))}</button>${badgeHTML(r.uid,r.co)}<small>${r.co!==CO||!inCo()&&cloud&&cloud.co?esc(c.name)+' · ':''}${esc(r.ts?fmtWhen(r.ts):r.d)} · ${r.vis==='co'?IC_LOCK+' 우리 회사만':IC_GLOBE}${r.hid?' · <b class="hidtag">숨김</b>':''}</small></div>
+  <div class="who"><button class="nm" data-user="${esc(r.uid||'')}">${esc(nameOf(r.uid,r.n))}</button>${badgeHTML(r.uid,r.co)}<small>${r.co!==CO||!inCo()&&cloud&&cloud.co?esc(c.name)+' · ':''}${esc(r.ts?fmtWhen(r.ts):r.d)} · ${r.vis==='co'?IC_LOCK+' 우리 회사만':r.vis==='me'?IC_ME+' 나만 보기':IC_GLOBE}${r.hid?' · <b class="hidtag">숨김</b>':''}</small></div>
   <button class="dots3" data-menu="${esc(r.id)}" aria-label="더 보기">${IC_DOTS}</button></header>
  ${placeChip(r)}
  ${carHTML(r,ph)}
- <div class="acts2"><button class="lk ${liked?'on':''}" data-rlike="${esc(r.id)}" aria-label="좋아요">${IC_HEART}</button><button data-post="${esc(r.id)}" aria-label="댓글">${IC_CMT}</button><button data-share="${esc(r.id)}" aria-label="공유">${IC_SEND}</button></div>
+ <div class="acts2"><button class="lk ${liked?'on':''}" data-rlike="${esc(r.id)}" aria-label="좋아요">${IC_HEART}</button><button data-post="${esc(r.id)}" aria-label="댓글">${IC_CMT}</button>${r.vis==='me'?'':`<button data-share="${esc(r.id)}" aria-label="공유">${IC_SEND}</button>`}</div>
  ${r.lc?`<div class="likes">좋아요 <b>${r.lc}</b>개</div>`:''}
  <p class="txt ${full?'':'clamp'}">${esc(r.t)}</p>
  ${!full&&r.cc?`<button class="cmore" data-post="${esc(r.id)}">댓글 ${r.cc}개 모두 보기</button>`:''}
@@ -3030,9 +3069,10 @@ document.addEventListener('click',async e=>{
 /* 후기 삭제: 첨부 사진·댓글도 같이 (내 글이거나 관리자) */
 async function deleteReviewFull(r){
  const {db,fs}=cloud,W=fs.where,col=n=>fs.collection(db,n);
- const ph=await fs.getDocs(canSeeCo(r.co)||isCoAdmin(r.co)?fs.query(col('photos'),W('rid','==',r.id),W('co','==',r.co)):fs.query(col('photos'),W('rid','==',r.id),W('vis','==','all'))).then(s=>s.docs).catch(()=>[]);
+ const qp=rvSubQ('photos',r),qc=rvSubQ('comments',r);
+ const ph=qp?await fs.getDocs(qp).then(s=>s.docs).catch(()=>[]):[];
  await Promise.all(ph.map(d=>{const b=fs.writeBatch(db);b.delete(fs.doc(db,'photoData',d.id));b.delete(fs.doc(db,'photoMd',d.id));b.delete(d.ref);return b.commit().catch(console.warn)}));
- const cm=await fs.getDocs(fs.query(col('comments'),W('rid','==',r.id),W('co','==',r.co))).then(s=>s.docs).catch(()=>[]);
+ const cm=qc?await fs.getDocs(qc).then(s=>s.docs).catch(()=>[]):[];void W;void col;
  await Promise.all(cm.map(d=>fs.deleteDoc(d.ref).catch(()=>{})));
  await fs.deleteDoc(fs.doc(db,'reviews',r.id));
  revCache.delete(r.id);rvPh.delete(r.id);
@@ -3059,7 +3099,8 @@ async function loadSuperFeed(force){
  if(supFeed.key!==cof){supFeed.list=null}
  supFeed.key=cof;supFeed.busy=true;supFeed.err=false;
  const {db,fs}=cloud,col=fs.collection(db,'reviews');let docs=[];
- try{docs=(await fs.getDocs(cof?fs.query(col,fs.where('co','==',cof),fs.limit(500)):fs.query(col,fs.orderBy('ts','desc'),fs.limit(200)))).docs}
+ /* '나만 보기' 글은 운영자도 못 봄 (규칙에서도 막힘) → 공개 범위 조건을 꼭 붙여야 쿼리가 허락됨 */
+ try{docs=(await fs.getDocs(cof?fs.query(col,fs.where('co','==',cof),fs.where('vis','in',VIS_PUB),fs.limit(500)):fs.query(col,fs.where('vis','in',VIS_PUB),fs.orderBy('ts','desc'),fs.limit(200)))).docs}
  catch(e){console.warn('superfeed',e&&e.code);supFeed.err=true}
  supFeed.busy=false;if(supFeed.key!==cof)return;
  supFeed.list=docs.map(d=>revOf({...d.data(),id:d.id})).sort((a,b)=>(b.ts||0)-(a.ts||0));supFeed.at=Date.now();
@@ -3130,8 +3171,8 @@ async function postOn(){
  if(!r)return;
  loadRvPhotos([r]);ensureUsers([r.uid]);
  if(cmtFor!==id&&cloud){cmtOff();cmtFor=id;const {db,fs}=cloud;
-  const q=canSeeCo(r.co)?fs.query(fs.collection(db,'comments'),fs.where('rid','==',id),fs.where('co','==',r.co)):fs.query(fs.collection(db,'comments'),fs.where('rid','==',id),fs.where('vis','==','all'));
-  cmtUnsub=fs.onSnapshot(q,s=>{cmts=s.docs.map(d=>({id:d.id,...d.data()})).filter(c=>!c.hid||isCoAdmin(r.co)).sort((a,b)=>a.ts-b.ts);ensureUsers(cmts.map(c=>c.uid));pageRefresh('cmts')},e=>console.warn('cmts',e&&e.code))}
+  const q=rvSubQ('comments',r);void db;
+  if(q)cmtUnsub=fs.onSnapshot(q,s=>{cmts=s.docs.map(d=>({id:d.id,...d.data()})).filter(c=>!c.hid||isCoAdmin(r.co)).sort((a,b)=>a.ts-b.ts);ensureUsers(cmts.map(c=>c.uid));pageRefresh('cmts')},e=>console.warn('cmts',e&&e.code))}
 }
 PAGES.post={title:'후기',lock:true,lockWhat:'후기',
  on(){postOn()},
@@ -3146,6 +3187,7 @@ PAGES.post={title:'후기',lock:true,lockWhat:'후기',
  foot(){const r=allRev(pg.arg);if(!r)return '';
   if(!member())return `<button class="cmlogin" data-clogin="1">로그인하고 댓글 달기</button>`;
   if(r.vis==='co'&&!canSeeCo(r.co))return '';
+  if(r.vis==='me'&&r.uid!==cloud.uid)return '';
   return `<div class="cmform">${avHTML(cloud.uid,32)}<input id="cmtIn" maxlength="500" placeholder="${r.uid===cloud.uid?'댓글 달기':esc(nameOf(r.uid,r.n))+'님에게 댓글 달기'}" enterkeyhint="send" autocomplete="off"><button data-csend="1" ${cmtBusy?'disabled':''}>게시</button></div>`},
  after(){const i=$('#cmtIn');if(i)i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();sendComment()}}},
  click(e){
@@ -3161,7 +3203,7 @@ async function sendComment(){
  const i=$('#cmtIn'),r=allRev(pg&&pg.arg);if(!i||!r||cmtBusy)return;const t=i.value.trim();if(!t)return;
  if(!member())return askLogin(null,'댓글은');
  cmtBusy=true;const {db,fs}=cloud,ref=fs.doc(fs.collection(db,'comments'));
- try{const b=fs.writeBatch(db);b.set(ref,{rid:r.id,co:r.co,vis:r.vis,uid:cloud.uid,n:author(),t:t.slice(0,500),ts:Date.now()});b.update(fs.doc(db,'reviews',r.id),{cc:fs.increment(1)});await b.commit();
+ try{const b=fs.writeBatch(db);b.set(ref,{rid:r.id,co:r.co,vis:r.vis,uid:cloud.uid,n:author(),t:t.slice(0,500),ts:Date.now(),...(r.vis==='me'?{ru:cloud.uid}:{})});b.update(fs.doc(db,'reviews',r.id),{cc:fs.increment(1)});await b.commit();
   r.cc=(r.cc|0)+1;i.value='';notify(r.uid,'comment',r.id,t);
   const sc=pageEl.querySelector('.pgbody');setTimeout(()=>{if(sc)sc.scrollTop=sc.scrollHeight},200)}
  catch(e){console.error(e);toast('댓글을 올리지 못했어요')}
@@ -3193,7 +3235,7 @@ PAGES.compose={title:()=>cmp&&cmp.edit?'후기 고치기':'새 후기',
   const cand=q?places.filter(x=>!x.local&&(x.name||'').toLowerCase().includes(q)).slice(0,8):places.filter(x=>!x.local).sort((a,b)=>getT(a,'walk').min-getT(b,'walk').min).slice(0,6);
   const nPh=cmp.keep.length+cmp.files.length;
   return `<div class="cmp">
-  <div class="cmpme">${avHTML(cloud.uid,40)}<div><b>${esc(author())}</b>${badgeHTML(cloud.uid,cloud.co)}<div class="vis"><button data-vis="all" class="${cmp.vis==='all'?'on':''}">${IC_GLOBE} 전체 공개</button><button data-vis="co" class="${cmp.vis==='co'?'on':''}">${IC_LOCK} 우리 회사만</button></div></div></div>
+  <div class="cmpme">${avHTML(cloud.uid,40)}<div><b>${esc(author())}</b>${badgeHTML(cloud.uid,cloud.co)}<div class="vis"><button data-vis="all" class="${cmp.vis==='all'?'on':''}">${IC_GLOBE} 전체</button><button data-vis="co" class="${cmp.vis==='co'?'on':''}">${IC_LOCK} 회사 안</button><button data-vis="me" class="${cmp.vis==='me'?'on':''}">${IC_ME} 나만 보기</button></div><div class="vishint">${VIS_HINT[cmp.vis]||''}</div></div></div>
   <div class="cmpsec"><label>어느 가게인가요?</label>
    ${p?`<div class="ppicked"><i style="background:${CATS[p.cat]}"></i><b>${esc(p.name)}</b><small>${esc(p.cat)}</small>${cmp.edit?'':'<button data-pclr="1">바꾸기</button>'}</div>`
    :`<input id="cmpQ" placeholder="등록된 가게 이름 검색" value="${esc(cmp.q)}" autocomplete="off"><div class="plist">${cand.map(x=>`<button data-ppick="${esc(x.id)}"><i style="background:${CATS[x.cat]}"></i><b>${esc(x.name)}</b><small>${esc(x.cat)} · 도보 ${fmtMin(getT(x,'walk').min)}</small></button>`).join('')||'<div class="cnone">찾는 가게가 없어요</div>'}<button class="padd" data-pnew="1">+ 지도에 없는 가게라면 먼저 등록하기</button></div>`}</div>
@@ -3235,7 +3277,11 @@ async function submitCompose(){
   let rid=c.edit;
   if(c.edit){
    const r=allRev(c.edit);const ch={s:c.s,t:t.slice(0,3000),vis:c.vis};if(r&&r.n!==author())ch.n=author();
+   const old=r?{...r}:null;
    await fs.updateDoc(fs.doc(db,'reviews',c.edit),ch);if(r)Object.assign(r,ch);
+   /* 공개 범위가 바뀌면 이 후기의 댓글도 같은 범위로 (나만 보기로 바꾸면 다른 사람 댓글도 나만 봄) */
+   if(old&&old.vis!==c.vis){const q=rvSubQ('comments',old);const cs=q?await fs.getDocs(q).then(x=>x.docs).catch(()=>[]):[];
+    await Promise.all(cs.map(d=>fs.updateDoc(d.ref,{vis:c.vis,ru:cloud.uid}).catch(console.warn)))}
    const before=photosOfRev(r||{id:c.edit});
    /* 뺀 사진 지우기, 공개 범위가 바뀌면 남은 사진도 같이 */
    await Promise.all(before.filter(x=>!c.keep.some(k=>k.id===x.id)&&x.uid===cloud.uid).map(x=>deletePhoto(x).catch(console.warn)));
@@ -3273,8 +3319,10 @@ async function profOn(){
  loadCount(uid);  /* 프로필을 열 때마다 최신 숫자로 (전에 본 숫자는 그동안 그대로 보여 줌) */
  /* 이 사람의 후기: 같은 회사면 이미 불러온 것, 아니면 전체 공개 글을 따로 */
  if(!(u.co===CO&&(inCo()||!cloud.co||true))||!profPosts.has(uid)){
-  const q=canSeeCo(u.co)?fs.query(fs.collection(db,'reviews'),fs.where('uid','==',uid),fs.where('co','==',u.co)):fs.query(fs.collection(db,'reviews'),fs.where('uid','==',uid),fs.where('vis','==','all'));
-  fs.getDocs(q).then(s=>{const l=s.docs.map(d=>revOf({...d.data(),id:d.id})).filter(r=>!r.hid||isCoAdmin(r.co)).sort((a,b)=>b.ts-a.ts);l.forEach(r=>{if(!coReviews.some(x=>x.id===r.id))revCache.set(r.id,r)});profPosts.set(uid,l);loadRvPhotos(l);pageRefresh('posts')}).catch(e=>{console.warn(e);profPosts.set(uid,[])});
+  const rc=fs.collection(db,'reviews'),q=fs.query(rc,fs.where('uid','==',uid),...pubW(fs,u.co));
+  /* 내 프로필이면 '나만 보기' 후기도 */
+  const get2=uid===cloud.uid?Promise.all([fs.getDocs(q),fs.getDocs(fs.query(rc,...meW(fs)))]).then(([a,b])=>({docs:a.docs.concat(b.docs)})):fs.getDocs(q);
+  get2.then(s=>{const l=s.docs.map(d=>revOf({...d.data(),id:d.id})).filter(r=>!r.hid||isCoAdmin(r.co)).sort((a,b)=>b.ts-a.ts);l.forEach(r=>{if(!coReviews.some(x=>x.id===r.id))revCache.set(r.id,r)});profPosts.set(uid,l);loadRvPhotos(l);pageRefresh('posts')}).catch(e=>{console.warn(e);profPosts.set(uid,[])});
  }
 }
 function postsOf(uid){
@@ -3304,7 +3352,7 @@ PAGES.profile={title:()=>{const u=users.get(pg.arg);return u?esc(u.team):'프로
   </section>
   <div class="ptabs"><button data-tab="grid" class="${t==='grid'?'on':''}" aria-label="격자">${IC_GRID}</button><button data-tab="list" class="${t==='list'?'on':''}" aria-label="목록">${IC_LIST}</button></div>
   ${!posts?'<div class="pempty"><span>불러오는 중…</span></div>':!posts.length?`<div class="pempty"><b>아직 후기가 없어요</b>${uid===me?'<span>가게를 골라 첫 후기를 남겨 보세요</span>':''}</div>`
-   :t==='grid'?`<div class="pgrid">${posts.map(r=>{const f=photosOfRev(r)[0];return `<button data-post="${esc(r.id)}" class="${f?'':'txtile'}">${f?`<img src="${esc(f.th)}" alt="" loading="lazy">${photosOfRev(r).length>1?'<i class="multi"></i>':''}`:`<span class="ts">${'★'.repeat(r.s)}</span><span class="tt">${esc(r.t.slice(0,60))}</span>`}${r.vis==='co'?`<em>${IC_LOCK}</em>`:''}</button>`}).join('')}</div>`
+   :t==='grid'?`<div class="pgrid">${posts.map(r=>{const f=photosOfRev(r)[0];return `<button data-post="${esc(r.id)}" class="${f?'':'txtile'}">${f?`<img src="${esc(f.th)}" alt="" loading="lazy">${photosOfRev(r).length>1?'<i class="multi"></i>':''}`:`<span class="ts">${'★'.repeat(r.s)}</span><span class="tt">${esc(r.t.slice(0,60))}</span>`}${r.vis==='co'?`<em>${IC_LOCK}</em>`:r.vis==='me'?`<em>${IC_ME}</em>`:''}</button>`}).join('')}</div>`
    :`<div class="feed">${posts.map(r=>cardHTML(r,false)).join('')}</div>`}`;
  },
  click(e){
