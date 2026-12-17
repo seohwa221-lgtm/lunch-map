@@ -15,7 +15,7 @@
 
 <pre>
 🌳 <b>부강 점심지도</b>
-├─ <b>🗺️ 지도</b>  <sub>21</sub>
+├─ <b>🗺️ 지도</b>  <sub>22</sub>
 │  ├─ 길찾기·출발지
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/4">#4</a> 카카오맵 길찾기 출발지 자동 지정  <sub>12/16 00:09</sub>
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/5">#5</a> 휴대폰 길찾기 출발지  <sub>12/16 00:18</sub>
@@ -23,7 +23,8 @@
 │  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/65">#65</a> 회사 바꾸면 출발지도 바꾸기  <sub>12/17 13:29</sub>
 │  ├─ 핀·위치 찍기
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/9">#9</a> 위치 찍기 시작점 고정  <sub>12/16 00:37</sub>
-│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/27">#27</a> 핀에 대표 사진  <sub>12/16 11:51</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/27">#27</a> 핀에 대표 사진  <sub>12/16 11:51</sub>
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/111">#111</a> 핀 고정, 지도를 움직여 위치 찍기  <sub>12/17 23:46</sub>
 │  ├─ 건물 표시
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/10">#10</a> 가게 건물 테두리  <sub>12/16 00:40</sub>
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/11">#11</a> 모든 건물 칠해지던 문제  <sub>12/16 00:43</sub>
