@@ -4284,7 +4284,7 @@ function socialOn(){
  cloud.unsoc=[
   fs.onSnapshot(fs.query(fs.collection(db,'follows'),fs.where('a','==',uid)),s=>{following=new Set(s.docs.map(d=>d.data().b));const c=profCount.get(uid);if(c&&!s.metadata.hasPendingWrites)profCount.set(uid,{...c,fg:following.size});pageRefresh('follow')},e=>console.warn('follows',e&&e.code)),
   fs.onSnapshot(fs.query(fs.collection(db,'notifs'),fs.where('to','==',uid)),s=>{
-   notifs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0));ensureUsers(notifs.map(n=>n.from));navPaint();pageRefresh('notifs');
+   notifs=dedupeFollowNotifs(s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0)));ensureUsers(notifs.map(n=>n.from));navPaint();pageRefresh('notifs');
   },e=>console.warn('notifs',e&&e.code)),
   /* 1:1 메시지: 내 대화방 목록(받은 메시지함)과 내가 차단한 사람 */
   fs.onSnapshot(fs.query(fs.collection(db,'dms'),fs.where('u','array-contains',uid)),dmRoomsSnap,e=>{console.warn('dms',e&&e.code);dmLoaded=true;pageRefresh('dms')}),
@@ -4306,13 +4306,23 @@ function reqWatch(off){
  const q2=want==='*'?fs.collection(db,'siteReqs'):fs.query(fs.collection(db,'siteReqs'),fs.where('co','==',want));
  cloud.unreq2=fs.onSnapshot(q2,s=>{siteReqList=s.docs.map(d=>({uid:d.id,...d.data()})).filter(x=>x.st==='wait').sort((a,b)=>(a.ts||0)-(b.ts||0));navPaint();pageRefresh('reqs')},e=>console.warn('siteReqs',e&&e.code));
 }
+/* 예전에 팔로우를 껐다 켤 때마다 쌓인 팔로우 알림: 같은 사람 것은 가장 최근 한 장만 보여 주고 나머지는 지움 */
+function dedupeFollowNotifs(list){
+ const seen=new Set(),extra=[];
+ const out=list.filter(n=>{if(n.k!=='follow')return true;if(seen.has(n.from)){extra.push(n.id);return false}seen.add(n.from);return true});
+ if(extra.length&&cloud){const {db,fs}=cloud;extra.slice(0,100).forEach(id=>fs.deleteDoc(fs.doc(db,'notifs',id)).catch(()=>{}))}
+ return out;
+}
 /* 알림 보내기 (받는 사람이 나면 안 보냄). 실패해도 본 동작에는 영향 없음 */
 async function notify(to,k,rid,t){
  if(!to||!member()||to===cloud.uid)return;const {db,fs}=cloud;
  /* 받는 사람이 알림 설정에서 이 종류를 껐으면 만들지 않음 */
  let u=users.get(to);if(!u){try{const d=await fs.getDoc(fs.doc(db,'users',to));if(d.exists())u=userOf(to,d.data())}catch(e){}}
  if(u&&u.np&&u.np[NOTI_KIND[k]||k]===false)return;
- fs.addDoc(fs.collection(db,'notifs'),{to,from:cloud.uid,n:author(),k,rid:rid||'',t:(t||'').slice(0,80),ts:Date.now(),read:false}).catch(e=>console.warn('notify',e&&e.code));
+ const data={to,from:cloud.uid,n:author(),k,rid:rid||'',t:(t||'').slice(0,80),ts:Date.now(),read:false};
+ /* 팔로우 알림은 '보낸 사람→받는 사람'마다 한 장(f_나_상대). 팔로우를 껐다 켜도 이미 있으면 규칙이 막아 다시 안 감 */
+ if(k==='follow'){fs.setDoc(fs.doc(db,'notifs','f_'+cloud.uid+'_'+to),data).catch(e=>{if(!(e&&e.code==='permission-denied'))console.warn('notify',e&&e.code)});return}
+ fs.addDoc(fs.collection(db,'notifs'),data).catch(e=>console.warn('notify',e&&e.code));
 }
 /* ---------- 알림 설정·휴대폰 푸시 ----------
  users.np = {like, comment, follow, push}: false면 꺼짐(없으면 켜짐)
