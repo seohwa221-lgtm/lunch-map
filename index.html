@@ -433,9 +433,11 @@ h2{font-weight:800;letter-spacing:-.025em}
 .phstrip{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain}
 .phstrip::-webkit-scrollbar{display:none}
 .phstrip>*{position:relative;flex:none;width:150px;height:150px;border-radius:14px;overflow:hidden;background:var(--soft);padding:0;border:0;scroll-snap-align:start}
-.phstrip.one>*{width:100%;height:190px}
-.phstrip .ph1{width:100%;height:170px}
+.phstrip.one>*,.phstrip .ph1{width:100%;height:clamp(170px,30vh,230px);height:clamp(170px,30dvh,230px)}
 .phstrip img{width:100%;height:100%;object-fit:cover;display:block}
+/* 사진이 한 장이면 잘리지 않게 칸 높이에 맞춰 통째로 보여 주고, 남는 양옆은 같은 사진을 흐리게 깔아 채움 */
+.phstrip.one img,.phstrip .ph1 img{position:relative;object-fit:contain}
+.phbk{position:absolute;inset:-16px;background:center/cover no-repeat;filter:blur(16px);opacity:.5;pointer-events:none}
 .phstrip .sk{background:linear-gradient(100deg,var(--soft) 40%,#fafafb 50%,var(--soft) 60%);background-size:200% 100%;animation:phsk 1.2s linear infinite}
 @keyframes phsk{to{background-position:-100% 0}}
 .phstrip .lk{position:absolute;right:6px;bottom:6px;padding:2px 7px;border-radius:9px;background:rgba(0,0,0,.55);color:#fff;font-size:11.5px;font-weight:700}
@@ -775,7 +777,7 @@ textarea,.field input{border:1px solid var(--line)}
 .cars{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .cars::-webkit-scrollbar{display:none}
 .cars>.car{flex:0 0 100%;scroll-snap-align:center;aspect-ratio:4/5;max-height:min(72vh,600px);max-height:min(72dvh,600px);background:#f2f3f5;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none}
-.cars>.car img{width:100%;height:100%;object-fit:cover;display:block;filter:blur(6px);transform:scale(1.04);transition:filter .3s,transform .3s}
+.cars>.car img{position:relative;width:100%;height:100%;object-fit:contain;display:block;filter:blur(6px);transform:scale(1.04);transition:filter .3s,transform .3s}
 .cars>.car img.hd{filter:none;transform:none}
 @media(min-width:860px){.carw{margin:10px 16px 0}.cars{border-radius:16px}}
 .dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:4px;pointer-events:none}
@@ -2556,7 +2558,7 @@ function renderDetail(){
   :`<div class="rv rvs ${r.hid?'ishid':''}" data-post="${esc(r.id)}"><header><button class="avbtn" data-user="${esc(r.uid||'')}">${avHTML(r.uid,34,r.n)}</button><div class="who"><b>${esc(nameOf(r.uid,r.n))}${badgeHTML(r.uid,r.co)}</b><small><span class="s">${starStr(r.s)}</span> · ${esc(r.ts?fmtWhen(r.ts):r.d)}${r.vis==='co'?' · '+IC_LOCK+'우리 회사만':r.vis==='me'?' · '+IC_ME+'나만 보기':''}${r.hid?' · 숨김':''}</small></div></header>
   <p class="clamp">${esc(r.t)}</p><div class="rvphs" data-rid="${esc(r.id)}">${rvPhotosHTML(r)}</div>
   <div class="rvbar"><button class="lk ${r.likes.includes(cloud&&cloud.uid)?'on':''}" data-rlike="${esc(r.id)}">${IC_HEART}<span>${r.lc||''}</span></button><button data-post="${esc(r.id)}">${IC_CMT}<span>${r.cc||''}</span></button>${isMe(r.uid)?`<button class="redit" data-redit="${esc(r.id)}">고치기</button>`:''}<button class="more" data-post="${esc(r.id)}">자세히</button></div></div>`).join('')}`}`;
- hsLoad(body,hsm);
+ hsLoad(body,hsm);const phb=$('#phBox');if(phb)setTimeout(()=>watchMd(phb));
 }
 
 /* 구내식당 상세: 운영 시간·한마디만. 길찾기·예약 대신 공유, 관리자는 정보 수정 */
@@ -2797,18 +2799,22 @@ function photosHTML(p){
  const me=cloud&&cloud.uid;
  if(!canRead())return '';
  /* 상세 화면 위쪽(제목·별점 바로 아래)에 가로로 넘기는 사진 줄. 사진이 없으면 '첫 사진 올리기' 한 칸 */
- if(pho.pid!==p.id||!pho.ready)return `<div class="phstrip">${p.cover?`<span class="ph1"><img src="${esc(p.cover)}" alt=""></span>`:'<span class="sk"></span><span class="sk"></span>'}</div>`;
+ if(pho.pid!==p.id||!pho.ready)return `<div class="phstrip">${p.cover?`<span class="ph1">${phBk(p.cover)}<img src="${esc(p.cover)}" alt=""></span>`:'<span class="sk"></span><span class="sk"></span>'}</div>`;
  const n=pho.list.length;
  if(!n)return `<button class="phempty" data-act="phadd" ${phBusy?'disabled':''}>${IC_CAM}<div><b>${phBusy?'올리는 중'+(phProg?' '+phProg:'')+'…':'아직 사진이 없어요'}</b>${phBusy?'':'<small>여러 장을 한 번에 골라도 돼요 · 첫 사진은 목록 그림으로 쓰여요</small>'}</div></button>`;
  return `<div class="phhead"><b>사진 <small>${n}장</small></b><button data-act="phadd" ${phBusy?'disabled':''}>${phBusy?'올리는 중'+(phProg?' '+phProg:'')+'…':'+ 사진 올리기'}</button></div>
- <div class="hsw atS"><div class="phstrip hsc ${n===1?'one':''}">${pho.list.map(x=>`<button data-ph="${esc(x.id)}" aria-label="사진 크게 보기"><img src="${esc(x.th)}" alt="" loading="lazy">${x===pubPhoto()&&x.lc>0?'<span class="best">대표</span>':x.vis==='me'?`<span class="best">${IC_ME}</span>`:''}<span class="lk ${x.likes.includes(me)?'on':''}">♥ ${x.lc}</span></button>`).join('')}</div>${n>1?hnavs():''}</div>`;
+ <div class="hsw atS"><div class="phstrip hsc ${n===1?'one':''}">${pho.list.map(x=>`<button data-ph="${esc(x.id)}" aria-label="사진 크게 보기">${n===1?`${phBk(x.th)}<img data-md="${esc(x.id)}" src="${esc(mdOr(x))}" alt="">`:`<img src="${esc(x.th)}" alt="" loading="lazy">`}${x===pubPhoto()&&x.lc>0?'<span class="best">대표</span>':x.vis==='me'?`<span class="best">${IC_ME}</span>`:''}<span class="lk ${x.likes.includes(me)?'on':''}">♥ ${x.lc}</span></button>`).join('')}</div>${n>1?hnavs():''}</div>`;
 }
 /* 다시 그려도 옆으로 넘겨 보던 사진 위치는 그대로 (좋아요·댓글 등으로 화면을 새로 그릴 때 첫 장으로 안 돌아가게) */
 function hsKey(c){const r=c.closest('[data-rid]')||c.querySelector('[data-rid]');if(r)return 'r'+r.dataset.rid;const i=c.closest('[id]');return i?'#'+i.id:''}
 function hsSave(root){const m={};root.querySelectorAll('.hsc').forEach(c=>{const k=hsKey(c);if(k&&c.scrollLeft)m[k]=c.scrollLeft});return m}
 function hsLoad(root,m){for(const _ in m){root.querySelectorAll('.hsc').forEach(c=>{const v=m[hsKey(c)];if(v)c.scrollLeft=v});return}}
 function keepHs(el,f){const m=hsSave(el);f();hsLoad(el,m)}
-function paintPhotos(){const el=$('#phBox');if(el&&selected&&view==='detail')keepHs(el,()=>{el.innerHTML=photosHTML(selected)});
+/* 칸 뒤에 깔 흐린 사진 (작은 정사각 사진이어도 흐리게 하니 충분) */
+/* 이미 불러 둔 중간 크기 사진이 있으면 바로 그걸로 (다시 그릴 때 작은 사진이 잠깐 비치지 않게) */
+function mdOr(x){try{return mdImg.get(x.id)||x.th}catch(e){return x.th}}
+function phBk(u){return u?`<i class="phbk" style="background-image:url(&quot;${esc(u)}&quot;)"></i>`:''}
+function paintPhotos(){const el=$('#phBox');if(el&&selected&&view==='detail'){keepHs(el,()=>{el.innerHTML=photosHTML(selected)});setTimeout(()=>watchMd(el))}
  document.querySelectorAll('.rvphs[data-rid]').forEach(x=>{const r=selected&&selected.reviews.find(y=>y.id===x.dataset.rid);keepHs(x,()=>{x.innerHTML=r?rvPhotosHTML(r):''})})}
 /* 리뷰에 보일 사진: 리뷰에 첨부한 사진 + 그 사람이 리뷰 없이 따로 올린 사진(그 사람의 가장 최근 리뷰에). 가게 소개 사진(k:'pl')은 사진 줄에만 */
 function rvPhotos(r){
@@ -4670,7 +4676,7 @@ function placeChip(r){
 }
 function carHTML(r,ph){
  if(!ph.length)return '';
- return `<div class="carw hsw atS"><div class="cars hsc">${ph.map(x=>`<div class="car" data-rid="${esc(r.id)}" data-pv="${esc(x.id)}"><img data-md="${esc(x.id)}" src="${esc(x.th)}" alt="" loading="lazy"></div>`).join('')}</div>${ph.length>1?`<div class="dots">${ph.map((x,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div><span class="cnt">1/${ph.length}</span>${hnavs()}`:''}</div>`;
+ return `<div class="carw hsw atS"><div class="cars hsc">${ph.map(x=>`<div class="car" data-rid="${esc(r.id)}" data-pv="${esc(x.id)}">${phBk(x.th)}<img data-md="${esc(x.id)}" src="${esc(x.th)}" alt="" loading="lazy"></div>`).join('')}</div>${ph.length>1?`<div class="dots">${ph.map((x,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div><span class="cnt">1/${ph.length}</span>${hnavs()}`:''}</div>`;
 }
 function cardHTML(r,full){
  const ph=photosOfRev(r),me=cloud&&cloud.uid,liked=!!(me&&r.likes.includes(me)),c=coInfo(r.co);
