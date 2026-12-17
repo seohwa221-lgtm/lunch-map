@@ -44,6 +44,9 @@ rules_version = '2';
 // - users.site = 내가 고른 근무지 번호. 빈 칸이거나 회사 번호면 기본 근무지. 내 회사의 근무지만 고를 수 있음
 // - 목록에 없으면 siteReqs/{내 계정}에 이름·주소·위치를 보내 요청 → 그 회사 관리자가 승인(같은 요청에서 sites 문서를 만들어야 함)하거나 거절
 // - 후기·가게는 지금처럼 회사 단위로 같이 봄 (근무지는 거리 계산의 출발지만 바꿈)
+// [사람 검색 2026-12-18]
+// - 상단 검색창에서 이름·팀으로 같은 회사 동료를 찾음. 프로필 목록 조회(list)는 같은 회사(where co == 내 회사)만, 운영자는 전체
+// - 프로필 한 개 열기(get)는 예전처럼 회사 사람이면 됨 (전체 공개 후기 글쓴이 표시용). 메일은 private에만 있어 검색에 안 나옴
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -721,7 +724,11 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if viewer() || isSuper() || (request.auth != null && request.auth.uid == uid);
+      // 프로필 한 개(번호로 열기): 회사 사람·시험 계정·운영자·본인. 전체 공개 후기의 글쓴이 사진·이름을 보여 주려고 다른 회사 사람 것도 열림
+      allow get: if viewer() || isSuper() || (request.auth != null && request.auth.uid == uid);
+      // 프로필 목록(검색·동료 목록, 2026-12-18): 같은 회사 사람 것만. 쿼리에 where('co','==',내 회사)가 있어야 함. 운영자는 전체
+      // → 상단 검색창의 사람 찾기로 다른 회사 사람을 훑어볼 수 없음
+      allow list: if isSuper() || (viewer() && resource.data.co == myCo());
       // 본인: 처음 만들 때는 이름·팀 필수. 고칠 때는 이름(team·nm·dept)을 건드릴 때만 검사 (예전 이름인 사람도 알림 설정 등은 바꿀 수 있게)
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['team','nm','dept','co','bio','av','agree','ts','np','site'])

@@ -284,6 +284,19 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .kitem .kd.ce{background:#a07be0;box-shadow:0 0 0 2px #fff,0 0 0 3px #a07be055}
 .kitem div{flex:1;min-width:0}.kitem b{display:block;font-size:14.5px}.kitem small{display:block;font-size:12px;color:var(--sub,#666);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kitem em{flex:none;font-style:normal;font-size:12px;font-weight:700;color:var(--car)}
+/* 사람 검색 결과 (같은 회사 동료) */
+.pplsec{margin:2px 0 6px}
+.pplsec .ksec{margin-top:4px;display:flex;align-items:baseline;gap:6px}.pplsec .ksec small{font-weight:500;font-size:12px;color:var(--pg,#8a949e)}
+.pitem{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:9px 6px;margin:0 -6px;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pitem:hover{background:var(--soft)}
+.pitem>div{flex:1;min-width:0}
+.pitem b{display:flex;align-items:center;gap:4px;font-size:15px;min-width:0}.pitem b .pn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pitem b mark{background:none;color:var(--car);font-weight:800}
+.pitem small{display:block;font-size:12.5px;color:var(--sub,#666);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pitem .metag{flex:none;font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--soft);color:var(--sub)}
+.pitem em.pgo{flex:none;font-style:normal;font-size:12px;font-weight:700;color:var(--car)}
+.pmore{width:100%;height:36px;margin:2px 0 4px;border-radius:10px;background:var(--soft);font-size:13px;font-weight:700;color:var(--sub)}
+.storesec{margin:12px 0 8px}
 .manual{display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;background:var(--soft,#f4f5f7);font-size:13px;font-weight:600;color:var(--ink)}
 .edited{margin-top:6px;font-size:12px;color:var(--sub,#666);text-align:right}
 .own button,.rvown button{padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:600;color:var(--ink)}
@@ -2366,9 +2379,9 @@ function renderList(){
  const arr=places.filter(visible).sort(GM?(a,b)=>grS(b)-grS(a)||pubRevs(b).length-pubRevs(a).length||a.name.localeCompare(b.name,'ko'):(a,b)=>(b.caf?1:0)-(a.caf?1:0)||getT(a,mode).min-getT(b,mode).min);
  const fc=$('#foldCnt');if(fc)fc.textContent=arr.length+'곳';
  const allReal=arr.every(p=>getT(p,mode).real);
- if(GM)body.innerHTML=`<div class="lhead"><div class="from"><i></i><span class="fromt">전체 지도 · 모든 회사</span>${gmState==='load'?'<span class="cloud"><i></i>불러오는 중</span>':gmState==='error'?'<span class="cloud off"><i></i>불러오기 실패</span>':''}</div><div><h2>${arr.length}곳 · ${gmCo?esc(coShort(gmCo))+' · ':''}등급 높은 순</h2></div></div><div class="gnote">다른 회사 맛집은 <b>전체 공개</b> 후기만 보여요. 등록·후기 쓰기는 ‘우리 회사’ 지도에서 할 수 있어요.</div>`+
+ if(GM)body.innerHTML=`<div class="lhead"><div class="from"><i></i><span class="fromt">전체 지도 · 모든 회사</span>${gmState==='load'?'<span class="cloud"><i></i>불러오는 중</span>':gmState==='error'?'<span class="cloud off"><i></i>불러오기 실패</span>':''}</div><div><h2>${arr.length}곳 · ${gmCo?esc(coShort(gmCo))+' · ':''}등급 높은 순</h2></div></div><div class="gnote">다른 회사 맛집은 <b>전체 공개</b> 후기만 보여요. 등록·후기 쓰기는 ‘우리 회사’ 지도에서 할 수 있어요.</div>`+pplHTML()+
  (arr.length?arr.map(itemHTML).join(''):`<div class="empty">${gmState==='load'||!gmAt?'전체 지도를 불러오는 중…':'조건에 맞는 식당이 없어요.'}</div>`);
- else body.innerHTML=`<div class="lhead"><div class="from"><i></i>${coLocked()?`<span class="fromt">${esc(coInfo().name)}에서 출발</span>`:`<button class="fromt cosw" data-act="cosw" title="다른 회사 지도 보기">${esc(coInfo().name)}에서 출발<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`}${cloudState==='error'?'<span class="cloud off"><i></i>공유 연결 안 됨</span>':''}</div><div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 검색해서 등록</button></div>${meetBarHTML()}`+cafHintHTML()+
+ else body.innerHTML=`<div class="lhead"><div class="from"><i></i>${coLocked()?`<span class="fromt">${esc(coInfo().name)}에서 출발</span>`:`<button class="fromt cosw" data-act="cosw" title="다른 회사 지도 보기">${esc(coInfo().name)}에서 출발<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`}${cloudState==='error'?'<span class="cloud off"><i></i>공유 연결 안 됨</span>':''}</div><div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 검색해서 등록</button></div>${meetBarHTML()}`+cafHintHTML()+pplHTML()+
  (query&&arr.length?`<div class="qbar"><span><b>‘${esc(query)}’</b> 검색 결과 ${arr.length}곳만 보는 중</span><button data-act="qclr">전체 보기</button></div>`:'')+
  (arr.length?arr.map(itemHTML).join('')
  :`<div class="empty">${query?`‘${esc(query)}’ 검색 결과, 등록된 가게 중에는 없어요.<br><button class="qclr" data-act="qclr">검색어 지우고 전체 보기</button>`:places.length?'조건에 맞는 식당이 없어요.':'아직 등록된 맛집이 없어요. 위 검색창에서 가게 이름을 찾아 등록해 주세요'}</div>`)+
@@ -2385,6 +2398,40 @@ function ksHTML(){
   (kr.length?kr.map(r=>`<button class="kitem" data-ks="${esc(r.id)}"><i class="kd ${r.category_group_code==='CE7'?'ce':''}"></i><div><b>${esc(r.place_name)}</b><small>${esc((r.category_name||'').split(' > ').slice(-1)[0])} · ${esc(r.road_address_name||r.address_name||'')}${r.distance?` · ${fmtKm(r.distance/1000)}`:''}</small></div><em>등록</em></button>`).join('')
   :`<div class="khint">${esc(ks.q===query?(ks.msg||'회사 근처 음식점·카페 중에는 없어요'):'찾는 중…')}</div>`)+
   `<button class="manual" data-act="manualadd">찾는 가게가 없나요? 지도에서 위치를 찍어 직접 등록</button>`;
+}
+/* ---------- 사람 검색 (2026-12-18) ----------
+ 상단 검색창에 이름이나 팀을 쓰면 같은 회사 동료 프로필을 '사람' 구역에 보여 줌. 누르면 프로필(거기서 [메시지]).
+ 이미 실시간으로 받고 있는 이 회사 프로필 목록(coUsers)에서만 찾으므로 Firestore 읽기가 더 들지 않음.
+ 다른 회사 사람은 이 목록에 없고, 규칙도 프로필 목록 조회는 같은 회사(운영자는 전체)만 허용. 메일 같은 가입 정보는 쓰지 않음.
+ '김서'·'품질'·'ㄱㅅㅎ'(초성)처럼 찾을 수 있고, 띄어쓰기·'·'는 무시 */
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const pqNorm=s=>String(s||'').toLowerCase().replace(/[\s·.\-_()]/g,'');
+const choOf=s=>[...s].map(c=>{const k=c.charCodeAt(0)-0xAC00;return k>=0&&k<11172?CHO[Math.floor(k/588)]:c}).join('');
+let pplMore=false,pplQ='';
+function pplMatches(q){
+ if(!q||!canRead()||!cloud||!coUsers.length)return [];
+ const n=pqNorm(q);if(!n)return [];
+ const cho=/^[ㄱ-ㅎ]+$/.test(n),f=x=>cho?choOf(pqNorm(x)):pqNorm(x);
+ const out=[];
+ coUsers.forEach(u=>{
+  if(!u||!u.uid||!u.team||u.co!==CO||isTestUser(u))return;
+  const g=u.nm==null?guessName(u.team):null,nm=f(u.nm!=null?u.nm:g.nm||u.team),dept=f(u.dept!=null?u.dept:g.dept),all=f(u.team);
+  const r=nm===n?0:nm.startsWith(n)?1:dept===n?2:dept.startsWith(n)?3:nm.includes(n)?4:dept.includes(n)?5:all.includes(n)?6:-1;
+  if(r>=0)out.push({u,r});
+ });
+ return out.sort((a,b)=>a.r-b.r||a.u.team.localeCompare(b.u.team,'ko')).map(x=>x.u);
+}
+/* 검색어와 같은 부분을 굵게 (초성 검색이면 표시 안 함) */
+function pplMark(t,q){t=String(t||'');const n=q.trim().toLowerCase();if(!n||/^[ㄱ-ㅎ\s]+$/.test(n))return esc(t);
+ const i=t.toLowerCase().indexOf(n);return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+n.length))+'</mark>'+esc(t.slice(i+n.length))}
+function pplHTML(){
+ if(!query)return '';const l=pplMatches(query);if(!l.length)return '';
+ if(pplQ!==query){pplQ=query;pplMore=false}
+ const N=4,show=pplMore||l.length<=N+1?l:l.slice(0,N);
+ return `<div class="pplsec"><div class="ksec">사람 ${l.length}명<small>우리 회사 동료 · 누르면 프로필</small></div>${show.map(u=>{const st=siteOf(u.site,u.co),me=cloud&&u.uid===cloud.uid;
+  const sub=[sites.size>0&&st&&st.name?st.name:'',u.bio?u.bio.slice(0,40):''].filter(Boolean).join(' · ');
+  return `<div class="pitem" role="button" tabindex="0" data-user="${esc(u.uid)}">${avHTML(u.uid,40)}<div><b><span class="pn">${pplMark(u.team,query)}</span>${badgeHTML(u.uid,u.co)}${me?'<i class="metag">나</i>':''}</b>${sub?`<small>${esc(sub)}</small>`:''}</div><em class="pgo">프로필</em></div>`}).join('')}
+  ${show.length<l.length?`<button class="pmore" data-pmore="1">${l.length-show.length}명 더 보기</button>`:''}</div><div class="ksec storesec">가게</div>`;
 }
 function topSearchSchedule(){clearTimeout(ksT);if(query&&KAKAO_JS_KEY&&!GM)ksT=setTimeout(topSearch,350)}
 /* 업종 이름으로 찾을 때: 카카오 분류 검색(가까운 순)으로 주변 가게를 여러 곳 보여 줌.
@@ -3069,9 +3116,12 @@ function endPick(){picking=null;document.body.classList.remove('picking');pickMk
  setSheet(view==='add'&&!isDesk()?'full':'mid');map.easeTo({pitch:is3D?55:0,padding:pad(),duration:600});if(view==='add'){renderAdd();const lb=body.querySelector('.locbtn');if(lb)body.scrollTop=lb.offsetTop-120}queueDeclutter()}
 $('#pickCancel').onclick=endPick;$('#pickOk').onclick=confirmPick;
 
+/* 사람 검색 결과 줄: 키보드 Enter·Space로도 열기 */
+body.addEventListener('keydown',e=>{const r=(e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('.pitem[data-user]');if(r){e.preventDefault();openPage('profile',r.dataset.user)}});
 body.addEventListener('click',e=>{
  if(e.target.closest('[data-redit]'))return;/* 내 후기 고치기 버튼은 아래 document 처리에서 */
  if(e.target.closest('[data-login]'))return askLogin(null,'');
+ if(e.target.closest('[data-pmore]')){pplMore=true;const y=body.scrollTop;renderList();body.scrollTop=y;return}
  /* 후기 카드: 사람 → 프로필, 하트 → 좋아요, 나머지 → 후기 자세히 (사진은 크게 보기) */
  const sb=e.target.closest('[data-user],[data-rlike],[data-post]');
  if(sb&&!e.target.closest('[data-ph]')){if(sb.dataset.user!=null){if(sb.dataset.user)openPage('profile',sb.dataset.user);return}if(sb.dataset.rlike)return likeReview(sb.dataset.rlike,sb);return openPage('post',sb.dataset.post)}
@@ -4599,6 +4649,8 @@ function navPaint(){
   it('notifs',NAV_IC.notifs,'알림',cur==='notifs'||cur==='dm',un?`<em>${un>99?'99+':un}</em>`:'')+
   `<button class="nv nv-me ${cur==='profile'&&pg.arg===me||cur==='settings'?'on':''}" data-nav="me" aria-label="${m?'내 프로필':'로그인'}">${m&&reqCount()?`<em>${reqCount()}</em>`:''}${m?avHTML(me,28):'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'}<span>${m?'프로필':'로그인'}</span></button>`;
  meBtn.hidden=true;appBadge(m?un:0);
+ /* 검색창 안내: 로그인한 회사 사람은 동료(이름·팀)도 찾을 수 있음 */
+ const qi=$('#q'),ph=canRead()?'식당·동료 이름·팀 검색':'식당 검색 · 새 맛집 등록';if(qi&&qi.placeholder!==ph)qi.placeholder=ph;
 }
 navEl.addEventListener('click',e=>{
  const b=e.target.closest('[data-nav]');if(!b)return;const k=b.dataset.nav;
