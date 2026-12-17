@@ -829,6 +829,18 @@ textarea,.field input{border:1px solid var(--line)}
 .qbar b{color:var(--ink)}
 .qbar button,.empty .qclr{flex:none;height:32px;padding:0 12px;border-radius:10px;background:var(--ink);color:#fff;font-size:13px;font-weight:700}
 .empty .qclr{margin-top:12px}
+/* 시험 계정으로 보는 중: 맨 위 띠 (운영자만 이 상태가 됨) */
+.tbar{position:fixed;left:0;right:0;top:0;z-index:80;height:calc(env(safe-area-inset-top) + 36px);padding:env(safe-area-inset-top) 6px 0 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0f1419;color:#fff;font-size:13px;font-weight:600}
+.tbar[hidden]{display:none}
+.tbar span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbar span b{color:#ffd25a;font-weight:700}
+.tbar button{flex:none;height:28px;padding:0 13px;border-radius:14px;background:#fff;color:#0f1419;font-size:12.5px;font-weight:700}
+.tbar button:disabled{opacity:.6}
+body.tester .top{top:36px}
+body.tester .page,body.tester .gate,body.tester .copick,body.tester .lb,body.tester .rptbox{top:36px}
+body.tester .toast{margin-top:36px}
+@media(min-width:860px){body.tester .page{top:52px}body.tester .sheet{top:52px}body.tester .nav{top:52px}}
+.abtns .tst{border-color:#0f1419}
 </style>
 </head>
 <body>
@@ -1000,6 +1012,10 @@ const FB_VER='13.5.1';
 const PUBLIC_MAIL=/^(gmail\.com|googlemail\.com|naver\.com|daum\.net|hanmail\.net|kakao\.com|nate\.com|hotmail\.com|outlook\.com|outlook\.kr|live\.com|live\.co\.kr|msn\.com|yahoo\.com|yahoo\.co\.kr|icloud\.com|me\.com|mac\.com|proton\.me|protonmail\.com|gmx\.com|aol\.com|korea\.com|empas\.com|lycos\.co\.kr|zoho\.com|mail\.com|yandex\.com|qq\.com|163\.com|mailinator\.com|guerrillamail\.com|guerrillamail\.net|guerrillamailblock\.com|sharklasers\.com|grr\.la|pokemail\.net|spam4\.me|10minutemail\.com|10minutemail\.net|temp-mail\.org|tempmail\.com|tempmail\.net|tempmailo\.com|tmpmail\.org|tmpmail\.net|yopmail\.com|yopmail\.net|yopmail\.fr|dispostable\.com|maildrop\.cc|getnada\.com|nada\.email|trashmail\.com|trashmail\.de|mohmal\.com|emailondeck\.com|throwawaymail\.com|mailnesia\.com|tempr\.email|inboxkitten\.com|1secmail\.com|1secmail\.net|1secmail\.org|minuteinbox\.com|mail\.tm|mail\.gw|mintemail\.com|fakeinbox\.com|spamgourmet\.com|mailcatch\.com|burnermail\.io|tempinbox\.com|emailfake\.com|fakemail\.net|mytemp\.email|luxusmail\.org|dropmail\.me|10mail\.org|emltmp\.com|spambox\.us|harakirimail\.com|mailpoof\.com|tempail\.com|tempmailaddress\.com|discard\.email|33mail\.com|anonaddy\.me|simplelogin\.com|duck\.com|mozmail\.com|privaterelay\.appleid\.com|relay\.firefox\.com)$/;
 /* 관리자 화면을 여는 전체 관리자 계정 (규칙 firestore.rules의 SUPER()와 같아야 함) */
 const SUPER=['eCz6kMRV6XWWYydBk6g5kGGOtR73','1XBuKNV57ZbvqpZhhGcuR338eHQ2'];
+/* 시험 계정: 운영자가 회사마다 하나씩 만든 '보기 전용' 일반 계정 (규칙 testers). 관리자 화면 [전체] 탭에서 이 계정으로 바꿔
+   일반 사용자 화면을 확인함. 메일은 받는 사람이 없는 예시 주소(tester-회사-랜덤@example.com), 비밀번호는 운영자만 읽는 testers 문서에 있음 */
+const TESTER_RE=/^tester-[a-z0-9-]+@example\.com$/;
+const isTesterMe=()=>!!(cloud&&cloud.tester&&cloud.uid===cloud.tester);
 /* 운영자(서화)의 계정들: 위 두 계정 + 로그인 기능 전에 쓰던 예전 익명 계정. 이 중 어느 계정으로 들어와도 서로의 글을 '내 글'로 고치고 지울 수 있음
    (규칙 firestore.rules의 SELF()와 같아야 함). 고치면 글의 계정이 지금 계정으로 옮겨짐 */
 /* 소속이 정해진 계정(회사 메일 인증·초대·명함 승인 등)은 자기 회사 지도만 볼 수 있음. 다른 회사 지도·후기·프로필로 갈 수 없음.
@@ -2146,7 +2162,7 @@ body.addEventListener('click',e=>{
   removePlace(p).then(()=>{toast(p.name+' 을(를) 삭제했어요');back()}).catch(e=>{console.error(e);b.disabled=false;toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
  if(act==='rvcancel'){rvEdit=null;rvStar=0;const y=body.scrollTop;renderDetail();body.scrollTop=y;return}
  if(b.dataset.goplace)return select(b.dataset.goplace);
- if(act==='logout'){if(cloud&&cloud.auth)cloud.au.signOut(cloud.auth).catch(console.error);return}
+ if(act==='logout'){if(isTesterMe())return testerBack();if(cloud&&cloud.auth)cloud.au.signOut(cloud.auth).catch(console.error);return}
  if(act==='teamsave'){const t=($('#myTeam').value||'').trim().slice(0,20);if(!t)return toast('팀 이름을 입력해 주세요');if(t===author())return toast('지금과 같은 이름이에요');
   b.disabled=true;saveTeam(t).then(()=>{toast('팀 이름을 바꿨어요');renderMy()}).catch(e=>{console.error(e);b.disabled=false;toast('바꾸지 못했어요. 잠시 후 다시 시도해 주세요')});return}
  if(act==='autologin'){const on=!b.classList.contains('on');setAutoLogin(on).then(()=>{b.classList.toggle('on',on);toast(on?'자동 로그인을 켰어요':'자동 로그인을 껐어요. 브라우저를 닫으면 로그아웃돼요')}).catch(console.error);return}
@@ -2383,7 +2399,7 @@ async function showMailCo(){
 /* 다른 탭에서 인증 메일 링크를 누르고 돌아오면, 버튼을 안 눌러도 인증을 확인해서 바로 이어감 */
 let verChk=0,finishAsk=false;
 async function recheckVerify(){
- const u=cloud&&cloud.auth&&cloud.auth.currentUser;if(!u||u.isAnonymous||u.emailVerified||Date.now()-verChk<3000)return;verChk=Date.now();
+ const u=cloud&&cloud.auth&&cloud.auth.currentUser;if(!u||u.isAnonymous||u.emailVerified||cloud.tester===u.uid||Date.now()-verChk<3000)return;verChk=Date.now();
  try{await u.reload();if(u.emailVerified){await u.getIdToken(true);checkAccess()}}catch(e){console.warn(e)}
 }
 addEventListener('focus',()=>recheckVerify());document.addEventListener('visibilitychange',()=>{if(!document.hidden)recheckVerify()});
@@ -2636,11 +2652,12 @@ let lastMember=null,agreeAsked=false;
 function checkAccess(msg,ok){
  const u=cloud.auth.currentUser;
  /* 메일 인증까지 마친 계정 (회사 메일이면 도메인으로, 개인 메일이면 명함 인증·동료 초대로 회사가 정해짐) */
- const good=!!(u&&!u.isAnonymous&&mailDom(u.email)&&u.emailVerified&&!isDisposable(u.email));
+ const good=!!(u&&!u.isAnonymous&&mailDom(u.email)&&(u.emailVerified||cloud.tester===u.uid)&&!isDisposable(u.email));
  cloud.uid=good?u.uid:null;
  if(good){
-  if(!cloud.ok){cloud.ok=true;cloud.co=undefined;cloud.profile=undefined;startProfile()}
- }else if(cloud.ok){cloud.ok=false;cloud.co=undefined;stopProfile();startListen()}
+  /* 계정이 바로 다른 계정으로 바뀐 경우(운영자 ↔ 시험 계정)도 내 정보를 새로 불러옴 */
+  if(!cloud.ok||cloud.pUid!==u.uid){cloud.ok=true;cloud.pUid=u.uid;cloud.co=undefined;cloud.profile=undefined;startProfile()}
+ }else if(cloud.ok){cloud.ok=false;cloud.pUid=null;cloud.co=undefined;stopProfile();startListen()}
  const m=member();
  if(lastMember!==m){const first=lastMember===null;lastMember=m;if(!first||m)loginChanged()}
  navPaint();
@@ -2758,7 +2775,7 @@ async function startProfile(){
  }catch(e){console.error(e)}
  /* 3) 회사 관리자가 미리 등록한 메일(roster)이면 이름·팀을 채워 주고, 아직 회사가 없으면 그 회사로 바로 들어감 */
  let ros=null;
- try{const r=await fs.getDoc(fs.doc(db,'roster',String(u.email||'').toLowerCase()));if(r.exists())ros=r.data()}catch(e){console.warn('roster',e&&e.code)}
+ if(cloud.tester!==uid)try{const r=await fs.getDoc(fs.doc(db,'roster',String(u.email||'').toLowerCase()));if(r.exists())ros=r.data()}catch(e){console.warn('roster',e&&e.code)}
  if(!co&&ros&&ros.co){
   try{await fs.setDoc(fs.doc(db,'members',uid),{co:ros.co,via:'roster',by:ros.by,ts:Date.now()});co=ros.co;via='roster';
    fs.deleteDoc(fs.doc(db,'cardReqs',uid)).catch(()=>{});setTimeout(()=>toast(coInfo(ros.co).name+' 멤버로 미리 등록돼 있어서 바로 들어왔어요'),300)}
@@ -3601,6 +3618,7 @@ PAGES.settings={title:'설정',
   const b=e.target.closest('[data-sact]');if(!b)return;const a=b.dataset.sact;
   if(a==='autologin'){const on=!b.classList.contains('on');setAutoLogin(on).then(()=>{b.classList.toggle('on',on);toast(on?'자동 로그인을 켰어요':'자동 로그인을 껐어요. 브라우저를 닫으면 로그아웃돼요')});return true}
   if(a==='pwreset'){b.disabled=true;cloud.au.sendPasswordResetEmail(cloud.auth,cloud.auth.currentUser.email).then(()=>toast('비밀번호 변경 메일을 보냈어요')).catch(err=>toast(authErr(err))).finally(()=>b.disabled=false);return true}
+  if(a==='logout'&&isTesterMe()){testerBack();return true}
   if(a==='logout'){b.disabled=true;pushOff().catch(()=>{}).finally(()=>cloud.au.signOut(cloud.auth).then(()=>{closePage();toast('로그아웃했어요')}).catch(console.error));return true}
   if(a==='withdraw'){if(delArm!=='withdraw'){delArm='withdraw';drawPage(false);clearTimeout(delT);delT=setTimeout(()=>{delArm=null;if(pg&&pg.name==='settings')drawPage(false)},4000);return true}
    b.disabled=true;withdraw().catch(err=>{console.error(err);b.disabled=false;
@@ -3699,6 +3717,7 @@ PAGES.admin={title:'관리자',
  still(why){return pg.tab==='co'&&why!=='companies'&&why!=='users'},
  render(){
   if(!isCoAdmin(CO))return `<div class="pempty"><b>관리자만 볼 수 있어요</b><span>${isSuperMe()?'전체 관리자는 회사 지도를 바꾸면 그 회사를 관리할 수 있어요':''}</span></div>`;
+  if(!pg.tab){let s=null;try{s=sessionStorage.getItem('lm-adm-tab');sessionStorage.removeItem('lm-adm-tab')}catch(e){}if(s==='all'&&isSuperMe())pg.tab='all'}
   const t=pg.tab||'rpt',grp=new Map();
   reportDocs.forEach(r=>{const k=r.t+'_'+r.id;(grp.get(k)||grp.set(k,{t:r.t,id:r.id,list:[]}).get(k)).list.push(r)});
   const hidR=coReviews.filter(r=>r.hid),hidP=cloudPlaces.filter(p=>p.hid);
@@ -3730,7 +3749,7 @@ PAGES.admin={title:'관리자',
    const l=coUsers.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
    return tabs+`<div class="pintro">가입자 ${l.length}명 · 메일은 관리자만 볼 수 있어요</div><div class="ulist">${l.map(u=>{const c=cnt(u.uid),pv=adminEmails&&adminEmails.get(u.uid)||allAdm.priv.get(u.uid);
     const mb=coMembers&&coMembers.get(u.uid);
-    return `<div class="urow" data-user="${esc(u.uid)}">${avHTML(u.uid,44)}<div><b>${esc(u.team)}${SUPER.includes(u.uid)?' <em class="admtag">운영자</em>':(companies.get(CO)||{}).admins&&companies.get(CO).admins.includes(u.uid)?' <em class="admtag">관리자</em>':''}${mb?`<span class="vlab">${esc(VIA_NAME[mb.via]||'')}</span>`:''}</b><small>${esc(pv?pv.email:'메일 정보 없음')} · 가입 ${u.ts?esc(fmtWhen(u.ts)):'-'}${mb?' · '+(mb.via==='invite'?esc(nameOf(mb.by,'동료'))+' 초대':mb.via==='roster'?esc(nameOf(mb.by,'관리자'))+' 미리 등록':mb.via==='admin'?'운영자가 소속 지정':esc(nameOf(mb.by,'관리자'))+' 승인'):''}</small><small>가게 ${c.p} · 후기 ${c.r} · 받은 좋아요 ${c.l}${c.last?' · 최근 후기 '+esc(fmtWhen(c.last)):''}</small>${(mb&&u.uid!==cloud.uid)||isSuperMe()?`<div class="abtns" style="margin-top:6px">${isSuperMe()?`<button data-uedit="${esc(u.uid)}">정보 바꾸기</button>`:''}${mb&&u.uid!==cloud.uid?`<button class="red" data-akick="${esc(u.uid)}">${delArm==='k'+u.uid?'한 번 더 누르면 내보내기':'회사에서 내보내기'}</button>`:''}</div>`:''}</div></div>`}).join('')}</div>`;
+    return `<div class="urow" data-user="${esc(u.uid)}">${avHTML(u.uid,44)}<div><b>${esc(u.team)}${SUPER.includes(u.uid)?' <em class="admtag">운영자</em>':testerUids().has(u.uid)?' <em class="admtag">시험 계정</em>':(companies.get(CO)||{}).admins&&companies.get(CO).admins.includes(u.uid)?' <em class="admtag">관리자</em>':''}${mb?`<span class="vlab">${esc(VIA_NAME[mb.via]||'')}</span>`:''}</b><small>${esc(pv?pv.email:'메일 정보 없음')} · 가입 ${u.ts?esc(fmtWhen(u.ts)):'-'}${mb?' · '+(mb.via==='invite'?esc(nameOf(mb.by,'동료'))+' 초대':mb.via==='roster'?esc(nameOf(mb.by,'관리자'))+' 미리 등록':mb.via==='admin'?'운영자가 소속 지정':esc(nameOf(mb.by,'관리자'))+' 승인'):''}</small><small>가게 ${c.p} · 후기 ${c.r} · 받은 좋아요 ${c.l}${c.last?' · 최근 후기 '+esc(fmtWhen(c.last)):''}</small>${(mb&&u.uid!==cloud.uid)||isSuperMe()?`<div class="abtns" style="margin-top:6px">${isSuperMe()?`<button data-uedit="${esc(u.uid)}">정보 바꾸기</button>`:''}${mb&&u.uid!==cloud.uid?`<button class="red" data-akick="${esc(u.uid)}">${delArm==='k'+u.uid?'한 번 더 누르면 내보내기':'회사에서 내보내기'}</button>`:''}</div>`:''}</div></div>`}).join('')}</div>`;
   }
   if(t==='roster')return tabs+'<div class="epf">'+rosterHTML()+'</div>';
   if(t==='hid'){
@@ -3777,6 +3796,7 @@ PAGES.admin={title:'관리자',
     if(em&&rosterList&&rosterList.some(r=>r.em===String(em).toLowerCase()))fs.deleteDoc(fs.doc(db,'roster',String(em).toLowerCase())).then(loadRoster).catch(console.warn)}).catch(err=>{console.error(err);kk.disabled=false;toast('내보내지 못했어요')});return true}
   const ok=t.closest('[data-aok]');if(ok){const [k,id]=ok.dataset.aok.split('|');clearRpt(k,id).then(()=>toast('신고를 정리했어요'));return true}
   const cfd=t.closest('[data-cofeed]');if(cfd){feedPreset={tab:'all',cof:cfd.dataset.cofeed};openPage('feed');return true}
+  const ats=t.closest('[data-atest]');if(ats){testerSwitch(ats.dataset.atest,ats);return true}
   const sw=t.closest('[data-asw]');if(sw){if(sw.tagName!=='SELECT')adminGo(sw.dataset.asw);return true}
   if(rosterClick(t))return true;
   if(t.closest('[data-areload]')){allAdm.at=0;loadAllAdmin(true);return true}
@@ -4015,7 +4035,95 @@ async function loadAllAdmin(force){
   allAdm.reports=r.docs.map(d=>({...d.data(),did:d.id}));
   adminEmails=allAdm.priv;allAdm.at=Date.now();
  }catch(e){console.error(e);toast('전체 정보를 불러오지 못했어요')}
- allAdm.loading=false;pageRefresh('admin');
+ allAdm.loading=false;pageRefresh('admin');ensureTesters();
+}
+/* ---------- 시험 계정 (운영자만 만들고 바꿔 들어감) ----------
+ - 회사마다 하나: 관리자 화면 [전체] 탭을 열면 없는 회사 것을 만들어 둠(새로 생긴 회사 포함). [일반 화면 보기]를 눌렀을 때 없으면 그때 만듦
+ - 만들기: 보조 Firebase 앱(메모리)에서 계정을 만들고, 운영자 계정으로 testers·members(via admin)·users(이름 '시험 계정')를 한 번에 저장
+ - 바꾸기: 운영자 로그인을 보조 앱 'lm-keep'에 옮겨 두고 시험 계정으로 로그인 → 새로고침. 돌아가기는 그 로그인을 다시 가져옴(비밀번호 다시 안 넣음)
+ - 시험 계정은 읽기만 됨(규칙). 앱도 저장 요청을 미리 막고 안내 → 실제 피드·통계에 시험 글이 섞이지 않음 */
+let testerMap=null;const mkP=new Map();
+const testerUids=()=>new Set(testerMap?[...testerMap.values()].map(t=>t.uid):[]);
+async function loadTesters(force){
+ if(testerMap&&!force)return testerMap;
+ const {db,fs}=cloud,s=await fs.getDocs(fs.collection(db,'testers')),m=new Map();
+ s.docs.sort((a,b)=>(a.data().ts||0)-(b.data().ts||0)).forEach(d=>{const x=d.data();if(x&&x.co&&!m.has(x.co))m.set(x.co,{...x,uid:d.id})});
+ testerMap=m;return m;
+}
+function makeTester(co){
+ if(mkP.has(co))return mkP.get(co);
+ const p=(async()=>{
+  const {db,fs,au,appM}=cloud,app=appM.initializeApp(FIREBASE_CONFIG,'lm-mk-'+Date.now()+'-'+Math.random().toString(36).slice(2,6));
+  const a=au.initializeAuth(app,{persistence:au.inMemoryPersistence});
+  const rnd=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join('');
+  const email='tester-'+String(co).toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,30)+'-'+rnd(6)+'@example.com',pw=rnd(28);
+  let user=null;
+  try{
+   user=(await au.createUserWithEmailAndPassword(a,email,pw)).user;
+   const uid=user.uid,ts=Date.now(),me=cloud.uid,b=fs.writeBatch(db);
+   b.set(fs.doc(db,'members',uid),{co,via:'admin',by:me,ts});
+   b.set(fs.doc(db,'testers',uid),{co,email,pw,by:me,ts});
+   b.set(fs.doc(db,'users',uid),{team:'시험 계정',co,bio:'운영자가 일반 사용자 화면을 확인하려고 만든 보기 전용 계정이에요',agree:ts,ts});
+   await b.commit();user=null;
+   const t={co,email,pw,by:me,ts,uid};if(testerMap)testerMap.set(co,t);return t;
+  }finally{if(user)au.deleteUser(user).catch(()=>{});au.signOut(a).catch(()=>{});appM.deleteApp(app).catch(()=>{});mkP.delete(co)}
+ })();
+ mkP.set(co,p);return p;
+}
+let testerMk=false;
+async function ensureTesters(){
+ if(testerMk||!isSuperMe())return;testerMk=true;
+ try{const m=await loadTesters(true);let n=0;
+  for(const c of [...companies.values()]){if(m.has(c.id))continue;try{await makeTester(c.id);n++}catch(e){console.warn('tester',c.id,e&&e.code)}}
+  if(n)pageRefresh('admin');
+ }catch(e){console.warn('testers',e&&e.code);testerMk=false}
+}
+/* 운영자 로그인을 잠시 맡겨 두는 곳 (같은 브라우저에 저장) */
+async function keepAuth(){
+ const {au,appM}=cloud;
+ if(!cloud.keep)cloud.keep=au.getAuth(appM.getApps().find(x=>x.name==='lm-keep')||appM.initializeApp(FIREBASE_CONFIG,'lm-keep'));
+ await cloud.keep.authStateReady();return cloud.keep;
+}
+let testerBusy=false;
+async function testerSwitch(co,btn){
+ if(!isSuperMe()||testerBusy)return;testerBusy=true;if(btn)btn.disabled=true;
+ const {au,auth}=cloud;let k=null;toast(coInfo(co).name+' 시험 계정으로 바꾸는 중…');
+ try{
+  const t=(await loadTesters()).get(co)||await makeTester(co);
+  k=await keepAuth();
+  await au.setPersistence(k,store.autoLogin===false?au.browserSessionPersistence:au.browserLocalPersistence);
+  await au.updateCurrentUser(k,auth.currentUser);
+  await au.signInWithEmailAndPassword(auth,t.email,t.pw);
+  history.replaceState(null,'',location.pathname);location.reload();
+ }catch(e){
+  console.error(e);testerBusy=false;if(btn)btn.disabled=false;
+  if(k&&auth.currentUser&&SUPER.includes(auth.currentUser.uid))au.signOut(k).catch(()=>{});
+  toast('시험 계정으로 바꾸지 못했어요. 잠시 후 다시 해 주세요');
+ }
+}
+async function testerBack(){
+ const {au,auth}=cloud,b=$('#tbar button');if(b)b.disabled=true;
+ try{
+  const k=await keepAuth(),a=k.currentUser;
+  if(a&&SUPER.includes(a.uid)){await au.updateCurrentUser(auth,a);await au.signOut(k);try{sessionStorage.setItem('lm-adm-tab','all')}catch(e){}history.replaceState(null,'',location.pathname+'#/admin');location.reload();return}
+  await au.signOut(auth);toast('관리자 계정으로 다시 로그인해 주세요');askLogin(null,'',true);
+ }catch(e){console.error(e);if(b)b.disabled=false;toast('돌아가지 못했어요. 잠시 후 다시 눌러 주세요')}
+}
+/* 시험 계정이면: 저장 요청을 미리 막고(규칙도 막음) 맨 위 띠를 보여 줌 */
+let tapAt=0;addEventListener('pointerdown',()=>{tapAt=Date.now()},true);addEventListener('keydown',()=>{tapAt=Date.now()},true);
+function testerFs(fs){
+ const no=()=>{if(Date.now()-tapAt<4000)setTimeout(()=>toast('시험 계정은 보기만 할 수 있어요. 저장은 안 돼요'),80);
+  return Promise.reject(Object.assign(new Error('시험 계정은 보기 전용'),{code:'permission-denied'}))};
+ const wb=()=>{const b={set:()=>b,update:()=>b,delete:()=>b,commit:no};return b};
+ return {...fs,setDoc:no,updateDoc:no,addDoc:no,deleteDoc:no,runTransaction:no,writeBatch:wb};
+}
+function testerMode(){
+ if(!cloud)return;const u=cloud.auth.currentUser,on=!!(cloud.tester&&u&&u.uid===cloud.tester);
+ cloud.fs=on?(cloud.fsT||(cloud.fsT=testerFs(cloud.fs0))):cloud.fs0;
+ document.body.classList.toggle('tester',on);
+ let b=$('#tbar');
+ if(on&&!b){b=document.createElement('div');b.id='tbar';b.className='tbar';b.innerHTML='<span></span><button type="button">관리자로 돌아가기</button>';b.querySelector('button').onclick=testerBack;document.body.appendChild(b)}
+ if(b){b.hidden=!on;if(on)b.querySelector('span').innerHTML='<b>시험 계정</b> · '+esc(coInfo(cloud.testerCo).name)+' 일반 화면'}
 }
 /* 관리할 회사 고르기 (운영자만) */
 function superBar(){
@@ -4024,15 +4132,15 @@ function superBar(){
 }
 function superAllHTML(){
  if(!allAdm.at)return '<div class="pempty"><span>모든 회사 정보를 불러오는 중…</span></div>';
- const byCo=new Map();allAdm.users.forEach(u=>{const k=u.co||'';(byCo.get(k)||byCo.set(k,[]).get(k)).push(u)});
+ const tu=testerUids(),byCo=new Map();allAdm.users.forEach(u=>{if(tu.has(u.uid))return;const k=u.co||'';(byCo.get(k)||byCo.set(k,[]).get(k)).push(u)});
  const rp=new Map();allAdm.reports.forEach(r=>{const k=r.co||'aumovio';rp.set(k,(rp.get(k)||0)+1)});
  const cos=[...companies.values()].sort((a,b)=>(byCo.get(b.id)||[]).length-(byCo.get(a.id)||[]).length);
  const row=u=>{const pv=allAdm.priv.get(u.uid);return `<div class="urow" data-user="${esc(u.uid)}">${avHTML(u.uid,36)}<div><b>${esc(u.team||'(이름 없음)')}${SUPER.includes(u.uid)?' <em class="admtag">운영자</em>':''}</b><small>${esc(pv&&pv.email?pv.email:'메일 정보 없음')} · 가입 ${u.ts?esc(fmtWhen(u.ts)):'-'}${u.agree?'':' · 동의 전'}</small><div class="abtns" style="margin-top:4px"><button data-uedit="${esc(u.uid)}">정보 바꾸기</button></div></div></div>`};
  const none=byCo.get('')||[];
- return `<div class="pintro">앱 전체: 회사 ${companies.size}곳 · 가입자 ${allAdm.users.length}명 · 신고 ${allAdm.reports.length}건 <button class="pill sm ghost" data-areload="1">새로고침</button><br><small>[후기 보기]는 그 회사 후기를 '우리 회사만' 글까지 모아 보고, [관리하기]는 그 회사 지도로 바꿔 신고·가입자·숨긴 글·회사 정보를 관리해요</small></div>
+ return `<div class="pintro">앱 전체: 회사 ${companies.size}곳 · 가입자 ${allAdm.users.filter(u=>!tu.has(u.uid)).length}명 · 신고 ${allAdm.reports.length}건 <button class="pill sm ghost" data-areload="1">새로고침</button><br><small>[후기 보기]는 그 회사 후기를 '우리 회사만' 글까지 모아 보고, [관리하기]는 그 회사 지도로 바꿔 신고·가입자·숨긴 글·회사 정보를 관리해요. [일반 화면 보기]는 그 회사의 시험 계정(보기 전용 일반 계정)으로 바꿔 일반 사용자가 보는 화면을 보여 줘요. 맨 위 [관리자로 돌아가기]로 바로 돌아와요</small></div>
  <div class="alist">${cos.map(c=>{const us=byCo.get(c.id)||[];return `<div class="arow"><div><b>${esc(c.name)}${c.hidden?' · 숨김':''}${c.id===CO?' · 보는 중':''}</b><small>@${esc((c.domains||[]).join(', @'))} · 가입자 ${us.length}명 · 신고 ${rp.get(c.id)||0}건 · 관리자 ${(c.admins||[]).length}명${cardReqs.filter(r=>r.co===c.id).length?` · <b>가입 요청 ${cardReqs.filter(r=>r.co===c.id).length}건</b>`:''}</small>
   <details><summary>가입자 보기</summary><div class="ulist">${us.map(row).join('')||'<small>아직 없어요</small>'}</div></details></div>
-  <div class="abtns"><button data-cofeed="${esc(c.id)}">후기 보기</button><button data-asw="${esc(c.id)}">관리하기</button></div></div>`}).join('')}
+  <div class="abtns"><button data-cofeed="${esc(c.id)}">후기 보기</button><button data-asw="${esc(c.id)}">관리하기</button><button class="tst" data-atest="${esc(c.id)}">일반 화면 보기</button></div></div>`}).join('')}
  ${none.length?`<div class="arow"><div><b>회사 정보 없는 가입자 ${none.length}명</b><small>예전에 가입해서 아직 새 동의 화면을 거치지 않은 사람이에요. 다음에 로그인하면 자기 회사로 들어가요</small><details><summary>보기</summary><div class="ulist">${none.map(row).join('')}</div></details></div></div>`:''}</div>`;
 }
 
@@ -4069,18 +4177,25 @@ async function initCloud(){
   const auth=au.getAuth(app);
   auth.languageCode='ko';              /* 인증·재설정 메일을 한국어로 */
   if(store.autoLogin===false)au.setPersistence(auth,au.browserSessionPersistence).catch(console.error);
-  cloud={db,fs,au,auth,uid:null,ok:false,co:undefined,unsub:[],unprof:null,unsoc:[]};
+  cloud={db,fs,fs0:fs,au,auth,appM,uid:null,ok:false,co:undefined,unsub:[],unprof:null,unsoc:[],tester:null};
   /* 회사 목록 (이름·출발지·관리자). 숨김 회사는 그 회사 사람·관리자에게만 보임 */
   fs.onSnapshot(fs.collection(db,'companies'),snap=>{
    snap.docs.forEach(d=>companies.set(d.id,{id:d.id,...d.data()}));
    const c=coInfo();if(!myHQ()&&(HQ.lat!==c.lat||HQ.lng!==c.lng)){HQ=coHQ();applyHQ();if(!selected&&!picking)fitNear(600)}
    hqEl.querySelector('b').textContent=hqLabel();if(view==='list')renderListSoft();pageRefresh('companies');if(cpOpen){paintCoPick();loadCoCounts()}
-   reqWatch();if(!gate.hidden&&gateView==='card')renderGate();
+   reqWatch();if(!gate.hidden&&gateView==='card')renderGate();testerMode();
   },e=>console.warn('companies',e&&e.code));
   startListen();
   /* 로그인·로그아웃할 때마다 다시 판단. 익명 로그인은 더 이상 하지 않음(예전 익명 계정은 가입 때 이어받음) */
   let authFirst=true;
-  au.onAuthStateChanged(auth,u=>{if(authFirst){authFirst=false;
+  au.onAuthStateChanged(auth,async u=>{
+   /* 시험 계정(인증 메일 없는 예시 주소)인지 testers 문서로 확인한 뒤에 판단 */
+   cloud.tester=null;cloud.testerCo=null;
+   if(u&&!u.isAnonymous&&!u.emailVerified&&TESTER_RE.test(u.email||'')){
+    try{const t=await fs.getDoc(fs.doc(db,'testers',u.uid));if(auth.currentUser!==u)return;if(t.exists()){cloud.tester=u.uid;cloud.testerCo=t.data().co}}catch(e){console.warn('tester',e&&e.code)}
+   }
+   testerMode();
+   if(authFirst){authFirst=false;
    /* 초대 링크로 들어왔으면 초대 안내부터 */
    if(store.inv)showInvite();
    /* 로그인 안 했거나, 예전 익명·인증 전 계정만 남아 있으면 손님 */
