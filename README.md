@@ -15,7 +15,7 @@
 
 <pre>
 🌳 <b>부강 점심지도</b>
-├─ <b>🗺️ 지도</b>  <sub>20</sub>
+├─ <b>🗺️ 지도</b>  <sub>21</sub>
 │  ├─ 길찾기·출발지
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/4">#4</a> 카카오맵 길찾기 출발지 자동 지정  <sub>12/16 00:09</sub>
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/5">#5</a> 휴대폰 길찾기 출발지  <sub>12/16 00:18</sub>
@@ -38,9 +38,11 @@
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/72">#72</a> 주변 식당은 버튼으로, 핀 강조  <sub>12/17 17:05</sub>
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/76">#76</a> 묶음 누르면 식당 목록  <sub>12/17 17:38</sub>
 │  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/77">#77</a> 묶음 목록 아이콘 수정  <sub>12/17 17:40</sub>
-│  └─ 지도 그림
-│     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/23">#23</a> 도로 번호 빈 네모 수정  <sub>12/16 10:38</sub>
-│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/52">#52</a> 역·터미널·랜드마크  <sub>12/17 11:06</sub>
+│  ├─ 지도 그림
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/23">#23</a> 도로 번호 빈 네모 수정  <sub>12/16 10:38</sub>
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/52">#52</a> 역·터미널·랜드마크  <sub>12/17 11:06</sub>
+│  └─ 전체 지도
+│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/92">#92</a> 우리 회사/전체 지도 전환, 회사 색 마커, 전체 공개 후기만  <sub>12/17 21:00</sub>
 │
 ├─ <b>🍽️ 맛집</b>  <sub>14</sub>
 │  ├─ 등록·검색
