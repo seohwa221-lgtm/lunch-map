@@ -2901,7 +2901,13 @@ function pageRefresh(why){
  if(!pg)return;const P=PAGES[pg.name];if(P.still&&P.still(why))return;
  clearTimeout(prT);prT=setTimeout(()=>{if(pg)drawPage(false)},120);
 }
-pageEl.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('select[data-asw]');if(s&&s.value&&s.value!==CO){setCompany(s.value,true);openPage('admin',null,true);pg.tab='rpt';drawPage(false)}});
+/* 운영자: 고른 회사의 관리 화면(신고 탭)으로. 지금 보는 회사여도 신고 탭으로 옮겨 눌렀다는 걸 알 수 있게 */
+function adminGo(id){
+ if(!id)return;if(id!==CO){setCompany(id,true);openPage('admin',null,true)}
+ if(!pg||pg.name!=='admin')return;pg.tab='rpt';pg.n=15;drawPage(true);pageEl.scrollTop=0;
+ toast((coInfo(id).name||'회사')+' 관리 화면이에요');
+}
+pageEl.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('select[data-asw]');if(s&&s.value)adminGo(s.value)});
 pageEl.addEventListener('click',e=>{
  const t=e.target;
  if(t.closest('[data-pg="back"]')){if(history.length>1&&pg&&pg.fromApp)history.back();else{if(pg&&pg.name==='post'||pg&&pg.name==='profile')openPage('feed',null,true);else closePage()}return}
@@ -3529,7 +3535,7 @@ PAGES.admin={title:'관리자',
     if(em&&rosterList&&rosterList.some(r=>r.em===String(em).toLowerCase()))fs.deleteDoc(fs.doc(db,'roster',String(em).toLowerCase())).then(loadRoster).catch(console.warn)}).catch(err=>{console.error(err);kk.disabled=false;toast('내보내지 못했어요')});return true}
   const ok=t.closest('[data-aok]');if(ok){const [k,id]=ok.dataset.aok.split('|');clearRpt(k,id).then(()=>toast('신고를 정리했어요'));return true}
   const cfd=t.closest('[data-cofeed]');if(cfd){feedPreset={tab:'all',cof:cfd.dataset.cofeed};openPage('feed');return true}
-  const sw=t.closest('[data-asw]');if(sw){const id=sw.dataset.asw||sw.value;if(id&&id!==CO){setCompany(id,true);openPage('admin',null,true);pg.tab='rpt';drawPage(false)}return true}
+  const sw=t.closest('[data-asw]');if(sw){if(sw.tagName!=='SELECT')adminGo(sw.dataset.asw);return true}
   if(rosterClick(t))return true;
   if(t.closest('[data-areload]')){allAdm.at=0;loadAllAdmin(true);return true}
   const c=coInfo();
