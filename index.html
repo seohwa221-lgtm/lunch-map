@@ -1002,6 +1002,11 @@ const PUBLIC_MAIL=/^(gmail\.com|googlemail\.com|naver\.com|daum\.net|hanmail\.ne
 const SUPER=['eCz6kMRV6XWWYydBk6g5kGGOtR73','1XBuKNV57ZbvqpZhhGcuR338eHQ2'];
 /* 운영자(서화)의 계정들: 위 두 계정 + 로그인 기능 전에 쓰던 예전 익명 계정. 이 중 어느 계정으로 들어와도 서로의 글을 '내 글'로 고치고 지울 수 있음
    (규칙 firestore.rules의 SELF()와 같아야 함). 고치면 글의 계정이 지금 계정으로 옮겨짐 */
+/* 소속이 정해진 계정(회사 메일 인증·초대·명함 승인 등)은 자기 회사 지도만 볼 수 있음. 다른 회사 지도·후기·프로필로 갈 수 없음.
+   전체 관리자(운영자)만 예외로 다른 회사로 바꿔서 관리할 수 있음 */
+function coLocked(){return !!(cloud&&cloud.ok&&cloud.co&&!(cloud.uid&&SUPER.includes(cloud.uid)))}
+/* 이 회사 데이터를 볼 수 없는지 (소속 고정 계정이 다른 회사 것을 열려고 할 때) */
+const coBlocked=co=>!!(co&&coLocked()&&co!==cloud.co);
 const SELF=SUPER.concat(['p8BVTemNx9TNwfrTH3BusmJKXsx1']);
 /* 이 계정 번호(uid)가 나인지 */
 function isMe(u){return !!(u&&cloud&&cloud.uid&&(u===cloud.uid||(SELF.includes(cloud.uid)&&SELF.includes(u))))}
@@ -1659,7 +1664,7 @@ function renderList(){
  const arr=places.filter(visible).sort((a,b)=>getT(a,mode).min-getT(b,mode).min);
  const fc=$('#foldCnt');if(fc)fc.textContent=arr.length+'곳';
  const allReal=arr.every(p=>getT(p,mode).real);
- body.innerHTML=`<div class="lhead"><div class="from"><i></i><button class="fromt cosw" data-act="cosw" title="다른 회사 지도 보기">${esc(coInfo().name)}에서 출발<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>${cloudState==='error'?'<span class="cloud off"><i></i>공유 연결 안 됨</span>':''}</div><div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 검색해서 등록</button></div>`+
+ body.innerHTML=`<div class="lhead"><div class="from"><i></i>${coLocked()?`<span class="fromt">${esc(coInfo().name)}에서 출발</span>`:`<button class="fromt cosw" data-act="cosw" title="다른 회사 지도 보기">${esc(coInfo().name)}에서 출발<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`}${cloudState==='error'?'<span class="cloud off"><i></i>공유 연결 안 됨</span>':''}</div><div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 검색해서 등록</button></div>`+
  (query&&arr.length?`<div class="qbar"><span><b>‘${esc(query)}’</b> 검색 결과 ${arr.length}곳만 보는 중</span><button data-act="qclr">전체 보기</button></div>`:'')+
  (arr.length?arr.map(itemHTML).join('')
  :`<div class="empty">${query?`‘${esc(query)}’ 검색 결과, 등록된 가게 중에는 없어요.<br><button class="qclr" data-act="qclr">검색어 지우고 전체 보기</button>`:places.length?'조건에 맞는 식당이 없어요.':'아직 등록된 맛집이 없어요. 위 검색창에서 가게 이름을 찾아 등록해 주세요'}</div>`)+
@@ -1859,7 +1864,7 @@ function renderHQ(){
  <div class="note">모든 이동 시간은 이 출발지 기준입니다. 다른 문(후문 등)에서 출발하는 게 더 정확하면 아래 버튼으로 내 화면에서만 바꿀 수 있어요.${admin?' 회사 관리자는 관리자 화면에서 회사 출발지 자체를 바꿀 수 있어요.':''}</div>
  <button class="submit" data-act="pickhq" style="background:var(--car)">내 출발 위치 바꾸기</button>
  ${myHQ()?'<button class="btn" style="width:100%;margin-top:8px" data-act="resethq">회사 출발지로 되돌리기</button>':''}
- <button class="btn" style="width:100%;margin-top:8px" data-act="cosw">다른 회사 지도 보기</button>`;
+ ${coLocked()?'':'<button class="btn" style="width:100%;margin-top:8px" data-act="cosw">다른 회사 지도 보기</button>'}`;
 }
 
 /* 아직 등록 안 된 카카오 가게(지도 점·검색 결과)를 눌렀을 때: 정보를 보여주고 [맛집으로 등록하기] */
@@ -2126,10 +2131,10 @@ body.addEventListener('click',e=>{
  if(b.dataset.cat){draft.cat=b.dataset.cat;document.querySelectorAll('.pick button').forEach(x=>x.classList.toggle('on',x.dataset.cat===draft.cat));return}
  const act=b.dataset.act;
  if(cloud&&!member()&&NEED_LOGIN[act])return askLogin(resumeAct(act),NEED_LOGIN[act]);
- if(cloud&&member()&&!inCo()&&NEED_LOGIN[act])return toast('다른 회사 지도는 둘러보기만 할 수 있어요');
+ if(cloud&&member()&&!inCo()&&NEED_LOGIN[act])return toast('다른 회사 지도에는 글을 쓸 수 없어요');
  if(act==='qclr')return clearQuery(false);
  if(act==='compose')return openCompose({pid:selected&&selected.id});
- if(act==='cosw')return openPage('companies');
+ if(act==='cosw')return coLocked()?null:openPage('companies');
  if(act==='back'){if(view==='detail'&&fromBld){const f=fromBld;return openBld(f.ids,f.kind)}return back()}
  if(act==='gotodup'){const id=dupWarn&&dupWarn.p.id;tmpMk.remove();draft=emptyDraft();dupWarn=null;kq='';kres=[];kmsg='';return select(id)}
  if(act==='editplace'){const p=selected;draft={...emptyDraft(),name:p.name,cat:p.cat,price:p.price||'',reserve:!!p.reserve,lng:p.lng,lat:p.lat,kid:p.kid||null,kurl:p.kurl||null,editId:p.id,...extraOf(p)};dupWarn=null;
@@ -2162,7 +2167,7 @@ body.addEventListener('click',e=>{
  if(act==='pick')return startPick('place');
  if(act==='pickhq')return startPick('hq');
  if(act==='resethq'){delete store.hqs[CO];HQ=coHQ();save();applyHQ();return renderHQ()}
- if(act==='cosw')return openPage('companies');
+ if(act==='cosw')return coLocked()?null:openPage('companies');
  if(act==='post'){
   const txt=$('#rvText').value.trim();
   if(!rvStar)return toast('별점을 먼저 선택해 주세요');
@@ -2666,7 +2671,7 @@ function checkAccess(msg,ok){
 function loginChanged(){
  /* 로그인한 회사 사람이면 그 회사 지도로 (주소에 ?c=로 다른 회사를 고른 경우는 그대로) */
  if(member()&&cloud.co){if(cpOpen)closeCoPick();if(!store.co){store.co=cloud.co;save()}}
- if(member()&&cloud.co&&cloud.co!==CO&&!coPinned)return setCompany(cloud.co);
+ if(cloud&&cloud.co&&cloud.co!==CO&&(coLocked()||member()&&!coPinned))return setCompany(cloud.co,false);
  startListen();
  if(view==='my'&&!member()){view='list';return render()}
  if(view==='detail'&&selected){photosOn(selected);if(pho.pid===selected.id)paintRvAttach();else{const y=body.scrollTop;renderDetail();body.scrollTop=y}}
@@ -3108,6 +3113,7 @@ pageEl.addEventListener('click',e=>{
  pageEl.addEventListener('scroll',e=>{const c=e.target;if(c.classList&&c.classList.contains('cars')){const i=Math.round(c.scrollLeft/c.clientWidth);c.parentNode.querySelectorAll('.dots i').forEach((d,k)=>d.classList.toggle('on',k===i))}},true);
 }
 function goPlace(pid,co){
+ if(coBlocked(co))return toast('다른 회사 가게는 볼 수 없어요');
  if(co&&co!==CO){setCompany(co);sharedPid=pid;closePage();return}
  closePage();if(places.some(p=>p.id===pid))select(pid);else{sharedPid=pid;openShared()}
 }
@@ -3260,23 +3266,24 @@ async function loadFollowFeed(force){
  ensureUsers(followList.map(r=>r.uid));pageRefresh('explore');
 }
 function feedList(){
- const t=pg.tab||'co';
+ const t=pg.tab==='all'&&coLocked()?'co':pg.tab||'co';
  if(t==='all'&&isSuperMe())return supFeed.key===(pg.cof||'')?supFeed.list:null;
  if(t==='all')return exploreList;
- if(t==='follow')return member()?followList:[];
+ if(t==='follow')return member()?(followList&&coLocked()?followList.filter(r=>r.co===cloud.co):followList):[];
  return coReviews.filter(r=>!r.hid||isCoAdmin(CO));
 }
 const PAGES={};
 PAGES.feed={title:()=>'<span class="brand">피드</span>',lock:'피드',lockWhat:'후기 피드',
- acts:()=>`<button class="pgic" data-page="companies" title="다른 회사 지도 둘러보기">${esc(coInfo().name)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>`,
- on(){const t=pg.tab||'co';if(t==='all'){if(isSuperMe())loadSuperFeed();else loadExplore()}if(t==='follow')loadFollowFeed();const l=feedList();if(l){loadRvPhotos(l.slice(0,pg.n+6));ensureUsers(l.slice(0,pg.n+6).map(r=>r.uid))}},
+ acts:()=>coLocked()?'':`<button class="pgic" data-page="companies" title="다른 회사 지도 둘러보기">${esc(coInfo().name)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>`,
+ on(){const t=pg.tab||'co';if(t==='all'&&!coLocked()){if(isSuperMe())loadSuperFeed();else loadExplore()}if(t==='follow')loadFollowFeed();const l=feedList();if(l){loadRvPhotos(l.slice(0,pg.n+6));ensureUsers(l.slice(0,pg.n+6).map(r=>r.uid))}},
  render(){
   /* 운영자 화면에서 [후기 보기]로 왔거나, 후기를 보고 돌아왔으면 보던 탭·회사 그대로 */
   if(feedPreset){pg.tab=feedPreset.tab;pg.cof=feedPreset.cof;feedPreset=null}
   else if(pg.tab==null&&feedLast){pg.tab=feedLast.tab;pg.cof=feedLast.cof}
   feedLast={tab:pg.tab||'co',cof:pg.cof||''};
+  if(pg.tab==='all'&&coLocked())pg.tab='co';
   const t=pg.tab||'co',l=feedList();
-  const tabs0=`<div class="ftabs"><button data-tab="co" class="${t==='co'?'on':''}">${esc(coInfo().name.split(' ')[0].slice(0,10))}</button><button data-tab="follow" class="${t==='follow'?'on':''}">팔로잉</button><button data-tab="all" class="${t==='all'?'on':''}">전체 회사</button></div>`;
+  const tabs0=`<div class="ftabs"><button data-tab="co" class="${t==='co'?'on':''}">${esc(coInfo().name.split(' ')[0].slice(0,10))}</button><button data-tab="follow" class="${t==='follow'?'on':''}">팔로잉</button>${coLocked()?'':`<button data-tab="all" class="${t==='all'?'on':''}">전체 회사</button>`}</div>`;
   const tabs=tabs0+(t==='all'&&isSuperMe()?supBar():'');
   const cta=`<button class="fcta" data-nav2="compose"><span>${avHTML(cloud&&cloud.uid,36)}</span><span class="ph">${member()?'오늘 점심 어땠나요?':'로그인하고 후기를 남겨 보세요'}</span><b>후기 쓰기</b></button>`;
   if(t==='follow'&&!member())return tabs+`<div class="pempty"><b>팔로우한 사람의 후기를 모아 봐요</b><span>로그인하면 마음에 드는 동료를 팔로우할 수 있어요</span><button class="pill" data-login="1">로그인</button></div>`;
@@ -3312,12 +3319,13 @@ PAGES.post={title:'후기',lock:true,lockWhat:'후기',
  still(why){const i=$('#cmtIn');return why==='reviews'&&i&&document.activeElement===i},
  render(){
   const r=allRev(pg.arg);
+  if(r&&coBlocked(r.co))return '<div class="pempty"><b>다른 회사 후기는 볼 수 없어요</b><span>회사 메일로 소속이 정해진 계정은 내 회사 지도와 후기만 볼 수 있어요</span></div>';
   if(!r)return pg.gone?'<div class="pempty"><b>후기를 찾을 수 없어요</b><span>삭제됐거나 볼 수 없는 후기예요</span></div>':'<div class="pempty"><span>불러오는 중…</span></div>';
   const me=cloud&&cloud.uid;
   return cardHTML(r,true)+`<div class="cmts"><h3>댓글 ${cmts.length}</h3>${cmts.length?cmts.map(c=>rptHidden('comment',c.id)?`<div class="cm hidc">신고가 쌓여 가려진 댓글이에요</div>`:`<div class="cm ${c.hid?'ishid':''}"><button class="avbtn" data-user="${esc(c.uid)}">${avHTML(c.uid,32,c.n)}</button><div><div class="cmh"><button class="nm" data-user="${esc(c.uid)}">${esc(nameOf(c.uid,c.n))}</button>${badgeHTML(c.uid)}<small>${esc(fmtWhen(c.ts))}</small></div><p>${esc(c.t)}</p>
    <div class="cma">${c.uid===me||r.uid===me||isCoAdmin(r.co)?`<button data-cdel="${esc(c.id)}">${delArm==='c'+c.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}${member()&&c.uid!==me?`<button data-crpt="${esc(c.id)}">${rptMine('comment',c.id)?'신고 취소':'신고'}</button>`:''}${isCoAdmin(r.co)?`<button data-chide="${esc(c.id)}">${c.hid?'보이기':'숨기기'}</button>`:''}</div></div></div>`).join(''):'<div class="cnone">첫 댓글을 남겨 보세요</div>'}</div>`;
  },
- foot(){const r=allRev(pg.arg);if(!r)return '';
+ foot(){const r=allRev(pg.arg);if(!r||coBlocked(r.co))return '';
   if(!member())return `<button class="cmlogin" data-clogin="1">로그인하고 댓글 달기</button>`;
   if(r.vis==='co'&&!canSeeCo(r.co))return '';
   if(r.vis==='me'&&r.uid!==cloud.uid)return '';
@@ -3471,6 +3479,7 @@ PAGES.profile={title:()=>{const u=users.get(pg.arg);return u?esc(u.team):'프로
  on(){profOn()},
  render(){
   const uid=pg.arg,u=users.get(uid),me=cloud&&cloud.uid;
+  if(u&&coBlocked(u.co))return '<div class="pempty"><b>다른 회사 사람 프로필은 볼 수 없어요</b><span>회사 메일로 소속이 정해진 계정은 내 회사 사람들만 볼 수 있어요</span></div>';
   if(!u)return pg.gone?'<div class="pempty"><b>사용자를 찾을 수 없어요</b><span>탈퇴했거나 없는 계정이에요</span></div>':'<div class="pempty"><span>불러오는 중…</span></div>';
   const posts=postsOf(uid),cnt=profCount.get(uid),c=coInfo(u.co),t=pg.tab||'grid';
   if(posts)loadRvPhotos(posts);
@@ -3585,7 +3594,7 @@ PAGES.settings={title:'설정',
   return `<div class="set">
   <div class="sgrp"><div class="srow"><span>로그인 메일</span><small>${esc(u.email||'')}</small></div><div class="srow"><span>소속 회사</span><small>${esc(coInfo(cloud.co).name)} · ${esc(VIA_NAME[cloud.via]||'회사 인증')}</small></div>
   <div class="srow">자동 로그인<button class="sw ${store.autoLogin===false?'':'on'}" data-sact="autologin" aria-label="자동 로그인"></button></div></div>
-  <div class="sgrp">${isCoAdmin(cloud.co)?`<button class="srow go" data-page="admin">관리자 화면${cardReqs.length?` <em class="admtag">가입 요청 ${cardReqs.length}</em>`:''}<i>›</i></button>`:''}<button class="srow go" data-page="notiset">알림 설정<i>›</i></button><button class="srow go" data-page="invite">동료 초대하기<i>›</i></button><button class="srow go" data-page="editprofile">프로필 편집<i>›</i></button><button class="srow go" data-page="companies">다른 회사 지도 보기<i>›</i></button><button class="srow go" data-page="privacy">개인정보 처리방침<i>›</i></button></div>
+  <div class="sgrp">${isCoAdmin(cloud.co)?`<button class="srow go" data-page="admin">관리자 화면${cardReqs.length?` <em class="admtag">가입 요청 ${cardReqs.length}</em>`:''}<i>›</i></button>`:''}<button class="srow go" data-page="notiset">알림 설정<i>›</i></button><button class="srow go" data-page="invite">동료 초대하기<i>›</i></button><button class="srow go" data-page="editprofile">프로필 편집<i>›</i></button>${coLocked()?'':'<button class="srow go" data-page="companies">다른 회사 지도 보기<i>›</i></button>'}<button class="srow go" data-page="privacy">개인정보 처리방침<i>›</i></button></div>
   <div class="sgrp"><button class="srow" data-sact="pwreset">비밀번호 변경 메일 받기</button><button class="srow" data-sact="logout">로그아웃</button><button class="srow red" data-sact="withdraw">${delArm==='withdraw'?'한 번 더 누르면 탈퇴 (내 글도 모두 삭제)':'회원 탈퇴'}</button></div></div>`;
  },
  click(e){
@@ -3601,8 +3610,10 @@ PAGES.settings={title:'설정',
 /* ---------- 회사 고르기 ---------- */
 PAGES.companies={title:'회사 지도',
  render(){
+  if(coLocked()){const c=coInfo(cloud.co);return `<p class="pintro">내 소속은 <b>${esc(c.name)}</b>${cloud.via==='mail'?' (회사 메일 인증)':''}이고 바꿀 수 없어요. 소속이 정해진 계정은 내 회사 지도만 볼 수 있어요.</p>
+  <div class="colist"><button class="corow on" data-co="${esc(c.id)}"><span class="coic">${FACTORY}</span><div><b>${esc(c.name)} <em>내 회사</em></b><small>${esc(c.origin)}${c.addr?' · '+esc(c.addr):''}</small></div>${c.id===CO?'<i>보는 중</i>':''}</button></div>`}
   const list=[...companies.values()].filter(c=>!c.hidden||c.id===CO||(cloud&&cloud.co===c.id)||isSuperMe()).sort((a,b)=>(b.id===(cloud&&cloud.co))-(a.id===(cloud&&cloud.co))||a.name.localeCompare(b.name));
-  return `<p class="pintro">${member()?`내 소속은 <b>${esc(coInfo(cloud.co).name)}</b>${cloud.via==='mail'?' (회사 메일 인증)':''}이고 바꿀 수 없어요. 다른 회사를 눌러도 그 회사 지도를 <b>둘러보기만</b> 하고, 글은 내 회사 지도에만 쓸 수 있어요.`:'회사마다 자기 맛집 지도가 있어요. 다른 회사 지도는 둘러보기만 할 수 있고, 글은 내 회사 지도에만 쓸 수 있어요.'}</p>
+  return `<p class="pintro">${isSuperMe()?'전체 관리자 계정이라 다른 회사 지도로 바꿔서 관리할 수 있어요. 일반 회사 계정은 내 회사 지도만 볼 수 있어요.':'회사마다 자기 맛집 지도가 있어요. 회사 메일로 로그인하면 내 회사 지도로 고정되고, 그다음부터는 다른 회사 지도를 볼 수 없어요.'}</p>
   <div class="colist">${list.map(c=>`<button class="corow ${c.id===CO?'on':''}" data-co="${esc(c.id)}"><span class="coic">${FACTORY}</span><div><b>${esc(c.name)}${cloud&&cloud.co===c.id?' <em>내 회사</em>':''}${c.hidden?' <em class="g">숨김</em>':''}</b><small>${esc(c.origin)}${c.addr?' · '+esc(c.addr):''}</small></div>${c.id===CO?'<i>보는 중</i>':''}</button>`).join('')}</div>
   <div class="conew"><b>우리 회사 지도가 없나요?</b><span>회사 메일로 가입하면 회사를 등록하고 바로 우리 회사 지도를 만들 수 있어요. 회사 관리자는 운영자가 지정해요.</span>
   ${cloud&&cloud.co?'':'<button class="pill" data-conew="1">회사 메일로 가입하고 만들기</button>'}</div>`;
@@ -3661,7 +3672,8 @@ $('#coPick').addEventListener('click',e=>{
 });
 /* 보는 회사 바꾸기: 지도·목록·출발지를 그 회사 것으로 */
 function setCompany(id,pin){
- if(!id)return;const same=id===CO;CO=id;store.co=id;save();
+ if(!id)return;
+ if(coBlocked(id)){if(CO===cloud.co)return toast('내 회사 지도만 볼 수 있어요');id=cloud.co;pin=false}const same=id===CO;CO=id;store.co=id;save();
  if(!same&&query){$('#q').value='';query='';syncQ();clearTimeout(ksT)}
  if(pin!==undefined)coPinned=!!(pin&&!(cloud&&cloud.co===id));
  const u=new URL(location.href);if(cloud&&cloud.co===id||!coPinned)u.searchParams.delete('c');else u.searchParams.set('c',id);history.replaceState(null,'',u.pathname+u.search+u.hash);
