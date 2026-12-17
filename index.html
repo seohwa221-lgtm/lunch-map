@@ -2464,7 +2464,7 @@ body.addEventListener('click',e=>{
  if(b.dataset.rvdel){const r=selected.reviews.find(x=>x.id===b.dataset.rvdel);if(!r||!arm('r'+r.id,b,'한 번 더 누르면 삭제'))return;b.disabled=true;
   removeReview(selected,r).then(()=>{if(rvEdit&&rvEdit.id===r.id)rvEdit=null;toast('리뷰를 삭제했어요')}).catch(e=>{console.error(e);b.disabled=false;toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
  if(b.dataset.star){rvStar=+b.dataset.star;document.querySelectorAll('#rvStars button').forEach((x,i)=>x.classList.toggle('on',i<rvStar));return}
- if(b.dataset.fstar){draft.s=+b.dataset.fstar;document.querySelectorAll('#fStars button').forEach((x,i)=>x.classList.toggle('on',i<draft.s));return}
+ if(b.dataset.fstar){draft.s=draft.s===+b.dataset.fstar?0:+b.dataset.fstar;/* 같은 별을 다시 누르면 별점 지움(리뷰 없이 등록) */document.querySelectorAll('#fStars button').forEach((x,i)=>x.classList.toggle('on',i<draft.s));return}
  if(b.dataset.fph){fphTo=b.dataset.fph;$('#fFile').click();return}
  if(b.dataset.fphx){const [k,i]=b.dataset.fphx.split(':'),l=k==='pl'?draft.pf:draft.rf,f=l.splice(+i,1)[0];if(f)URL.revokeObjectURL(f.url);return renderAddKeep()}
  if(b.dataset.fvis){draft.vis=visOf(b.dataset.fvis);return renderAddKeep()}

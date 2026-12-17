@@ -44,14 +44,15 @@
 │  └─ 전체 지도
 │     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/92">#92</a> 우리 회사/전체 지도 전환, 회사 색 마커, 전체 공개 후기만  <sub>12/17 21:00</sub>
 │
-├─ <b>🍽️ 맛집</b>  <sub>14</sub>
+├─ <b>🍽️ 맛집</b>  <sub>15</sub>
 │  ├─ 등록·검색
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/1">#1</a> 카카오 장소 검색으로 등록  <sub>12/15 22:48</sub>
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/13">#13</a> 음식점·카페만 검색  <sub>12/16 08:22</sub>
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/21">#21</a> 검색창으로 등록 · 주변 식당  <sub>12/16 10:09</sub>
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/32">#32</a> 업종어 검색 · 자동 검색  <sub>12/16 15:14</sub>
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/66">#66</a> 검색어 쉽게 지우기  <sub>12/17 13:37</sub>
-│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/68">#68</a> 필터 다시 누르면 전체  <sub>12/17 13:38</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/68">#68</a> 필터 다시 누르면 전체  <sub>12/17 13:38</sub>
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/100">#100</a> 등록 때 가게 사진·첫 리뷰 같이  <sub>12/17 22:30</sub>
 │  ├─ 가게 정보
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/3">#3</a> 중복 막기 · 내 글 수정  <sub>12/15 23:57</sub>
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/20">#20</a> 누구나 정보 수정  <sub>12/16 09:56</sub>
