@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>부강 점심지도</title>
+<title>부강면</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
-<meta name="apple-mobile-web-app-title" content="점심지도">
+<meta name="apple-mobile-web-app-title" content="부강면">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
@@ -1028,7 +1028,7 @@ body.tester .toast{margin-top:36px}
 <div class="page" id="page" hidden></div>
 <nav class="nav" id="nav"></nav>
 <div class="copick" id="coPick" hidden></div>
-<div class="gate" id="gate" hidden><button class="gx" data-g="close" aria-label="닫고 계속 둘러보기">×</button><div class="gintro" id="gintro"></div><div class="gbox"><h1>부강 점심지도</h1><div id="gbody"></div></div></div>
+<div class="gate" id="gate" hidden><button class="gx" data-g="close" aria-label="닫고 계속 둘러보기">×</button><div class="gintro" id="gintro"></div><div class="gbox"><h1>부강면</h1><div id="gbody"></div></div></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
@@ -2196,7 +2196,7 @@ async function sharePlace(p){
  if(!p)return;
  if(p.local)return toast('이 기기에만 저장된 가게라 링크로 공유할 수 없어요');
  const a=avg(p),url=shareUrl(p);
- const text=`[부강 점심지도] ${p.name} · ${p.cat}${a?` · ★${a.toFixed(1)}`:''}`;
+ const text=`[부강면] ${p.name} · ${p.cat}${a?` · ★${a.toFixed(1)}`:''}`;
  /* 휴대폰: 카카오톡 등 공유 창을 띄움 / PC: 링크 복사 */
  if(navigator.share&&matchMedia('(pointer:coarse)').matches){
   try{await navigator.share({title:p.name,text,url});return}catch(e){if(e&&e.name==='AbortError')return}
@@ -3663,10 +3663,10 @@ const A2={ev:null,
  seen(){try{return localStorage.getItem(this.key)}catch(e){return '1'}},
  mark(v){try{localStorage.setItem(this.key,v||'1')}catch(e){}}};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();A2.ev=e;a2Later()});
-addEventListener('appinstalled',()=>{A2.ev=null;A2.mark('installed');a2Close();toast('홈 화면에 점심지도를 추가했어요')});
+addEventListener('appinstalled',()=>{A2.ev=null;A2.mark('installed');a2Close();toast('홈 화면에 부강면을 추가했어요')});
 function a2How(){
  if(A2.inapp)return {t:'카카오톡 등 앱 안에서 열었어요',d:'여기서는 홈 화면에 추가할 수 없어요. '+(PUSH.ios?'Safari':'Chrome')+'로 열면 앱처럼 쓸 수 있어요.',b:A2.android||PUSH.ios?(PUSH.ios?'Safari로 열기':'Chrome으로 열기'):''};
- if(A2.ev)return {t:'점심지도를 앱처럼 쓰기',d:'홈 화면에 추가하면 주소창 없이 전체 화면으로 열려요.',b:'추가'};
+ if(A2.ev)return {t:'부강면을 앱처럼 쓰기',d:'홈 화면에 추가하면 주소창 없이 전체 화면으로 열려요.',b:'추가'};
  if(PUSH.ios)return {t:'홈 화면에 추가하면 앱처럼 열려요',d:'아래(또는 위) <b>공유 버튼</b> → <b>홈 화면에 추가</b>. 주소창 없이 전체 화면으로 열리고 알림도 받을 수 있어요.',b:''};
  if(A2.android)return {t:'홈 화면에 추가하면 앱처럼 열려요',d:'브라우저 메뉴(⋮)에서 <b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 눌러 주세요.',b:''};
  return null;
@@ -3893,7 +3893,7 @@ function goPlace(pid,co){
 }
 function sharePost(rid){
  const url=location.origin+location.pathname+'?c='+encodeURIComponent((allRev(rid)||{}).co||CO)+'#/post/'+rid;
- if(navigator.share&&matchMedia('(pointer:coarse)').matches)return navigator.share({title:'부강 점심지도 후기',url}).catch(()=>{});
+ if(navigator.share&&matchMedia('(pointer:coarse)').matches)return navigator.share({title:'부강면 후기',url}).catch(()=>{});
  copyText(url).then(ok=>toast(ok?'링크를 복사했어요':'복사하지 못했어요: '+url));
 }
 /* 사진 크게 보기 (피드·프로필): 큰 사진을 불러와 보여 줌 */
@@ -4344,7 +4344,7 @@ PAGES.notiset={title:'알림 설정',
   const perm=PUSH.ok?Notification.permission:'',on=!!(PUSH.sub&&perm==='granted');
   let push;
   if(PUSH.ios&&!PUSH.app())push=`<div class="srow"><span class="sl">휴대폰 알림<small>아이폰은 홈 화면에 추가해야 받을 수 있어요</small></span></div>
-   <div class="shint">① Safari 아래 <b>공유 버튼</b>(네모에 화살표) → <b>홈 화면에 추가</b><br>② 홈 화면에 생긴 <b>점심지도</b> 아이콘으로 열기<br>③ 로그인 → 여기서 <b>휴대폰 알림</b> 켜기<br><small>iOS 16.4 이상에서 돼요.</small></div>`;
+   <div class="shint">① Safari 아래 <b>공유 버튼</b>(네모에 화살표) → <b>홈 화면에 추가</b><br>② 홈 화면에 생긴 <b>부강면</b> 아이콘으로 열기<br>③ 로그인 → 여기서 <b>휴대폰 알림</b> 켜기<br><small>iOS 16.4 이상에서 돼요.</small></div>`;
   else if(!PUSH.ok)push=`<div class="srow"><span class="sl">휴대폰 알림<small>이 브라우저는 알림을 지원하지 않아요</small></span></div>
    <div class="shint">카카오톡·네이버 앱 안에서 열었다면 <b>Chrome</b>(안드로이드)이나 <b>Safari</b>(아이폰)로 열어 주세요.</div>`;
   else push=`<div class="srow"><span class="sl">휴대폰 알림<small>${on?'이 기기로 알림을 보내요':perm==='denied'?'알림이 차단돼 있어요':'앱을 닫아 둬도 알림이 와요'}</small></span><button class="sw ${on?'on':''}" data-nact="push" aria-label="휴대폰 알림" ${PUSH.busy?'disabled':''}></button></div>
@@ -4838,7 +4838,7 @@ PAGES.invite={title:'동료 초대',
  click(e){
   const t=e.target,{db,fs}=cloud;
   const send=code=>{const url=invLink(code),text=coInfo(cloud.co).name+' 맛집 지도에 초대해요. 링크를 열고 가입하면 바로 들어와요';
-   if(navigator.share&&matchMedia('(pointer:coarse)').matches)return navigator.share({title:'부강 점심지도 초대',text,url}).catch(()=>{});
+   if(navigator.share&&matchMedia('(pointer:coarse)').matches)return navigator.share({title:'부강면 초대',text,url}).catch(()=>{});
    copyText(url).then(ok=>toast(ok?'초대 링크를 복사했어요. 메신저로 보내 주세요':url))};
   const nb=t.closest('[data-invnew]');if(nb){nb.disabled=true;
    const a=new Uint32Array(16);crypto.getRandomValues(a);const AB='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',code=[...a].map(n=>AB[n%AB.length]).join('');
@@ -4972,7 +4972,7 @@ function superAllHTML(){
 /* ---------- 개인정보 처리방침 ---------- */
 PAGES.privacy={title:'개인정보 처리방침',
  render(){return `<div class="doc">
- <p class="pintro">부강 점심지도(이하 '서비스')는 회사 동료끼리 맛집 정보를 나누는 비영리 사내 커뮤니티입니다. 서비스는 아래처럼 개인정보를 처리합니다. <small>시행일 2026년 12월 17일 (명함 인증·동료 초대 추가)</small></p>
+ <p class="pintro">부강면(이하 '서비스')은 회사 동료끼리 맛집 정보를 나누는 비영리 사내 커뮤니티입니다. 서비스는 아래처럼 개인정보를 처리합니다. <small>시행일 2026년 12월 17일 (명함 인증·동료 초대 추가)</small></p>
  <h3>1. 모으는 정보와 쓰는 곳</h3>
  <table><tr><th>항목</th><th>쓰는 곳</th></tr>
  <tr><td>메일 주소(회사 메일 또는 개인 메일), 비밀번호(암호화되어 Google이 보관, 운영자도 볼 수 없음)</td><td>로그인, 메일 인증, 같은 회사 사람인지 확인(회사 메일), 비밀번호 재설정 메일</td></tr>
