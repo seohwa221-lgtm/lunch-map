@@ -744,6 +744,7 @@ textarea,.field input{border:1px solid var(--line)}
 .cmform input:focus{border-color:#b9c2c9;background:#fff}
 .cmform button{font-weight:800;color:var(--blue);padding:0 4px}.cmform button:disabled{opacity:.4}
 .cmlogin{width:100%;height:44px;border-radius:22px;background:#f2f3f5;font-weight:700}
+.cmno{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;color:#536471;text-align:center;padding:0 14px}
 /* 후기 쓰기 */
 .cmp{padding:6px 0 40px}
 .cmpme{display:flex;gap:12px;padding:14px 16px 4px;align-items:flex-start}
@@ -3073,7 +3074,7 @@ function setGM(on){
  if(view!=='list'){highlightBuilding(null);selected=null;clearRoute();tmpMk.remove();photosOff();view='list'}
  if(query){$('#q').value='';query='';syncQ();clearTimeout(ksT)}
  buildPlaces();rebuildMarkers();kpoiPaint();renderChips();render();gmPaint();queueDeclutter();
- if(GM){gmFit();gmLoad().then(()=>{if(GM&&gmState==='on')gmFit()})}else fitNear(700);
+ if(GM){gmFit();return gmLoad().then(()=>{if(GM&&gmState==='on')gmFit()})}else fitNear(700);
 }
 function gmPaint(){
  const sw=$('#gmSw');if(!sw)return;
@@ -3468,7 +3469,12 @@ pageEl.addEventListener('click',e=>{
  pageEl.addEventListener('scroll',e=>{const c=e.target;if(c.classList&&c.classList.contains('cars')){const i=Math.round(c.scrollLeft/c.clientWidth);c.parentNode.querySelectorAll('.dots i').forEach((d,k)=>d.classList.toggle('on',k===i))}},true);
 }
 function goPlace(pid,co){
- if(coBlocked(co))return toast('다른 회사 가게는 볼 수 없어요');
+ /* 소속 고정 계정: 다른 회사 가게는 '전체 지도'에서 보여 줌 (전체 공개 후기만) */
+ if(coBlocked(co)){
+  if(!canRead())return toast('다른 회사 가게는 볼 수 없어요');
+  closePage();
+  const go=()=>{if(GM&&places.some(p=>p.id===pid))select(pid);else if(GM)toast('전체 지도에서 그 가게를 찾지 못했어요')};
+  Promise.resolve(GM?(gmState==='on'?null:gmLoad()):setGM(true)).then(go);return}
  if(co&&co!==CO){setCompany(co);sharedPid=pid;closePage();return}
  closePage();if(places.some(p=>p.id===pid))select(pid);else{sharedPid=pid;openShared()}
 }
@@ -3518,14 +3524,17 @@ function carHTML(r,ph){
 }
 function cardHTML(r,full){
  const ph=photosOfRev(r),me=cloud&&cloud.uid,liked=!!(me&&r.likes.includes(me)),c=coInfo(r.co);
+ /* 소속 고정 계정이 보는 다른 회사 후기(전체 공개만): 프로필로 가지 않고, 댓글 없이 좋아요만 */
+ const far=coBlocked(r.co);
+ if(far&&r.vis!=='all')return '';
  if(!full&&rptHidden('review',r.id))return `<article class="card rvhid">신고가 쌓여 가려진 후기예요<button data-showr="${esc(r.id)}">보기</button></article>`;
  return `<article class="card ${r.hid?'ishid':''}" ${full?'':`data-post="${esc(r.id)}"`}>
- <header class="ch"><button class="avbtn" data-user="${esc(r.uid||'')}">${avHTML(r.uid,40,r.n)}</button>
-  <div class="who"><button class="nm" data-user="${esc(r.uid||'')}">${esc(nameOf(r.uid,r.n))}</button>${badgeHTML(r.uid,r.co)}<small>${r.co!==CO||!inCo()&&cloud&&cloud.co?esc(c.name)+' · ':''}${esc(r.ts?fmtWhen(r.ts):r.d)} · ${r.vis==='co'?IC_LOCK+' 우리 회사만':r.vis==='me'?IC_ME+' 나만 보기':IC_GLOBE}${r.hid?' · <b class="hidtag">숨김</b>':''}</small></div>
+ <header class="ch">${far?`<span class="avbtn">${avHTML(r.uid,40,r.n)}</span>`:`<button class="avbtn" data-user="${esc(r.uid||'')}">${avHTML(r.uid,40,r.n)}</button>`}
+  <div class="who">${far?`<span class="nm">${esc(nameOf(r.uid,r.n))}</span>`:`<button class="nm" data-user="${esc(r.uid||'')}">${esc(nameOf(r.uid,r.n))}</button>`}${badgeHTML(r.uid,r.co)}<small>${r.co!==CO||!inCo()&&cloud&&cloud.co?esc(c.name)+' · ':''}${esc(r.ts?fmtWhen(r.ts):r.d)} · ${r.vis==='co'?IC_LOCK+' 우리 회사만':r.vis==='me'?IC_ME+' 나만 보기':IC_GLOBE}${r.hid?' · <b class="hidtag">숨김</b>':''}</small></div>
   ${isMe(r.uid)?`<button class="editpill" data-redit="${esc(r.id)}">고치기</button>`:''}<button class="dots3" data-menu="${esc(r.id)}" aria-label="더 보기">${IC_DOTS}</button></header>
  ${placeChip(r)}
  ${carHTML(r,ph)}
- <div class="acts2"><button class="lk ${liked?'on':''}" data-rlike="${esc(r.id)}" aria-label="좋아요">${IC_HEART}</button><button data-post="${esc(r.id)}" aria-label="댓글">${IC_CMT}</button>${r.vis==='me'?'':`<button data-share="${esc(r.id)}" aria-label="공유">${IC_SEND}</button>`}</div>
+ <div class="acts2"><button class="lk ${liked?'on':''}" data-rlike="${esc(r.id)}" aria-label="좋아요">${IC_HEART}</button>${far?'':`<button data-post="${esc(r.id)}" aria-label="댓글">${IC_CMT}</button>`}${r.vis==='me'?'':`<button data-share="${esc(r.id)}" aria-label="공유">${IC_SEND}</button>`}</div>
  ${r.lc?`<div class="likes">좋아요 <b>${r.lc}</b>개</div>`:''}
  <p class="txt ${full?'':'clamp'}">${esc(r.t)}</p>
  ${!full&&r.cc?`<button class="cmore" data-post="${esc(r.id)}">댓글 ${r.cc}개 모두 보기</button>`:''}
@@ -3621,30 +3630,30 @@ async function loadFollowFeed(force){
  ensureUsers(followList.map(r=>r.uid));pageRefresh('explore');
 }
 function feedList(){
- const t=pg.tab==='all'&&coLocked()?'co':pg.tab||'co';
+ const t=pg.tab||'co';
  if(t==='all'&&isSuperMe())return supFeed.key===(pg.cof||'')?supFeed.list:null;
- if(t==='all')return exploreList;
+ /* 전체 회사: 모든 회사의 '전체 공개' 후기만 (쿼리도 vis==all, 화면에서도 한 번 더 거름) */
+ if(t==='all')return exploreList&&exploreList.filter(r=>r.vis==='all');
  if(t==='follow')return member()?(followList&&coLocked()?followList.filter(r=>r.co===cloud.co):followList):[];
  return coReviews.filter(r=>!r.hid||isCoAdmin(CO));
 }
 const PAGES={};
 PAGES.feed={title:()=>'<span class="brand">피드</span>',lock:'피드',lockWhat:'후기 피드',
  acts:()=>coLocked()?'':`<button class="pgic" data-page="companies" title="다른 회사 지도 둘러보기">${esc(coInfo().name)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>`,
- on(){const t=pg.tab||'co';if(t==='all'&&!coLocked()){if(isSuperMe())loadSuperFeed();else loadExplore()}if(t==='follow')loadFollowFeed();const l=feedList();if(l){loadRvPhotos(l.slice(0,pg.n+6));ensureUsers(l.slice(0,pg.n+6).map(r=>r.uid))}},
+ on(){const t=pg.tab||'co';if(t==='all'){if(isSuperMe())loadSuperFeed();else loadExplore()}if(t==='follow')loadFollowFeed();const l=feedList();if(l){loadRvPhotos(l.slice(0,pg.n+6));ensureUsers(l.slice(0,pg.n+6).map(r=>r.uid))}},
  render(){
   /* 운영자 화면에서 [후기 보기]로 왔거나, 후기를 보고 돌아왔으면 보던 탭·회사 그대로 */
   if(feedPreset){pg.tab=feedPreset.tab;pg.cof=feedPreset.cof;feedPreset=null}
   else if(pg.tab==null&&feedLast){pg.tab=feedLast.tab;pg.cof=feedLast.cof}
   feedLast={tab:pg.tab||'co',cof:pg.cof||''};
-  if(pg.tab==='all'&&coLocked())pg.tab='co';
   const t=pg.tab||'co',l=feedList();
-  const tabs0=`<div class="ftabs"><button data-tab="co" class="${t==='co'?'on':''}">${esc(coInfo().name.split(' ')[0].slice(0,10))}</button><button data-tab="follow" class="${t==='follow'?'on':''}">팔로잉</button>${coLocked()?'':`<button data-tab="all" class="${t==='all'?'on':''}">전체 회사</button>`}</div>`;
-  const tabs=tabs0+(t==='all'&&isSuperMe()?supBar():'');
+  const tabs0=`<div class="ftabs"><button data-tab="co" class="${t==='co'?'on':''}">${esc(coInfo().name.split(' ')[0].slice(0,10))}</button><button data-tab="follow" class="${t==='follow'?'on':''}">팔로잉</button><button data-tab="all" class="${t==='all'?'on':''}">전체 회사</button></div>`;
+  const tabs=tabs0+(t==='all'?(isSuperMe()?supBar():'<div class="cofnote">모든 회사의 전체 공개 후기 · 다른 회사 글엔 좋아요만 돼요</div>'):'');
   const cta=`<button class="fcta" data-nav2="compose"><span>${avHTML(cloud&&cloud.uid,36)}</span><span class="ph">${member()?'오늘 점심 어땠나요?':'로그인하고 후기를 남겨 보세요'}</span><b>후기 쓰기</b></button>`;
   if(t==='follow'&&!member())return tabs+`<div class="pempty"><b>팔로우한 사람의 후기를 모아 봐요</b><span>로그인하면 마음에 드는 동료를 팔로우할 수 있어요</span><button class="pill" data-login="1">로그인</button></div>`;
   if(!l)return tabs+cta+'<div class="pempty"><span>불러오는 중…</span></div>';
   if(t==='all'&&isSuperMe()&&supFeed.err&&!l.length)return tabs+cta+'<div class="pempty"><b>후기를 불러오지 못했어요</b><span>잠시 뒤 다시 시도해 주세요</span><button class="pill" data-supre="1">다시 불러오기</button></div>';
-  if(!l.length)return tabs+cta+`<div class="pempty"><b>${t==='follow'?(following.size?'팔로우한 사람의 후기가 아직 없어요':'아직 팔로우한 사람이 없어요'):'아직 후기가 없어요'}</b><span>${t==='follow'?'전체 회사 탭에서 마음에 드는 사람을 찾아 팔로우해 보세요':'지도에서 가게를 골라 첫 후기를 남겨 주세요'}</span></div>`;
+  if(!l.length)return tabs+cta+`<div class="pempty"><b>${t==='follow'?(following.size?'팔로우한 사람의 후기가 아직 없어요':'아직 팔로우한 사람이 없어요'):t==='all'?'아직 전체 공개 후기가 없어요':'아직 후기가 없어요'}</b><span>${t==='follow'?(coLocked()?'우리 회사 탭에서 마음에 드는 동료를 찾아 팔로우해 보세요':'전체 회사 탭에서 마음에 드는 사람을 찾아 팔로우해 보세요'):'지도에서 가게를 골라 첫 후기를 남겨 주세요'}</span></div>`;
   const shown=l.slice(0,pg.n);
   return tabs+cta+`<div class="feed">${shown.map(r=>cardHTML(r,false)).join('')}</div>${l.length>pg.n?'<button class="morebtn" data-more="1">더 보기</button>':'<div class="fend">모두 봤어요</div>'}`;
  },
@@ -3676,11 +3685,12 @@ PAGES.post={title:'후기',lock:true,lockWhat:'후기',
   const r=allRev(pg.arg);
   if(r&&coBlocked(r.co)&&r.vis!=='all')return '<div class="pempty"><b>다른 회사 후기는 볼 수 없어요</b><span>회사 메일로 소속이 정해진 계정은 내 회사 지도와 후기만 볼 수 있어요</span></div>';
   if(!r)return pg.gone?'<div class="pempty"><b>후기를 찾을 수 없어요</b><span>삭제됐거나 볼 수 없는 후기예요</span></div>':'<div class="pempty"><span>불러오는 중…</span></div>';
-  const me=cloud&&cloud.uid;
-  return cardHTML(r,true)+`<div class="cmts"><h3>댓글 ${cmts.length}</h3>${cmts.length?cmts.map(c=>rptHidden('comment',c.id)?`<div class="cm hidc">신고가 쌓여 가려진 댓글이에요</div>`:`<div class="cm ${c.hid?'ishid':''}"><button class="avbtn" data-user="${esc(c.uid)}">${avHTML(c.uid,32,c.n)}</button><div><div class="cmh"><button class="nm" data-user="${esc(c.uid)}">${esc(nameOf(c.uid,c.n))}</button>${badgeHTML(c.uid)}<small>${esc(fmtWhen(c.ts))}</small></div><p>${esc(c.t)}</p>
+  const me=cloud&&cloud.uid,far=coBlocked(r.co);
+  return cardHTML(r,true)+`<div class="cmts"><h3>댓글 ${cmts.length}</h3>${cmts.length?cmts.map(c=>rptHidden('comment',c.id)?`<div class="cm hidc">신고가 쌓여 가려진 댓글이에요</div>`:`<div class="cm ${c.hid?'ishid':''}">${far?`<span class="avbtn">${avHTML(c.uid,32,c.n)}</span>`:`<button class="avbtn" data-user="${esc(c.uid)}">${avHTML(c.uid,32,c.n)}</button>`}<div><div class="cmh">${far?`<span class="nm">${esc(nameOf(c.uid,c.n))}</span>`:`<button class="nm" data-user="${esc(c.uid)}">${esc(nameOf(c.uid,c.n))}</button>`}${badgeHTML(c.uid)}<small>${esc(fmtWhen(c.ts))}</small></div><p>${esc(c.t)}</p>
    <div class="cma">${c.uid===me||r.uid===me||isCoAdmin(r.co)?`<button data-cdel="${esc(c.id)}">${delArm==='c'+c.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}${member()&&c.uid!==me?`<button data-crpt="${esc(c.id)}">${rptMine('comment',c.id)?'신고 취소':'신고'}</button>`:''}${isCoAdmin(r.co)?`<button data-chide="${esc(c.id)}">${c.hid?'보이기':'숨기기'}</button>`:''}</div></div></div>`).join(''):'<div class="cnone">첫 댓글을 남겨 보세요</div>'}</div>`;
  },
  foot(){const r=allRev(pg.arg);if(!r||coBlocked(r.co)&&r.vis!=='all')return '';
+  if(coBlocked(r.co))return '<div class="cmlogin cmno">다른 회사 후기에는 댓글을 달 수 없어요</div>';
   if(!member())return `<button class="cmlogin" data-clogin="1">로그인하고 댓글 달기</button>`;
   if(r.vis==='co'&&!canSeeCo(r.co))return '';
   if(r.vis==='me'&&r.uid!==cloud.uid)return '';
