@@ -54,7 +54,7 @@ svg{display:block}
 .dice{height:44px;padding:0 15px 0 12px;border-radius:14px;background:#ffd84d;color:#2b2118;font-weight:800;display:flex;align-items:center;gap:7px;box-shadow:0 8px 20px rgba(200,150,0,.35)}
 .dice:active svg{transform:rotate(180deg)}
 .dice svg{transition:transform .3s}
-body.v-detail .dice,body.v-bld .dice,body.v-hq .dice,body.v-add .dice,body.picking .dice{display:none}
+body.v-detail .dice,body.v-bld .dice,body.v-kclu .dice,body.v-hq .dice,body.v-add .dice,body.picking .dice{display:none}
 .tmp{width:26px;height:26px;border-radius:50%;background:var(--accent);border:4px solid #fff;box-shadow:0 0 0 6px rgba(255,90,44,.3),var(--shadow)}
 
 .top{position:fixed;top:0;left:0;right:0;z-index:5;padding:calc(env(safe-area-inset-top) + 12px) 14px 0;pointer-events:none}
@@ -96,7 +96,7 @@ body.picking .chips{display:none}
 .kbtn{height:38px;padding:0 13px 0 11px;border-radius:999px;background:rgba(255,255,255,.96);color:var(--ink);font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;box-shadow:var(--shadow);white-space:nowrap}
 .kbtn svg{color:#f08a5d}
 .kbtn.on{background:var(--ink);color:#fff}.kbtn.on svg{color:#ffb38f}
-body.v-detail .add,body.v-bld .add,body.v-hq .add,body.v-add .add{display:none}
+body.v-detail .add,body.v-bld .add,body.v-kclu .add,body.v-hq .add,body.v-add .add{display:none}
 .add{height:44px;padding:0 16px 0 12px;border-radius:14px;background:var(--accent);color:#fff;font-weight:700;display:flex;align-items:center;gap:6px;box-shadow:0 10px 24px rgba(255,90,44,.35)}
 body.picking .fabs{display:none}
 @media(min-width:860px){.fabs{bottom:36px;right:20px}}
@@ -1206,7 +1206,7 @@ const avg=p=>{const l=pubRevs(p);return l.length?l.reduce((a,r)=>a+r.s,0)/l.leng
 const starStr=n=>'★★★★★'.slice(0,Math.round(n))+'☆☆☆☆☆'.slice(0,5-Math.round(n));
 const today=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')};
 
-let bldIds=[],bldKind='bld',fromBld=null;
+let bldIds=[],bldKind='bld',fromBld=null,kcluIds=[],fromKclu=null;
 let mode='car',filter='all',query='',selected=null,view='list',sheetState='mid',picking=null,is3D=false,sat=false,kpoiOn=false;
 const emptyDraft=()=>({name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',kid:null,kurl:null,editId:null,hp:null,hOld:'',...extraOf({})});
 let draft=emptyDraft();
@@ -1297,12 +1297,13 @@ map.on('load',()=>{
   map.on('click',id,e=>{const f=e.features&&e.features[0];if(f)openKpoi(KP.pois.get(String(f.properties.id)))});
   map.on('mouseenter',id,()=>{map.getCanvas().style.cursor='pointer'});map.on('mouseleave',id,()=>{map.getCanvas().style.cursor=''});
  });
- /* 묶음 동그라미를 누르면 풀리는 단계까지 확대 */
+ /* 묶음 동그라미를 누르면 그 안의 식당 목록을 아래 시트에 보여 줌 (확대는 손가락으로) */
  ['kpoi-clu','kpoi-clu-n'].forEach(id=>{
   map.on('click',id,async e=>{
    const f=e.features&&e.features[0];if(!f)return;
-   let z;try{z=await map.getSource('kpoi').getClusterExpansionZoom(f.properties.cluster_id)}catch(err){z=map.getZoom()+2}
-   map.easeTo({center:f.geometry.coordinates,zoom:Math.min(Math.max(z,map.getZoom()+1),19)});
+   let leaves=[];try{leaves=await map.getSource('kpoi').getClusterLeaves(f.properties.cluster_id,f.properties.point_count||1000,0)}catch(err){console.warn(err)}
+   const ids=leaves.map(l=>String(l.properties.id)).filter(id=>KP.pois.has(id));
+   if(ids.length)openKclu(ids,f.geometry.coordinates);
   });
   map.on('mouseenter',id,()=>{map.getCanvas().style.cursor='pointer'});map.on('mouseleave',id,()=>{map.getCanvas().style.cursor=''});
  });
@@ -1524,20 +1525,11 @@ function cluMarker(key,c){
   const wrap=document.createElement('div');wrap.className='mk clu';
   const mk=new maplibregl.Marker({element:wrap,anchor:'center'}).setLngLat([c.lng,c.lat]).addTo(map);
   m={mk,wrap,c};cmarks.set(key,m);
-  wrap.addEventListener('click',e=>{e.stopPropagation();zoomClu(m.c.ps)});
+  wrap.addEventListener('click',e=>{e.stopPropagation();openBld(m.c.ps.map(p=>p.id),'near')});
  }
  m.c=c;m.mk.setLngLat([c.lng,c.lat]);
  const n=c.ps.length;if(m.n!==n){m.n=n;m.wrap.innerHTML=`<div class="cb"><b>${n}</b></div>`;m.wrap.style.setProperty('--s',Math.min(50,36+Math.log2(n)*4)+'px')}
  return m;
-}
-function zoomClu(ps){
- if(picking)return;
- const b=ps.reduce((b,p)=>b.extend([p.lng,p.lat]),new maplibregl.LngLatBounds([ps[0].lng,ps[0].lat],[ps[0].lng,ps[0].lat]));
- /* 확대해도 못 풀 만큼(30m 안) 붙어 있거나 이미 끝까지 확대했으면 목록으로 */
- const span=hav({lng:b.getWest(),lat:b.getSouth()},{lng:b.getEast(),lat:b.getNorth()});
- if(span<0.03||map.getZoom()>=18.3)return openBld(ps.map(p=>p.id),'near');
- map.setPadding({top:0,right:0,bottom:0,left:0});
- map.fitBounds(b,{padding:pad(),maxZoom:Math.min(18.5,map.getZoom()+3),duration:700,pitch:map.getPitch(),bearing:map.getBearing()});
 }
 
 /* 라벨 겹침 정리: 글자 폭을 미리 재서 계산 (깜빡임 방지) */
@@ -1800,7 +1792,12 @@ function openBld(ids,kind){
  const ps=bldIds.map(id=>places.find(p=>p.id===id)).filter(Boolean);
  const c=[ps.reduce((s,p)=>s+p.lng,0)/ps.length,ps.reduce((s,p)=>s+p.lat,0)/ps.length];
  if(bldKind==='bld')highlightBuilding(c);
- map.setPadding({top:0,right:0,bottom:0,left:0});map.easeTo({center:c,zoom:Math.max(map.getZoom(),17),padding:pad(),duration:700});
+ map.setPadding({top:0,right:0,bottom:0,left:0});
+ if(bldKind==='near'&&ps.length>1){
+  /* 묶음 동그라미에서 왔으면 그 가게들이 다 보이게만 맞춤 (화면을 크게 움직이지 않음) */
+  const b=ps.reduce((b,p)=>b.extend([p.lng,p.lat]),new maplibregl.LngLatBounds([ps[0].lng,ps[0].lat],[ps[0].lng,ps[0].lat]));
+  map.fitBounds(b,{padding:pad(),maxZoom:Math.max(map.getZoom(),17),duration:700,pitch:map.getPitch(),bearing:map.getBearing()});
+ }else map.easeTo({center:c,zoom:Math.max(map.getZoom(),17),padding:pad(),duration:700});
  queueDeclutter();
 }
 
@@ -1937,11 +1934,33 @@ function renderHQ(){
 let kSel=null;
 function openKpoi(r){
  if(!r||picking||view==='add')return;
+ fromKclu=view==='kclu'?kcluIds.slice():null;
  const d=findDup({kid:r.id});if(d)return select(d.p.id);
  kSel=r;view='kpoi';selected=null;rvEdit=null;bookOpen=false;clearRoute();
  const ll=[+r.x,+r.y];tmpMk.setLngLat(ll).addTo(map);highlightBuilding(ll);
  openPanel();if(!isDesk()&&sheetState!=='mid')setSheet('mid');render();
  map.easeTo({center:ll,zoom:Math.max(map.getZoom(),16),padding:pad(),duration:600});
+}
+/* 카카오 주변 식당 묶음 목록: 동그라미 안의 가게들 (카카오 정책상 화면에만 보여 주고 저장 안 함) */
+function openKclu(ids,ll){
+ if(picking||view==='add'||!ids.length)return;
+ highlightBuilding(null);kLive=null;kSel=null;photosOff();rvFilesClear();selected=null;rvEdit=null;delArm=null;bookOpen=false;dupWarn=null;clearRoute();tmpMk.remove();fromBld=null;fromKclu=null;
+ kcluIds=ids.slice();view='kclu';openPanel();if(isDesk())setFold(false);if(!isDesk()&&sheetState!=='mid')setSheet('mid');render();
+ if(ll){map.setPadding({top:0,right:0,bottom:0,left:0});map.easeTo({center:ll,padding:pad(),duration:500})}
+}
+function kItemHTML(r){
+ const t=getT({lng:+r.x,lat:+r.y},mode),far=mode==='walk'&&t.min>40,cat=catFromKakao(r.category_name),col=CATS[cat]||'#f08a5d';
+ const sub=(r.category_name||'').split(' > ').slice(-1)[0]||'음식점';
+ return `<div class="item kitem" data-kid="${esc(String(r.id))}"><div class="thumb" style="--c:${col}">${ico(cat,col)}</div>
+  <div class="info"><div class="nm">${esc(r.place_name)}</div><div class="sub"><span>${esc(sub)}</span>${r.road_address_name||r.address_name?`<span>· ${esc((r.road_address_name||r.address_name).split(' ').slice(-2).join(' '))}</span>`:''}</div></div>
+  <div class="time ${far?'far':''} est"><b>${far?'도보 비추천':fmtMin(t.min)}</b><small>${mode==='car'?'차':'도보'} · ${fmtKm(t.km)}</small></div></div>`;
+}
+function renderKclu(){
+ const arr=kcluIds.map(id=>KP.pois.get(id)).filter(Boolean).sort((a,b)=>getT({lng:+a.x,lat:+a.y},mode).min-getT({lng:+b.x,lat:+b.y},mode).min);
+ body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span></div>
+ <div class="lhead bldh"><div><h2>이 근처 식당 ${arr.length}곳</h2><small class="bldad">카카오맵 주변 식당 · 누르면 자세히 볼 수 있어요</small></div>${segHTML()}</div>`+
+ (arr.length?arr.map(kItemHTML).join(''):`<div class="empty">가게 정보가 없어요.</div>`)+
+ `<div class="ksrc" style="margin:12px 0 4px">장소 정보: 카카오맵 오픈 API (화면에 보여주기만 하고 저장하지 않음)</div>`;
 }
 function renderKpoi(){
  const r=kSel;if(!r){view='list';return renderList()}
@@ -1956,7 +1975,7 @@ function renderKpoi(){
  ${r.place_url?`<a class="btn" style="margin-top:8px;width:100%" href="${esc(r.place_url)}" target="_blank" rel="noopener">카카오맵에서 메뉴·사진 보기</a>`:''}
  <div class="ksrc">장소 정보: 카카오맵 오픈 API (화면에 보여주기만 하고 저장하지 않음)</div></div>`;
 }
-function render(){document.body.className=document.body.className.replace(/\bv-\w+/g,'').trim()+' v-'+view;({list:renderList,bld:renderBld,detail:renderDetail,add:renderAdd,hq:renderHQ,my:renderMy,kpoi:renderKpoi})[view]();body.scrollTop=0}
+function render(){document.body.className=document.body.className.replace(/\bv-\w+/g,'').trim()+' v-'+view;({list:renderList,bld:renderBld,detail:renderDetail,add:renderAdd,hq:renderHQ,my:renderMy,kpoi:renderKpoi,kclu:renderKclu})[view]();body.scrollTop=0}
 
 /* ---------- 가게 사진 ----------
  Firebase Storage는 무료(Spark) 요금제에서 쓸 수 없어서(결제 수단 등록 필요) 사진을 브라우저에서 줄여 Firestore에 저장.
@@ -2152,7 +2171,7 @@ function back(){
 function openHQ(){if(picking)return;if(isDesk())setFold(false);highlightBuilding(null);selected=null;clearRoute();view='hq';if(sheetState==='mini')setSheet('mid');render();map.flyTo({center:[HQ.lng,HQ.lat],zoom:16,padding:pad(),duration:900});queueDeclutter()}
 function setMode(m){
  if(mode===m)return;mode=m;places.forEach(paintLabel);
- if(view==='detail'){const y=body.scrollTop;renderDetail();body.scrollTop=y;drawRoute(true);frameSelected()}else if(view==='list')renderList();else if(view==='bld')renderBld();
+ if(view==='detail'){const y=body.scrollTop;renderDetail();body.scrollTop=y;drawRoute(true);frameSelected()}else if(view==='list')renderList();else if(view==='bld')renderBld();else if(view==='kclu'){const y=body.scrollTop;renderKclu();body.scrollTop=y}
 }
 let tt;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),2400)}
 
@@ -2179,7 +2198,7 @@ body.addEventListener('click',e=>{
  if(sb&&!e.target.closest('[data-ph]')){if(sb.dataset.user!=null){if(sb.dataset.user)openPage('profile',sb.dataset.user);return}if(sb.dataset.rlike)return likeReview(sb.dataset.rlike,sb);return openPage('post',sb.dataset.post)}
  const b=e.target.closest('button,.item');if(!b)return;
  if(b.dataset.mode)return setMode(b.dataset.mode);
- if(b.classList.contains('item'))return select(b.dataset.id);
+ if(b.classList.contains('item'))return b.dataset.kid?openKpoi(KP.pois.get(b.dataset.kid)):select(b.dataset.id);
  if(b.dataset.rvedit){const r=selected.reviews.find(x=>x.id===b.dataset.rvedit);if(!r)return;rvEdit=r;rvStar=r.s;renderDetail();
   document.querySelectorAll('#rvStars button').forEach((x,i)=>x.classList.toggle('on',i<rvStar));const w=body.querySelector('.write');if(w)body.scrollTop=w.offsetTop-80;const ta=$('#rvText');if(ta)ta.focus();return}
  if(b.dataset.rvdel){const r=selected.reviews.find(x=>x.id===b.dataset.rvdel);if(!r||!arm('r'+r.id,b,'한 번 더 누르면 삭제'))return;b.disabled=true;
@@ -2204,7 +2223,7 @@ body.addEventListener('click',e=>{
  if(act==='qclr')return clearQuery(false);
  if(act==='compose')return openCompose({pid:selected&&selected.id});
  if(act==='cosw')return coLocked()?null:openPage('companies');
- if(act==='back'){if(view==='detail'&&fromBld){const f=fromBld;return openBld(f.ids,f.kind)}return back()}
+ if(act==='back'){if(view==='detail'&&fromBld){const f=fromBld;return openBld(f.ids,f.kind)}if(view==='kpoi'&&fromKclu){const f=fromKclu;view='list';return openKclu(f)}return back()}
  if(act==='gotodup'){const id=dupWarn&&dupWarn.p.id;tmpMk.remove();draft=emptyDraft();dupWarn=null;kq='';kres=[];kmsg='';return select(id)}
  if(act==='editplace'){const p=selected;draft={...emptyDraft(),name:p.name,cat:p.cat,price:p.price||'',reserve:!!p.reserve,lng:p.lng,lat:p.lat,kid:p.kid||null,kurl:p.kurl||null,editId:p.id,...extraOf(p)};dupWarn=null;
   clearRoute();view='add';setSheet(isDesk()?'mid':'full');render();tmpMk.setLngLat([p.lng,p.lat]).addTo(map);highlightBuilding([p.lng,p.lat]);return}
