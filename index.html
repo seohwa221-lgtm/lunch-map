@@ -87,7 +87,7 @@ body.picking .lbl.dim{pointer-events:none}
 .mk:hover .lbl.dim{opacity:1}
 .pickbar button{background:rgba(255,255,255,.16);color:#fff;border-radius:10px;padding:7px 12px;font-size:13px;font-weight:700}
 body.picking .pickbar{display:flex}
-body.picking .chips{display:none}
+body.picking .tbar{display:none}
 @media(min-width:860px){.top{left:432px;max-width:760px}}
 .gmsw{display:flex;gap:4px;margin-top:8px;padding:4px;width:fit-content;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:99px;box-shadow:var(--shadow)}
 .gmsw[hidden]{display:none}
@@ -102,7 +102,7 @@ body.picking .chips{display:none}
 .gcrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 6px}
 .gcrow small{color:#8a8478;font-size:12px}
 .gnote{margin:2px 0 8px;padding:8px 12px;border-radius:12px;background:#fff6e0;color:#7a5a12;font-size:12.5px;line-height:1.45}
-body.gm .fabs .kbtn,body.gm #diceBtn{display:none}
+body.gm #kpoiBtn,body.gm #diceBtn{display:none}
 
 .fabs{position:fixed;right:14px;bottom:calc(var(--sheetH) + 28px);z-index:4;display:flex;flex-direction:column;gap:10px;align-items:flex-end;transition:bottom .35s cubic-bezier(.2,.8,.2,1)}
 .ctl{display:flex;flex-direction:column;background:#fff;border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
@@ -900,6 +900,22 @@ body.tester .page,body.tester .gate,body.tester .copick,body.tester .lb,body.tes
 body.tester .toast{margin-top:36px}
 @media(min-width:860px){body.tester .page{top:52px}body.tester .sheet{top:52px}body.tester .nav{top:52px}}
 .abtns .tst{border-color:#0f1419}
+/* 지도 위 한 줄 도구 (종류 · 우리 회사/전체 지도 · 주변 식당 · 회사로) */
+.tbar{display:flex;align-items:center;margin-top:8px;min-width:0}
+.tb{flex:none;height:36px;display:inline-flex;align-items:center;gap:5px;padding:0 12px;border-radius:999px;border:0;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:var(--ink);font:inherit;font-size:13px;font-weight:700;box-shadow:var(--shadow);white-space:nowrap;cursor:pointer}
+.tb.ic{width:36px;padding:0;justify-content:center}
+.tb.on{background:var(--ink);color:#fff}
+.tb.kp svg{color:#f08a5d}.tb.kp.on svg{color:#ffb38f}
+.ftb{max-width:46vw}.ftb #ftLbl{overflow:hidden;text-overflow:ellipsis}
+.ftb .chev{flex:none;margin-right:-3px;opacity:.6;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.tbar.open .ftb .chev{transform:rotate(180deg)}
+.tbar .chips{flex:0 1 0;min-width:0;margin:-6px 0;padding:6px 0;opacity:0;visibility:hidden;transition:flex-grow .4s cubic-bezier(.2,.8,.2,1),opacity .2s,margin .4s,visibility 0s .4s}
+.tbar.open .chips{flex-grow:1;margin:-6px 0 -6px 6px;padding:6px 2px;opacity:1;visibility:visible;transition:flex-grow .4s cubic-bezier(.2,.8,.2,1),opacity .3s .05s,margin .4s,visibility 0s}
+.tside{display:flex;align-items:center;gap:6px;margin-left:auto;padding-left:6px;max-width:520px;transition:max-width .4s cubic-bezier(.2,.8,.2,1),opacity .25s .1s}
+.tbar.open .tside{max-width:0;padding-left:0;opacity:0;overflow:hidden;pointer-events:none;transition:max-width .4s cubic-bezier(.2,.8,.2,1),opacity .15s}
+.tbar .gmsw{margin-top:0;padding:3px;height:36px;box-sizing:border-box;align-items:center}
+.tbar .gmsw button{font-size:12.5px;padding:0 11px;height:30px}
+@media(max-width:420px){.tbar .gmsw .lg{display:none}.tb{padding:0 10px}.tbar .gmsw button{padding:0 9px}}
 </style>
 </head>
 <body>
@@ -911,16 +927,22 @@ body.tester .toast{margin-top:36px}
     <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="식당 검색 · 새 맛집 등록" autocomplete="off" enterkeyhint="search"><button type="button" class="qx" id="qx" hidden aria-label="검색어 지우기"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></label>
     <button class="mebtn guest" id="meBtn" hidden aria-label="로그인"><span class="mel">로그인</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </div>
-  <div class="gmsw" id="gmSw" hidden role="group" aria-label="지도 보기 방식"><button data-gm="0" class="on">🏢 우리 회사</button><button data-gm="1">🌏 전체 지도</button></div>
-  <div class="chips" id="chips"></div>
+  <!-- 한 줄 도구: [종류] 누르면 음식 종류 칩이 옆으로 펼쳐지고, 나머지(우리 회사/전체 지도 · 주변 식당 · 회사로)는 그동안 비켜 줌 -->
+  <div class="tbar" id="tbar">
+    <button type="button" class="tb ftb" id="ftBtn" aria-expanded="false" aria-controls="chips" title="음식 종류로 거르기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="ftLbl">종류</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+    <div class="chips" id="chips"></div>
+    <div class="tside">
+      <div class="gmsw" id="gmSw" hidden role="group" aria-label="지도 보기 방식"><button data-gm="0" class="on">🏢 우리 회사</button><button data-gm="1">🌏 전체<span class="lg"> 지도</span></button></div>
+      <button class="tb kp" id="kpoiBtn" aria-pressed="false" title="카카오에 있는 주변 음식점·카페를 지도에 함께 보여 줘요"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16l-1.5-5h-13z"/><path d="M5 10v9h14v-9M10 19v-5h4v5"/></svg><span>주변 식당</span></button>
+      <button class="tb ic" id="homeBtn" aria-label="회사로 이동" title="회사 위치로 이동"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+    </div>
+  </div>
   <button type="button" class="qflt" id="qflt" hidden aria-label="검색어 지우기"></button>
   <div class="pickbar"><span id="pickMsg">핀을 가게 위치에 맞추세요</span><span class="pbtns"><button id="pickCancel">취소</button><button id="pickOk" class="ok">여기로 정하기</button></span></div>
 </header>
 <div class="cross" id="cross" aria-hidden="true"><svg width="40" height="52" viewBox="0 0 40 52"><path d="M20 50C20 50 4 31 4 19a16 16 0 0 1 32 0c0 12-16 31-16 31z" fill="#f26b3a" stroke="#2a2722" stroke-width="2.5"/><circle cx="20" cy="19" r="6" fill="#fff" stroke="#2a2722" stroke-width="2"/></svg><i></i></div>
 
 <div class="fabs">
-  <button class="kbtn" id="kpoiBtn" aria-pressed="false" title="카카오에 있는 주변 음식점·카페를 지도에 함께 보여 줘요"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16l-1.5-5h-13z"/><path d="M5 10v9h14v-9M10 19v-5h4v5"/></svg><span>주변 식당 보기</span></button>
-  <div class="ctl"><button class="rb" id="homeBtn" aria-label="회사로 이동"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
   <button class="dice" id="diceBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>오늘 뭐 먹지?</button>
 </div>
 
@@ -1297,7 +1319,7 @@ function setSheet(s){sheetState=s;document.documentElement.style.setProperty('--
 const folded=()=>document.body.classList.contains('folded');
 const gmH=()=>document.body.classList.contains('hasgm')?44:0;
 /* PC 위쪽 여백: 검색창·칩 줄 아래로 핀 머리(40px)까지 보이게 */
-const pad=()=>isDesk()?{top:160+gmH(),bottom:60,left:folded()?60:400,right:190}:{top:150+gmH(),bottom:Math.min(sheetPx(),innerHeight*0.5)+40+tabPx(),left:50,right:90};
+const pad=()=>isDesk()?{top:150,bottom:60,left:folded()?60:400,right:190}:{top:140,bottom:Math.min(sheetPx(),innerHeight*0.5)+40+tabPx(),left:50,right:90};
 
 const map=new maplibregl.Map({
  container:'map',style:'https://tiles.openfreemap.org/styles/liberty',
@@ -1385,7 +1407,7 @@ const KP={tiles:new Set(),pois:new Map()},KTX=0.006,KTY=0.005;let kpT=0,kpBusy=f
 /* 주변 식당은 처음엔 숨김: 지도에 등록 맛집 핀만 또렷하게. '주변 식당 보기' 버튼을 눌렀을 때만 불러오고 보여 줌 */
 function setKpoi(on){kpoiOn=on;
  ['kpoi-clu','kpoi-clu-n','kpoi-dot','kpoi-name'].forEach(id=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',on?'visible':'none')});
- const b=$('#kpoiBtn');if(b){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'주변 식당 숨기기':'주변 식당 보기'}
+ const b=$('#kpoiBtn');if(b){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.title=on?'주변 식당 점 숨기기':'카카오에 있는 주변 음식점·카페를 지도에 함께 보여 줘요'}
  if(!on)return;
  if(map.getZoom()<14){map.easeTo({zoom:14.6,duration:600});toast('조금 확대해서 주변 식당을 보여 드려요')}
  else kpoiSchedule();
@@ -1882,8 +1904,12 @@ const body=$('#body');
 body.addEventListener('wheel',e=>{const st=e.target.closest('.phstrip');if(!st||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
  const max=st.scrollWidth-st.clientWidth;if(max<2)return;if((e.deltaY>0&&st.scrollLeft>=max-1)||(e.deltaY<0&&st.scrollLeft<=0))return;
  st.scrollLeft+=e.deltaY;e.preventDefault()},{passive:false});
-function renderChips(){if(typeof syncRings==='function')syncRings();const gco=GM?[...new Set(places.map(p=>p.co).filter(Boolean))].sort().map(id=>`<button class="chip gc ${gmCo===id?'on':''}" data-gc="${esc(id)}"><i style="background:${coColor(id)}"></i>${esc(coShort(id))}</button>`).join(''):'';$('#chips').innerHTML=gco+(gco?'<i class="csep" aria-hidden="true"></i>':'')+FILTERS.filter(([k])=>!(GM&&(k==='walk10'))).map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${CATS[k]?`<i style="background:${CATS[k]}"></i>`:''}${l}</button>`).join('');requestAnimationFrame(()=>typeof chipFade==='function'&&chipFade())}
-$('#chips').addEventListener('click',e=>{const g=e.target.closest('[data-gc]');if(g){gmCo=gmCo===g.dataset.gc?'':g.dataset.gc;renderChips();openPanel();if(view==='list')renderList();queueDeclutter();return}const b=e.target.closest('[data-f]');if(!b)return;/* 이미 고른 칩을 한 번 더 누르면 '전체'로 */filter=b.dataset.f===filter&&filter!=='all'?'all':b.dataset.f;renderChips();if(filter==='all')chipsEl.scrollTo({left:0,behavior:'smooth'});openPanel();if(view==='list')renderList();else if(view==='bld')renderBld();queueDeclutter()});
+function renderChips(){if(typeof syncRings==='function')syncRings();const gco=GM?[...new Set(places.map(p=>p.co).filter(Boolean))].sort().map(id=>`<button class="chip gc ${gmCo===id?'on':''}" data-gc="${esc(id)}"><i style="background:${coColor(id)}"></i>${esc(coShort(id))}</button>`).join(''):'';$('#chips').innerHTML=gco+(gco?'<i class="csep" aria-hidden="true"></i>':'')+FILTERS.filter(([k])=>!(GM&&(k==='walk10'))).map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${CATS[k]?`<i style="background:${CATS[k]}"></i>`:''}${l}</button>`).join('');ftPaint();requestAnimationFrame(()=>typeof chipFade==='function'&&chipFade())}
+/* [종류] 버튼: 고른 게 있으면 그 이름을 보여 주고 까맣게 */
+function ftPaint(){const b=$('#ftBtn');if(!b)return;const fl=filter!=='all'?((FILTERS.find(([k])=>k===filter)||[])[1]||''):'';const parts=[GM&&gmCo?coShort(gmCo):'',fl].filter(Boolean);b.classList.toggle('on',parts.length>0);$('#ftLbl').textContent=parts.join(' · ')||'종류'}
+function ftOpen(on){const t=$('#tbar');if(!t)return;t.classList.toggle('open',on);$('#ftBtn').setAttribute('aria-expanded',on);if(on)setTimeout(()=>{const c=chipsEl.querySelector('.chip.on');if(c)chipsEl.scrollLeft+=c.getBoundingClientRect().left-chipsEl.getBoundingClientRect().left-40;chipFade()},420)}
+$('#ftBtn').addEventListener('click',()=>ftOpen(!$('#tbar').classList.contains('open')));
+$('#chips').addEventListener('click',e=>{const g=e.target.closest('[data-gc]');if(g){gmCo=gmCo===g.dataset.gc?'':g.dataset.gc;renderChips();setTimeout(()=>ftOpen(false),220);openPanel();if(view==='list')renderList();queueDeclutter();return}const b=e.target.closest('[data-f]');if(!b)return;/* 이미 고른 칩을 한 번 더 누르면 '전체'로 */filter=b.dataset.f===filter&&filter!=='all'?'all':b.dataset.f;renderChips();setTimeout(()=>ftOpen(false),220);if(filter==='all')chipsEl.scrollTo({left:0,behavior:'smooth'});openPanel();if(view==='list')renderList();else if(view==='bld')renderBld();queueDeclutter()});
 $('#q').addEventListener('input',e=>{query=e.target.value.trim();syncQ();topSearchSchedule();if(!query&&!e.isTrusted&&!isDesk()&&!picking&&sheetState==='full')setSheet('mid');openPanel();
  /* 휴대폰: 검색 중엔 목록을 끝까지 펴서 키보드에 가려지지 않게 (카카오 결과까지 보이도록) */
  if(query&&!isDesk()&&!picking&&sheetState!=='full')setSheet('full');if(view==='list')renderList();else back();queueDeclutter()});
@@ -2560,6 +2586,7 @@ function pickKakao(r){
  startPick('place',[+r.x,+r.y]);
 }
 $('#kpoiBtn').onclick=()=>setKpoi(!kpoiOn);
+map.on('dragstart',()=>ftOpen(false));
 $('#homeBtn').onclick=()=>map.flyTo({center:[HQ.lng,HQ.lat],zoom:15.5,pitch:is3D?55:0,padding:pad(),duration:900});
 
 const _satNoop=e=>{sat=!sat;e.currentTarget.classList.toggle('on',sat);if(map.getLayer('sat'))map.setLayoutProperty('sat','visibility',sat?'visible':'none')};
