@@ -51,6 +51,7 @@ svg{display:block}
 @keyframes ping{0%{transform:scale(.4);opacity:.7}100%{transform:scale(2.2);opacity:0}}
 .runner{width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid var(--c);display:grid;place-items:center;color:var(--c);box-shadow:0 4px 10px rgba(0,0,0,.25)}
 .runner svg{width:16px;height:16px}
+.deco{position:absolute;left:0;top:0;pointer-events:none;transition:opacity .25s}
 .dice{height:44px;padding:0 15px 0 12px;border-radius:14px;background:#ffd84d;color:#2b2118;font-weight:800;display:flex;align-items:center;gap:7px;box-shadow:0 8px 20px rgba(200,150,0,.35)}
 .dice:active svg{transform:rotate(180deg)}
 .dice svg{transition:transform .3s}
@@ -1649,6 +1650,115 @@ function startRunner(coords){
   const s=(x-d[i-1])/((d[i]-d[i-1])||1);runMk.setLngLat([coords[i-1][0]+(coords[i][0]-coords[i-1][0])*s,coords[i-1][1]+(coords[i][1]-coords[i-1][1])*s]);runRaf=requestAnimationFrame(tick)};
  runRaf=requestAnimationFrame(tick);
 }
+/* ---------- 재미용 장식: 도로 위 귀여운 차, 철도 위 기차 ----------
+ 실제 교통 정보가 아니라 보기 좋으라고 넣은 장식. 지도 위에 투명한 그림판(canvas)을 하나 얹고,
+ 지금 화면에 그려진 도로·철도 선을 지도에서 받아(queryRenderedFeatures) 그 선을 따라 작은 차·기차를 그림.
+ 배터리·성능: 많이 확대했을 때만, 차 몇 대만, 초당 30번만 그림. 지도를 움직이는 동안·탭이 안 보일 때는 멈춤.
+ 설정 > '움직이는 장식'으로 끌 수 있고, 휴대폰에서 '동작 줄이기'를 켠 사람은 처음부터 꺼 둠.
+ 그림판은 클릭을 통과시키고(pointer-events:none) 핀보다 아래에 있어서 누르기를 방해하지 않음 */
+const DECO={cv:null,ctx:null,items:[],roads:[],rails:[],raf:0,last:0,moving:false,dirty:true,w:0,h:0};
+const decoRM=matchMedia('(prefers-reduced-motion: reduce)');
+const decoOn=()=>store.deco!==undefined?!!store.deco:!decoRM.matches;
+const DECO_MINZ=14.5;
+const DECO_ROADS=new Set(['motorway','trunk','primary','secondary','tertiary','minor']);
+const DECO_COLS=['#ff9eb5','#7fd6c0','#ffd166','#8ec5ff','#c3a6ff','#ffad85'];
+const mppNow=()=>40075016.686*Math.cos(map.getCenter().lat*Math.PI/180)/(512*2**map.getZoom());
+function decoPath(c){const d=[0];for(let i=1;i<c.length;i++)d.push(d[i-1]+hav({lng:c[i-1][0],lat:c[i-1][1]},{lng:c[i][0],lat:c[i][1]}));return{c,d,len:d[d.length-1]}}
+function decoAt(p,x){const d=p.d;x=Math.max(0,Math.min(p.len,x));let i=1;while(i<d.length-1&&d[i]<x)i++;
+ const s=(x-d[i-1])/((d[i]-d[i-1])||1),a=p.c[i-1],b=p.c[i];return{ll:[a[0]+(b[0]-a[0])*s,a[1]+(b[1]-a[1])*s],a,b}}
+function decoSize(){const cv=DECO.cv;if(!cv)return;const m=map.getCanvas(),dpr=Math.min(2,devicePixelRatio||1);
+ DECO.w=m.clientWidth;DECO.h=m.clientHeight;cv.width=Math.round(DECO.w*dpr);cv.height=Math.round(DECO.h*dpr);cv.style.width=DECO.w+'px';cv.style.height=DECO.h+'px';DECO.ctx.setTransform(dpr,0,0,dpr,0,0)}
+function decoInit(){
+ const cv=document.createElement('canvas');cv.className='deco';cv.setAttribute('aria-hidden','true');
+ map.getCanvasContainer().insertBefore(cv,map.getCanvas().nextSibling);
+ DECO.cv=cv;DECO.ctx=cv.getContext('2d');decoSize();
+ map.on('resize',()=>{decoSize();DECO.dirty=true});
+ map.on('movestart',()=>{DECO.moving=true;cv.style.opacity=0;cancelAnimationFrame(DECO.raf);DECO.raf=0});
+ map.on('moveend',()=>{DECO.moving=false;DECO.dirty=true});
+ map.on('idle',()=>{if(DECO.dirty)decoPlan()});
+ document.addEventListener('visibilitychange',decoKick);
+ if(decoRM.addEventListener)decoRM.addEventListener('change',()=>decoPlan());
+ decoPlan();
+}
+function decoStop(){cancelAnimationFrame(DECO.raf);DECO.raf=0;DECO.items=[];if(DECO.ctx)DECO.ctx.clearRect(0,0,DECO.w,DECO.h)}
+function decoKick(){if(document.hidden||DECO.moving||!DECO.items.length){cancelAnimationFrame(DECO.raf);DECO.raf=0;return}if(!DECO.raf){DECO.last=0;DECO.raf=requestAnimationFrame(decoTick)}}
+/* 화면에 보이는 도로·철도를 모아 차·기차를 배치 */
+function decoPlan(){
+ DECO.dirty=false;decoStop();
+ if(!DECO.cv||!decoOn()||map.getZoom()<DECO_MINZ||document.body.classList.contains('picking'))return;
+ const lyr=map.getStyle().layers.filter(l=>l['source-layer']==='transportation'&&l.type==='line'&&!/casing|bridge|tunnel/.test(l.id)&&map.getLayoutProperty(l.id,'visibility')!=='none').map(l=>l.id);
+ let fs=[];try{fs=map.queryRenderedFeatures({layers:lyr})}catch(e){}
+ const mpp=mppNow(),roads=[],rails=[],seen=new Set();
+ fs.forEach(f=>{const p=f.properties||{},rail=p.class==='rail'||p.class==='transit';
+  if(!rail&&!DECO_ROADS.has(p.class))return;if(p.brunnel==='tunnel')return;
+  const g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+  ls.forEach(c=>{if(c.length<2)return;const k=c[0].join()+'|'+c[c.length-1].join();if(seen.has(k))return;seen.add(k);
+   const P=decoPath(c);if(P.len/mpp>(rail?160:110))(rail?rails:roads).push(P)})});
+ DECO.roads=roads;DECO.rails=rails;
+ const nCar=Math.min(roads.length,isDesk()?6:4),nTrain=Math.min(rails.length,isDesk()?2:1);
+ for(let i=0;i<nCar;i++)DECO.items.push(decoNew('car',i));
+ for(let i=0;i<nTrain;i++)DECO.items.push(decoNew('train',i));
+ if(DECO.items.length){DECO.cv.style.opacity=1;decoKick()}
+}
+function decoPick(pool){/* 긴 선일수록 잘 뽑힘 */let t=0;pool.forEach(p=>t+=p.len);let r=Math.random()*t;for(const p of pool){r-=p.len;if(r<=0)return p}return pool[pool.length-1]}
+function decoNew(kind,i,fresh){
+ const pool=kind==='train'?DECO.rails:DECO.roads,p=decoPick(pool),mpp=mppNow();
+ const dir=Math.random()<.5?1:-1,v=(kind==='train'?34:20+Math.random()*12)*mpp; /* 화면에서 초당 약 20~35px */
+ const d=fresh?0:Math.random()*p.len*0.7;
+ return{kind,p,dir,v,d,col:DECO_COLS[(i+Math.floor(Math.random()*6))%6]}
+}
+function decoTick(now){
+ DECO.raf=0;if(document.hidden||DECO.moving||!DECO.items.length)return;
+ if(DECO.last&&now-DECO.last<32){DECO.raf=requestAnimationFrame(decoTick);return} /* 초당 30번이면 충분 */
+ const dt=DECO.last?Math.min(.1,(now-DECO.last)/1000):0;DECO.last=now;
+ const ctx=DECO.ctx,z=map.getZoom(),s=Math.max(.8,Math.min(1.35,.9+(z-15)*.22)),mpp=mppNow();
+ ctx.clearRect(0,0,DECO.w,DECO.h);
+ DECO.items.forEach((it,k)=>{
+  it.d+=it.v*dt;
+  const tail=it.kind==='train'?3*19*s*mpp:0;
+  if(it.d>it.p.len+tail){DECO.items[k]=decoNew(it.kind,k,true);return}
+  const fade=Math.min(1,it.d/(25*mpp),(it.p.len+tail-it.d)/(25*mpp));
+  ctx.globalAlpha=Math.max(0,fade)*.95;
+  if(it.kind==='car')decoCar(ctx,it,s);else decoTrain(ctx,it,s,mpp);
+ });
+ ctx.globalAlpha=1;
+ DECO.raf=requestAnimationFrame(decoTick);
+}
+/* 선 위의 한 점 → 화면 좌표와 진행 방향(각도) */
+function decoPose(it,x,off){
+ const at=decoAt(it.p,it.dir>0?x:it.p.len-x),A=map.project(at.a),B=map.project(at.b),P=map.project(at.ll);
+ let ang=Math.atan2(B.y-A.y,B.x-A.x);if(it.dir<0)ang+=Math.PI;
+ /* 오른쪽 차로로 살짝 비켜서 마주 오는 차와 겹치지 않게 */
+ return{x:P.x-Math.sin(ang)*off,y:P.y+Math.cos(ang)*off,ang}}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+function decoCar(ctx,it,s){
+ const q=decoPose(it,it.d,3.2*s);if(q.x<-30||q.y<-30||q.x>DECO.w+30||q.y>DECO.h+30)return;
+ const L=13*s,W=8*s;
+ ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.ang);
+ ctx.fillStyle='rgba(40,30,20,.14)';rr(ctx,-L/2+.8,-W/2+1.6,L,W,3.4*s);ctx.fill();
+ ctx.fillStyle=it.col;rr(ctx,-L/2,-W/2,L,W,3.4*s);ctx.fill();
+ ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=.8;ctx.stroke();
+ ctx.fillStyle='#eaf7ff';rr(ctx,-L*.16,-W/2+1.3*s,L*.42,W-2.6*s,2*s);ctx.fill();          /* 앞유리·지붕 */
+ ctx.fillStyle='rgba(255,255,255,.55)';rr(ctx,-L*.42,-W/2+1.6*s,L*.2,W-3.2*s,1.4*s);ctx.fill(); /* 뒷창 */
+ ctx.fillStyle='#fff6b0';ctx.beginPath();ctx.arc(L/2-1.3*s,-W*.28,.95*s,0,7);ctx.arc(L/2-1.3*s,W*.28,.95*s,0,7);ctx.fill(); /* 전조등 */
+ ctx.restore();
+}
+function decoTrain(ctx,it,s,mpp){
+ const CL=17*s,CW=7.5*s,gap=2*s;
+ for(let n=3;n>=0;n--){
+  const x=it.d-n*(CL+gap)*mpp;if(x<0||x>it.p.len)continue;
+  const q=decoPose(it,x,0);if(q.x<-40||q.y<-40||q.x>DECO.w+40||q.y>DECO.h+40)continue;
+  ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.ang);
+  ctx.fillStyle='rgba(40,30,20,.14)';rr(ctx,-CL/2+.8,-CW/2+1.6,CL,CW,2.5*s);ctx.fill();
+  ctx.fillStyle=n===0?'#ff7f7f':'#fff4dc';rr(ctx,-CL/2,-CW/2,CL,CW,n===0?[2*s,4*s,4*s,2*s]:2.5*s);ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.2)';ctx.lineWidth=.8;ctx.stroke();
+  ctx.fillStyle=n===0?'#fff':'#8ec5ff';
+  if(n===0){rr(ctx,CL/2-5*s,-CW/2+1.4*s,3*s,CW-2.8*s,1.2*s);ctx.fill()}
+  else for(let w=0;w<3;w++){rr(ctx,-CL/2+2.2*s+w*4.6*s,-CW/2+1.5*s,3.4*s,CW-3*s,1*s);ctx.fill()}
+  ctx.restore();
+ }
+}
+map.on('load',decoInit);
 /* 경로 그리기 */
 let anim=0;
 function clearRoute(){cancelAnimationFrame(anim);stopRunner();const s=map.getSource('route');if(s)s.setData({type:'FeatureCollection',features:[]})}
@@ -3724,13 +3834,15 @@ PAGES.settings={title:'설정',
   const u=cloud.auth.currentUser;
   return `<div class="set">
   <div class="sgrp"><div class="srow"><span>로그인 메일</span><small>${esc(u.email||'')}</small></div><div class="srow"><span>소속 회사</span><small>${esc(coInfo(cloud.co).name)} · ${esc(VIA_NAME[cloud.via]||'회사 인증')}</small></div>
-  <div class="srow">자동 로그인<button class="sw ${store.autoLogin===false?'':'on'}" data-sact="autologin" aria-label="자동 로그인"></button></div></div>
+  <div class="srow">자동 로그인<button class="sw ${store.autoLogin===false?'':'on'}" data-sact="autologin" aria-label="자동 로그인"></button></div>
+  <div class="srow">지도에 움직이는 장식 (차·기차)<button class="sw ${decoOn()?'on':''}" data-sact="deco" aria-label="지도에 움직이는 장식"></button></div></div>
   <div class="sgrp">${isCoAdmin(cloud.co)?`<button class="srow go" data-page="admin">관리자 화면${cardReqs.length?` <em class="admtag">가입 요청 ${cardReqs.length}</em>`:''}<i>›</i></button>`:''}<button class="srow go" data-page="notiset">알림 설정<i>›</i></button><button class="srow go" data-page="invite">동료 초대하기<i>›</i></button><button class="srow go" data-page="editprofile">프로필 편집<i>›</i></button>${coLocked()?'':'<button class="srow go" data-page="companies">다른 회사 지도 보기<i>›</i></button>'}<button class="srow go" data-page="privacy">개인정보 처리방침<i>›</i></button></div>
   <div class="sgrp"><button class="srow" data-sact="pwreset">비밀번호 변경 메일 받기</button><button class="srow" data-sact="logout">로그아웃</button><button class="srow red" data-sact="withdraw">${delArm==='withdraw'?'한 번 더 누르면 탈퇴 (내 글도 모두 삭제)':'회원 탈퇴'}</button></div></div>`;
  },
  click(e){
   const b=e.target.closest('[data-sact]');if(!b)return;const a=b.dataset.sact;
   if(a==='autologin'){const on=!b.classList.contains('on');setAutoLogin(on).then(()=>{b.classList.toggle('on',on);toast(on?'자동 로그인을 켰어요':'자동 로그인을 껐어요. 브라우저를 닫으면 로그아웃돼요')});return true}
+  if(a==='deco'){const on=!b.classList.contains('on');store.deco=on;save();b.classList.toggle('on',on);decoPlan();toast(on?'지도에 차·기차 장식을 켰어요 (많이 확대하면 보여요)':'움직이는 장식을 껐어요');return true}
   if(a==='pwreset'){b.disabled=true;cloud.au.sendPasswordResetEmail(cloud.auth,cloud.auth.currentUser.email).then(()=>toast('비밀번호 변경 메일을 보냈어요')).catch(err=>toast(authErr(err))).finally(()=>b.disabled=false);return true}
   if(a==='logout'&&isTesterMe()){testerBack();return true}
   if(a==='logout'){b.disabled=true;pushOff().catch(()=>{}).finally(()=>cloud.au.signOut(cloud.auth).then(()=>{closePage();toast('로그아웃했어요')}).catch(console.error));return true}
