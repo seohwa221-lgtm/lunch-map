@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>부강 점심지도</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
@@ -10,14 +10,18 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#ff5a2c">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-title" content="점심지도">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--ink:#16171a;--sub:#6c6e75;--mute:#a4a6ad;--line:#eeeef1;--card:#fff;--soft:#f5f5f7;--accent:#ff5a2c;--car:#2f6bff;--walk:#12a05a;--shadow:0 10px 30px rgba(20,20,30,.13),0 2px 6px rgba(20,20,30,.06);--sheetH:40vh}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#fbf1df;color:var(--ink);font:15px/1.5 Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:#fbf1df;color:var(--ink);font:15px/1.5 Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
 button,input,textarea{font:inherit;color:inherit}
+button,a,input,label,select,textarea,summary,[role=button]{touch-action:manipulation}
 button{cursor:pointer;border:0;background:none}
 svg{display:block}
 #map{position:fixed;inset:0}
@@ -246,7 +250,7 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .phnote{margin-top:6px;font-size:12px;color:var(--sub,#666)}
 .lb{position:fixed;inset:0;z-index:60;background:rgba(10,10,12,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
 .lb[hidden]{display:none}
-.lb img{max-width:100%;max-height:72vh;border-radius:12px;object-fit:contain;background:#222;min-width:120px;min-height:120px}
+.lb img{max-width:100%;max-height:72vh;max-height:72dvh;border-radius:12px;object-fit:contain;background:#222;min-width:120px;min-height:120px}
 .lb .lbinfo{margin-top:10px;color:#ddd;font-size:13px}
 .lb .lbbtns{display:flex;gap:8px;margin-top:12px}
 .lb .lbbtns button{height:42px;padding:0 16px;border-radius:12px;background:#fff;color:#191919;font-weight:700;font-size:14px}
@@ -617,7 +621,7 @@ textarea,.field input{border:1px solid var(--line)}
  body.pg-on::after{content:"";position:fixed;inset:0;z-index:19;background:rgba(15,20,25,.28);backdrop-filter:blur(2px)}
  .page{left:50%;right:auto;top:16px;bottom:16px;width:min(620px,calc(100vw - 220px));transform:translateX(-50%);border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.25);overflow:hidden;animation:none}
 }
-.pghead{flex:none;display:flex;align-items:center;gap:6px;height:56px;padding:calc(env(safe-area-inset-top)) 8px 0;border-bottom:1px solid var(--pl);background:rgba(255,255,255,.96);backdrop-filter:blur(12px)}
+.pghead{flex:none;display:flex;align-items:center;gap:6px;height:calc(56px + env(safe-area-inset-top));padding:calc(env(safe-area-inset-top)) 8px 0;border-bottom:1px solid var(--pl);background:rgba(255,255,255,.96);backdrop-filter:blur(12px)}
 .pghead h1{flex:1;font-size:17px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pghead .brand{font-size:22px;font-weight:900;letter-spacing:-.6px}
 .pgback{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--pk)}
@@ -710,7 +714,7 @@ textarea,.field input{border:1px solid var(--line)}
 .carw{position:relative;margin:10px 0 0}
 .cars{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .cars::-webkit-scrollbar{display:none}
-.cars>.car{flex:0 0 100%;scroll-snap-align:center;aspect-ratio:4/5;max-height:min(72vh,600px);background:#f2f3f5;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none}
+.cars>.car{flex:0 0 100%;scroll-snap-align:center;aspect-ratio:4/5;max-height:min(72vh,600px);max-height:min(72dvh,600px);background:#f2f3f5;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none}
 .cars>.car img{width:100%;height:100%;object-fit:cover;display:block;filter:blur(6px);transform:scale(1.04);transition:filter .3s,transform .3s}
 .cars>.car img.hd{filter:none;transform:none}
 @media(min-width:860px){.carw{margin:10px 16px 0}.cars{border-radius:16px}}
@@ -925,6 +929,44 @@ body.tester .toast{margin-top:36px}
 .mtbar .gmsw button{font-size:12.5px;padding:0 11px;height:30px}
 .mtbar .gmsw button{flex:none}
 @media(max-width:420px){.mtbar .gmsw .em{display:none}.tb{padding:0 10px}.mtbar .gmsw button{padding:0 9px}.mtbar .tside{gap:5px}}
+
+/* ===== 휴대폰에서 앱처럼 (키보드·손가락 크기·홈 화면 추가) ===== */
+:root{--kb:0px}
+@media(max-width:859px){
+ /* 키보드가 올라오면: 아래 탭·지도 버튼 숨기고, 아래에 붙은 화면을 키보드 바로 위로 */
+ body.kb .nav,body.kb .fabs,body.kb .maplibregl-ctrl-bottom-left,body.kb .a2hs{display:none!important}
+ body.kb .sheet{bottom:var(--kb)!important}
+ body.kb .page{bottom:var(--kb)}
+ body.kb .sheetm,body.kb .rptbox{padding-bottom:var(--kb)}
+ body.kb .gate,body.kb .copick{bottom:var(--kb)}
+ body.kb .sheet .body{padding-bottom:16px}
+ /* 시트를 크게 펼치면 지도 출처(i) 버튼이 위쪽 버튼과 겹치지 않게 숨김 */
+ body[data-sheet="full"] .maplibregl-ctrl-bottom-left{display:none}
+ /* 손가락으로 누르기 쉽게: 보이는 크기는 그대로 두고 누르는 범위만 위아래로 넓힘 (44px 안팎) */
+ .tb,.chip,.seg button,.vis button,.pill.sm,.cma button,.tbar button,.rvown button,.cmform button,.pickbar button,.cosw,.fromt,.rpt,.cofbar .chip,.dots3,.editpill{position:relative}
+ .tb::before,.chip::before,.seg button::before,.vis button::before,.pill.sm::before,.tbar button::before,.rvown button::before,.pickbar button::before,.cofbar .chip::before,.editpill::before{content:"";position:absolute;left:-2px;right:-2px;top:-5px;bottom:-5px}
+ .cma button::before,.rpt::before,.cosw::before,.fromt::before{content:"";position:absolute;left:-6px;right:-6px;top:-12px;bottom:-12px}
+ .cmform button{min-height:42px;padding:0 10px}
+ .dots3{width:40px;height:40px}
+ .pgback,.xb{width:44px;height:44px}
+ .pgic{height:40px}
+ /* 후기 쓰기: 위쪽 공유 버튼 대신 아래 큰 버튼 */
+ .pgacts [data-csub]{display:none}
+ .cmpgo{display:block;width:100%;height:50px;border-radius:14px;background:var(--pk);color:#fff;font-size:16px;font-weight:800}
+ .cmpgo:disabled{opacity:.55}
+ /* 시트 손잡이를 끄는 동안 글자 선택 안 되게 */
+ .grab,.lhead{-webkit-user-select:none;user-select:none}
+}
+@media(min-width:860px){.cmpgo{display:none}.page .pgfoot:has(.cmpgo:only-child){display:none}}
+/* 홈 화면에 추가 안내 (한 번만) */
+.a2hs{position:fixed;left:10px;right:10px;bottom:calc(var(--tabH) + 10px);z-index:21;display:flex;align-items:center;gap:10px;padding:10px 6px 10px 12px;border-radius:18px;background:#16171a;color:#fff;box-shadow:0 14px 34px rgba(0,0,0,.28);animation:a2in .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes a2in{from{opacity:0;transform:translateY(16px)}}
+.a2hs img{flex:none;width:40px;height:40px;border-radius:10px}
+.a2hs>div{flex:1;min-width:0}
+.a2hs b{display:block;font-size:14px;font-weight:800}
+.a2hs span{display:block;margin-top:1px;font-size:12.5px;line-height:1.45;color:#c9cbd1}.a2hs span b{display:inline;font-size:12.5px;color:#fff}
+.a2hs .a2go{flex:none;height:38px;padding:0 14px;border-radius:12px;background:var(--accent);color:#fff;font-weight:800;font-size:13.5px}
+.a2hs .a2x{flex:none;width:40px;height:40px;display:grid;place-items:center;color:#9ea1a8}
 </style>
 </head>
 <body>
@@ -1329,10 +1371,16 @@ function visible(p){
 
 /* ---------- 지도 ---------- */
 const isDesk=()=>innerWidth>=860;
+/* 휴대폰 키보드 상태 (아래 '휴대폰 키보드'에서 채움) */
+const KB={open:false,px:0,inSheet:false};
 /* 휴대폰은 아래 탭(약 58px) 위에 목록 시트가 올라감 */
 const tabPx=()=>isDesk()||document.body.classList.contains('picking')?0:58;
-function sheetPx(){const H=innerHeight-tabPx();return sheetState==='mini'?118:sheetState==='full'?H*0.84:Math.min(H*0.42,360)}
-function setSheet(s){sheetState=s;document.documentElement.style.setProperty('--sheetH',sheetPx()+'px')}
+function sheetPx(){
+ /* 휴대폰 키보드가 올라와 있으면 키보드 위 남은 높이 안에서만 (시트 안 칸에 쓰는 중이면 거의 다 펼침) */
+ const kb=KB.open?KB.px:0;
+ if(KB.open&&!isDesk()){const H=innerHeight-kb;return KB.inSheet?Math.max(200,H-84):Math.max(118,Math.min(H*0.5,H-150))}
+ const H=innerHeight-tabPx();return sheetState==='mini'?118:sheetState==='full'?H*0.84:Math.min(H*0.42,360)}
+function setSheet(s){sheetState=s;document.documentElement.style.setProperty('--sheetH',sheetPx()+'px');const b=document.body;if(b)b.dataset.sheet=s}
 const folded=()=>document.body.classList.contains('folded');
 const gmH=()=>document.body.classList.contains('hasgm')?44:0;
 /* PC 위쪽 여백: 검색창·칩 줄 아래로 핀 머리(40px)까지 보이게 */
@@ -2646,16 +2694,29 @@ $('#homeBtn').onclick=()=>map.flyTo({center:[HQ.lng,HQ.lat],zoom:15.5,pitch:is3D
 
 const _satNoop=e=>{sat=!sat;e.currentTarget.classList.toggle('on',sat);if(map.getLayer('sat'))map.setLayoutProperty('sat','visibility',sat?'visible':'none')};
 
-let gy=null;const order=['mini','mid','full'],grab=$('#grab');
-grab.addEventListener('pointerdown',e=>{gy=e.clientY;grab.setPointerCapture(e.pointerId)});
-grab.addEventListener('pointerup',e=>{if(gy==null)return;const dy=e.clientY-gy;gy=null;let i=order.indexOf(sheetState);
- if(dy<-30)i=Math.min(2,i+1);else if(dy>30)i=Math.max(0,i-1);else i=sheetState==='full'?1:2;setSheet(order[i])});
+const order=['mini','mid','full'],grab=$('#grab');
+/* 휴대폰: 시트 손잡이·목록 머리를 끌면 시트가 손가락을 따라 움직이고, 놓으면 가까운 높이(작게·중간·크게)로 붙음.
+   빠르게 튕기면 그 방향으로 한 단계. 끌지 않고 누르기만 하면 예전처럼 (손잡이: 크게↔중간, 머리: 작을 때만 중간으로) */
+{const sheetEl=$('#sheet');let d=null;
+ const hOf=st=>{const keep=sheetState;sheetState=st;const h=sheetPx();sheetState=keep;return h};
+ function start(e,tap){if(isDesk()||e.pointerType==='mouse'&&e.button!==0)return;d={y:e.clientY,t:performance.now(),h0:sheetPx(),moved:false,tap,id:e.pointerId,last:[e.clientY,performance.now()],prev:[e.clientY,performance.now()]}}
+ function move(e){if(!d||e.pointerId!==d.id)return;const dy=e.clientY-d.y;
+  if(!d.moved){if(Math.abs(dy)<6)return;d.moved=true;sheetEl.style.transition='none';$('.fabs')&&($('.fabs').style.transition='none');try{e.target.setPointerCapture(e.pointerId)}catch(_){}}
+  const max=hOf('full')+40,h=Math.max(90,Math.min(max,d.h0-dy));
+  document.documentElement.style.setProperty('--sheetH',h+'px');d.prev=d.last;d.last=[e.clientY,performance.now()]}
+ function end(e){if(!d||e.pointerId!==d.id)return;const o=d;d=null;sheetEl.style.transition='';$('.fabs')&&($('.fabs').style.transition='');
+  if(!o.moved){const st=o.tap();if(st)setSheet(st);return}
+  const cur=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheetH'))||sheetPx();
+  const v=(o.last[0]-o.prev[0])/Math.max(1,o.last[1]-o.prev[1]); /* px/ms, 아래로 +, 마지막 움직임 기준 */
+  const hs=order.map(hOf);let i=hs.reduce((a,h,k)=>Math.abs(h-cur)<Math.abs(hs[a]-cur)?k:a,0);
+  if(v<-0.45){i=hs.findIndex(h=>h>cur+8);if(i<0)i=2}else if(v>0.45){i=-1;hs.forEach((h,k)=>{if(h<cur-8)i=k});if(i<0)i=0}
+  setSheet(order[i])}
+ function cancel(e){if(!d||e.pointerId!==d.id)return;d=null;sheetEl.style.transition='';$('.fabs')&&($('.fabs').style.transition='');setSheet(sheetState)}
+ grab.addEventListener('pointerdown',e=>start(e,()=>sheetState==='full'?'mid':'full'));
+ body.addEventListener('pointerdown',e=>{if(!e.target.closest('.lhead')||e.target.closest('button,a,input,select'))return;start(e,()=>sheetState==='mini'?'mid':null)});
+ addEventListener('pointermove',move,{passive:true});addEventListener('pointerup',end);addEventListener('pointercancel',cancel);
+}
 addEventListener('resize',()=>setSheet(sheetState));
-/* 휴대폰: 시트 머리(목록 제목 부분)를 위아래로 밀거나, 내려가 있을 때 누르면 열림 */
-{let hy=null;
- body.addEventListener('pointerdown',e=>{if(isDesk()||!e.target.closest('.lhead')||e.target.closest('button'))return;hy=e.clientY});
- body.addEventListener('pointerup',e=>{if(hy==null)return;const dy=e.clientY-hy;hy=null;let i=order.indexOf(sheetState);
-  if(dy<-30)i=Math.min(2,i+1);else if(dy>30)i=Math.max(0,i-1);else if(sheetState==='mini')i=1;else return;setSheet(order[i])});}
 
 
 /* ---------- 동료 공유: Firestore 연결 ---------- */
@@ -3372,6 +3433,87 @@ if('serviceWorker' in navigator){
  navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(e=>console.warn('sw',e));
  navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.t==='open'&&d.url){try{const h=new URL(d.url).hash;if(h&&h!==location.hash)location.hash=h}catch(_){}}});
 }
+/* ---------- 휴대폰에서 앱처럼 ----------
+ 1) 키보드: 올라오면 body.kb + --kb(키보드가 가리는 높이). 아래 탭을 숨기고, 아래에 붙은 화면(목록 시트·지도 위 화면·아래 메뉴)을
+    키보드 바로 위로 올림. 아이폰은 화면 크기가 안 바뀌어서 visualViewport로 재고, 안드로이드는 화면이 줄어든 만큼으로 판단.
+ 2) 지도 밖에서 두 손가락으로 화면 전체가 확대되는 것 막기 (아이폰 Safari는 maximum-scale을 무시함)
+ 3) 홈 화면에 추가(앱 설치) 안내: 휴대폰 브라우저에서 한 번만, 지도 아래쪽에 작게
+ 4) 홈 화면 앱(주소창·뒤로 버튼 없음)에서는 화면 왼쪽 끝에서 오른쪽으로 밀면 뒤로 */
+const isField=e=>!!e&&(e.tagName==='TEXTAREA'||e.isContentEditable||e.tagName==='INPUT'&&!/^(checkbox|radio|button|submit|reset|file|range|color|image)$/i.test(e.type));
+{const vv=window.visualViewport;let base=innerHeight,baseW=innerWidth,raf=0;
+ function kbUpd(){raf=0;
+  const f=document.activeElement,typing=isField(f)&&!isDesk();
+  if(innerWidth!==baseW){baseW=innerWidth;base=innerHeight}
+  if(!typing&&innerHeight>base-4)base=innerHeight;
+  if(!typing&&innerHeight>base)base=innerHeight;
+  const cover=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0; /* 아이폰·안드로이드 기본: 키보드가 화면 위를 덮음 */
+  const shrunk=base-innerHeight;                                               /* 안드로이드 resizes-content: 화면이 줄어듦 */
+  const open=typing&&(cover>90||shrunk>120);
+  const px=open?cover:0,inSheet=open&&!!f.closest('#sheet');
+  if(open!==KB.open||px!==KB.px||inSheet!==KB.inSheet){
+   KB.open=open;KB.px=px;KB.inSheet=inSheet;
+   document.documentElement.style.setProperty('--kb',px+'px');
+   document.body.classList.toggle('kb',open);
+   setSheet(sheetState);
+   if(open)setTimeout(()=>{const a=document.activeElement;if(isField(a)&&a.scrollIntoView)a.scrollIntoView({block:'nearest'})},260);
+  }
+  /* 아이폰이 입력칸을 보여 주려고 화면 전체를 밀어 올린 경우 되돌림 (우리가 키보드 위로 올려 놨으니 밀 필요 없음) */
+  if(open&&px>0&&(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop)){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}
+ }
+ const q=()=>{if(!raf)raf=requestAnimationFrame(kbUpd)};
+ if(vv){vv.addEventListener('resize',q);vv.addEventListener('scroll',q)}
+ addEventListener('resize',q);document.addEventListener('focusin',q);document.addEventListener('focusout',()=>setTimeout(q,60));
+ /* 시트 목록을 손가락으로 밀면 키보드 내리기 (검색 결과 훑어볼 때) */
+ document.addEventListener('touchmove',e=>{if(KB.open&&e.target.closest&&e.target.closest('#sheet .body')&&!isField(e.target)&&document.activeElement&&document.activeElement.closest&&!document.activeElement.closest('#sheet .body'))document.activeElement.blur()},{passive:true});
+}
+/* 두 손가락 확대: 지도·사진 크게 보기 밖에서는 막음 */
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>{if(!(e.target.closest&&e.target.closest('#map,.lb')))e.preventDefault()},{passive:false}));
+
+/* 홈 화면 앱: 왼쪽 끝에서 밀어 뒤로 */
+{let sx=null,sy=0,st=0;
+ document.addEventListener('touchstart',e=>{sx=null;if(!PUSH.app()||!pg||e.touches.length!==1)return;const t=e.touches[0];if(t.clientX<22){sx=t.clientX;sy=t.clientY;st=Date.now()}},{passive:true});
+ document.addEventListener('touchend',e=>{if(sx==null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=Math.abs(t.clientY-sy);sx=null;
+  if(dx>70&&dy<60&&Date.now()-st<700){const b=pageEl.querySelector('[data-pg="back"]');if(b)b.click()}},{passive:true});
+}
+
+/* 홈 화면에 추가 안내 */
+const A2={ev:null,
+ inapp:/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent),
+ android:/Android/i.test(navigator.userAgent),
+ key:KEY+'-a2hs',
+ seen(){try{return localStorage.getItem(this.key)}catch(e){return '1'}},
+ mark(v){try{localStorage.setItem(this.key,v||'1')}catch(e){}}};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();A2.ev=e;a2Later()});
+addEventListener('appinstalled',()=>{A2.ev=null;A2.mark('installed');a2Close();toast('홈 화면에 점심지도를 추가했어요')});
+function a2How(){
+ if(A2.inapp)return {t:'카카오톡 등 앱 안에서 열었어요',d:'여기서는 홈 화면에 추가할 수 없어요. '+(PUSH.ios?'Safari':'Chrome')+'로 열면 앱처럼 쓸 수 있어요.',b:A2.android||PUSH.ios?(PUSH.ios?'Safari로 열기':'Chrome으로 열기'):''};
+ if(A2.ev)return {t:'점심지도를 앱처럼 쓰기',d:'홈 화면에 추가하면 주소창 없이 전체 화면으로 열려요.',b:'추가'};
+ if(PUSH.ios)return {t:'홈 화면에 추가하면 앱처럼 열려요',d:'아래(또는 위) <b>공유 버튼</b> → <b>홈 화면에 추가</b>. 주소창 없이 전체 화면으로 열리고 알림도 받을 수 있어요.',b:''};
+ if(A2.android)return {t:'홈 화면에 추가하면 앱처럼 열려요',d:'브라우저 메뉴(⋮)에서 <b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 눌러 주세요.',b:''};
+ return null;
+}
+function a2Close(){const el=$('#a2hs');if(el)el.remove()}
+function a2Show(force){
+ if(isDesk()||PUSH.app())return force&&toast('이미 앱으로 열려 있어요');
+ const h=a2How();if(!h)return force&&toast('이 브라우저 메뉴에서 홈 화면에 추가할 수 있어요');
+ a2Close();
+ const el=document.createElement('div');el.id='a2hs';el.className='a2hs';el.setAttribute('role','dialog');
+ el.innerHTML=`<img src="icons/icon-192.png" alt=""><div><b>${h.t}</b><span>${h.d}</span></div>${h.b?`<button class="a2go">${h.b}</button>`:''}<button class="a2x" aria-label="닫기">${IC_X}</button>`;
+ document.body.appendChild(el);
+ el.querySelector('.a2x').onclick=()=>{A2.mark();a2Close()};
+ const go=el.querySelector('.a2go');if(go)go.onclick=()=>{
+  if(A2.ev){const ev=A2.ev;A2.ev=null;ev.prompt();ev.userChoice.then(c=>{A2.mark(c&&c.outcome==='accepted'?'installed':'1');a2Close()}).catch(()=>a2Close());return}
+  if(A2.inapp){const u=location.href;A2.mark();
+   /* 카카오톡: 바깥 브라우저로 열기. 안드로이드 다른 앱: 크롬 intent */
+   if(/KAKAOTALK/i.test(navigator.userAgent))location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(u);
+   else if(A2.android)location.href='intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end';
+   else{navigator.clipboard&&navigator.clipboard.writeText(u).catch(()=>{});toast('주소를 복사했어요. Safari에 붙여 넣어 주세요')}
+   a2Close()}};
+}
+/* 처음 한 번만: 앱 설치 이벤트가 오거나, 아이폰·앱 안 브라우저면 지도를 잠깐 본 뒤 */
+let a2T=0;
+function a2Later(){clearTimeout(a2T);if(A2.seen()||isDesk()||PUSH.app())return;a2T=setTimeout(()=>{if(pg||picking||KB.open||document.querySelector('.gate:not([hidden]),.copick:not([hidden])'))return a2Later();if(!A2.seen()){A2.mark();a2Show()}},A2.ev?4000:12000)}
+if(PUSH.ios||A2.inapp)a2Later();
 function myNp(){return (cloud&&cloud.profile&&cloud.profile.np)||{}}
 async function pushSub(){
  if(!PUSH.ok)return null;
@@ -3824,6 +3966,8 @@ function openCompose(o){
  openPage('compose');
 }
 PAGES.compose={title:()=>cmp&&cmp.edit?'후기 고치기':'새 후기',
+ /* 휴대폰: 엄지가 닿는 아래쪽에 큰 공유 버튼 (키보드가 올라오면 키보드 바로 위) */
+ foot:()=>cmp?`<button class="cmpgo" data-csub="1" ${cmp.busy?'disabled':''}>${cmp.busy?(cmp.step||'올리는 중…'):cmp.edit?'저장':'공유'}</button>`:'',
  still(why){return why!=='places'&&why!=='photos'},
  acts:()=>`<button class="pill sm" data-csub="1" ${cmp&&cmp.busy?'disabled':''}>${cmp&&cmp.busy?(cmp.step||'올리는 중…'):cmp&&cmp.edit?'저장':'공유'}</button>`,
  render(){
@@ -4051,7 +4195,7 @@ PAGES.settings={title:'설정',
   return `<div class="set">
   <div class="sgrp"><div class="srow"><span>로그인 메일</span><small>${esc(u.email||'')}</small></div><div class="srow"><span>소속 회사</span><small>${esc(coInfo(cloud.co).name)} · ${esc(VIA_NAME[cloud.via]||'회사 인증')}</small></div>
   <div class="srow">자동 로그인<button class="sw ${store.autoLogin===false?'':'on'}" data-sact="autologin" aria-label="자동 로그인"></button></div>
-  <div class="srow">지도에 움직이는 장식 (차·기차)<button class="sw ${decoOn()?'on':''}" data-sact="deco" aria-label="지도에 움직이는 장식"></button></div></div>
+  <div class="srow">지도에 움직이는 장식 (차·기차)<button class="sw ${decoOn()?'on':''}" data-sact="deco" aria-label="지도에 움직이는 장식"></button></div>${!isDesk()&&!PUSH.app()?'<button class="srow go" data-sact="a2hs">앱처럼 쓰기 (홈 화면에 추가)<i>›</i></button>':''}</div>
   <div class="sgrp">${isCoAdmin(cloud.co)?`<button class="srow go" data-page="admin">관리자 화면${cardReqs.length?` <em class="admtag">가입 요청 ${cardReqs.length}</em>`:''}<i>›</i></button>`:''}<button class="srow go" data-page="notiset">알림 설정<i>›</i></button><button class="srow go" data-page="invite">동료 초대하기<i>›</i></button><button class="srow go" data-page="editprofile">프로필 편집<i>›</i></button>${coLocked()?'':'<button class="srow go" data-page="companies">다른 회사 지도 보기<i>›</i></button>'}<button class="srow go" data-page="privacy">개인정보 처리방침<i>›</i></button></div>
   <div class="sgrp"><button class="srow" data-sact="pwreset">비밀번호 변경 메일 받기</button><button class="srow" data-sact="logout">로그아웃</button><button class="srow red" data-sact="withdraw">${delArm==='withdraw'?'한 번 더 누르면 탈퇴 (내 글도 모두 삭제)':'회원 탈퇴'}</button></div></div>`;
  },
@@ -4059,6 +4203,7 @@ PAGES.settings={title:'설정',
   const b=e.target.closest('[data-sact]');if(!b)return;const a=b.dataset.sact;
   if(a==='autologin'){const on=!b.classList.contains('on');setAutoLogin(on).then(()=>{b.classList.toggle('on',on);toast(on?'자동 로그인을 켰어요':'자동 로그인을 껐어요. 브라우저를 닫으면 로그아웃돼요')});return true}
   if(a==='deco'){const on=!b.classList.contains('on');store.deco=on;save();b.classList.toggle('on',on);decoPlan();toast(on?'지도에 차·기차 장식을 켰어요 (많이 확대하면 보여요)':'움직이는 장식을 껐어요');return true}
+  if(a==='a2hs'){closePage();setTimeout(()=>a2Show(true),250);return true}
   if(a==='pwreset'){b.disabled=true;cloud.au.sendPasswordResetEmail(cloud.auth,cloud.auth.currentUser.email).then(()=>toast('비밀번호 변경 메일을 보냈어요')).catch(err=>toast(authErr(err))).finally(()=>b.disabled=false);return true}
   if(a==='logout'&&isTesterMe()){testerBack();return true}
   if(a==='logout'){b.disabled=true;pushOff().catch(()=>{}).finally(()=>cloud.au.signOut(cloud.auth).then(()=>{closePage();toast('로그아웃했어요')}).catch(console.error));return true}
