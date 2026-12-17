@@ -497,8 +497,11 @@ service cloud.firestore {
     match /photos/{id} {
       allow read: if canSee(resource.data);
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['pid','th','uid','by','ts','likes','lc','rid','co','vis'])
+        && request.resource.data.keys().hasOnly(['pid','th','uid','by','ts','likes','lc','rid','co','vis','k'])
         && request.resource.data.keys().hasAll(['pid','th','uid','by','ts','likes','lc','co','vis'])
+        // 가게 소개 사진 표시(k == 'pl'): 후기에 붙이지 않은 사진만
+        && (!('k' in request.resource.data)
+            || (request.resource.data.k == 'pl' && !('rid' in request.resource.data)))
         && str(request.resource.data.pid, 1, 40)
         && request.resource.data.co == myCo()
         && placeDoc(request.resource.data.pid).data.co == myCo()
@@ -518,7 +521,7 @@ service cloud.firestore {
       allow update: if legacyFix(['co', 'vis']) || hideOnly()
         || (signedIn() && canSee(resource.data) && likeOk())
         // 예전에 따로 올린 사진을 같은 사람이 같은 가게에 쓴 후기에 붙이기 (피드에 같이 보이게)
-        || (signedIn() && !('rid' in resource.data) && changed().hasOnly(['rid'])
+        || (signedIn() && !('rid' in resource.data) && !('k' in resource.data) && changed().hasOnly(['rid'])
           && reviewDoc(request.resource.data.rid).data.uid == resource.data.uid
           && reviewDoc(request.resource.data.rid).data.pid == resource.data.pid)
         // 후기의 공개 범위를 바꾸면 첨부 사진도 같이

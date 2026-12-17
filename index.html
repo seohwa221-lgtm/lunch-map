@@ -301,6 +301,11 @@ input.lock{background:#f3f3f5;color:#555}
 .cloud.off{color:var(--mute)}
 .cloud i{width:7px;height:7px;border-radius:50%;background:currentColor}
 .field>span{display:block;font-size:13px;font-weight:700;color:var(--sub);margin-bottom:7px}
+.field>span small{font-weight:600;color:#98a2ab}
+.fhint{font-size:12px;color:#8a949c;line-height:1.5;margin-top:7px}
+.fsub{font-size:12.5px;font-weight:700;color:var(--sub);margin:14px 0 7px}
+.cmpph.fph>*{width:84px;height:84px}
+.frv .vis{margin-top:0}
 .pick{display:flex;flex-wrap:wrap;gap:6px}
 .pick button{height:38px;padding:0 13px;border-radius:11px;background:var(--soft);font-weight:600;font-size:13.5px;display:flex;align-items:center;gap:6px}
 .pick button i{width:7px;height:7px;border-radius:50%}
@@ -958,6 +963,7 @@ body.tester .toast{margin-top:36px}
 <input type="file" id="phFile" accept="image/*" hidden>
 <input type="file" id="rvFile" accept="image/*" multiple hidden>
 <input type="file" id="cmpFile" accept="image/*" multiple hidden>
+<input type="file" id="fFile" accept="image/*" multiple hidden>
 <input type="file" id="avFile" accept="image/*" hidden>
 <div class="page" id="page" hidden></div>
 <nav class="nav" id="nav"></nav>
@@ -1293,7 +1299,9 @@ let bldIds=[],bldKind='bld',fromBld=null,kcluIds=[],fromKclu=null;
 /* fsel: 고른 종류들(여러 개). 비어 있으면 '전체' */
 let fsel=new Set();
 let mode='car',query='',selected=null,view='list',sheetState='mid',picking=null,is3D=false,sat=false,kpoiOn=false;
-const emptyDraft=()=>({name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',kid:null,kurl:null,editId:null,hp:null,hOld:'',...extraOf({})});
+/* pf: 가게 소개 사진, rf: 첫 리뷰 사진 (올리기 전 파일). 새 초안을 만들 때 예전 초안의 미리보기 주소를 풀어 줌 */
+function draftFilesFree(){try{if(draft)(draft.pf||[]).concat(draft.rf||[]).forEach(f=>URL.revokeObjectURL(f.url))}catch(e){}}
+const emptyDraft=()=>{draftFilesFree();return {name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',vis:'all',pf:[],rf:[],kid:null,kurl:null,editId:null,hp:null,hOld:'',...extraOf({})}};
 let draft=emptyDraft();
 let dupWarn=null,delArm=null,delT=0,rvEdit=null,bookOpen=false;
 function arm(key,btn,label){ /* 삭제는 한 번 더 눌러야 실행 (실수 방지) */
@@ -2138,11 +2146,18 @@ function renderAdd(){
  <div class="swrow">예약 가능<button class="sw ${draft.reserve?'on':''}" data-act="resv" aria-label="예약 가능 여부"></button></div>
  ${EXTRA.map(([k,l,mx,ph])=>extraFieldHTML(k,l,mx,ph,ed)).join('')}
  <div class="field"><span>위치</span><button class="locbtn ${t?'set':''}" data-act="pick">${IC.pin}${t?`위치 지정됨 · 차 ${fmtMin(t.c.min)} · 도보 ${fmtMin(t.w.min)}`:'지도에서 가게 위치 찍기'}</button></div>
- ${ed?'':`<div class="field"><span>첫 리뷰</span>${nickHTML()}<div class="stars" id="fStars">${[1,2,3,4,5].map(i=>`<button data-fstar="${i}" class="${i<=draft.s?'on':''}" aria-label="${i}점">★</button>`).join('')}</div>
- <textarea id="fText" style="margin-top:8px;height:80px" placeholder="추천 메뉴나 팁을 적어 주세요">${esc(draft.t)}</textarea></div>`}
+ ${cloud?`<div class="field"><span>${ed?'가게 사진 더 올리기':'가게 사진'} <small>(선택 · ${draft.pf.length}/${PH_MAX})</small></span>${fphHTML('pl')}<div class="fhint">외관·메뉴판·음식 사진을 올리면 가게 사진 줄에 보이고, 좋아요가 가장 많은 사진이 목록 그림이 돼요</div></div>`:''}
+ ${ed?'':`<div class="field frv"><span>첫 리뷰 <small>(선택)</small></span>${nickHTML()}<div class="stars" id="fStars">${[1,2,3,4,5].map(i=>`<button data-fstar="${i}" class="${i<=draft.s?'on':''}" aria-label="${i}점">★</button>`).join('')}</div>
+ <textarea id="fText" maxlength="${cloud?3000:500}" style="margin-top:8px;height:96px" placeholder="추천 메뉴나 팁을 적어 주세요">${esc(draft.t)}</textarea>
+ ${cloud?`<div class="fsub">리뷰 사진 <small>${draft.rf.length}/${PH_MAX}</small></div>${fphHTML('rv')}
+ <div class="fsub">공개 범위</div><div class="vis"><button data-fvis="all" class="${draft.vis==='all'?'on':''}">${IC_GLOBE} 전체</button><button data-fvis="co" class="${draft.vis==='co'?'on':''}">${IC_LOCK} 회사 안</button><button data-fvis="me" class="${draft.vis==='me'?'on':''}">${IC_ME} 나만 보기</button></div><div class="vishint">${VIS_HINT[draft.vis]||''}</div>`:''}
+ <div class="fhint">별점을 고르고 글을 쓰면 등록과 함께 리뷰도 올라가요. 비워 두면 가게만 등록돼요</div></div>`}
  <button class="submit" data-act="submit">${ed?'수정 완료':'등록하기'}</button>`;
 }
 
+/* 등록·수정 화면의 사진 고르기 칸 (kind: pl 가게 사진, rv 리뷰 사진) */
+function fphHTML(kind){const l=kind==='pl'?draft.pf:draft.rf;
+ return `<div class="cmpph fph">${l.length<PH_MAX?`<button type="button" class="phpick" data-fph="${kind}"><b>+</b>사진 추가</button>`:''}${l.map((f,i)=>`<span><img src="${f.url}" alt=""><button type="button" data-fphx="${kind}:${i}" aria-label="빼기">×</button></span>`).join('')}</div>`}
 function nickHTML(){return cloud?(member()?`<div class="authorline">작성자 <b>${esc(author())}</b></div>`:`<div class="authorline">로그인하면 내 팀 이름으로 올라가요</div>`):`<input class="nick" id="nick" maxlength="20" placeholder="작성자 (예: 품질팀 김OO)" value="${esc(store.nick||'')}">`}
 function renderHQ(){
  const c=coInfo(),admin=isCoAdmin(CO);
@@ -2268,7 +2283,7 @@ function photosOn(p){
  const col=fs.collection(db,'photos'),part={pub:[],me:[]};
  const build=()=>{
   const seen=new Set();
-  pho.all=part.pub.concat(part.me).filter(d=>!seen.has(d.id)&&seen.add(d.id)).map(d=>{const x=d.data();return{id:d.id,th:x.th||'',uid:x.uid||'',by:x.by||'',ts:x.ts||0,rid:x.rid||'',likes:Array.isArray(x.likes)?x.likes:[],lc:x.lc|0,hid:!!x.hid,co:x.co,vis:visOf(x.vis)}}).filter(x=>!x.hid||isCoAdmin(CO))
+  pho.all=part.pub.concat(part.me).filter(d=>!seen.has(d.id)&&seen.add(d.id)).map(d=>{const x=d.data();return{id:d.id,th:x.th||'',uid:x.uid||'',by:x.by||'',ts:x.ts||0,rid:x.rid||'',k:x.k||'',likes:Array.isArray(x.likes)?x.likes:[],lc:x.lc|0,hid:!!x.hid,co:x.co,vis:visOf(x.vis)}}).filter(x=>!x.hid||isCoAdmin(CO))
    .sort((a,b)=>b.lc-a.lc||a.ts-b.ts);
   phoFilter();
   pho.ready=true;paintPhotos();syncCover(p.id);if(lbId)paintLb();
@@ -2292,11 +2307,11 @@ function photosHTML(p){
 }
 function paintPhotos(){const el=$('#phBox');if(el&&selected&&view==='detail')el.innerHTML=photosHTML(selected);
  document.querySelectorAll('.rvphs[data-rid]').forEach(x=>{const r=selected&&selected.reviews.find(y=>y.id===x.dataset.rid);x.innerHTML=r?rvPhotosHTML(r):''})}
-/* 리뷰에 보일 사진: 리뷰에 첨부한 사진 + 그 사람이 리뷰 없이 따로 올린 사진(그 사람의 가장 최근 리뷰에) */
+/* 리뷰에 보일 사진: 리뷰에 첨부한 사진 + 그 사람이 리뷰 없이 따로 올린 사진(그 사람의 가장 최근 리뷰에). 가게 소개 사진(k:'pl')은 사진 줄에만 */
 function rvPhotos(r){
  if(!selected||pho.pid!==selected.id||!r.uid)return [];
  const latest=selected.reviews.filter(y=>y.uid===r.uid&&!y.local).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
- return pho.list.filter(x=>x.rid===r.id||(!x.rid&&x.uid===r.uid&&latest&&latest.id===r.id)).sort((a,b)=>a.ts-b.ts);
+ return pho.list.filter(x=>x.rid===r.id||(!x.rid&&x.k!=='pl'&&x.uid===r.uid&&latest&&latest.id===r.id)).sort((a,b)=>a.ts-b.ts);
 }
 function rvPhotosHTML(r){const l=rvPhotos(r);return l.length?`<div class="rvpics">${l.map(x=>`<button data-ph="${esc(x.id)}"><img src="${esc(x.th)}" alt="" loading="lazy"></button>`).join('')}</div>`:''}
 /* 대표 사진 후보: '나만 보기' 사진은 빼고 좋아요 1등 */
@@ -2322,16 +2337,27 @@ async function shrink(file,max,limit,square){
  }finally{URL.revokeObjectURL(url)}
 }
 /* 사진 한 장 = 작은 사진(photos, 목록·격자용) + 중간 사진(photoMd, 피드용 1080px) + 큰 사진(photoData, 크게 보기) */
-async function uploadPhoto(p,file,rid,vis){
+async function uploadPhoto(p,file,rid,vis,kind){
  if(!/^image\//.test(file.type||'image/'))throw new Error('not image');
  const [img,md,th]=await Promise.all([shrink(file,1600,400000,false).catch(()=>shrink(file,1000,400000,false)),shrink(file,1080,118000,false).catch(()=>shrink(file,720,118000,false)),shrink(file,240,28000,true)]);
  const {db,fs}=cloud,uid=await cloudUid(),ref=fs.doc(fs.collection(db,'photos'));
  const b=fs.writeBatch(db);
- b.set(ref,{pid:p.id,th,uid,by:author(),ts:Date.now(),likes:[],lc:0,co:cloud.co,vis:visOf(vis),...(rid?{rid}:{})});
- b.set(fs.doc(db,'photoData',ref.id),{img,uid});
- b.set(fs.doc(db,'photoMd',ref.id),{img:md,uid});
- await b.commit();
+ const pl=kind==='pl'&&!rid;
+ const go=withK=>{const b=fs.writeBatch(db);
+  b.set(ref,{pid:p.id,th,uid,by:author(),ts:Date.now(),likes:[],lc:0,co:cloud.co,vis:visOf(vis),...(rid?{rid}:{}),...(withK?{k:'pl'}:{})});
+  b.set(fs.doc(db,'photoData',ref.id),{img,uid});
+  b.set(fs.doc(db,'photoMd',ref.id),{img:md,uid});
+  return b.commit()};
+ /* 가게 소개 사진 표시(k)를 서버 규칙이 아직 모르면 표시 없이 올림 */
+ await go(pl).catch(e=>{if(pl&&e&&e.code==='permission-denied')return go(false);throw e});
  return {id:ref.id,th,md};
+}
+/* 등록·수정 화면에서 고른 사진 올리기. 실패한 장 수를 돌려줌 */
+async function uploadDraftPhotos(p,pf,rf,rid,vis){
+ const all=pf.map(f=>({f,k:'pl'})).concat(rid?rf.map(f=>({f,k:'rv'})):[]);let bad=rid?0:rf.length,i=0;
+ for(const x of all){i++;if(all.length>1)toast(`사진 올리는 중 ${i}/${all.length}`);
+  try{await(x.k==='pl'?uploadPhoto(p,x.f,null,'all','pl'):uploadPhoto(p,x.f,rid,vis).catch(e=>{if(e&&e.code==='permission-denied')return uploadPhoto(p,x.f,null,vis);throw e}))}catch(e){console.error(e);bad++}}
+ return bad;
 }
 async function toggleLike(x){
  const {db,fs}=cloud,uid=await cloudUid(),on=x.likes.includes(uid);
@@ -2377,6 +2403,12 @@ $('#rvFile').addEventListener('change',e=>{
  fl.slice(0,3-rvFiles.length).forEach(f=>rvFiles.push({f,url:URL.createObjectURL(f)}));
  if(fl.length>3)toast('리뷰 사진은 3장까지 붙일 수 있어요');
  paintRvAttach();
+});
+let fphTo='pl';
+$('#fFile').addEventListener('change',e=>{
+ const fl=[...(e.target.files||[])].filter(f=>/^image\//.test(f.type||'image/'));e.target.value='';if(view!=='add')return;
+ const l=fphTo==='rv'?draft.rf:draft.pf,room=PH_MAX-l.length;fl.slice(0,room).forEach(f=>l.push({f,url:URL.createObjectURL(f)}));
+ if(fl.length>room)toast('사진은 '+PH_MAX+'장까지 붙일 수 있어요');renderAddKeep();
 });
 $('#phFile').addEventListener('change',e=>{
  const f=e.target.files&&e.target.files[0];e.target.value='';
@@ -2432,7 +2464,10 @@ body.addEventListener('click',e=>{
  if(b.dataset.rvdel){const r=selected.reviews.find(x=>x.id===b.dataset.rvdel);if(!r||!arm('r'+r.id,b,'한 번 더 누르면 삭제'))return;b.disabled=true;
   removeReview(selected,r).then(()=>{if(rvEdit&&rvEdit.id===r.id)rvEdit=null;toast('리뷰를 삭제했어요')}).catch(e=>{console.error(e);b.disabled=false;toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
  if(b.dataset.star){rvStar=+b.dataset.star;document.querySelectorAll('#rvStars button').forEach((x,i)=>x.classList.toggle('on',i<rvStar));return}
- if(b.dataset.fstar){draft.s=+b.dataset.fstar;document.querySelectorAll('#fStars button').forEach((x,i)=>x.classList.toggle('on',i<draft.s));return}
+ if(b.dataset.fstar){draft.s=draft.s===+b.dataset.fstar?0:+b.dataset.fstar;/* 같은 별을 다시 누르면 별점 지움(리뷰 없이 등록) */document.querySelectorAll('#fStars button').forEach((x,i)=>x.classList.toggle('on',i<draft.s));return}
+ if(b.dataset.fph){fphTo=b.dataset.fph;$('#fFile').click();return}
+ if(b.dataset.fphx){const [k,i]=b.dataset.fphx.split(':'),l=k==='pl'?draft.pf:draft.rf,f=l.splice(+i,1)[0];if(f)URL.revokeObjectURL(f.url);return renderAddKeep()}
+ if(b.dataset.fvis){draft.vis=visOf(b.dataset.fvis);return renderAddKeep()}
  if(b.dataset.rpt){openRpt(b.dataset.rpt,b.dataset.rid2);return}
  if(b.dataset.show){shown.add(b.dataset.show);const y=body.scrollTop;renderDetail();body.scrollTop=y;return}
  if(b.dataset.ph){openLb(b.dataset.ph);return}
@@ -2519,9 +2554,13 @@ body.addEventListener('click',e=>{
    if(p.kid)delete nw.name; /* 카카오 가게 이름은 저장하지 않음 */
    /* 바뀐 칸만 보냄: 여러 사람이 동시에 다른 칸을 고쳐도 서로 덮어쓰지 않게 */
    const ch={};Object.keys(nw).forEach(k=>{if(nw[k]!==(p[k]??''))ch[k]=nw[k]});
-   if(!Object.keys(ch).length){tmpMk.remove();draft=emptyDraft();toast('바뀐 내용이 없어요');return select(p.id)}
+   const pf=draft.pf.map(x=>x.f);
+   if(!Object.keys(ch).length&&!pf.length){tmpMk.remove();draft=emptyDraft();toast('바뀐 내용이 없어요');return select(p.id)}
    b.disabled=true;
-   editPlace(p,ch).then(()=>{const id=p.id;tmpMk.remove();draft=emptyDraft();toast('가게 정보를 고쳤어요');select(id)})
+   (Object.keys(ch).length?editPlace(p,ch):Promise.resolve()).then(()=>{const id=p.id,nch=Object.keys(ch).length;tmpMk.remove();draft=emptyDraft();select(id);
+    if(!pf.length)return toast('가게 정보를 고쳤어요');
+    toast(nch?'가게 정보를 고쳤어요. 사진 올리는 중…':'사진 올리는 중…');
+    uploadDraftPhotos(p,pf,[],null,'all').then(bad=>toast(bad?`사진 ${bad}장을 올리지 못했어요. 잠시 후 다시 시도해 주세요`:nch?'가게 정보와 사진을 올렸어요':'가게 사진을 올렸어요'))})
     .catch(e=>{console.error(e);b.disabled=false;toast('수정하지 못했어요. 잠시 후 다시 시도해 주세요')});
    return}
   const dup=findDup(draft);
@@ -2529,12 +2568,20 @@ body.addEventListener('click',e=>{
   const p={id:cloud&&draft.kid?kDocId(draft.kid):(cloud?'c':'u')+Date.now()+Math.random().toString(36).slice(2,6),name:draft.name.trim(),cat:draft.cat,lng:draft.lng,lat:draft.lat,price:draft.price.trim(),reserve:draft.reserve};
   EXTRA.forEach(([k,,mx])=>{p[k]=draft[k].trim().slice(0,mx)});
   if(draft.kid){p.kid=draft.kid;p.kurl=draft.kurl;p.kinfo=draft.kinfo||null}
-  const first=draft.s&&draft.t.trim()?{n:author(),s:draft.s,t:draft.t.trim().slice(0,500),d:today()}:null;
+  const ft=draft.t.trim(),wantRv=draft.s||ft||draft.rf.length;
+  if(wantRv&&!draft.s){const f=$('#fStars');if(f)f.scrollIntoView({block:'center',behavior:'smooth'});return toast('리뷰를 같이 올리려면 별점을 골라 주세요')}
+  if(wantRv&&ft.length<2){const f=$('#fText');if(f){f.scrollIntoView({block:'center',behavior:'smooth'});f.focus()}return toast('리뷰를 한 줄이라도 써 주세요 (두 글자 이상)')}
+  const first=wantRv?{n:author(),s:draft.s,t:ft.slice(0,cloud?3000:500),d:today(),...(cloud?{vis:draft.vis}:{})}:null;
   if(cloud){
    b.disabled=true;
-   cloudAddPlace(p,first).then(()=>{
+   const pf=draft.pf.map(x=>x.f),rf=draft.rf.map(x=>x.f),vis=draft.vis;
+   cloudAddPlace(p,first).then(rid=>{
     tmpMk.remove();draft=emptyDraft();dupWarn=null;kq='';kres=[];kmsg='';
-    toast('맛집이 등록됐어요. 동료들에게도 보여요');select(p.id);
+    select(p.id);
+    const msg=first?'맛집과 리뷰가 등록됐어요':'맛집이 등록됐어요. 동료들에게도 보여요';
+    if(!pf.length&&!rf.length)return toast(msg);
+    toast(msg+' · 사진 올리는 중…');
+    uploadDraftPhotos(p,pf,rf,rid,vis).then(bad=>toast(bad?`등록은 됐지만 사진 ${bad}장을 올리지 못했어요`:first?'맛집·리뷰·사진이 모두 올라갔어요':'맛집과 사진이 올라갔어요'));
    }).catch(e=>{console.error(e);b.disabled=false;
     /* 다른 사람이 방금 같은 카카오 가게를 등록한 경우: 같은 문서 이름이라 규칙에서 막힘 */
     if(draft.kid&&e&&e.code==='permission-denied'&&places.some(x=>x.id===kDocId(draft.kid))){dupWarn={p:places.find(x=>x.id===kDocId(draft.kid)),sure:true};renderAddKeep();body.scrollTop=0;return toast('이미 등록된 가게예요')}
@@ -2632,7 +2679,7 @@ async function cloudAddPlace(p,first){
   /* 새 규칙이 아직 게시 전이면 이름이 꼭 필요해서 이름을 넣어 다시 저장 (게시 후 자동으로 지워짐) */
   if(p.kid&&e&&e.code==='permission-denied')return fs.setDoc(fs.doc(db,'places',p.id),{...data,name:p.name});throw e});
  if(p.kid&&p.kinfo){kInfo.set(String(p.kid),p.kinfo)}
- if(first)await cloudAddReview(p.id,first);
+ return first?await cloudAddReview(p.id,first):null;
 }
 async function cloudAddReview(pid,r){
  const {db,fs}=cloud;
