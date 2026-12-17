@@ -27,6 +27,9 @@ rules_version = '2';
 //   1) 명함 인증: cardReqs/{uid}에 명함 사진을 올리면 그 회사 관리자(또는 운영자)가 승인. 승인하면 명함 문서를 반드시 같이 지움
 //   2) 동료 초대: 같은 회사 사람이 만든 초대(invites/{코드}, 7일·최대 30명)로 바로 가입. 쓸 때마다 사용 횟수가 1씩 늘어남
 // - members 문서가 있으면 그 회사가 먼저, 없으면 메일 도메인 회사 (회사 메일 사람은 운영자만 members를 만들 수 있음)
+// [시험 계정 2026-12-17]
+// - 운영자가 회사마다 하나씩 만드는 '보기 전용' 일반 계정. testers/{uid} 문서는 운영자만 만들 수 있고, 메일 인증이 없어도
+//   그 회사 사람처럼 읽을 수만 있음(viewer). 쓰기 규칙은 모두 signedIn()(메일 인증 필수)이라 시험 계정은 아무것도 못 씀
 // [운영자 2026-12-17]
 // - 운영자는 명함 승인 때 들어갈 회사를 고를 수 있고, 가입한 사람의 소속(members via 'admin')·이름·소개·사진을 바꿀 수 있음
 service cloud.firestore {
@@ -68,6 +71,15 @@ service cloud.firestore {
     function signedIn() {
       return verified() && (isMem() || hasDom());
     }
+    // 운영자가 만든 시험 계정인지 (testers 문서 + 소속 members 문서). 읽기만 됨
+    function isTester() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/testers/$(request.auth.uid)) && isMem();
+    }
+    // 읽기: 회사 사람 또는 시험 계정 (쓰기는 signedIn()만)
+    function viewer() {
+      return signedIn() || isTester();
+    }
     // 내 회사: members 문서가 있으면 그게 먼저(운영자가 소속을 바꾼 경우 포함), 없으면 메일 도메인 회사
     function myCo() {
       return isMem() ? get(/databases/$(database)/documents/members/$(request.auth.uid)).data.co
@@ -107,11 +119,11 @@ service cloud.firestore {
     // (로그인 안 한 손님은 맛집 정보(places)만 볼 수 있음)
     // '나만 보기'(vis=me) 글은 주인(후기·사진은 쓴 사람, 댓글은 후기 주인 ru)만. 운영자·관리자도 못 봄
     function canSee(d) {
-      return (d.vis in ['all', 'co'] && ((signedIn() && (d.vis == 'all' || d.co == myCo())) || mod(d.co)))
+      return (d.vis in ['all', 'co'] && ((viewer() && (d.vis == 'all' || d.co == myCo())) || mod(d.co)))
         || (d.vis == 'me' && request.auth != null && d.uid == request.auth.uid);
     }
     function canSeeCmt(d) {
-      return (d.vis in ['all', 'co'] && ((signedIn() && (d.vis == 'all' || d.co == myCo())) || mod(d.co)))
+      return (d.vis in ['all', 'co'] && ((viewer() && (d.vis == 'all' || d.co == myCo())) || mod(d.co)))
         || (d.vis == 'me' && request.auth != null && d.get('ru', '') == request.auth.uid);
     }
     // 관리자: 숨기기/다시 보이기
@@ -183,6 +195,23 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['co'])
         && getAfter(/databases/$(database)/documents/companies/$(request.resource.data.co)).data.uid == request.auth.uid
         && !exists(/databases/$(database)/documents/companies/$(request.resource.data.co));
+      allow delete: if isSuper();
+    }
+
+    // ---------- 시험 계정 ----------
+    // testers/{uid}: 운영자가 회사마다 만든 보기 전용 계정. 비밀번호(pw)가 들어 있어 운영자와 그 계정 본인만 읽음
+    // 같은 요청에서 그 회사 소속(members via 'admin')도 만들어야 함
+    match /testers/{uid} {
+      allow read: if isSuper() || (request.auth != null && request.auth.uid == uid);
+      allow create: if isSuper()
+        && request.resource.data.keys().hasOnly(['co', 'email', 'pw', 'by', 'ts'])
+        && request.resource.data.keys().hasAll(['co', 'email', 'pw', 'by', 'ts'])
+        && exists(/databases/$(database)/documents/companies/$(request.resource.data.co))
+        && str(request.resource.data.email, 6, 120) && request.resource.data.email.matches('^tester-[a-z0-9-]{1,40}@example[.]com$')
+        && str(request.resource.data.pw, 16, 100)
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.ts is int
+        && getAfter(/databases/$(database)/documents/members/$(uid)).data.co == request.resource.data.co;
       allow delete: if isSuper();
     }
 
@@ -464,7 +493,7 @@ service cloud.firestore {
       allow delete: if isOwner() || mod(resource.data.co);
     }
     match /photoData/{id} {
-      allow get: if signedIn() || isSuper();    // 사진 번호를 아는 경우에만 열림 (번호는 photos 규칙을 따라 볼 수 있는 사람만 앎)
+      allow get: if viewer() || isSuper();    // 사진 번호를 아는 경우에만 열림 (번호는 photos 규칙을 따라 볼 수 있는 사람만 앎)
       allow list: if false;  // 목록으로 한꺼번에 가져오기는 막음
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['img','uid'])
@@ -475,7 +504,7 @@ service cloud.firestore {
         || (exists(/databases/$(database)/documents/photos/$(id)) && mod(photoDoc(id).data.co));
     }
     match /photoMd/{id} {
-      allow get: if signedIn() || isSuper();
+      allow get: if viewer() || isSuper();
       allow list: if false;
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['img','uid'])
@@ -492,7 +521,7 @@ service cloud.firestore {
       // 누가 신고했는지 들어 있어서: 그 회사 사람(신고 수로 글 가리기)·관리자·신고한 본인만
       allow read: if isSuper()
         || (request.auth != null && resource.data.uid == request.auth.uid)
-        || (signedIn() && resource.data.co == myCo())
+        || (viewer() && resource.data.co == myCo())
         || mod(resource.data.co);
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['t','id','uid','why','ts','co'])
@@ -511,7 +540,7 @@ service cloud.firestore {
     // ---------- 프로필 ----------
     // users: 누구나 볼 수 있는 프로필 (이름=team, 회사, 소개, 사진). 본인만 쓰기
     match /users/{uid} {
-      allow read: if signedIn() || isSuper() || (request.auth != null && request.auth.uid == uid);
+      allow read: if viewer() || isSuper() || (request.auth != null && request.auth.uid == uid);
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['team','co','bio','av','agree','ts','np'])
         && npOk()
@@ -521,6 +550,14 @@ service cloud.firestore {
         && (request.resource.data.get('av', '') == '' || jpeg(request.resource.data.av, 30000))
         && request.resource.data.get('agree', 0) is int
         && request.resource.data.get('ts', 0) is int;
+      // 운영자: 시험 계정의 프로필 만들기 (같은 요청에서 testers 문서가 생겨야 함)
+      allow create: if isSuper()
+        && existsAfter(/databases/$(database)/documents/testers/$(uid))
+        && request.resource.data.keys().hasOnly(['team','co','bio','agree','ts'])
+        && str(request.resource.data.team, 1, 20)
+        && request.resource.data.co == getAfter(/databases/$(database)/documents/testers/$(uid)).data.co
+        && str(request.resource.data.get('bio', ''), 0, 150)
+        && request.resource.data.agree is int && request.resource.data.ts is int;
       // 운영자: 누구의 프로필이든 이름·소개·사진·소속 고치기 (소속이 빈 칸이면 회사 없음)
       allow update: if isSuper()
         && request.resource.data.keys().hasOnly(['team','co','bio','av','agree','ts','np'])
@@ -549,7 +586,7 @@ service cloud.firestore {
     // ---------- 팔로우 ----------
     // follows/{나_상대}: a가 b를 팔로우. 누구나 볼 수 있음(팔로워 수), 본인만 만들고 지움
     match /follows/{fid} {
-      allow read: if signedIn() || isSuper()
+      allow read: if viewer() || isSuper()
         || (request.auth != null && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid));
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['a','b','ts'])
