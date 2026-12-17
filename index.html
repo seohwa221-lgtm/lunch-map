@@ -915,7 +915,8 @@ body.tester .toast{margin-top:36px}
 .mtbar.open .tside{max-width:0;padding-left:0;opacity:0;overflow:hidden;pointer-events:none;transition:max-width .4s cubic-bezier(.2,.8,.2,1),opacity .15s}
 .mtbar .gmsw{margin-top:0;padding:3px;height:36px;box-sizing:border-box;align-items:center}
 .mtbar .gmsw button{font-size:12.5px;padding:0 11px;height:30px}
-@media(max-width:420px){.mtbar .gmsw .lg{display:none}.tb{padding:0 10px}.mtbar .gmsw button{padding:0 9px}}
+.mtbar .gmsw button{flex:none}
+@media(max-width:420px){.mtbar .gmsw .em{display:none}.tb{padding:0 10px}.mtbar .gmsw button{padding:0 9px}.mtbar .tside{gap:5px}}
 </style>
 </head>
 <body>
@@ -932,7 +933,7 @@ body.tester .toast{margin-top:36px}
     <button type="button" class="tb ftb" id="ftBtn" aria-expanded="false" aria-controls="chips" title="음식 종류로 거르기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="ftLbl">종류</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
     <div class="chips" id="chips"></div>
     <div class="tside">
-      <div class="gmsw" id="gmSw" hidden role="group" aria-label="지도 보기 방식"><button data-gm="0" class="on">🏢 우리 회사</button><button data-gm="1">🌏 전체<span class="lg"> 지도</span></button></div>
+      <div class="gmsw" id="gmSw" hidden role="group" aria-label="지도 보기 방식"><button data-gm="0" class="on"><span class="em">🏢 </span>우리 회사</button><button data-gm="1"><span class="em">🌏 </span>전체 지도</button></div>
       <button class="tb kp" id="kpoiBtn" aria-pressed="false" title="카카오에 있는 주변 음식점·카페를 지도에 함께 보여 줘요"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16l-1.5-5h-13z"/><path d="M5 10v9h14v-9M10 19v-5h4v5"/></svg><span>주변 식당</span></button>
       <button class="tb ic" id="homeBtn" aria-label="회사로 이동" title="회사 위치로 이동"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
     </div>
