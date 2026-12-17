@@ -1248,12 +1248,14 @@ map.on('load',()=>{
  map.addLayer({id:'rings-line',type:'line',source:'rings',filter:['==',['get','k'],'line'],paint:{'line-color':'#ff5a36','line-width':1.4,'line-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.6],'line-dasharray':[2,2]}});
  map.addLayer({id:'rings-label',type:'symbol',source:'rings',minzoom:13.6,filter:['==',['get','k'],'label'],layout:{'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':11.5,'text-allow-overlap':true},paint:{'text-color':'#d9472a','text-halo-color':'#ffffff','text-halo-width':2}});
  /* 카카오 주변 음식점·카페 점과 이름 (지도 줌 14 이상)
-    가까운 점끼리는 숫자 동그라미로 묶고(MapLibre 기본 클러스터), 확대하면 풀림 */
+    가까운 점끼리는 숫자 동그라미로 묶고(MapLibre 기본 클러스터), 확대하면 풀림.
+    묶는 거리(화면 px)가 작으면 도심에선 동그라미가 수십 개 깔려 지도를 덮으므로 넉넉히 잡음:
+    멀리 볼수록 크게 합쳐지고, 한 단계씩 확대할 때마다 나뉘다가 줌 19에서 점 하나하나로 풀림 */
  addLandmarks('lm');
- map.addSource('kpoi',{type:'geojson',data:{type:'FeatureCollection',features:[]},cluster:true,clusterRadius:42,clusterMaxZoom:17});
+ map.addSource('kpoi',{type:'geojson',data:{type:'FeatureCollection',features:[]},maxzoom:19,cluster:true,clusterRadius:isDesk()?110:96,clusterMaxZoom:18});
  const KPONE=['!',['has','point_count']];
- map.addLayer({id:'kpoi-clu',type:'circle',source:'kpoi',minzoom:14,filter:['has','point_count'],paint:{'circle-radius':['step',['get','point_count'],13,10,16,30,19],'circle-color':'#fffaf5','circle-stroke-color':'#f08a5d','circle-stroke-width':2,'circle-opacity':.95}});
- map.addLayer({id:'kpoi-clu-n',type:'symbol',source:'kpoi',minzoom:14,filter:['has','point_count'],layout:{'text-field':['get','point_count_abbreviated'],'text-font':['Noto Sans Bold'],'text-size':12,'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#c75a2b'}});
+ map.addLayer({id:'kpoi-clu',type:'circle',source:'kpoi',minzoom:14,filter:['has','point_count'],paint:{'circle-radius':['step',['get','point_count'],14,10,16,50,19,150,22],'circle-color':'#fffaf5','circle-stroke-color':'#f08a5d','circle-stroke-width':2,'circle-opacity':.95}});
+ map.addLayer({id:'kpoi-clu-n',type:'symbol',source:'kpoi',minzoom:14,filter:['has','point_count'],layout:{'text-field':['get','point_count_abbreviated'],'text-font':['Noto Sans Bold'],'text-size':['step',['get','point_count'],12,50,13],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#c75a2b'}});
  map.addLayer({id:'kpoi-dot',type:'circle',source:'kpoi',minzoom:14,filter:KPONE,paint:{'circle-radius':['interpolate',['linear'],['zoom'],14,3,18,6],'circle-color':['match',['get','c'],'CE7','#a07be0','#f08a5d'],'circle-stroke-color':'#ffffff','circle-stroke-width':1.5}});
  map.addLayer({id:'kpoi-name',type:'symbol',source:'kpoi',minzoom:14,filter:KPONE,layout:{'text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':11.5,'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':0.7,'text-justify':'auto','text-max-width':9},paint:{'text-color':'#6b5a4c','text-halo-color':'#ffffff','text-halo-width':1.6}});
  addLandmarks('st');
@@ -1481,7 +1483,7 @@ function cluMarker(key,c){
   wrap.addEventListener('click',e=>{e.stopPropagation();zoomClu(m.c.ps)});
  }
  m.c=c;m.mk.setLngLat([c.lng,c.lat]);
- const n=c.ps.length;if(m.n!==n){m.n=n;m.wrap.innerHTML=`<div class="cb"><b>${n}</b></div>`;m.wrap.style.setProperty('--s',Math.min(54,38+Math.log2(n)*4)+'px')}
+ const n=c.ps.length;if(m.n!==n){m.n=n;m.wrap.innerHTML=`<div class="cb"><b>${n}</b></div>`;m.wrap.style.setProperty('--s',Math.min(50,36+Math.log2(n)*4)+'px')}
  return m;
 }
 function zoomClu(ps){
@@ -1510,7 +1512,8 @@ function declutter(){
  const free=groups.filter(g=>!(g.ps.length===1&&own(g.ps[0]))).map(g=>({g,pt:map.project([g.lng,g.lat])}));
  /* 겹치는 핀 합치기: 순서를 화면 위치가 아니라 가게 번호로 정해서, 지도를 옮기기만 할 땐 묶음이 바뀌지 않게 */
  free.sort((a,b)=>(b.g.ps.length-a.g.ps.length)||(a.g.key<b.g.key?-1:1));
- const R=isDesk()?46:42,clus=[];
+ /* 묶는 거리: 동그라미 지름(최대 50px)보다 훨씬 넉넉히 잡아 동그라미가 지도를 덮지 않게. 확대하면 화면 거리가 늘어 자연스럽게 나뉨 */
+ const R=isDesk()?90:80,clus=[];
  for(const u of free){const c=clus.find(c=>Math.hypot(c.pt.x-u.pt.x,c.pt.y-u.pt.y)<R);if(c)c.us.push(u);else clus.push({pt:u.pt,us:[u]})}
  const shownS=new Set(vis.filter(own)),shownG=[],usedC=new Set(),usedG=new Set();
  for(const c of clus){
@@ -1518,7 +1521,7 @@ function declutter(){
   const ps=c.us.flatMap(u=>u.g.ps),key='c:'+ps.map(p=>p.id).sort().join(',');
   const cc={ps,lng:ps.reduce((s,p)=>s+p.lng,0)/ps.length,lat:ps.reduce((s,p)=>s+p.lat,0)/ps.length};
   const m=cluMarker(key,cc);usedC.add(key);
-  const pt=map.project([cc.lng,cc.lat]);placed.push({x:pt.x,y:pt.y+12,w:R,icon:true});
+  const pt=map.project([cc.lng,cc.lat]);placed.push({x:pt.x,y:pt.y+12,w:isDesk()?46:42,icon:true});
   m.wrap.classList.toggle('dim',!!picking||!!selected||view==='bld');m.wrap.style.zIndex=6;
  }
  cmarks.forEach((m,k)=>{if(!usedC.has(k)){m.mk.remove();cmarks.delete(k)}});
