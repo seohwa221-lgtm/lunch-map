@@ -3375,7 +3375,7 @@ async function initCloud(){
   startListen();
   /* 로그인·로그아웃할 때마다 다시 판단. 익명 로그인은 더 이상 하지 않음(예전 익명 계정은 가입 때 이어받음) */
   let authFirst=true;
-  au.onAuthStateChanged(auth,u=>{if(authFirst){authFirst=false;if(!u&&coPickNeed())openCoPick()}checkAccess()});
+  au.onAuthStateChanged(auth,u=>{if(authFirst){authFirst=false;/* 로그인 안 했거나, 예전 익명·인증 전 계정만 남아 있으면 손님 */if(!(u&&!u.isAnonymous&&u.emailVerified)&&coPickNeed())openCoPick()}checkAccess()});
  }catch(e){console.error(e);cloud=null;cloudState='error';render()}
 }
 
