@@ -1300,8 +1300,10 @@ map.on('load',()=>{
  /* 3D 건물 (스타일에 없으면 추가) */
  if(!layers.some(l=>l.type==='fill-extrusion')){
   const src=Object.keys(map.getStyle().sources).find(k=>map.getStyle().sources[k].type==='vector');
-  if(src)map.addLayer({id:'b3d',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#f1dcc0','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.9}});
+  if(src)map.addLayer({id:'b3d',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#f1dcc0','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.85,'fill-extrusion-vertical-gradient':false}});
  }
+ /* 3D 건물 음영 최소화 (고층 밀집 지역이 산만하지 않게) */
+ try{map.setLight({anchor:'viewport',intensity:0.04,color:'#ffffff',position:[1.15,210,40]})}catch(e){}
  /* 가게가 있는 건물 강조 */
  map.addSource('bhl',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addLayer({id:'bhl-fill',type:'fill',source:'bhl',paint:{'fill-color':'#ff5a2c','fill-opacity':0.22}});
@@ -1467,7 +1469,7 @@ function applyTheme(layers){
   else if((sl==='park'||sl==='landcover')&&l.type==='fill'){set(id,'fill-color',/wood|forest/.test(id)?'#d9e8cb':'#e2eed6');set(id,'fill-opacity',0.9)}
   else if(sl==='landuse'&&l.type==='fill'){set(id,'fill-color',/resid/.test(id)?'#f0ece4':/industr|commerc/.test(id)?'#eeeef1':'#f2efe6');set(id,'fill-opacity',0.85)}
   else if(sl==='building'&&l.type==='fill'){set(id,'fill-color','#e8e3d9');set(id,'fill-outline-color','#d9d2c4')}
-  else if(sl==='building'&&l.type==='fill-extrusion')set(id,'fill-extrusion-color','#e8e3d9');
+  else if(sl==='building'&&l.type==='fill-extrusion'){set(id,'fill-extrusion-color','#e8e3d9');set(id,'fill-extrusion-vertical-gradient',false);set(id,'fill-extrusion-opacity',0.85)}
   else if(sl==='transportation'&&l.type==='line'){
    if(/casing/.test(id))set(id,'line-color','#e2dccf');
    else if(/rail/.test(id))set(id,'line-color','#cfc8b9');
