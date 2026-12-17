@@ -1663,6 +1663,9 @@ const DECO_MINZ=14.5;
 const DECO_ROADS=new Set(['motorway','trunk','primary','secondary','tertiary','minor']);
 const DECO_COLS=['#ff9eb5','#7fd6c0','#ffd166','#8ec5ff','#c3a6ff','#ffad85'];
 const mppNow=()=>40075016.686*Math.cos(map.getCenter().lat*Math.PI/180)/(512*2**map.getZoom());
+function decoVisible(c){const W=DECO.w,H=DECO.h,M=40,out=[];let run=[];
+ c.forEach(ll=>{const q=map.project(ll);if(q.x>-M&&q.y>-M&&q.x<W+M&&q.y<H+M)run.push(ll);else{if(run.length>1)out.push(run);run=[]}});
+ if(run.length>1)out.push(run);return out}
 /* 길이는 미터(hav는 km) */
 function decoPath(c){const d=[0];for(let i=1;i<c.length;i++)d.push(d[i-1]+1000*hav({lng:c[i-1][0],lat:c[i-1][1]},{lng:c[i][0],lat:c[i][1]}));return{c,d,len:d[d.length-1]}}
 function decoAt(p,x){const d=p.d;x=Math.max(0,Math.min(p.len,x));let i=1;while(i<d.length-1&&d[i]<x)i++;
@@ -1694,7 +1697,8 @@ function decoPlan(){
   if(!rail&&!DECO_ROADS.has(p.class))return;if(p.brunnel==='tunnel')return;
   const g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
   ls.forEach(c=>{if(c.length<2)return;const k=c[0].join()+'|'+c[c.length-1].join();if(seen.has(k))return;seen.add(k);
-   const P=decoPath(c);if(P.len/mpp>(rail?160:110))(rail?rails:roads).push(P)})});
+   /* 화면 안(조금 여유)에 들어오는 구간만 잘라 씀 → 차가 안 보이는 곳에서 시간을 보내지 않게 */
+   decoVisible(c).forEach(v=>{const P=decoPath(v);if(P.len/mpp>(rail?160:110))(rail?rails:roads).push(P)})})});
  DECO.roads=roads;DECO.rails=rails;
  const nCar=Math.min(roads.length,isDesk()?6:4),nTrain=Math.min(rails.length,isDesk()?2:1);
  for(let i=0;i<nCar;i++)DECO.items.push(decoNew('car',i));
