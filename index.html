@@ -609,6 +609,9 @@ textarea,.field input{border:1px solid var(--line)}
 /* 지도 위에 덮이는 화면 */
 .page[hidden]{display:none!important}
 .page{position:fixed;left:0;right:0;top:0;bottom:var(--tabH);z-index:20;background:#fff;display:flex;flex-direction:column;animation:pgIn .22s cubic-bezier(.2,.8,.2,1)}
+/* 로그인·가입 창(.gate, z30) 위에서 연 화면(개인정보 처리방침 [내용 보기])은 창 위로 */
+.page.over{z-index:35;bottom:0}
+@media(min-width:860px){.page.over{bottom:16px;box-shadow:0 0 0 100vmax rgba(15,20,25,.28),0 30px 80px rgba(0,0,0,.25)}}
 @keyframes pgIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media(min-width:860px){
  body.pg-on::after{content:"";position:fixed;inset:0;z-index:19;background:rgba(15,20,25,.28);backdrop-filter:blur(2px)}
@@ -2781,16 +2784,16 @@ function introHTML(){
  const ic=(c,p)=>`<span class="gi-ic" style="background:${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${p}</svg></span>`;
  return `<div class="gi-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><path d="M9.5 8v3.2M12 8v3.2M9.5 11.2c0 1 .8 1.6 1.25 1.6S12 12.2 12 11.2M10.75 12.8V15M14.6 8c.9 0 1.2 1.6 1.2 3h-1.2V15"/></svg></div>
  ${invInfo?`<div class="gi-inv"><b>${esc(invInfo.n)}</b>님이 <b>${esc(coInfo(invInfo.co).name)}</b> 맛집 지도로 초대했어요. 회사 메일이 아니어도 개인 메일로 가입하고 메일 인증만 하면 바로 들어가요.</div>`:''}
- <span class="gi-eyebrow"><i></i>${esc(coInfo().name)} · 회사 사람끼리</span>
- <h1>오늘 점심,<br><em>부강 점심지도</em>에서</h1>
- <p class="gi-lead">동료들이 직접 찾고, 후기를 쓰고, 사진을 올리며 함께 만드는 회사 근처 맛집 지도예요.</p>
+ <span class="gi-eyebrow"><i></i>${urlCo||invInfo?esc(coInfo(invInfo?invInfo.co:CO).name):'회사'} 사람끼리 만드는 맛집 지도</span>
+ <h1>우리 회사 사람들이<br><em>진짜 가는 맛집</em></h1>
+ <p class="gi-lead">같은 회사 동료들이 직접 가 보고 남긴 후기로 채우는 회사 근처 점심 지도예요.</p>
  <div class="gi-feats">
+  <div>${ic('#f2542d','<path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19"/><circle cx="10" cy="7.5" r="3.5"/><path d="M20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.2a3.5 3.5 0 0 1 0 6.6"/>')}<span><b>우리 회사끼리 보는 후기</b><small>'우리 회사만' 후기는 인증한 동료끼리만 봐요</small></span></div>
+  <div>${ic('#12a05a','<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>')}<span><b>다른 회사와 나누는 전체 지도</b><small>'전체 공개' 후기는 다른 회사 사람들과 함께 봐요</small></span></div>
   <div>${ic('#2f6bff','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/>')}<span><b>회사에서 몇 분?</b><small>차·도보 이동 시간과 길찾기를 바로</small></span></div>
-  <div>${ic('#e5484d','<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>')}<span><b>사진 후기 피드와 팔로우</b><small>동료의 맛집 후기를 모아 보고 댓글로 이야기해요</small></span></div>
-  <div>${ic('#12a05a','<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>')}<span><b>모두가 함께 고치는 정보</b><small>영업시간·메뉴·주차를 누구나 채워요</small></span></div>
  </div>
  <div class="gi-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
-  <span><b>${esc(gateWhy||'후기·사진·맛집 등록은')} 로그인이 필요해요</b><span>회사 메일로 인증하거나, 개인 메일로 가입한 뒤 명함 인증·동료 초대를 받은 회사 사람만 쓸 수 있어요. 아직 우리 회사 지도가 없으면 회사 메일로 가입해 바로 만들 수 있어요. 맛집 위치·정보는 로그인 없이 볼 수 있고, 동료들의 후기·사진은 로그인하면 보여요.</span></span></div>
+  <span><b>${esc(gateWhy||'후기·사진·맛집 등록은')} 로그인이 필요해요</b><span>회사 메일로 인증하거나, 개인 메일로 가입한 뒤 명함 인증·동료 초대로 들어와요. 맛집 위치·정보는 로그인 없이도 볼 수 있어요.</span></span></div>
  <div class="gi-btns">${invInfo?`<button class="go" data-g="signup">가입하고 ${esc(coInfo(invInfo.co).name)} 지도로 들어가기</button><button class="sub" data-g="login">이미 계정이 있어요 · 로그인</button>`:`<button class="go" data-g="login">로그인</button><button class="sub" data-g="signup">처음이에요 · 가입하기</button>`}<button class="sub" data-g="close">로그인 없이 계속 둘러보기</button></div>
  <div class="gi-foot">가입하면 적은 메일로 인증 링크가 와요 · 비용 없이 운영돼요</div>`;
 }
@@ -3490,12 +3493,13 @@ function openPage(name,arg,replace){
 function closePage(){if(pg){history.pushState(null,'',location.pathname+location.search);routePage()}}
 function routePage(){
  const m=location.hash.match(/^#\/([a-z]+)(?:\/(.+))?$/);
- if(!m){if(pg){pg=null;pageEl.hidden=true;pageEl.innerHTML='';document.body.classList.remove('pg-on');cmtOff();navPaint();queueDeclutter()}return}
+ if(!m){if(pg){pg=null;pageEl.hidden=true;pageEl.innerHTML='';pageEl.classList.remove('over');document.body.classList.remove('pg-on');cmtOff();navPaint();queueDeclutter()}return}
  let arg=null;try{arg=m[2]?decodeURIComponent(m[2]):null}catch(e){}
  const prev=pg;pg={name:m[1],arg,tab:prev&&prev.name===m[1]&&prev.arg===arg?prev.tab:null,n:15};
  if(!PAGES[pg.name]){pg=null;return closePage()}
  if(picking)endPick();
  cmtOff();pageEl.hidden=false;document.body.classList.add('pg-on');
+ {const g=document.getElementById('gate');pageEl.classList.toggle('over',pg.name==='privacy'&&!!g&&!g.hidden)}
  pageEl.innerHTML='';drawPage(true);navPaint();
  if(PAGES[pg.name].on&&!(PAGES[pg.name].lock&&!canRead()))PAGES[pg.name].on();
 }
@@ -4085,13 +4089,13 @@ let cpQ='',cpNear=null,cpMsg='',cpOpen=false,cpBack=false;const cpCnt=new Map();
 const coPickNeed=()=>!urlCo&&!store.co&&!store.inv&&!/^#(p=|\/post\/)/.test(location.hash);
 function openCoPick(back){
  const el=$('#coPick');cpOpen=true;cpBack=!!back;el.hidden=false;
- el.innerHTML=`${cpBack?`<button class="xb cpxt" data-cpclose="1" aria-label="닫기">${IC_X}</button>`:''}<div class="cpw"><span class="cpe">${IC.pin}회사별 점심 지도</span>
- <h1>어느 회사 <em>맛집</em>을<br>볼까요?</h1>
- <p class="cpl">회사마다 동료들이 직접 모은 점심 맛집 지도가 있어요. 회사를 고르면 그 회사에서 가까운 맛집과 이동 시간을 보여 드려요.</p>
+ el.innerHTML=`${cpBack?`<button class="xb cpxt" data-cpclose="1" aria-label="닫기">${IC_X}</button>`:''}<div class="cpw"><span class="cpe">${IC.pin}회사 사람끼리 만드는 맛집 지도</span>
+ <h1>우리 회사 사람들이<br><em>진짜 가는 맛집</em></h1>
+ <p class="cpl">같은 회사 동료들이 직접 가 보고 남긴 후기로 채우는 점심 지도예요. 우리 회사를 고르면 회사 근처 맛집과 이동 시간을 보여 드려요.</p>
  <div class="cptop"><span>회사 메일이 있으면 고르지 않아도 돼요. 로그인하면 <b>우리 회사 지도</b>로 바로 들어가요.</span><button data-cplogin="login">로그인</button></div>
  <div class="cps"><input id="cpQ" type="search" placeholder="회사 이름·지역 검색" value="${esc(cpQ)}" autocomplete="off"><button data-cpnear="1" class="${cpNear?'on':''}">${IC.pin}가까운 순</button></div>
  <div class="cpmsg" id="cpMsg"></div><div class="cplist" id="cpList"></div>
- <div class="cpf"><b>처음이세요?</b>회사 메일로 가입하면 고를 필요 없이 그 회사 지도로 바로 들어가요. 아직 우리 회사 지도가 없으면 가입하면서 바로 만들 수 있어요. 동료들의 후기·사진은 로그인하면 볼 수 있어요.
+ <div class="cpf"><b>처음이세요?</b>회사 메일로 가입하면 고를 필요 없이 우리 회사 지도로 바로 들어가요. 후기는 '우리 회사만'으로 동료끼리 나누거나 '전체 공개'로 다른 회사 사람들과 함께 볼 수 있어요. 아직 우리 회사 지도가 없으면 가입하면서 바로 만들 수 있어요.
  <div class="btns"><button data-cplogin="login">회사 메일로 로그인</button><button class="sub" data-cplogin="signup">회사 메일로 가입하기</button></div></div>
  ${cpBack?'<button class="cpx" data-cpclose="1">닫기</button>':''}</div>`;
  paintCoPick();loadCoCounts();
