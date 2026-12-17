@@ -154,48 +154,42 @@
 
 서버 프로그램은 따로 없습니다. 화면(`index.html`)이 Firebase에 직접 읽고 쓰고, 서버가 해야 할 일 두 가지(보안 규칙 게시, 휴대폰 푸시 발송)는 GitHub Actions가 대신합니다. 아래 내용은 저장소의 `index.html`, `firestore.rules`, `.github/workflows/`, `scripts/push-notifs.mjs`와 Google Cloud 설정에서 확인한 것만 적었습니다.
 
-### 전체 연결
+### 1. 앱이 직접 연결하는 곳
 
 ```mermaid
-flowchart TB
-  subgraph DEV["👤 사용자 기기 (휴대폰·PC 브라우저)"]
-    APP["index.html<br/>화면·지도·로그인 전부"]
-    SW["sw.js<br/>푸시 알림 표시"]
-  end
-
-  subgraph GH["🐙 GitHub · seohwa221-lgtm/lunch-map"]
-    MAIN["main 브랜치"]
-    PAGES["GitHub Pages<br/>사이트 배포"]
-    A1["Actions: Firestore 규칙 게시<br/>firestore.rules가 바뀌면"]
-    A2["Actions: 휴대폰 알림 보내기<br/>5분마다 (cron */5)"]
-  end
-
-  subgraph GCP["🔥 Firebase · Google Cloud 프로젝트 bugangmatjip (Spark 무료)"]
+flowchart LR
+  APP["📱 index.html<br/>휴대폰·PC 브라우저"]
+  subgraph FB["🔥 Firebase · bugangmatjip (Spark 무료)"]
     AUTH["Authentication<br/>이메일·비밀번호 + 인증 메일"]
     FS[("Cloud Firestore<br/>컬렉션 20개")]
-    RULES["보안 규칙<br/>firestore.rules"]
-    WIF["Workload Identity Federation<br/>풀 github · 공급업체 lunch-map"]
-    SA["서비스 계정<br/>github-rules-deploy"]
+    RULES{{"보안 규칙<br/>firestore.rules"}}
   end
-
   subgraph EXT["🌐 무료 외부 서비스"]
-    KAKAO["카카오 장소 검색<br/>(키워드·업종)"]
+    KAKAO["카카오 장소 검색<br/>키워드·업종"]
     OFM["OpenFreeMap<br/>지도 타일"]
     OSRM["OSRM<br/>차·도보 경로"]
-    PUSH["브라우저 푸시 서버<br/>(Chrome·Safari 등)"]
   end
+  APP -->|로그인·가입| AUTH
+  APP -->|읽기·쓰기 요청| RULES -->|통과한 것만| FS
+  APP --> KAKAO
+  APP --> OFM
+  APP --> OSRM
+```
 
-  MAIN -->|합치면 배포| PAGES -->|index.html| APP
-  APP -->|로그인·가입·인증 메일| AUTH
-  APP <-->|읽기·쓰기| FS
-  RULES -. 모든 요청 검사 .-> FS
-  APP --> KAKAO & OFM & OSRM
+### 2. GitHub가 서버 대신 하는 일
 
-  MAIN -->|규칙 파일 변경| A1
-  A1 & A2 -->|키 파일 없이 신원 증명| WIF --> SA
-  SA -->|firebase deploy| RULES
-  A2 -->|새 알림 조회·보냄 표시| FS
-  A2 -->|Web Push · VAPID| PUSH --> SW
+```mermaid
+flowchart LR
+  MAIN["🐙 main 브랜치<br/>PR 합치기"]
+  MAIN -->|매번| PAGES["GitHub Pages<br/>사이트 배포"]
+  MAIN -->|firestore.rules 바뀔 때| A1["Actions<br/>규칙 게시"]
+  CRON["⏰ 5분마다"] --> A2["Actions<br/>휴대폰 알림 보내기"]
+  A1 --> WIF["Workload Identity<br/>키 파일 없이 신원 증명"]
+  A2 --> WIF
+  WIF --> SA["서비스 계정<br/>github-rules-deploy"]
+  SA -->|firebase deploy| RULES{{"Firestore<br/>보안 규칙"}}
+  SA -->|새 알림 조회| FS[("Firestore<br/>notifs · push")]
+  SA -->|Web Push| PS["브라우저<br/>푸시 서버"] --> PHONE["📱 sw.js<br/>알림 표시"]
 ```
 
 ### Firestore 데이터 (컬렉션 20개)
