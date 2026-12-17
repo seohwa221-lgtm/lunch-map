@@ -133,6 +133,12 @@ h2{font-size:19px;line-height:1.25;font-weight:800;letter-spacing:-.02em;margin-
 .dtop{display:flex;align-items:center;gap:8px;padding:2px 0 8px}
 .back{width:40px;height:40px;margin-left:-8px;border-radius:12px;display:grid;place-items:center}
 .dtop span{font-weight:700;color:var(--sub);font-size:14px}
+.dtop .xb{margin-left:auto;margin-right:-8px}
+.xb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--sub);flex:none}
+.xb:hover{background:#f2f3f5}
+.lb .lbx{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:12px;background:rgba(255,255,255,.16);color:#fff}
+.rptbox .rx{float:right;margin:-8px -8px 0 0}
+.copick .cpxt{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:12px;z-index:2;background:rgba(255,255,255,.92);box-shadow:var(--shadow);color:var(--ink)}
 .catl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub);font-weight:600}
 .catl i{width:8px;height:8px;border-radius:50%}
 .rate{margin-top:6px;display:flex;align-items:center;gap:6px;font-size:14px}
@@ -991,6 +997,7 @@ const FOOD={
 };
 const ico=(c,col='#fff')=>`<svg viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${FOOD[c]||FOOD['한식']}</svg>`;
 const FACTORY='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><path d="M3 20V11l5 3v-3l5 3V5h4l2 15z"/></svg>';
+const IC_X='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const IC={
  car:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/></svg>',
  walk:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m9 21 2-6 3 3v3M7 12l2-4 4 1 2 4 3 1M11 15l1-5"/></svg>',
@@ -1811,7 +1818,7 @@ function renderBld(){
  const arr=bldIds.map(id=>places.find(p=>p.id===id)).filter(Boolean).sort(byTime);
  const ad=arr.map(p=>{const r=p.kid&&kInfo.get(String(p.kid));return r&&(r.road_address_name||r.address_name)}).find(Boolean);
  const title=bldKind==='bld'?'이 건물 가게':'이 근처 가게';
- body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span></div>
+ body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span><button class="xb" data-act="closepanel" aria-label="닫고 지도 보기">${IC_X}</button></div>
  <div class="lhead bldh"><div><h2>${title} ${arr.length}곳</h2>${ad&&bldKind==='bld'?`<small class="bldad">${esc(ad)}</small>`:''}</div>${segHTML()}</div>`+
  (arr.length?arr.map(itemHTML).join(''):`<div class="empty">가게 정보가 없어요.</div>`);
 }
@@ -1839,7 +1846,7 @@ function renderDetail(){
  const kakao=`https://map.kakao.com/link/by/${mode==='walk'?'walk':'car'}/${encodeURIComponent(myHQ()?'출발지':coInfo().origin)},${HQ.lat},${HQ.lng}/${encodeURIComponent(p.name)},${p.lat},${p.lng}`;
  const kl=p.kid&&kLive&&kLive.kid===String(p.kid)?kLive:null;
  const kinfo=p.kurl&&/^https?:\/\/place\.map\.kakao\.com\//.test(p.kurl)?p.kurl:null;
- body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span></div>
+ body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span><button class="xb" data-act="closepanel" aria-label="닫고 지도 보기">${IC_X}</button></div>
  <div class="catl"><i style="background:${CATS[p.cat]}"></i>${esc(p.cat)} · ${esc(p.price||'가격 정보 없음')}${p.by&&canRead()?` · ${esc(p.by)} 등록`:''}</div>
  <h2>${esc(p.name)}</h2>
  <div class="rate">${!canRead()&&!p.local?'<small>평점·후기는 로그인 후 볼 수 있어요</small>':a?`<span class="star">${starStr(a)}</span><b>${a.toFixed(1)}</b><small>리뷰 ${n}개</small>`:'<small>아직 리뷰가 없어요</small>'}</div>
@@ -1929,7 +1936,7 @@ addEventListener('hashchange',readShareHash);
 
 function renderAdd(){
  const t=draft.lng!=null?{c:getT(draft,'car'),w:getT(draft,'walk')}:null,ed=!!draft.editId;
-  body.innerHTML=`<div class="dtop"><button class="back" data-act="${ed?'editcancel':'back'}" aria-label="닫기">${IC.back}</button><span>${ed?'가게 정보 수정':'맛집 등록'}</span></div>
+  body.innerHTML=`<div class="dtop"><button class="back" data-act="${ed?'editcancel':'back'}" aria-label="닫기">${IC.back}</button><span>${ed?'가게 정보 수정':'맛집 등록'}</span><button class="xb" data-act="closepanel" aria-label="닫고 지도 보기">${IC_X}</button></div>
  <h2>${ed?esc(draft.name)+' 정보 고치기':'동료들에게 알려줄 맛집'}</h2>
  ${dupWarn?`<div class="dupbox"><b>${dupWarn.sure?'이미 등록된 가게예요':'비슷한 가게가 이미 있어요'}</b><span>${esc(dupWarn.p.name)}${dupWarn.p.by?` · ${esc(dupWarn.p.by)} 등록`:''}${dupWarn.sure?'':' · 같은 이름이 150m 안에 있습니다. 다른 가게라면 [등록하기]를 한 번 더 누르세요'}</span><button data-act="gotodup">등록된 가게 보기</button></div>`:''}
  ${draft.kurl?`<div class="kpicked">카카오맵 장소 연결됨 · <a href="${esc(draft.kurl)}" target="_blank" rel="noopener">장소 정보 보기</a></div>`:''}
@@ -1948,7 +1955,7 @@ function renderAdd(){
 function nickHTML(){return cloud?(member()?`<div class="authorline">작성자 <b>${esc(author())}</b></div>`:`<div class="authorline">로그인하면 내 팀 이름으로 올라가요</div>`):`<input class="nick" id="nick" maxlength="20" placeholder="작성자 (예: 품질팀 김OO)" value="${esc(store.nick||'')}">`}
 function renderHQ(){
  const c=coInfo(),admin=isCoAdmin(CO);
- body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>출발지</span></div>
+ body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>출발지</span><button class="xb" data-act="closepanel" aria-label="닫고 지도 보기">${IC_X}</button></div>
  <div class="catl"><i style="background:var(--car)"></i>회사</div>
  <h2>${esc(c.name)}</h2>
  <div class="rows"><div class="row"><span>출발지</span><span>${esc(c.origin)}</span></div>
@@ -1987,7 +1994,7 @@ function kItemHTML(r){
 }
 function renderKclu(){
  const arr=kcluIds.map(id=>KP.pois.get(id)).filter(Boolean).sort((a,b)=>getT({lng:+a.x,lat:+a.y},mode).min-getT({lng:+b.x,lat:+b.y},mode).min);
- body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span></div>
+ body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span><button class="xb" data-act="closepanel" aria-label="닫고 지도 보기">${IC_X}</button></div>
  <div class="lhead bldh"><div><h2>이 근처 식당 ${arr.length}곳</h2><small class="bldad">카카오맵 주변 식당 · 누르면 자세히 볼 수 있어요</small></div>${segHTML()}</div>`+
  (arr.length?arr.map(kItemHTML).join(''):`<div class="empty">가게 정보가 없어요.</div>`)+
  `<div class="ksrc" style="margin:12px 0 4px">장소 정보: 카카오맵 오픈 API (화면에 보여주기만 하고 저장하지 않음)</div>`;
@@ -1996,7 +2003,7 @@ function renderKpoi(){
  const r=kSel;if(!r){view='list';return renderList()}
  const pt={lng:+r.x,lat:+r.y},c=getT(pt,'car'),w=getT(pt,'walk');
  const cat=(r.category_name||'').split(' > ').slice(1).join(' · ')||'음식점';
- body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span></div>
+ body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span><button class="xb" data-act="closepanel" aria-label="닫고 지도 보기">${IC_X}</button></div>
  <div class="kpoi"><div class="catl"><i style="background:${CATS[catFromKakao(r.category_name)]}"></i>${esc(cat)}</div>
  <h2>${esc(r.place_name)}</h2>
  <div class="kaddr">${esc(r.road_address_name||r.address_name||'')}${r.phone?` · <a href="tel:${esc(r.phone.replace(/[^0-9+]/g,''))}">${esc(r.phone)}</a>`:''}</div>
@@ -2035,7 +2042,7 @@ function paintRpt(){
  if(!rptSel){rptBox.hidden=true;rptBox.innerHTML='';return}
  const name={place:'가게 정보',review:'후기',photo:'사진',comment:'댓글',user:'사용자'}[rptSel.t];
  rptBox.hidden=false;
- rptBox.innerHTML=`<div><h4>${name} 신고</h4><p>${RPT_HIDE}명 이상 신고하면 ${rptSel.t==='place'?'가게에 \'정보가 맞지 않을 수 있어요\' 안내가 붙어요':'자동으로 가려져요'}. 누가 신고했는지는 보이지 않아요.</p>
+ rptBox.innerHTML=`<div><button class="xb rx" data-rb="cancel" aria-label="닫기">${IC_X}</button><h4>${name} 신고</h4><p>${RPT_HIDE}명 이상 신고하면 ${rptSel.t==='place'?'가게에 \'정보가 맞지 않을 수 있어요\' 안내가 붙어요':'자동으로 가려져요'}. 누가 신고했는지는 보이지 않아요.</p>
  <div class="why">${RPT_WHY.map(w=>`<button data-why="${w}" class="${rptWhy===w?'on':''}">${w}</button>`).join('')}</div>
  <div class="rbtns"><button data-rb="cancel">취소</button><button class="go" data-rb="send">신고하기</button></div></div>`;
 }
@@ -2151,7 +2158,7 @@ function paintLb(){
  const x=pho.list.find(y=>y.id===lbId);if(!x)return closeLb();
  const me=cloud&&cloud.uid,on=x.likes.includes(me);
  lb.hidden=false;
- lb.innerHTML=`<img src="${esc(lbImg[x.id]||x.th)}" alt=""><div class="lbinfo">${esc(x.by)} · ${esc(fmtWhen(x.ts))}${lbImg[x.id]?'':' · 불러오는 중…'}</div>
+ lb.innerHTML=`<button class="xb lbx" data-lb="close" aria-label="닫기">${IC_X}</button><img src="${esc(lbImg[x.id]||x.th)}" alt=""><div class="lbinfo">${esc(x.by)} · ${esc(fmtWhen(x.ts))}${lbImg[x.id]?'':' · 불러오는 중…'}</div>
  <div class="lbbtns"><button class="like ${on?'on':''}" data-lb="like">♥ 좋아요 ${x.lc}</button>${isMe(x.uid)?`<button data-lb="del" class="${delArm==='ph'+x.id?'danger':''}">${delArm==='ph'+x.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}${x.uid!==me?`<button data-lb="rpt">${rptMine('photo',x.id)?'신고 취소':'신고'}</button>`:''}<button data-lb="close">닫기</button></div>`;
 }
 async function openLb(id){
@@ -2253,6 +2260,7 @@ body.addEventListener('click',e=>{
  if(act==='qclr')return clearQuery(false);
  if(act==='compose')return openCompose({pid:selected&&selected.id});
  if(act==='cosw')return coLocked()?null:openPage('companies');
+ if(act==='closepanel'){if(view==='add'&&draft.name&&!confirm('쓰던 내용이 사라져요. 닫을까요?'))return;if(view!=='list'&&view!=='hq')back();if(isDesk())setFold(true);else setSheet('mini');return}
  if(act==='back'){if(view==='detail'&&fromBld){const f=fromBld;return openBld(f.ids,f.kind)}if(view==='kpoi'&&fromKclu){const f=fromKclu;view='list';return openKclu(f)}return back()}
  if(act==='gotodup'){const id=dupWarn&&dupWarn.p.id;tmpMk.remove();draft=emptyDraft();dupWarn=null;kq='';kres=[];kmsg='';return select(id)}
  if(act==='editplace'){const p=selected;draft={...emptyDraft(),name:p.name,cat:p.cat,price:p.price||'',reserve:!!p.reserve,lng:p.lng,lat:p.lat,kid:p.kid||null,kurl:p.kurl||null,editId:p.id,...extraOf(p)};dupWarn=null;
@@ -2629,6 +2637,7 @@ gate.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode
  const pwEl=$('#gPw');if(e.target.id==='gMail'&&pwEl&&!pwEl.value){pwEl.focus();return}
  const b=gbody.querySelector('.btn.pri');if(b&&!b.disabled)b.click()});
 gate.addEventListener('click',async e=>{
+ if(e.target===gate&&!gateIntro&&![...gate.querySelectorAll('input')].some(i=>i.type!=='checkbox'&&i.value))return closeGate();
  const b=e.target.closest('[data-g]');if(!b)return;
  if(b.dataset.g==='close')return closeGate();
  if(b.dataset.g==='privacy'){e.preventDefault();return openPage('privacy')}
@@ -3183,8 +3192,8 @@ function drawPage(top){
  const keep={};pageEl.querySelectorAll('input[id],textarea[id]').forEach(i=>{keep[i.id]={v:i.value,f:document.activeElement===i,s:i.selectionStart}});
  const title=typeof P.title==='function'?P.title():P.title;
  /* 손님은 피드·후기·프로필 대신 '로그인하면 볼 수 있어요' */
- if(P.lock&&!canRead()){pageEl.innerHTML=`<header class="pghead"><button class="pgback" data-pg="back" aria-label="뒤로">${IC.back}</button><h1>${typeof P.lock==='string'?P.lock:title}</h1><div class="pgacts"></div></header><div class="pgbody">${lockHTML(P.lockWhat)}</div>`;return}
- pageEl.innerHTML=`<header class="pghead"><button class="pgback" data-pg="back" aria-label="뒤로">${IC.back}</button><h1>${title}</h1><div class="pgacts">${P.acts?P.acts():''}</div></header><div class="pgbody">${P.render()}</div>${P.foot?`<footer class="pgfoot">${P.foot()}</footer>`:''}`;
+ if(P.lock&&!canRead()){pageEl.innerHTML=`<header class="pghead"><button class="pgback" data-pg="back" aria-label="뒤로">${IC.back}</button><h1>${typeof P.lock==='string'?P.lock:title}</h1><div class="pgacts"></div><button class="xb" data-pg="x" aria-label="닫기">${IC_X}</button></header><div class="pgbody">${lockHTML(P.lockWhat)}</div>`;return}
+ pageEl.innerHTML=`<header class="pghead"><button class="pgback" data-pg="back" aria-label="뒤로">${IC.back}</button><h1>${title}</h1><div class="pgacts">${P.acts?P.acts():''}</div><button class="xb" data-pg="x" aria-label="닫기">${IC_X}</button></header><div class="pgbody">${P.render()}</div>${P.foot?`<footer class="pgfoot">${P.foot()}</footer>`:''}`;
  Object.entries(keep).forEach(([id,k])=>{const i=document.getElementById(id);if(i&&!i.dataset.fresh){i.value=k.v;if(k.f){i.focus();try{i.setSelectionRange(k.s,k.s)}catch(e){}}}});
  const nb=pageEl.querySelector('.pgbody');if(nb)nb.scrollTop=y;
  /* 관리자 탭이 화면보다 길면 지금 탭이 보이게 가로로 맞춤 */
@@ -3208,6 +3217,8 @@ function adminGo(id){
 pageEl.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('select[data-asw]');if(s&&s.value)adminGo(s.value)});
 pageEl.addEventListener('click',e=>{
  const t=e.target;
+ if(t.closest('[data-pg="back"],[data-pg="x"]')&&pg&&pg.name==='compose'&&cmp&&!cmp.busy&&(cmp.t.trim()||cmp.files.length)&&!confirm('쓰던 후기가 있어요. 닫으면 내용이 사라져요. 닫을까요?'))return;
+ if(t.closest('[data-pg="x"]')){closePage();return}
  if(t.closest('[data-pg="back"]')){if(history.length>1&&pg&&pg.fromApp)history.back();else{if(pg&&pg.name==='post'||pg&&pg.name==='profile')openPage('feed',null,true);else closePage()}return}
  if(t.closest('[data-login]')){askLogin(null,'');return}
  const P=pg&&PAGES[pg.name];if(P&&P.click&&P.click(e)===true)return;
@@ -3243,7 +3254,7 @@ function sharePost(rid){
 /* 사진 크게 보기 (피드·프로필): 큰 사진을 불러와 보여 줌 */
 function openPhotoView(id){
  lb.hidden=false;const th=[...rvPh.values()].flat().find(x=>x.id===id);
- lb.innerHTML=`<img src="${esc(mdImg.get(id)||(th&&th.th)||'')}" alt=""><div class="lbbtns"><button data-lb="close">닫기</button></div>`;
+ lb.innerHTML=`<button class="xb lbx" data-lb="close" aria-label="닫기">${IC_X}</button><img src="${esc(mdImg.get(id)||(th&&th.th)||'')}" alt=""><div class="lbbtns"><button data-lb="close">닫기</button></div>`;
  const {db,fs}=cloud;fs.getDoc(fs.doc(db,'photoData',id)).then(d=>{if(d.exists()&&!lb.hidden){const im=lb.querySelector('img');if(im)im.src=d.data().img}}).catch(()=>{});
  lbId=null;
 }
@@ -3748,7 +3759,7 @@ let cpQ='',cpNear=null,cpMsg='',cpOpen=false,cpBack=false;const cpCnt=new Map();
 const coPickNeed=()=>!urlCo&&!store.co&&!store.inv&&!/^#(p=|\/post\/)/.test(location.hash);
 function openCoPick(back){
  const el=$('#coPick');cpOpen=true;cpBack=!!back;el.hidden=false;
- el.innerHTML=`<div class="cpw"><span class="cpe">${IC.pin}회사별 점심 지도</span>
+ el.innerHTML=`${cpBack?`<button class="xb cpxt" data-cpclose="1" aria-label="닫기">${IC_X}</button>`:''}<div class="cpw"><span class="cpe">${IC.pin}회사별 점심 지도</span>
  <h1>어느 회사 <em>맛집</em>을<br>볼까요?</h1>
  <p class="cpl">회사마다 동료들이 직접 모은 점심 맛집 지도가 있어요. 회사를 고르면 그 회사에서 가까운 맛집과 이동 시간을 보여 드려요.</p>
  <div class="cptop"><span>회사 메일이 있으면 고르지 않아도 돼요. 로그인하면 <b>우리 회사 지도</b>로 바로 들어가요.</span><button data-cplogin="login">로그인</button></div>
@@ -3778,6 +3789,7 @@ function paintCoPick(){
 $('#coPick').addEventListener('input',e=>{if(e.target.id==='cpQ'){cpQ=e.target.value;paintCoPick()}});
 $('#coPick').addEventListener('click',e=>{
  const t=e.target,r=t.closest('[data-cp]');
+ if(t.id==='coPick'&&cpBack)return closeCoPick();
  if(r){const id=r.dataset.cp;closeCoPick();setCompany(id);store.co=id;save();return}
  if(t.closest('[data-cpclose]'))return closeCoPick();
  const nb=t.closest('[data-cpnear]');
@@ -3879,7 +3891,7 @@ PAGES.admin={title:'관리자',
   const d=t.closest('[data-adel]');if(d){const [k,id]=d.dataset.adel.split('|');if(delArm!=='a'+id){delArm='a'+id;drawPage(false);return true}d.disabled=true;
    const job=k==='review'?deleteReviewFull(allRev(id)||{id,co:CO}):k==='photo'?(()=>{const b=fs.writeBatch(db);b.delete(fs.doc(db,'photoData',id));b.delete(fs.doc(db,'photoMd',id));b.delete(fs.doc(db,'photos',id));return b.commit()})():fs.deleteDoc(fs.doc(db,col[k],id));
    job.then(()=>clearRpt(k,id)).then(()=>{delArm=null;toast('삭제했어요')}).catch(err=>{console.error(err);toast('삭제하지 못했어요');d.disabled=false});return true}
-  const ci=t.closest('[data-cardimg]');if(ci){lb.hidden=false;lb.innerHTML=`<img src="${esc(ci.src)}" alt=""><div class="lbbtns"><button data-lb="close">닫기</button></div>`;lbId=null;return true}
+  const ci=t.closest('[data-cardimg]');if(ci){lb.hidden=false;lb.innerHTML=`<button class="xb lbx" data-lb="close" aria-label="닫기">${IC_X}</button><img src="${esc(ci.src)}" alt=""><div class="lbbtns"><button data-lb="close">닫기</button></div>`;lbId=null;return true}
   const ued=t.closest('[data-uedit]');if(ued){openPage('uedit',ued.dataset.uedit);return true}
   const ap=t.closest('[data-capp]');if(ap){const uid=ap.dataset.capp,r=cardReqs.find(x=>x.uid===uid);if(!r)return true;ap.disabled=true;
    /* 운영자는 들어갈 회사를 고를 수 있음 (기본: 요청한 회사) */
