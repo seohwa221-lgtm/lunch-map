@@ -59,6 +59,18 @@ service cloud.firestore {
     function photoDoc(id) {
       return get(/databases/$(database)/documents/photos/$(id));
     }
+    // 구내식당(cafes)은 문서 이름이 caf-로 시작. 후기·사진의 pid가 가게인지 구내식당인지 이름으로 가림
+    function isCaf(pid) {
+      return pid is string && pid.matches('^caf-.*');
+    }
+    // 후기·사진이 붙는 곳(가게 또는 구내식당)의 회사
+    function spotCo(pid) {
+      return isCaf(pid) ? get(/databases/$(database)/documents/cafes/$(pid)).data.co : placeDoc(pid).data.co;
+    }
+    // 구내식당 후기·사진은 전체 공개 불가 (우리 회사만·나만 보기)
+    function cafVisOk(pid, vis) {
+      return !isCaf(pid) || vis in ['co', 'me'];
+    }
     function SUPER() {
       return ['eCz6kMRV6XWWYydBk6g5kGGOtR73', '1XBuKNV57ZbvqpZhhGcuR338eHQ2'];
     }
@@ -427,7 +439,7 @@ service cloud.firestore {
     }
     match /places/{id} {
       allow read: if true;   // 지도 둘러보기는 로그인 없이
-      allow create: if signedIn() && id.matches('^[A-Za-z0-9_-]{1,40}$')
+      allow create: if signedIn() && id.matches('^[A-Za-z0-9_-]{1,40}$') && !isCaf(id)
         && request.resource.data.keys().hasOnly(['name','cat','lng','lat','price','reserve','by','ts','uid','co','kid','kurl','hours','menu','parking','rinfo','memo','tags'])
         && request.resource.data.keys().hasAll(['cat','lng','lat','price','reserve','by','ts','uid','co'])
         && placeOk(request.resource.data)
@@ -470,6 +482,41 @@ service cloud.firestore {
       allow delete: if isOwner() || mod(resource.data.co);
     }
 
+    // ---------- 구내식당 (2026-12-17) ----------
+    // 회사 관리자가 근무지마다 등록. 그 회사 사람(시험 계정 포함)과 관리자만 읽음: 손님·다른 회사·전체 지도에는 안 나옴
+    // 후기·사진은 일반 가게처럼 pid = 구내식당 문서 이름, 공개 범위는 우리 회사만·나만 보기만(cafVisOk)
+    function cafOk(d, id) {
+      return d.keys().hasOnly(['co','site','name','lat','lng','hours','memo','uid','ts','cover','coverId'])
+        && d.keys().hasAll(['co','site','name','lat','lng','uid','ts'])
+        && id.matches('^caf-[a-z0-9]{4,16}$')
+        && d.co is string && exists(/databases/$(database)/documents/companies/$(d.co))
+        && str(d.name, 1, 30) && inKorea(d)
+        && str(d.get('hours', ''), 0, 60) && str(d.get('memo', ''), 0, 200)
+        && d.ts is int
+        && (d.site == d.co || (d.site is string && d.site.size() <= 60
+          && exists(/databases/$(database)/documents/sites/$(d.site))
+          && get(/databases/$(database)/documents/sites/$(d.site)).data.co == d.co));
+    }
+    match /cafes/{id} {
+      allow read: if (viewer() && resource.data.co == myCo()) || mod(resource.data.co);
+      allow create: if mod(request.resource.data.co) && cafOk(request.resource.data, id)
+        && !('cover' in request.resource.data) && !('coverId' in request.resource.data)
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if
+        // 관리자: 이름·근무지·위치·운영 시간·한마디 (회사는 못 바꿈)
+        (mod(resource.data.co) && changed().hasOnly(['site','name','lat','lng','hours','memo'])
+          && cafOk(request.resource.data, id))
+        // 같은 회사 누구나: 목록 그림을 이 구내식당의 실제 사진으로 맞추기(가게와 같은 방식)
+        || (signedIn() && resource.data.co == myCo() && changed().hasOnly(['cover','coverId'])
+          && str(request.resource.data.cover, 0, 30000) && str(request.resource.data.coverId, 0, 40)
+          && ((request.resource.data.coverId == '' && request.resource.data.cover == '')
+            || (exists(/databases/$(database)/documents/photos/$(request.resource.data.coverId))
+              && photoDoc(request.resource.data.coverId).data.pid == id
+              && photoDoc(request.resource.data.coverId).data.vis != 'me'
+              && photoDoc(request.resource.data.coverId).data.th == request.resource.data.cover)));
+      allow delete: if mod(resource.data.co);
+    }
+
     // ---------- 후기(리뷰) ----------
     match /reviews/{id} {
       allow read: if canSee(resource.data);
@@ -478,8 +525,9 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['pid','n','s','t','d','ts','uid','co','vis'])
         && str(request.resource.data.pid, 1, 40)
         && request.resource.data.co == myCo()
-        && placeDoc(request.resource.data.pid).data.co == myCo()
+        && spotCo(request.resource.data.pid) == myCo()
         && request.resource.data.vis in ['all', 'co', 'me']
+        && cafVisOk(request.resource.data.pid, request.resource.data.vis)
         && request.resource.data.n == myTeam()
         && request.resource.data.s is int && request.resource.data.s >= 1 && request.resource.data.s <= 5
         && str(request.resource.data.t, 2, 3000)
@@ -496,6 +544,7 @@ service cloud.firestore {
           && request.resource.data.uid == request.auth.uid
           && (!changed().hasAny(['n']) || request.resource.data.n == myTeam())
           && request.resource.data.vis in ['all', 'co', 'me']
+          && cafVisOk(resource.data.pid, request.resource.data.vis)
           && request.resource.data.s is int && request.resource.data.s >= 1 && request.resource.data.s <= 5
           && str(request.resource.data.t, 2, 3000))
         // 볼 수 있는 사람 누구나: 좋아요
@@ -548,8 +597,9 @@ service cloud.firestore {
             || (request.resource.data.k == 'pl' && !('rid' in request.resource.data)))
         && str(request.resource.data.pid, 1, 40)
         && request.resource.data.co == myCo()
-        && placeDoc(request.resource.data.pid).data.co == myCo()
+        && spotCo(request.resource.data.pid) == myCo()
         && request.resource.data.vis in ['all', 'co', 'me']
+        && cafVisOk(request.resource.data.pid, request.resource.data.vis)
         && jpeg(request.resource.data.th, 30000)
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.by == myTeam()
@@ -570,7 +620,8 @@ service cloud.firestore {
           && reviewDoc(request.resource.data.rid).data.pid == resource.data.pid)
         // 후기의 공개 범위를 바꾸면 첨부 사진도 같이
         || (isOwner() && changed().hasOnly(['vis', 'uid']) && request.resource.data.uid == request.auth.uid
-          && request.resource.data.vis in ['all', 'co', 'me']);
+          && request.resource.data.vis in ['all', 'co', 'me']
+          && cafVisOk(resource.data.pid, request.resource.data.vis));
       allow delete: if isOwner() || mod(resource.data.co);
     }
     match /photoData/{id} {
@@ -767,7 +818,7 @@ service cloud.firestore {
         && request.resource.data.pid is string && request.resource.data.pn is string
         && ((request.resource.data.pid == '' && str(request.resource.data.pn, 1, 30))
           || (str(request.resource.data.pid, 1, 60) && request.resource.data.pn == ''
-            && placeDoc(request.resource.data.pid).data.co == request.resource.data.co))
+            && spotCo(request.resource.data.pid) == request.resource.data.co))
         && request.resource.data.at is int
         && request.resource.data.at > request.time.toMillis() - 600000
         && request.resource.data.at < request.time.toMillis() + 18 * 3600000

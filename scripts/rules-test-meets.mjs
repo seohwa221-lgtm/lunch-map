@@ -14,6 +14,8 @@ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();const S=(p,v
  await S('sites/aumovio--seoul1',{co:'aumovio',name:'서울',addr:'서울',lat:37.5,lng:127.0,uid:'adm_a',ts:1});
  await S('sites/ahnlab-com--x1y2',{co:'ahnlab-com',name:'B2',addr:'',lat:37.3,lng:127.0,uid:'adm_b',ts:1});
  await S('places/k123',{co:'aumovio',cat:'한식',lat:36.5,lng:127.3,price:'',reserve:false,by:'x',ts:1,uid:'x',kid:'123'});
+ await S('cafes/caf-a1',{co:'aumovio',site:'aumovio',name:'구내식당',lat:36.5,lng:127.3,hours:'',memo:'',uid:'adm_a',ts:1});
+ await S('cafes/caf-b1',{co:'ahnlab-com',site:'ahnlab-com',name:'구내식당',lat:37.4,lng:127.1,hours:'',memo:'',uid:'adm_b',ts:1});
  await S('places/ahnlab-com_k9',{co:'ahnlab-com',cat:'한식',lat:37.4,lng:127.1,price:'',reserve:false,by:'x',ts:1,uid:'x',kid:'9'});
  for(const [uid,team] of Object.entries(U))await S('users/'+uid,{team,co:uid==='u_b'?'ahnlab-com':'aumovio',agree:1,ts:1});
  // 지난 모임, 가득 찬 모임, 취소된 모임
@@ -35,6 +37,9 @@ await T('A create meet (registered place, no name)',setDoc(doc(A,'meets/m2'),mt(
 await T('A create meet at other workplace site',setDoc(doc(A,'meets/m3'),mt({site:'aumovio--seoul1'})),true);
 await T('A registered place with stored name ✗',setDoc(doc(A,'meets/x1'),mt({pid:'k123',pn:'가게'})),false);
 await T('A other co place ✗',setDoc(doc(A,'meets/x2'),mt({pid:'ahnlab-com_k9',pn:''})),false);
+await T('A create meet at own cafeteria',setDoc(doc(A,'meets/m4'),mt({pid:'caf-a1',pn:''})),true);
+await T('A other co cafeteria ✗',setDoc(doc(A,'meets/x2c'),mt({pid:'caf-b1',pn:''})),false);
+await T('A missing cafeteria ✗',setDoc(doc(A,'meets/x3c'),mt({pid:'caf-zz',pn:''})),false);
 await T('A missing place ✗',setDoc(doc(A,'meets/x3'),mt({pid:'k999',pn:''})),false);
 await T('A no place at all ✗',setDoc(doc(A,'meets/x4'),mt({pn:''})),false);
 await T('A for other co ✗',setDoc(doc(A,'meets/x5'),mt({co:'ahnlab-com',site:'ahnlab-com'})),false);
