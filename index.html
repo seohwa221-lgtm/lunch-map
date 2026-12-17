@@ -83,7 +83,10 @@ body.v-detail .dice,body.v-bld .dice,body.v-kclu .dice,body.v-hq .dice,body.v-ad
 .pickbar{display:none;margin-top:8px;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;background:var(--ink);color:#fff;font-weight:600;box-shadow:var(--shadow)}
 .pbtns{display:flex;gap:6px;flex:none}.pickbar .ok{background:var(--brandG)!important;color:#fff}
 .cross{display:none;position:fixed;left:50%;z-index:4;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
-.pickpin{cursor:grab;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25));touch-action:none}.pickpin:active{cursor:grabbing}.pickpin i{display:none}
+.pickpin{pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}.pickpin i{display:none}
+/* 위치 고르기: 핀은 화면 가운데 그대로, 지도를 움직이는 동안 핀이 살짝 떠 있다가 멈추면 내려앉음 */
+.pickpin svg{display:block;transition:transform .15s}.pickpin.up svg{transform:translateY(-8px)}
+.pickpin::after{content:"";position:absolute;left:50%;bottom:-3px;width:10px;height:4px;margin-left:-5px;border-radius:50%;background:rgba(0,0,0,.35)}
 .cross i{position:absolute;left:50%;bottom:-4px;width:10px;height:4px;margin-left:-5px;border-radius:50%;background:rgba(0,0,0,.35)}
 
 .lbl.dim{opacity:.45}
@@ -1667,11 +1670,13 @@ const hqMk=new maplibregl.Marker({element:hqEl,anchor:'bottom-left',offset:[-21,
 hqEl.style.zIndex=5;
 const tmpEl=document.createElement('div');tmpEl.className='tmp';
 const tmpMk=new maplibregl.Marker({element:tmpEl});
-/* 위치 고르기용 핀: 화면이 아니라 지도 좌표에 붙어 있어서 확대·축소·이동해도 가리키는 곳이 그대로.
-   손가락으로 끌거나 지도를 눌러서 옮김 */
+/* 위치 고르기용 핀: 핀은 화면 가운데(시트를 뺀 지도 영역 가운데)에 그대로 있고, 지도를 끌거나 확대·축소해서 핀 아래로 위치를 맞춤.
+   지도를 누르면 그 곳이 핀 아래로 오게 지도가 움직임. 고른 위치 = 지금 지도 가운데 */
 const pickEl=document.createElement('div');pickEl.className='pickpin';pickEl.innerHTML=$('#cross').innerHTML;
-const pickMk=new maplibregl.Marker({element:pickEl,anchor:'bottom',draggable:true});
-pickMk.on('dragend',()=>{const l=pickMk.getLngLat();highlightBuilding([l.lng,l.lat])});
+const pickMk=new maplibregl.Marker({element:pickEl,anchor:'bottom'});
+const pickSync=()=>{if(!picking)return;const c=map.getCenter();pickMk.setLngLat(c)};
+map.on('move',()=>{if(!picking)return;pickSync();pickEl.classList.add('up')});
+map.on('moveend',()=>{if(!picking)return;pickSync();pickEl.classList.remove('up');const l=pickMk.getLngLat();highlightBuilding([l.lng,l.lat])});
 
 /* ---------- 같은 건물 가게 묶기 + 축소하면 가까운 핀 합치기 ----------
  1) 같은 건물: 카카오 도로명 주소가 같거나, 주소를 모를 때 12m 안에 있으면 핀 하나("3곳")로 묶음. 누르면 그 건물 가게 목록.
@@ -1983,7 +1988,7 @@ function highlightBuilding(ll){
 /* 지도 탭 */
 map.on('click',e=>{
  if(!picking)return;
- pickMk.setLngLat(e.lngLat);highlightBuilding([e.lngLat.lng,e.lngLat.lat]);
+ map.easeTo({center:e.lngLat,duration:350});
 });
 /* 출발지(HQ)가 바뀌면: 출발 마커·반경 링·가게 이동 시간 다시 계산 */
 let coPickDone=null;
@@ -1998,7 +2003,7 @@ function applyHQ(){
  if(map.getSource('rings'))map.getSource('rings').setData(ringsData());
  places.forEach(p=>{paintLabel(p);want(p,'car');want(p,'walk')});queueDeclutter();
 }
-function confirmPick(){
+function confirmPick(){pickSync();
  const {lng,lat}=pickMk.getLngLat();
  if(picking==='place'){draft.lng=+lng.toFixed(6);draft.lat=+lat.toFixed(6);tmpMk.setLngLat([lng,lat]).addTo(map);want(draft,'car');want(draft,'walk')}
  else if(picking==='co'){const f=coPickDone;coPickDone=null;const was=picking;endPick();if(f)f({lng:+lng.toFixed(6),lat:+lat.toFixed(6)});return}
@@ -2529,7 +2534,7 @@ function setMode(m){
 let tt;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),2400)}
 
 function startPick(kind,center){picking=kind;document.body.classList.add('picking');
- $('#pickMsg').textContent='핀을 끌거나 지도를 눌러 '+(kind==='hq'?'출발 위치':kind==='co'?'회사 출발 위치(정문 등)':'가게 입구')+'에 놓으세요';setSheet('mini');
+ $('#pickMsg').textContent='지도를 움직여 핀을 '+(kind==='hq'?'출발 위치':kind==='co'?'회사 출발 위치(정문 등)':'가게 입구')+'에 맞추세요';setSheet('mini');
  /* 핀 시작 위치: 카카오 검색 결과 > 이미 찍어 둔 위치 > (가게) 지금 보고 있는 지도 가운데 / (출발지) 현재 출발지.
     회사로 되돌아가지 않도록 지도는 그 자리에서 확대만 함 */
  const c0=map.getCenter();
