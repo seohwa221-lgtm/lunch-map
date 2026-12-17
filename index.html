@@ -95,6 +95,7 @@ body.picking .chips{display:none}
 .gmsw button.on{background:var(--ink);color:#fff}
 .lbl b .gcn{display:block;font-style:normal;font-size:9.5px;font-weight:800;line-height:1.15;color:var(--c);margin-top:1px;letter-spacing:-.2px}
 .lbl.sel b .gcn{color:#fff}
+.chips .csep{flex:0 0 1px;align-self:stretch;margin:7px 3px;background:rgba(16,24,40,.18);border-radius:1px}
 .chip.gc i{width:9px;height:9px;border-radius:50% 50% 50% 2px;transform:rotate(-45deg);display:inline-block;margin-right:5px}
 .gcb{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:var(--g);background:color-mix(in srgb,var(--g) 12%,#fff);border:1.5px solid color-mix(in srgb,var(--g) 35%,#fff);padding:3px 9px;border-radius:99px;white-space:nowrap;align-self:center}
 .gcb i{width:8px;height:8px;border-radius:50% 50% 50% 2px;transform:rotate(-45deg);background:var(--g)}
@@ -395,7 +396,8 @@ h2{font-weight:800;letter-spacing:-.025em}
 .phstrip .lk{position:absolute;right:6px;bottom:6px;padding:2px 7px;border-radius:9px;background:rgba(0,0,0,.55);color:#fff;font-size:11.5px;font-weight:700}
 .phstrip .lk.on{background:#e5484d}
 .phstrip .best{position:absolute;left:6px;top:6px;padding:2px 6px;border-radius:8px;background:#fee500;color:#191919;font-size:10.5px;font-weight:800}
-.phempty{width:100%;height:96px;border:1.5px dashed #d6d8de;border-radius:14px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--sub)}
+.phempty{width:100%;min-height:58px;border:1.5px dashed #d6d8de;border-radius:14px;background:#fff;display:flex;align-items:center;gap:12px;padding:10px 14px;text-align:left;color:var(--sub)}
+.phempty>div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .phempty b{font-size:14px;color:var(--ink)}.phempty small{font-size:12px}
 .resv{border:0}
 .resv.ok{background:#e8f6ee;color:#0e7a44}.resv.no{background:var(--soft);color:var(--sub)}
@@ -1279,7 +1281,7 @@ function visible(p){
  if(GM&&gmCo&&p.co!==gmCo)return false;
  if(query){const q=query.toLowerCase();if(!(p.name+p.cat+(p.menu||'')+(p.memo||'')).toLowerCase().includes(q))return false}
  if(filter==='all')return true;
- if(filter==='walk10')return getT(p,'walk').min<=10;
+ if(filter==='walk10')return GM||getT(p,'walk').min<=10;
  if(filter==='resv')return p.reserve;
  if(filter==='top')return avg(p)>=4.5;
  return p.cat===filter;
@@ -1338,8 +1340,8 @@ map.on('load',()=>{
  /* 도보 반경 링 */
  map.addSource('rings',{type:'geojson',data:ringsData()});
  /* 평소엔 숨기고 '걸어서 10분' 필터를 켰을 때만 옅게 보여 줌 (syncRings) */
- map.addLayer({id:'rings-fill',type:'fill',source:'rings',filter:['==',['get','k'],'area'],layout:{visibility:'none'},paint:{'fill-color':'#12a05a','fill-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.025]}},firstSym);
- map.addLayer({id:'rings-line',type:'line',source:'rings',filter:['==',['get','k'],'line'],layout:{visibility:'none'},paint:{'line-color':'#12a05a','line-width':1,'line-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.35],'line-dasharray':[3,3]}});
+ map.addLayer({id:'rings-fill',type:'fill',source:'rings',filter:['==',['get','k'],'area'],layout:{visibility:'none'},paint:{'fill-color':'#12a05a','fill-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.03]}},firstSym);
+ map.addLayer({id:'rings-line',type:'line',source:'rings',filter:['==',['get','k'],'line'],layout:{visibility:'none'},paint:{'line-color':'#12a05a','line-width':1.3,'line-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,0.5],'line-dasharray':[3,3]}});
  map.addLayer({id:'rings-label',type:'symbol',source:'rings',minzoom:13.6,filter:['==',['get','k'],'label'],layout:{visibility:'none','text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':11,'text-allow-overlap':true},paint:{'text-color':'#12a05a','text-opacity':.75,'text-halo-color':'#ffffff','text-halo-width':2}});
  syncRings();
  /* 카카오 주변 음식점·카페 점과 이름 (지도 줌 14 이상)
@@ -1502,7 +1504,7 @@ function applyTheme(layers){
   else if(l.type==='symbol'){set(id,'text-color','#5f5c55');set(id,'text-halo-color','#ffffff');set(id,'text-halo-width',1.6)}
  });
 }
-function syncRings(){const v=filter==='walk10'?'visible':'none';['rings-fill','rings-line','rings-label'].forEach(id=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',v)})}
+function syncRings(){const v=filter==='walk10'&&!GM?'visible':'none';['rings-fill','rings-line','rings-label'].forEach(id=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',v)})}
 function ringsData(){
  const f=[],R=[[5,'#12a05a'],[10,'#12a05a']];
  R.forEach(([m,c])=>{
@@ -1527,7 +1529,8 @@ function makeMarker(p){
  marks.set(p.id,{mk,el,wrap,p});paintLabel(p);
 }
 function paintLabel(p){
- const m=marks.get(p.id);if(!m)return;const t=getT(p,mode);
+ /* 늘 지금 목록의 가게로 그림: 길찾기 결과가 늦게 와서 예전 가게(이름 불러오기 전 '카카오 장소')로 덮어쓰지 않게 */
+ const m=marks.get(p.id);if(!m)return;p=m.p;const t=getT(p,mode);
  const g=GM&&p.co;m.el.style.setProperty('--c',g?coColor(p.co):CATS[p.cat]);m.el.innerHTML=`${p.cover?`<div class="pin photo"><img src="${esc(p.cover)}" alt=""></div>`:`<div class="pin">${ico(p.cat)}</div>`}<b>${esc(p.name)}${g?`<em class="gcn">${esc(coShort(p.co))}</em>`:''}</b><span>${mode==='car'?'차':'도보'} ${fmtMin(t.min)}${t.real?'':'~'}</span>`;
 }
 function rebuildMarkers(){marks.forEach(m=>m.mk.remove());marks.clear();places.forEach(makeMarker)}
@@ -1630,6 +1633,9 @@ function declutter(){
 
  const selL=selected&&marks.get(selected.id)?{pt:map.project([selected.lng,selected.lat]),p:selected}:null;
  let hqFar=z<12||(!!selected&&!isDesk());
+ /* 가게 핀이 출발 이름표를 가리면 이름표를 접어서 '출발' 글자가 핀 밑에 깔리지 않게 */
+ if(!hqFar){const hr=hp.x-21+hw,onLbl=pt=>pt.x+PH>hp.x+21&&pt.x-PH<hr&&pt.y-PW<hp.y-4&&pt.y>hp.y-40;
+  if([...shownS].some(p=>p!==selected&&onLbl(map.project([p.lng,p.lat])))||shownG.some(s=>onLbl(s.pt)))hqFar=true}
  if(selL&&!hqFar){const sw=fullW(selL.p)+70,sx=selL.pt.x+sw/2-PH,hx=hp.x+hw/2-21;if(Math.abs(sx-hx)<(sw+hw)/2+4&&Math.abs(selL.pt.y-hp.y)<44)hqFar=true}
  hl.classList.toggle('far',hqFar);
  /* 출발 핀·이름표에 가려지는 가게 핀은 출발 핀 위로 올려서 눌러지게 */
@@ -1874,7 +1880,7 @@ const body=$('#body');
 body.addEventListener('wheel',e=>{const st=e.target.closest('.phstrip');if(!st||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
  const max=st.scrollWidth-st.clientWidth;if(max<2)return;if((e.deltaY>0&&st.scrollLeft>=max-1)||(e.deltaY<0&&st.scrollLeft<=0))return;
  st.scrollLeft+=e.deltaY;e.preventDefault()},{passive:false});
-function renderChips(){if(typeof syncRings==='function')syncRings();const gco=GM?[...new Set(places.map(p=>p.co).filter(Boolean))].sort().map(id=>`<button class="chip gc ${gmCo===id?'on':''}" data-gc="${esc(id)}"><i style="background:${coColor(id)}"></i>${esc(coShort(id))}</button>`).join(''):'';$('#chips').innerHTML=gco+FILTERS.filter(([k])=>!(GM&&(k==='walk10'))).map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${CATS[k]?`<i style="background:${CATS[k]}"></i>`:''}${l}</button>`).join('');requestAnimationFrame(()=>typeof chipFade==='function'&&chipFade())}
+function renderChips(){if(typeof syncRings==='function')syncRings();const gco=GM?[...new Set(places.map(p=>p.co).filter(Boolean))].sort().map(id=>`<button class="chip gc ${gmCo===id?'on':''}" data-gc="${esc(id)}"><i style="background:${coColor(id)}"></i>${esc(coShort(id))}</button>`).join(''):'';$('#chips').innerHTML=gco+(gco?'<i class="csep" aria-hidden="true"></i>':'')+FILTERS.filter(([k])=>!(GM&&(k==='walk10'))).map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${CATS[k]?`<i style="background:${CATS[k]}"></i>`:''}${l}</button>`).join('');requestAnimationFrame(()=>typeof chipFade==='function'&&chipFade())}
 $('#chips').addEventListener('click',e=>{const g=e.target.closest('[data-gc]');if(g){gmCo=gmCo===g.dataset.gc?'':g.dataset.gc;renderChips();openPanel();if(view==='list')renderList();queueDeclutter();return}const b=e.target.closest('[data-f]');if(!b)return;/* 이미 고른 칩을 한 번 더 누르면 '전체'로 */filter=b.dataset.f===filter&&filter!=='all'?'all':b.dataset.f;renderChips();if(filter==='all')chipsEl.scrollTo({left:0,behavior:'smooth'});openPanel();if(view==='list')renderList();else if(view==='bld')renderBld();queueDeclutter()});
 $('#q').addEventListener('input',e=>{query=e.target.value.trim();syncQ();topSearchSchedule();if(!query&&!e.isTrusted&&!isDesk()&&!picking&&sheetState==='full')setSheet('mid');openPanel();
  /* 휴대폰: 검색 중엔 목록을 끝까지 펴서 키보드에 가려지지 않게 (카카오 결과까지 보이도록) */
@@ -2246,7 +2252,7 @@ function photosHTML(p){
  /* 상세 화면 위쪽(제목·별점 바로 아래)에 가로로 넘기는 사진 줄. 사진이 없으면 '첫 사진 올리기' 한 칸 */
  if(pho.pid!==p.id||!pho.ready)return `<div class="phstrip">${p.cover?`<span class="ph1"><img src="${esc(p.cover)}" alt=""></span>`:'<span class="sk"></span><span class="sk"></span>'}</div>`;
  const n=pho.list.length;
- if(!n)return `<button class="phempty" data-act="phadd" ${phBusy?'disabled':''}>${IC_CAM}<b>${phBusy?'올리는 중…':'아직 사진이 없어요'}</b><small>${phBusy?'':'첫 사진을 올려 주세요 · 목록 그림으로 쓰여요'}</small></button>`;
+ if(!n)return `<button class="phempty" data-act="phadd" ${phBusy?'disabled':''}>${IC_CAM}<div><b>${phBusy?'올리는 중…':'아직 사진이 없어요'}</b>${phBusy?'':'<small>첫 사진을 올려 주세요 · 목록 그림으로 쓰여요</small>'}</div></button>`;
  return `<div class="phhead"><b>사진 <small>${n}장</small></b><button data-act="phadd" ${phBusy?'disabled':''}>${phBusy?'올리는 중…':'+ 사진 올리기'}</button></div>
  <div class="phstrip ${n===1?'one':''}">${pho.list.map(x=>`<button data-ph="${esc(x.id)}"><img src="${esc(x.th)}" alt="" loading="lazy">${x===pubPhoto()&&x.lc>0?'<span class="best">대표</span>':x.vis==='me'?`<span class="best">${IC_ME}</span>`:''}<span class="lk ${x.likes.includes(me)?'on':''}">♥ ${x.lc}</span></button>`).join('')}</div>`;
 }
@@ -3069,6 +3075,8 @@ function setGM(on){
  on=!!on&&canRead();
  if(on===GM){gmPaint();return}
  GM=on;gmCo='';
+ /* '걸어서 10분'은 우리 회사 지도에만 있는 칩: 전체 지도로 가면 '전체'로 돌려 놓음 (칩이 없어 끌 수 없으니) */
+ if(GM&&filter==='walk10')filter='all';
  document.body.classList.toggle('gm',GM);
  if(view!=='list'){highlightBuilding(null);selected=null;clearRoute();tmpMk.remove();photosOff();view='list'}
  if(query){$('#q').value='';query='';syncQ();clearTimeout(ksT)}
