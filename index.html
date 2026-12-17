@@ -569,6 +569,8 @@ textarea,.field input{border:1px solid var(--line)}
 .lockbox .lkic{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:#f2542d}.lockbox .lkic svg{width:22px;height:22px}
 .lockbox .pill{margin-top:6px}
 .pgbody>.lockbox{margin:28px 16px}
+.cptop{display:flex;align-items:center;gap:10px;margin:14px 0 4px;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid #f0dcc6;font-size:13px;line-height:1.5;color:#5b4a3b}
+.cptop b{color:#231d17}.cptop button{flex:none;height:36px;padding:0 16px;border-radius:18px;background:#231d17;color:#fff;font-weight:800;font-size:13.5px}
 .copick{position:fixed;inset:0;z-index:60;overflow-y:auto;background:radial-gradient(1100px 560px at 90% -10%,#ffd9b8 0%,transparent 60%),radial-gradient(800px 480px at -10% 110%,#ffe9c7 0%,transparent 55%),#fbf3e6;-webkit-overflow-scrolling:touch}
 .copick .cpw{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 34px) 18px calc(env(safe-area-inset-bottom) + 28px)}
 .copick .cpe{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:#f2542d;background:#fff;padding:5px 11px;border-radius:99px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
@@ -2336,7 +2338,21 @@ function askLogin(then,why,force){
  if(gateView!=='signup'&&gateView!=='reset')gateView='login';
  checkAccess();
 }
-function closeGate(){gateWant=false;pendingAct=null;gate.hidden=true;if(coPickNeed()&&!member())openCoPick()}
+function closeGate(){gateWant=false;pendingAct=null;gate.hidden=true;if(coPickNeed()&&!member()&&!hasAccount())openCoPick()}
+/* 로그인한 메일 계정이 있는지 (인증 전 포함). 이런 사람에게는 손님용 회사 고르기 화면을 띄우지 않음 */
+function hasAccount(){const u=cloud&&cloud.auth&&cloud.auth.currentUser;return !!(u&&!u.isAnonymous&&u.email)}
+/* 회사 메일 계정: 인증 전이라도 그 메일 도메인 회사 지도를 바로 보여 줌 */
+async function showMailCo(){
+ const u=cloud&&cloud.auth&&cloud.auth.currentUser;if(!u||u.isAnonymous||!isCompanyMail(u.email)||urlCo)return;
+ try{const d=await cloud.fs.getDoc(cloud.fs.doc(cloud.db,'domains',mailDom(u.email)));if(d.exists()&&d.data().co!==CO&&!member()){if(cpOpen)closeCoPick();setCompany(d.data().co)}}catch(e){console.warn(e)}
+}
+/* 다른 탭에서 인증 메일 링크를 누르고 돌아오면, 버튼을 안 눌러도 인증을 확인해서 바로 이어감 */
+let verChk=0,finishAsk=false;
+async function recheckVerify(){
+ const u=cloud&&cloud.auth&&cloud.auth.currentUser;if(!u||u.isAnonymous||u.emailVerified||Date.now()-verChk<3000)return;verChk=Date.now();
+ try{await u.reload();if(u.emailVerified){await u.getIdToken(true);checkAccess()}}catch(e){console.warn(e)}
+}
+addEventListener('focus',()=>recheckVerify());document.addEventListener('visibilitychange',()=>{if(!document.hidden)recheckVerify()});
 /* 로그인 뒤 같은 버튼을 다시 눌러 하던 동작을 이어감.
  파일 고르기 창은 브라우저가 '사람이 직접 누른 직후'에만 열어 주므로, 사진 버튼은 한 번 더 눌러 달라고 안내 */
 function resumeAct(act){
@@ -2434,7 +2450,7 @@ function renderGate(){
   <label class="field"><span>주소 <small>(선택)</small></span><input id="gCoAddr" maxlength="60" placeholder="예: 경기 성남시 분당구 ..." value="${esc(gateCo.addr)}"></label>
   <div class="field"><span>출발 위치</span><button class="locbtn ${gateCo.ll?'set':''}" data-g="copick">${IC.pin}${gateCo.ll?`위치 지정됨 · ${gateCo.ll.lat.toFixed(4)}, ${gateCo.ll.lng.toFixed(4)}`:'지도에서 회사 위치 찍기'}</button></div>${msg}
   <button class="btn pri" data-g="docoreg" ${gateBusy?'disabled':''}>우리 회사 지도 만들기</button>
-  <div class="glinks"><button data-g="join">뒤로</button><button data-g="logout">다른 메일로 로그인</button></div>`;return}
+  <div class="glinks"><button data-g="join">우리 회사 지도가 이미 있어요 (초대·명함)</button><button data-g="logout">다른 메일로 로그인</button></div>`;return}
  if(gateView==='reset'){
   gbody.innerHTML=`${mailF}${msg}<button class="btn pri" data-g="doreset" ${gateBusy?'disabled':''}>비밀번호 재설정 메일 받기</button><div class="glinks"><button data-g="login">로그인으로 돌아가기</button></div>`;return}
  const up=gateView==='signup';
@@ -2507,13 +2523,13 @@ gate.addEventListener('click',async e=>{
  gateBusy=true;renderGate();
  try{
   if(/dologin|dosignup/.test(g))await au.setPersistence(auth,store.autoLogin===false?au.browserSessionPersistence:au.browserLocalPersistence);
-  if(g==='dologin'){await au.signInWithEmailAndPassword(auth,mail,pw);gateBusy=false;gatePw='';return checkAccess()}
+  if(g==='dologin'){await au.signInWithEmailAndPassword(auth,mail,pw);gateBusy=false;gatePw='';if(cpOpen)closeCoPick();showMailCo();return checkAccess()}
   if(g==='dosignup'){
    const cur=auth.currentUser;let cred;
    /* 예전에 익명으로 쓴 글이 있으면 같은 계정 번호를 이어받아 계속 고칠 수 있게 연결 */
    if(cur&&cur.isAnonymous)cred=await au.linkWithCredential(cur,au.EmailAuthProvider.credential(mail,pw));
    else cred=await au.createUserWithEmailAndPassword(auth,mail,pw);
-   await au.sendEmailVerification(cred.user);gateBusy=false;gatePw='';return checkAccess()}
+   await au.sendEmailVerification(cred.user);gateBusy=false;gatePw='';if(cpOpen)closeCoPick();showMailCo();return checkAccess()}
   if(g==='doreset'){await au.sendPasswordResetEmail(auth,mail);gateBusy=false;return setGate('login','재설정 메일을 보냈어요. 메일에서 새 비밀번호를 정한 뒤 로그인해 주세요',true)}
   if(g==='resend'){await au.sendEmailVerification(auth.currentUser);gateBusy=false;return setGate('verify','인증 메일을 다시 보냈어요',true)}
   if(g==='checkverify'){
@@ -2593,6 +2609,12 @@ function checkAccess(msg,ok){
  if(u&&!u.isAnonymous&&isDisposable(u.email)){cloud.au.signOut(cloud.auth).catch(console.error);if(gateWant)setGate('login','일회용 메일 계정은 쓸 수 없어요');return}
  /* 예전부터 쓰던 사람(이름은 있고 개인정보 동의만 없음): 들어오자마자 동의 화면을 한 번 띄움 */
  if(good&&!m&&cloud.co&&cloud.profile&&cloud.profile.team&&!cloud.profile.agree&&!agreeAsked){agreeAsked=true;gateWant=true}
+ /* 새로 열었을 때 가입을 덜 마친 계정(인증 전·회사 등록 전·이름 전)이면 다음 단계 화면을 바로 보여 줌 */
+ if(finishAsk&&u&&!u.isAnonymous){
+  if(m)finishAsk=false;
+  else if(!good){if(!u.emailVerified&&!isDisposable(u.email)){finishAsk=false;gateWant=true;gateIntro=false}}
+  else if(cloud.co!==undefined&&cloud.profile!==undefined){finishAsk=false;gateWant=true;gateIntro=false}
+ }
  if(!gateWant){gate.hidden=true;return}
  if(m){                       /* 로그인 끝: 창을 닫고 하던 동작 이어가기 */
   gateWant=false;gate.hidden=true;const f=pendingAct;pendingAct=null;
@@ -2600,7 +2622,8 @@ function checkAccess(msg,ok){
  gate.hidden=false;
  if(good){
   if(cloud.co===undefined||cloud.profile===undefined)return setGate('wait');  /* 내 회사·정보 불러오는 중 */
-  if(cloud.co===null)return /^(join|card|conew)$/.test(gateView)?renderGate():setGate('join');  /* 아직 회사가 없음: 초대·명함 인증·회사 등록 */
+  /* 아직 회사가 없음: 회사 메일이면 바로 '우리 회사 등록', 개인 메일이면 초대·명함 인증 고르기 */
+  if(cloud.co===null)return /^(join|card|conew)$/.test(gateView)?renderGate():setGate(isCompanyMail(u&&u.email)?'conew':'join');
   return gateView==='team'?renderGate():setGate('team');                       /* 이름 정하기 + 개인정보 동의 */
  }
  if(u&&!u.isAnonymous&&!u.emailVerified)return setGate('verify',msg,ok);
@@ -3565,10 +3588,11 @@ function openCoPick(back){
  el.innerHTML=`<div class="cpw"><span class="cpe">${IC.pin}회사별 점심 지도</span>
  <h1>어느 회사 <em>맛집</em>을<br>볼까요?</h1>
  <p class="cpl">회사마다 동료들이 직접 모은 점심 맛집 지도가 있어요. 회사를 고르면 그 회사에서 가까운 맛집과 이동 시간을 보여 드려요.</p>
+ <div class="cptop"><span>회사 메일이 있으면 고르지 않아도 돼요. 로그인하면 <b>우리 회사 지도</b>로 바로 들어가요.</span><button data-cplogin="login">로그인</button></div>
  <div class="cps"><input id="cpQ" type="search" placeholder="회사 이름·지역 검색" value="${esc(cpQ)}" autocomplete="off"><button data-cpnear="1" class="${cpNear?'on':''}">${IC.pin}가까운 순</button></div>
  <div class="cpmsg" id="cpMsg"></div><div class="cplist" id="cpList"></div>
- <div class="cpf"><b>우리 회사가 없나요?</b>회사 메일로 가입하면 회사를 등록하고 바로 우리 회사 지도를 만들 수 있어요. 동료들의 후기·사진은 로그인하면 볼 수 있어요.
- <div class="btns"><button data-cplogin="login">회사 메일로 로그인</button><button class="sub" data-cplogin="signup">가입하고 회사 등록</button></div></div>
+ <div class="cpf"><b>처음이세요?</b>회사 메일로 가입하면 고를 필요 없이 그 회사 지도로 바로 들어가요. 아직 우리 회사 지도가 없으면 가입하면서 바로 만들 수 있어요. 동료들의 후기·사진은 로그인하면 볼 수 있어요.
+ <div class="btns"><button data-cplogin="login">회사 메일로 로그인</button><button class="sub" data-cplogin="signup">회사 메일로 가입하기</button></div></div>
  ${cpBack?'<button class="cpx" data-cpclose="1">닫기</button>':''}</div>`;
  paintCoPick();loadCoCounts();
 }
@@ -4014,7 +4038,9 @@ async function initCloud(){
    /* 초대 링크로 들어왔으면 초대 안내부터 */
    if(store.inv)showInvite();
    /* 로그인 안 했거나, 예전 익명·인증 전 계정만 남아 있으면 손님 */
-   else if(!(u&&!u.isAnonymous&&u.emailVerified)&&coPickNeed())openCoPick()}checkAccess()});
+   else if(!hasAccount()&&coPickNeed())openCoPick();
+   /* 가입만 하고 인증 전인 계정: 이 기기에 남은 정보가 '인증 전'일 수 있어 서버에서 다시 확인 */
+   if(hasAccount()){finishAsk=true;showMailCo();if(!u.emailVerified)recheckVerify()}}checkAccess()});
  }catch(e){console.error(e);cloud=null;cloudState='error';render()}
 }
 
