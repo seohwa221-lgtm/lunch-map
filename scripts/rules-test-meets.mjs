@@ -2,7 +2,7 @@
 // 실행: npm i firebase-tools@14 @firebase/rules-unit-testing firebase@11 --legacy-peer-deps && npx firebase emulators:exec --only firestore --project demo-gm 'node scripts/rules-test-meets.mjs'
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
 import {readFileSync} from 'fs';
-import {collection,query,where,getDocs,getDoc,doc,setDoc,updateDoc,deleteDoc,addDoc,deleteField} from 'firebase/firestore';
+import {collection,query,where,getDocs,getDoc,doc,setDoc,updateDoc,deleteDoc,addDoc,deleteField,arrayUnion,arrayRemove} from 'firebase/firestore';
 const env=await initializeTestEnvironment({projectId:'demo-gm',firestore:{rules:readFileSync(new URL('../firestore.rules',import.meta.url),'utf8'),host:'127.0.0.1',port:8080}});
 const SUPER='eCz6kMRV6XWWYydBk6g5kGGOtR73';
 const NOW=Date.now(),DAY=new Date(NOW+9*3600e3).toISOString().slice(0,10);
@@ -23,6 +23,7 @@ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();const S=(p,v
  await S('meets/old',{...base,at:NOW-3600e3,max:4,ms:{u_a2:U.u_a2}});
  await S('meets/full',{...base,at:NOW+3600e3,max:2,ms:{u_a2:U.u_a2,u_a3:U.u_a3}});
  await S('meets/gone',{...base,at:NOW+3600e3,max:4,ms:{u_a2:U.u_a2},cx:true});
+ await S('meets/m9u',{...base,uid:'u_a',n:U.u_a,at:NOW+3600e3,max:4,ms:{u_a:U.u_a}});
  await S('meets/bco',{...base,co:'ahnlab-com',site:'ahnlab-com',uid:'u_b',n:U.u_b,at:NOW+3600e3,max:4,ms:{u_b:U.u_b}});
 });
 const ctx=(uid,email)=>env.authenticatedContext(uid,{email,email_verified:true}).firestore();
@@ -95,6 +96,27 @@ await T('A3 delete A meet ✗',deleteDoc(doc(A3,'meets/m2')),false);
 await T('B admin? deletes A meet ✗',deleteDoc(doc(B,'meets/m2')),false);
 await T('admin A deletes own co meet',deleteDoc(doc(AD,'meets/m3')),true);
 await T('host deletes',deleteDoc(doc(A,'meets/m2')),true);
+// 등록 안 된 카카오 가게(kid·kq만), 참여자 목록(us) (2026-12-18)
+await T('A create kakao place meet (kid+kq)',setDoc(doc(A,'meets/k1'),mt({pn:'',kid:'27165231',kq:'칼국수',us:['u_a']})),true);
+await T('A kakao meet with stored name ✗',setDoc(doc(A,'meets/kx1'),mt({pn:'맛나당',kid:'27165231',kq:'칼국수'})),false);
+await T('A kakao meet + pid ✗',setDoc(doc(A,'meets/kx2'),mt({pid:'k123',pn:'',kid:'27165231',kq:'칼국수'})),false);
+await T('A kakao meet bad id ✗',setDoc(doc(A,'meets/kx3'),mt({pn:'',kid:'abc',kq:'칼국수'})),false);
+await T('A kakao meet no query ✗',setDoc(doc(A,'meets/kx4'),mt({pn:'',kid:'27165231',kq:''})),false);
+await T('A kakao meet long query ✗',setDoc(doc(A,'meets/kx5'),mt({pn:'',kid:'27165231',kq:'가'.repeat(31)})),false);
+await T('A kakao meet with coords ✗',setDoc(doc(A,'meets/kx6'),mt({pn:'',kid:'27165231',kq:'칼국수',lat:36.5})),false);
+await T('A free text + kq ✗',setDoc(doc(A,'meets/kx7'),mt({kq:'국밥'})),false);
+await T('A us with others ✗',setDoc(doc(A,'meets/kx8'),mt({us:['u_a','u_a2']})),false);
+await T('A us someone else ✗',setDoc(doc(A,'meets/kx9'),mt({us:['u_a2']})),false);
+await T('A2 join k1 with us',updateDoc(doc(A2,'meets/k1'),{'ms.u_a2':U.u_a2,us:arrayUnion('u_a2')}),true);
+await T('A3 join k1 us adds other ✗',updateDoc(doc(A3,'meets/k1'),{'ms.u_a3':U.u_a3,us:['u_a','u_a2','u_a3','u_a4']}),false);
+await T('A3 join k1 us drops host ✗',updateDoc(doc(A3,'meets/k1'),{'ms.u_a3':U.u_a3,us:['u_a2','u_a3']}),false);
+await T('A3 only edits us ✗',updateDoc(doc(A3,'meets/k1'),{us:arrayUnion('u_a3')}),false);
+await T('A2 leave k1 with us',updateDoc(doc(A2,'meets/k1'),{'ms.u_a2':deleteField(),us:arrayRemove('u_a2')}),true);
+await T('A2 rejoin k1 old client (ms only)',updateDoc(doc(A2,'meets/k1'),{'ms.u_a2':U.u_a2}),true);
+await T('A4 join old meet (no us) fills us',updateDoc(doc(A4,'meets/m9u'),{'ms.u_a4':U.u_a4,us:['u_a','u_a4']}),true);
+await T('A2 lists own history',getDocs(query(collection(A2,'meets'),where('co','==','aumovio'),where('us','array-contains','u_a2'))),true);
+await T('B lists A co history ✗',getDocs(query(collection(B,'meets'),where('co','==','aumovio'),where('us','array-contains','u_a2'))),false);
+await T('A2 history without co ✗',getDocs(query(collection(A2,'meets'),where('us','array-contains','u_a2'))),false);
 // 알림: 참여하면 모집한 사람에게, 취소하면 참여자에게
 await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),'meets/m9'),mt({ms:{u_a:U.u_a,u_a3:U.u_a3}}))});
 const nt=(from,to,k,rid,x={})=>({to,from,n:U[from],k,rid,t:'12:00',ts:NOW,read:false,...x});

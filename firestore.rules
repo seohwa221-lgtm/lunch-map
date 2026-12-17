@@ -802,6 +802,8 @@ service cloud.firestore {
     // ---------- 점심 같이 먹기 모집 (2026-12-17) ----------
     // 같은 회사 사람만 보고 참여. 모집한 사람(uid)도 ms(참여자 계정 → 표시 이름)에 들어 있고, max = 모집한 사람 포함 전체 인원
     // 카카오에서 고른 가게(pid)면 가게 이름은 저장하지 않음(pn = '', 카카오 정책). 직접 적은 곳만 pn에 이름
+    // 등록 안 된 카카오 가게(2026-12-18): kid(카카오 장소 ID, 숫자)와 kq(찾을 때 쓴 검색어)만 저장. 이름·주소·좌표는 저장 안 함
+    // us(2026-12-18): 참여자 계정 목록(ms의 계정과 똑같아야 함). 마이페이지 '지난 점심 모임'에서 내 모임을 찾는 데 씀
     // 참여·나가기는 본인 한 명만, 모임 시각 10분 뒤까지. 모집한 사람은 취소(cx)·삭제, 관리자는 삭제
     function meetDoc(id) {
       return get(/databases/$(database)/documents/meets/$(id));
@@ -811,13 +813,18 @@ service cloud.firestore {
         && signedIn() && resource.data.co == myCo();
     }
     function meetMs() {
-      return changed().hasOnly(['ms']) && request.resource.data.ms is map
-        && request.resource.data.ms.diff(resource.data.ms).affectedKeys() == [request.auth.uid].toSet();
+      return changed().hasOnly(['ms', 'us']) && request.resource.data.ms is map
+        && request.resource.data.ms.diff(resource.data.ms).affectedKeys() == [request.auth.uid].toSet()
+        && (!('us' in changed()) || meetUs(request.resource.data));
+    }
+    // us = ms의 계정 목록 (중복 없이)
+    function meetUs(d) {
+      return d.us is list && d.us.size() == d.ms.size() && d.us.toSet() == d.ms.keys().toSet();
     }
     match /meets/{id} {
       allow read: if (viewer() && resource.data.co == myCo()) || mod(resource.data.co);
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['co','site','uid','n','pid','pn','at','day','max','ms','t','cx','ts'])
+        && request.resource.data.keys().hasOnly(['co','site','uid','n','pid','pn','kid','kq','at','day','max','ms','us','t','cx','ts'])
         && request.resource.data.co == myCo()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.n == myTeam()
@@ -827,9 +834,15 @@ service cloud.firestore {
             && exists(/databases/$(database)/documents/sites/$(request.resource.data.site))
             && get(/databases/$(database)/documents/sites/$(request.resource.data.site)).data.co == request.resource.data.co))
         && request.resource.data.pid is string && request.resource.data.pn is string
-        && ((request.resource.data.pid == '' && str(request.resource.data.pn, 1, 30))
+        && ((request.resource.data.pid == '' && str(request.resource.data.pn, 1, 30)
+            && !('kid' in request.resource.data) && !('kq' in request.resource.data))
           || (str(request.resource.data.pid, 1, 60) && request.resource.data.pn == ''
-            && spotCo(request.resource.data.pid) == request.resource.data.co))
+            && !('kid' in request.resource.data) && !('kq' in request.resource.data)
+            && spotCo(request.resource.data.pid) == request.resource.data.co)
+          || (request.resource.data.pid == '' && request.resource.data.pn == ''
+            && request.resource.data.kid is string && request.resource.data.kid.matches('^[0-9]{1,20}$')
+            && str(request.resource.data.kq, 1, 30)))
+        && (!('us' in request.resource.data) || request.resource.data.us == [request.auth.uid])
         && request.resource.data.at is int
         && request.resource.data.at > request.time.toMillis() - 600000
         && request.resource.data.at < request.time.toMillis() + 18 * 3600000
