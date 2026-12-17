@@ -139,10 +139,10 @@ service cloud.firestore {
         && d.dept.matches('^[가-힣A-Za-z0-9 ()&/._-]{1,30}$')
         && d.team == d.dept + ' · ' + d.nm;
     }
-    // 알림 설정: users.np = {like, comment, follow, meet, push} (true/false만)
+    // 알림 설정: users.np = {like, comment, follow, meet, dm, push} (true/false만)
     function npOk() {
       return !('np' in request.resource.data) || (request.resource.data.np is map
-        && request.resource.data.np.keys().hasOnly(['like','comment','follow','meet','push']));
+        && request.resource.data.np.keys().hasOnly(['like','comment','follow','meet','dm','push']));
     }
     function isSuper() {
       return request.auth != null && request.auth.uid in SUPER();
@@ -879,8 +879,8 @@ service cloud.firestore {
         && request.resource.data.to != request.auth.uid
         && str(request.resource.data.to, 1, 40)
         && request.resource.data.n == myTeam()
-        && request.resource.data.k in ['follow','comment','like','clike','meet','meetx']
-        && str(request.resource.data.get('rid', ''), 0, 40)
+        && request.resource.data.k in ['follow','comment','like','clike','meet','meetx','dm']
+        && str(request.resource.data.get('rid', ''), 0, 80)
         // 실제 일어난 일에 대해서만: 내가 그 사람을 팔로우했거나, 그 사람이 쓴 후기·댓글에 반응했을 때
         && ((request.resource.data.k == 'follow'
               && exists(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + request.resource.data.to)))
@@ -895,13 +895,126 @@ service cloud.firestore {
           || (request.resource.data.k == 'meetx' && str(request.resource.data.get('rid', ''), 1, 40)
               && meetDoc(request.resource.data.rid).data.uid == request.auth.uid
               && meetDoc(request.resource.data.rid).data.cx == true
-              && request.resource.data.to in meetDoc(request.resource.data.rid).data.ms))
+              && request.resource.data.to in meetDoc(request.resource.data.rid).data.ms)
+          // 메시지: 두 사람의 대화방이 있고, 받는 사람이 나를 차단하지 않았을 때 (rid = 대화방 번호)
+          || (request.resource.data.k == 'dm' && str(request.resource.data.get('rid', ''), 3, 80)
+              && request.resource.data.rid == dmId(request.auth.uid, request.resource.data.to)
+              && exists(/databases/$(database)/documents/dms/$(request.resource.data.rid))
+              && !dmBlocked(request.auth.uid, request.resource.data.to)))
         && str(request.resource.data.get('t', ''), 0, 80)
         && request.resource.data.ts is int
         && request.resource.data.read == false;
       allow update: if request.auth != null && resource.data.to == request.auth.uid
         && changed().hasOnly(['read']) && request.resource.data.read == true;
       allow delete: if request.auth != null && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+    }
+
+    // ---------- 1:1 메시지 (2026-12-17) ----------
+    // dms/{작은uid_큰uid}: 대화방. u(두 사람, 정렬) co(회사) ts(마지막 메시지 시각, 서버 시각) lt(미리보기 80자) lf(마지막 보낸 사람)
+    //   lm(마지막 메시지 번호) n({uid: 안 읽은 수})
+    // dms/{대화방}/m/{번호}: 메시지. uid(보낸 사람) t(1~1000자) ts(서버 시각). 고치기·지우기 없음
+    // - 두 사람만 읽음. 운영자·회사 관리자도 못 읽음(아래 규칙에 예외 없음)
+    // - 같은 회사 사람끼리만 새 대화를 시작. 보낼 때마다 보내는 사람이 아직 그 회사 사람이어야 함
+    // - 메시지와 대화방 갱신은 한 묶음(batch)으로만: 대화방의 lm·ts가 새 메시지와 같아야 하고, 안 읽은 수는 상대 쪽만 1 늘림
+    // - 어느 한쪽이 차단(blocks/{차단한사람_상대})했으면 양쪽 다 못 보냄
+    function dmId(a, b) {
+      return a < b ? a + '_' + b : b + '_' + a;
+    }
+    function dmBlocked(a, b) {
+      return exists(/databases/$(database)/documents/blocks/$(a + '_' + b))
+        || exists(/databases/$(database)/documents/blocks/$(b + '_' + a));
+    }
+    function dmPeer(u) {
+      return u[0] == request.auth.uid ? u[1] : u[0];
+    }
+    // 이 대화방 묶음 저장에서 내가 만든 새 메시지(lm)가 있고 시각이 같은지
+    function dmMsgAfter(cid, d) {
+      return str(d.lm, 1, 40)
+        && existsAfter(/databases/$(database)/documents/dms/$(cid)/m/$(d.lm))
+        && getAfter(/databases/$(database)/documents/dms/$(cid)/m/$(d.lm)).data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/dms/$(cid)/m/$(d.lm)).data.ts == request.time
+        && d.ts == request.time && d.lf == request.auth.uid && str(d.lt, 0, 80);
+    }
+    match /dms/{cid} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.u;
+      // 첫 메시지와 같이 대화방 만들기
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['u','co','ts','lt','lf','lm','n'])
+        && request.resource.data.u is list && request.resource.data.u.size() == 2
+        && request.auth.uid in request.resource.data.u
+        && str(request.resource.data.u[0], 1, 128) && str(request.resource.data.u[1], 1, 128)
+        && request.resource.data.u[0] < request.resource.data.u[1]
+        && cid == request.resource.data.u[0] + '_' + request.resource.data.u[1]
+        && request.resource.data.co == myCo()
+        && coMemberOf(dmPeer(request.resource.data.u), request.resource.data.co)
+        && !dmBlocked(request.resource.data.u[0], request.resource.data.u[1])
+        && dmMsgAfter(cid, request.resource.data)
+        && request.resource.data.n is map
+        && request.resource.data.n.keys().hasOnly(request.resource.data.u)
+        && request.resource.data.n[dmPeer(request.resource.data.u)] == 1
+        && request.resource.data.n.get(request.auth.uid, 0) == 0;
+      // 메시지 보내기: 마지막 메시지·미리보기 바꾸고 상대의 안 읽은 수 +1 (내 안 읽은 수는 그대로 또는 0)
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.u
+        && changed().hasOnly(['ts','lt','lf','lm','n'])
+        && request.resource.data.u == resource.data.u && request.resource.data.co == resource.data.co
+        && myCo() == resource.data.co
+        && get(/databases/$(database)/documents/users/$(dmPeer(resource.data.u))).data.co == resource.data.co
+        && !dmBlocked(resource.data.u[0], resource.data.u[1])
+        && dmMsgAfter(cid, request.resource.data)
+        && request.resource.data.n is map
+        && request.resource.data.n.keys().hasOnly(resource.data.u)
+        && request.resource.data.n.get(dmPeer(resource.data.u), 0) == resource.data.n.get(dmPeer(resource.data.u), 0) + 1
+        && request.resource.data.n.get(request.auth.uid, 0) in [0, resource.data.n.get(request.auth.uid, 0)];
+      // 읽음: 내 안 읽은 수만 0으로
+      allow update: if request.auth != null
+        && request.auth.uid in resource.data.u
+        && changed().hasOnly(['n'])
+        && request.resource.data.n is map
+        && request.resource.data.n.keys().hasOnly(resource.data.u)
+        && request.resource.data.n.get(request.auth.uid, 0) == 0
+        && request.resource.data.n.get(dmPeer(resource.data.u), 0) == resource.data.n.get(dmPeer(resource.data.u), 0);
+      match /m/{mid} {
+        allow read: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/dms/$(cid)).data.u;
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['uid','t','ts'])
+          && request.resource.data.uid == request.auth.uid
+          && str(request.resource.data.t, 1, 1000)
+          && request.resource.data.ts == request.time
+          && request.auth.uid in getAfter(/databases/$(database)/documents/dms/$(cid)).data.u
+          && getAfter(/databases/$(database)/documents/dms/$(cid)).data.lm == mid;
+      }
+    }
+    // 차단: blocks/{나_상대}. 나만 만들고·읽고·지움 (상대는 차단됐는지 알 수 없음, 규칙의 exists로만 확인)
+    match /blocks/{bid} {
+      allow read, delete: if request.auth != null && resource.data.a == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['a','b','ts'])
+        && request.resource.data.a == request.auth.uid
+        && str(request.resource.data.b, 1, 128)
+        && request.resource.data.b != request.auth.uid
+        && bid == request.auth.uid + '_' + request.resource.data.b
+        && request.resource.data.ts is int;
+    }
+    // 메시지 신고에 붙이는 내용: dmRpts/{신고한사람_메시지번호}. 신고한 사람이 '보여 주기'를 고른 그 메시지 한 개만.
+    // 규칙이 실제 메시지와 글자·보낸 사람이 같은지 확인함. 읽기: 신고한 본인·그 회사 관리자·운영자
+    match /dmRpts/{rid} {
+      allow read: if request.auth != null
+        && (resource.data.uid == request.auth.uid || mod(resource.data.co));
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','who','co','c','m','q','ts'])
+        && request.resource.data.uid == request.auth.uid
+        && str(request.resource.data.c, 3, 260) && str(request.resource.data.m, 1, 40)
+        && rid == request.auth.uid + '_' + request.resource.data.m
+        && request.resource.data.co == myCo()
+        && request.auth.uid in get(/databases/$(database)/documents/dms/$(request.resource.data.c)).data.u
+        && request.resource.data.who == dmPeer(get(/databases/$(database)/documents/dms/$(request.resource.data.c)).data.u)
+        && get(/databases/$(database)/documents/dms/$(request.resource.data.c)/m/$(request.resource.data.m)).data.uid == request.resource.data.who
+        && get(/databases/$(database)/documents/dms/$(request.resource.data.c)/m/$(request.resource.data.m)).data.t == request.resource.data.q
+        && request.resource.data.ts is int;
+      allow delete: if request.auth != null
+        && (resource.data.uid == request.auth.uid || mod(resource.data.co));
     }
 
     match /{document=**} {

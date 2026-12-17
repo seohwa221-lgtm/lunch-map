@@ -72,7 +72,7 @@ const fresh = (await query({
 console.log(`새 알림 ${fresh.length}개`);
 if (!fresh.length) process.exit(0);
 
-const KIND = { like: 'like', clike: 'like', comment: 'comment', follow: 'follow', meet: 'meet', meetx: 'meet' };
+const KIND = { like: 'like', clike: 'like', comment: 'comment', follow: 'follow', meet: 'meet', meetx: 'meet', dm: 'dm' };
 const markSent = n => api('PATCH', `/notifs/${n.id}?updateMask.fieldPaths=p&currentDocument.exists=true`, { fields: { p: { booleanValue: true } } }).catch(e => console.warn('표시 실패', n.id, e.message));
 function message(n) {
   const who = (n.n || '동료').slice(0, 20);
@@ -81,6 +81,8 @@ function message(n) {
   if (n.k === 'like') return { title: '좋아요', body: `${who}님이 회원님의 후기를 좋아해요`, url: APP_URL + (n.rid ? '#/post/' + n.rid : '#/notifs') };
   if (n.k === 'meet') return { title: '점심 모임', body: `${who}님이 ${(n.t || '').slice(0, 10)} 점심 모임에 참여했어요`, url: APP_URL + '#/meet' + (n.rid ? '/' + n.rid : '') };
   if (n.k === 'meetx') return { title: '점심 모임 취소', body: `${who}님이 ${(n.t || '').slice(0, 10)} 점심 모임을 취소했어요`, url: APP_URL + '#/meet' + (n.rid ? '/' + n.rid : '') };
+  // 메시지: 내용은 알림에 담지 않음 (대화는 두 사람만 보도록, 알림 문서·휴대폰 알림에도 글은 없음)
+  if (n.k === 'dm') return { title: '새 메시지', body: `${who}님이 메시지를 보냈어요`, url: APP_URL + '#/dm/' + encodeURIComponent(n.from || '') };
   if (n.k === 'clike') return { title: '좋아요', body: `${who}님이 회원님의 댓글을 좋아해요`, url: APP_URL + '#/notifs' };
   return { title: '부강 점심지도', body: '새 알림이 있어요', url: APP_URL + '#/notifs' };
 }
