@@ -829,7 +829,7 @@ textarea,.field input{border:1px solid var(--line)}
 .plist button{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--pl);text-align:left}
 .plist button:last-child{border:0}
 .plist i,.ppicked i{width:10px;height:10px;border-radius:50%;flex:none}
-.plist small,.ppicked small{color:var(--pg);font-size:12.5px;margin-left:auto;white-space:nowrap}
+.plist small,.ppicked small{color:var(--pg);font-size:12.5px;margin-left:auto;white-space:nowrap;flex:none}
 .plist .padd{color:var(--blue);font-weight:700;font-size:13.5px;justify-content:center}
 .ppicked{display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:14px;background:#f7f7f8;border:1px solid #eceef0}
 .ppicked button{font-weight:700;color:var(--blue);font-size:13px;margin-left:8px}
@@ -1127,7 +1127,8 @@ body.kb .upd{display:none!important}
 .mt.full .mtt small,.mt.past .mtt small,.mt.cx .mtt small{color:var(--pg)}
 .mtm{flex:1;min-width:0}
 .mtp{display:inline-flex;align-items:center;gap:2px;max-width:100%;font-weight:800;font-size:15px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mtp i{font-style:normal;color:var(--mute);font-weight:600}
+.mtp>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtp i{flex:none;font-style:normal;color:var(--mute);font-weight:600}
 .mtn{margin:3px 0 0;color:var(--ink);font-size:13.5px;line-height:1.45;word-break:break-word}
 .mtw{display:flex;align-items:center;gap:6px;margin-top:6px;min-width:0}
 .mtw .avs{display:flex;flex:none}
@@ -1186,6 +1187,20 @@ body.kb .upd{display:none!important}
 .hcrow{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;color:var(--sub)}
 .hcrow input{width:96px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;color:var(--ink)}
 .hcrow button{padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.mtfoot button{display:block;margin:10px auto 0;color:var(--blue);font-weight:700;font-size:13px;padding:6px 10px}
+.plist .psec{padding:9px 14px 5px;font-size:12px;font-weight:700;color:var(--pg);background:#fafafb;border-bottom:1px solid var(--pl)}
+.plist .cnone{padding:11px 14px;color:var(--pg);font-size:13px;border-bottom:1px solid var(--pl)}
+.plist b,.ppicked b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtks{display:block;margin-top:1px;font-size:12px;color:var(--pg)}
+a.mtp{color:inherit;text-decoration:none}
+.prof .pmh{margin:14px 0 0}
+.mhsum{display:flex;gap:8px;padding:14px 16px 2px}
+.mhsum>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px;border-radius:14px;background:var(--soft)}
+.mhsum b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.mhsum span{font-size:12px;color:var(--pg);white-space:nowrap}
+.mt.mh{opacity:1}
+.mt.mh .mtt small{color:var(--pg)}
+.mt.mh.cx{opacity:.6}
 </style>
 </head>
 <body>
@@ -2377,27 +2392,39 @@ function ksCatPlan(q){
  for(const [re,plan] of KS_CAT)if(re.test(w))return plan||[['FD6',new RegExp(w==='돈가스'||w==='돈까스'?'돈까스|돈가스':w)]];
  return null;
 }
+/* 카카오에서 회사 근처 음식점·카페를 이름(또는 업종)으로 찾기. 같은 검색어는 다시 부르지 않음(무료 한도 절약).
+ 상단 검색창과 '점심 같이 가요' 장소 검색이 같이 씀. 결과는 메모리에만 둠 (카카오 정책) */
+const ksWait=new Map();
+function kakaoFind(q){
+ const key=q;
+ if(ksCache.has(key))return Promise.resolve({res:ksCache.get(key),msg:''});
+ if(ksWait.has(key))return ksWait.get(key);
+ const job=(async()=>{
+  let k;try{k=await loadKakao()}catch(e){return {res:[],msg:'카카오 검색을 불러오지 못했어요'}}
+  const ps=new k.maps.services.Places(),S=k.maps.services.Status,loc=new k.maps.LatLng(HQ.lat,HQ.lng);
+  /* 1) 이름·메뉴로 찾기: 음식점(FD6)·카페(CE7) 분류마다 회사에서 가까운 순으로 */
+  const kw=code=>new Promise(res=>ps.keywordSearch(q,(data,status)=>res({data:status===S.OK?data:[],status}),{location:loc,radius:20000,size:15,sort:k.maps.services.SortBy.DISTANCE,category_group_code:code}));
+  /* 2) "카페"·"한식"처럼 업종을 쓴 경우: 분류 검색으로 주변 가게를 2쪽(최대 30곳)까지 */
+  const cat=(code,page)=>new Promise(res=>ps.categorySearch(code,(data,status)=>res({data:status===S.OK?data:[],status}),{location:loc,radius:20000,sort:k.maps.services.SortBy.DISTANCE,page}));
+  const plan=ksCatPlan(q)||[];
+  const jobs=[kw('FD6'),kw('CE7')];
+  plan.forEach(([code,f])=>{jobs.push(cat(code,1).then(r=>({...r,f})),cat(code,2).then(r=>({...r,f})))});
+  const all=await Promise.all(jobs);
+  const seen=new Set(),out=[];
+  all.forEach(r=>r.data.forEach(x=>{if(seen.has(x.id))return;if(r.f&&!r.f.test(x.category_name||''))return;seen.add(x.id);out.push(x)}));
+  out.sort((a,b)=>(+a.distance||9e9)-(+b.distance||9e9));
+  const fail=all.every(r=>r.status===S.ERROR);
+  const res=out.slice(0,40);
+  if(!fail)ksCache.set(key,res);
+  return {res,msg:fail?'카카오 검색에 실패했어요. 잠시 후 다시 시도해 주세요':''};
+ })().finally(()=>ksWait.delete(key));
+ ksWait.set(key,job);return job;
+}
 async function topSearch(){
  const q=query,seq=++ksSeq;if(!q)return;
- if(ksCache.has(q)){ks={q,res:ksCache.get(q),msg:''};return renderListSoft()}
- let k;try{k=await loadKakao()}catch(e){ks={q,res:[],msg:'카카오 검색을 불러오지 못했어요'};return renderListSoft()}
- const ps=new k.maps.services.Places(),S=k.maps.services.Status,loc=new k.maps.LatLng(HQ.lat,HQ.lng);
- /* 1) 이름·메뉴로 찾기: 음식점(FD6)·카페(CE7) 분류마다 회사에서 가까운 순으로 */
- const kw=code=>new Promise(res=>ps.keywordSearch(q,(data,status)=>res({data:status===S.OK?data:[],status}),{location:loc,radius:20000,size:15,sort:k.maps.services.SortBy.DISTANCE,category_group_code:code}));
- /* 2) "카페"·"한식"처럼 업종을 쓴 경우: 분류 검색으로 주변 가게를 2쪽(최대 30곳)까지 */
- const cat=(code,page)=>new Promise(res=>ps.categorySearch(code,(data,status)=>res({data:status===S.OK?data:[],status}),{location:loc,radius:20000,sort:k.maps.services.SortBy.DISTANCE,page}));
- const plan=ksCatPlan(q)||[];
- const jobs=[kw('FD6'),kw('CE7')];
- plan.forEach(([code,f])=>{jobs.push(cat(code,1).then(r=>({...r,f})),cat(code,2).then(r=>({...r,f})))});
- const all=await Promise.all(jobs);
+ const r=await kakaoFind(q);
  if(seq!==ksSeq)return;
- const seen=new Set(),out=[];
- all.forEach(r=>r.data.forEach(x=>{if(seen.has(x.id))return;if(r.f&&!r.f.test(x.category_name||''))return;seen.add(x.id);out.push(x)}));
- out.sort((a,b)=>(+a.distance||9e9)-(+b.distance||9e9));
- const fail=all.every(r=>r.status===S.ERROR);
- const res=out.slice(0,40);
- if(!fail)ksCache.set(q,res);
- ks={q,res,msg:fail?'카카오 검색에 실패했어요. 잠시 후 다시 시도해 주세요':''};
+ ks={q,res:r.res,msg:r.msg};
  renderListSoft();
 }
 let softT=0;function renderListSoft(){clearTimeout(softT);softT=setTimeout(()=>{if(view!=='list'&&view!=='bld')return;const y=body.scrollTop;(view==='bld'?renderBld:renderList)();body.scrollTop=y},250)}
@@ -4899,6 +4926,7 @@ PAGES.profile={title:()=>{const u=users.get(pg.arg);return u?esc(u.team):'프로
   ${u.bio?`<p class="pbio">${esc(u.bio)}</p>`:uid===me?'<p class="pbio none">소개를 적어 보세요</p>':''}
   <div class="pbtns">${uid===me?`<button class="pill ghost" data-page="editprofile">프로필 편집</button><button class="pill ghost" data-page="invite">동료 초대</button>`
    :`<button class="pill ${following.has(uid)?'ghost':''}" data-follow="${esc(uid)}">${following.has(uid)?'팔로잉':'팔로우'}</button>${member()&&u.co===cloud.co&&!isTesterMe()?`<button class="pill ghost" data-dmgo="${esc(uid)}">메시지</button>`:''}<button class="pill ghost" data-pshare="1">공유</button>`}</div>
+  ${uid===me&&member()&&cloud.co===u.co?`<button class="mtrow pmh" data-page="meethist">${IC_MEET}<span><b>지난 점심 모임</b> 내가 모으거나 참여한 모임</span><i>›</i></button>`:''}
   ${isCoAdmin(u.co)&&uid!==me?`<div class="padm">관리자에게만 보이는 정보 · 이 사람의 가게 ${places.filter(p=>p.uid===uid).length} · 후기 ${posts?posts.length:'-'} · 사진 ${ph}</div>`:''}
   </section>
   <div class="ptabs"><button data-tab="grid" class="${t==='grid'?'on':''}" aria-label="격자">${IC_GRID}</button><button data-tab="list" class="${t==='list'?'on':''}" aria-label="목록">${IC_LIST}</button></div>
@@ -5006,8 +5034,10 @@ PAGES.notiset={title:'알림 설정',
 /* ---------- 점심 같이 가요 (2026-12-17) ----------
  같은 회사 사람끼리 "12시 국밥집 2명 더" 같은 모집 글을 올리고 누르면 참여.
  Firestore meets/{자동}: co·site(근무지)·uid(모집한 사람)·n·pid(등록 가게, 이름은 저장 안 함)·pn(직접 적은 곳)·at(모임 시각 ms)·day(그날 YYYY-MM-DD)
-  ·max(모집한 사람 포함 인원)·ms{계정: 이름}(참여자, 모집한 사람 포함)·t(한마디)·cx(취소)·ts
- 오늘(day) 것만 불러오고, 모임 시각 10분 뒤에는 참여·나가기가 닫힘(규칙도 같음). 기본은 내 근무지 모임만 보여 줌 */
+  ·max(모집한 사람 포함 인원)·ms{계정: 이름}(참여자, 모집한 사람 포함)·us[계정](ms와 같은 사람들, 마이페이지 이력 조회용)·t(한마디)·cx(취소)·ts
+  ·kid(등록 안 된 카카오 가게 ID)·kq(그 가게를 찾을 때 쓴 검색어). 카카오 정책상 가게 이름·주소·좌표는 저장하지 않고, 볼 때 kq로 다시 찾아 같은 ID를 보여 줌
+ 오늘(day) 것만 불러오고, 모임 시각 10분 뒤에는 참여·나가기가 닫힘(규칙도 같음). 기본은 내 근무지 모임만 보여 줌.
+ 지난 모임은 이 화면에 보여 주지 않고 마이페이지(프로필) > 지난 점심 모임에서 봄 */
 const IC_MEET='<svg class="mti" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 19.5c.8-3.3 3.1-5.2 6-5.2s5.2 1.9 6 5.2M15.2 14.6c.6-.2 1.2-.3 1.8-.3 2.3 0 4 1.5 4.6 4.2"/></svg>';
 let meets=[],meetKey='',meetUnsub=null,meetAll=false,mf=null,meetBusy=new Set();
 const MEET_GRACE=600000,MEET_TIMES=['11:30','11:40','11:50','12:00','12:10','12:20','12:30','13:00'];
@@ -5032,7 +5062,35 @@ const meetSitesN=()=>!!cloud&&[...sites.values()].some(s=>s.co===cloud.co);
 function meetState(m){if(m.cx)return 'cx';if(Date.now()>m.at+MEET_GRACE)return 'past';if(Object.keys(m.ms).length>=m.max)return 'full';return 'open'}
 const meetIn=m=>!!(cloud&&cloud.uid&&m.ms&&cloud.uid in m.ms);
 const meetMine=m=>!!(cloud&&m.uid===cloud.uid);
-function meetPlace(m){if(!m.pid)return {name:m.pn||'어딘가',p:null};const p=places.find(x=>x.id===m.pid)||cloudPlaces.find(x=>x.id===m.pid);return {name:p&&p.name||'등록된 가게',p}}
+function meetPlace(m){
+ if(m.pid){const p=places.find(x=>x.id===m.pid)||cloudPlaces.find(x=>x.id===m.pid);return {name:p&&p.name||'등록된 가게',p}}
+ if(m.kid){
+  /* 그 사이 맛집으로 등록됐으면 등록 가게로 보여 줌 */
+  const p=places.find(x=>!x.local&&x.kid&&String(x.kid)===m.kid);if(p)return {name:p.name,p};
+  const r=meetKInfo(m);return {name:r?r.place_name:'카카오 가게',p:null,k:r,kid:m.kid};
+ }
+ return {name:m.pn||'어딘가',p:null};
+}
+/* 등록 안 된 카카오 가게 모임: 저장된 검색어(kq)로 다시 찾아 같은 ID의 이름·위치를 가져옴 (메모리에만) */
+const meetKTry=new Set();
+function meetKInfo(m){
+ const kid=String(m.kid),r=kInfo.get(kid);if(r)return r;
+ if(!meetKTry.has(kid)&&m.kq&&KAKAO_JS_KEY){meetKTry.add(kid);meetKResolve(kid,m).then(x=>{if(x){kInfo.set(kid,x);meetSig='';meetPaint();if(pg&&pg.name==='meethist')pageRefresh('meets')}})}
+ return null;
+}
+async function meetKResolve(kid,m){
+ const a=await kakaoFind(m.kq);let hit=a.res.find(x=>String(x.id)===kid);if(hit)return hit;
+ /* 분류에 상관없이, 그 모임 근무지 근처에서 한 번 더 */
+ let k;try{k=await loadKakao()}catch(e){return null}
+ const st=m.site&&sites.get(m.site),c=st&&st.lat?st:coInfo(m.co)||HQ;
+ const ps=new k.maps.services.Places(),S=k.maps.services.Status,loc=new k.maps.LatLng(c.lat||HQ.lat,c.lng||HQ.lng);
+ for(let page=1;page<=2&&!hit;page++){
+  const r=await new Promise(res=>ps.keywordSearch(m.kq,(d,s2,pgn)=>res({d:s2===S.OK?d:[],pgn}),{location:loc,radius:20000,size:15,page,sort:k.maps.services.SortBy.DISTANCE}));
+  hit=r.d.find(x=>String(x.id)===kid)||null;if(!r.pgn||!r.pgn.hasNextPage)break;
+ }
+ return hit;
+}
+const kakaoUrl=kid=>'https://place.map.kakao.com/'+encodeURIComponent(kid);
 function meetsHere(){const s=meetSite();return meetAll?meets:meets.filter(m=>(m.site||m.co)===s||meetMine(m)||meetIn(m))}
 /* 지금 참여할 수 있는(또는 내가 낀) 오늘 모임 */
 const meetsLive=()=>meetsHere().filter(m=>{const st=meetState(m);return st==='open'||st==='full'&&meetIn(m)});
@@ -5058,47 +5116,84 @@ function meetFeedHTML(){const b=meetsLive().length?meetBarHTML():'';return b.rep
 /* 가게 상세: 이 가게 오늘 모임 또는 '이 가게로 모으기' */
 function meetPlaceHTML(p){
  if(!member()||!inCo()||!p||p.local||gmFar(p))return '';
- const m=meetsLive().find(x=>x.pid===p.id);
+ const m=meetsLive().find(x=>x.pid===p.id||x.kid&&p.kid&&String(p.kid)===x.kid);
  if(m)return `<button class="mtrow on" data-act="meetp" data-mid="${esc(m.id)}">${IC_MEET}<span>오늘 <b>${esc(hhmm(m.at))}</b> 여기서 같이 먹어요 · ${Object.keys(m.ms).length}/${m.max}명</span><i>›</i></button>`;
  return `<button class="mtrow" data-act="meetp">${IC_MEET}<span>여기서 같이 먹을 사람 구하기</span><i>›</i></button>`;
 }
 function openMeet(o){
  if(!cloud)return toast('공유 연결이 안 돼 있어요');
  if(!member())return askLogin(()=>openMeet(o),'점심 모임은');
- if(o&&o.pid){const nx=MEET_TIMES.map(atOf).find(t=>t>Date.now()+120000);mf={pid:o.pid,pn:'',q:'',tm:nx?hhmm(nx):'',more:1,t:''}}
+ if(o&&o.pid){const nx=MEET_TIMES.map(atOf).find(t=>t>Date.now()+120000);mf={pid:o.pid,pn:'',q:'',kid:'',kr:null,kq:'',ks:null,tm:nx?hhmm(nx):'',more:1,t:''}}
  openPage('meet',o&&o.id||null);
+}
+/* 장소 고르기 목록: 등록된 맛집 먼저, 그 아래 카카오에서 찾은 일반 가게, 맨 아래 '직접 적기' */
+function meetListHTML(){
+ const qr=mf.q.trim(),q=qr.toLowerCase();
+ let cand=q?places.filter(x=>!x.local&&(x.name||'').toLowerCase().includes(q)).slice(0,6):places.filter(x=>!x.local).sort((a,b)=>(b.caf?1:0)-(a.caf?1:0)||getT(a,'walk').min-getT(b,'walk').min).slice(0,5);
+ /* 카카오 검색 결과: 이미 등록된 가게는 등록 가게 쪽으로, 나머지는 '카카오에서 찾은 가게'로 */
+ const ksr=qr&&mf.ks&&mf.ks.q===qr?mf.ks:null,kk=[];
+ if(ksr)ksr.res.forEach(r=>{const rp=places.find(x=>!x.local&&x.kid&&String(x.kid)===String(r.id));if(rp){if(!cand.includes(rp))cand.push(rp)}else kk.push(r)});
+ cand=cand.slice(0,8);
+ const kt=r=>getT({lng:+r.x,lat:+r.y},'walk');
+ const kkHTML=!qr||!KAKAO_JS_KEY?'':!ksr?'<div class="cnone">카카오에서 찾는 중…</div>'
+  :kk.length?`<div class="psec">카카오에서 찾은 가게</div>`+kk.slice(0,8).map(r=>`<button data-mpk="${esc(String(r.id))}"><i style="background:${CATS[catFromKakao(r.category_name)]||'#f08a5d'}"></i><b>${esc(r.place_name)}</b><small>${esc((r.category_name||'').split(' > ').slice(-1)[0]||'음식점')} · 도보 ${fmtMin(kt(r).min)}</small></button>`).join('')
+  :ksr.msg?`<div class="cnone">${esc(ksr.msg)}</div>`:ksr.res.length?'':'<div class="cnone">카카오에서 찾은 가게가 없어요</div>';
+ return `${cand.length&&q?'<div class="psec">등록된 맛집</div>':''}${cand.map(x=>`<button data-mpick="${esc(x.id)}"><i style="background:${CATS[x.cat]}"></i><b>${esc(x.name)}</b><small>${esc(x.cat)} · 도보 ${fmtMin(getT(x,'walk').min)}</small></button>`).join('')}${kkHTML}${q?`<button class="padd" data-mpfree="1">‘${esc(qr)}’(으)로 정하기</button>`:''}${!q&&!cand.length?'<div class="cnone">등록된 가게가 없어요. 가게 이름을 검색해 주세요</div>':''}`;
+}
+/* 검색어를 쓰는 동안: 입력칸은 그대로 두고 목록만 다시 그림 (한글 입력이 끊기지 않게) */
+function meetListPaint(){const el=document.getElementById('mtPl');if(el&&mf)el.innerHTML=meetListHTML();else if(pg&&pg.name==='meet')drawPage(false)}
+let mkT=0;
+function meetKSearch(){
+ clearTimeout(mkT);if(!mf||!KAKAO_JS_KEY)return;const q=mf.q.trim();
+ if(!q||mf.ks&&mf.ks.q===q)return;
+ mkT=setTimeout(async()=>{const r=await kakaoFind(q);if(mf&&mf.q.trim()===q){mf.ks={q,res:r.res,msg:r.msg};meetListPaint()}},350);
 }
 function meetFormHTML(){
  const p=mf.pid&&(places.find(x=>x.id===mf.pid)||null);
- const q=mf.q.trim().toLowerCase();
- const cand=q?places.filter(x=>!x.local&&(x.name||'').toLowerCase().includes(q)).slice(0,6):places.filter(x=>!x.local).sort((a,b)=>(b.caf?1:0)-(a.caf?1:0)||getT(a,'walk').min-getT(b,'walk').min).slice(0,5);
+ const kt=r=>getT({lng:+r.x,lat:+r.y},'walk');
+ const kr=mf.kid&&mf.kr;
  const now=Date.now(),slots=MEET_TIMES.filter(t=>atOf(t)>now+120000);
  return `<div class="mtf">
  <div class="mtfs"><label>어디서 먹을까요?</label>
   ${p?`<div class="ppicked"><i style="background:${CATS[p.cat]}"></i><b>${esc(p.name)}</b><small>${esc(p.cat)}</small><button data-mpclr="1">바꾸기</button></div>`
+  :kr?`<div class="ppicked"><i style="background:${CATS[catFromKakao(kr.category_name)]||'#f08a5d'}"></i><b>${esc(kr.place_name)}</b><small>카카오 · 도보 ${fmtMin(kt(kr).min)}</small><button data-mpclr="1">바꾸기</button></div>`
   :mf.pn?`<div class="ppicked"><i style="background:#c3c7cc"></i><b>${esc(mf.pn)}</b><small>직접 적음</small><button data-mpclr="1">바꾸기</button></div>`
-  :`<input id="mtQ" placeholder="가게 이름 검색 또는 직접 적기" value="${esc(mf.q)}" maxlength="30" autocomplete="off"><div class="plist">${cand.map(x=>`<button data-mpick="${esc(x.id)}"><i style="background:${CATS[x.cat]}"></i><b>${esc(x.name)}</b><small>${esc(x.cat)} · 도보 ${fmtMin(getT(x,'walk').min)}</small></button>`).join('')}${q?`<button class="padd" data-mpfree="1">‘${esc(mf.q.trim())}’(으)로 정하기</button>`:''}${!q&&!cand.length?'<div class="cnone">등록된 가게가 없어요. 이름을 직접 적어 주세요</div>':''}</div>`}</div>
+  :`<input id="mtQ" placeholder="가게 이름·메뉴로 검색 (맛집 아니어도 돼요)" value="${esc(mf.q)}" maxlength="30" autocomplete="off" enterkeyhint="search"><div class="plist" id="mtPl">${meetListHTML()}</div>`}</div>
  <div class="mtfs"><label>몇 시에 갈까요?${slots.length?'':'<small>시간을 직접 골라 주세요</small>'}</label><div class="mtchips">${slots.map(t=>`<button data-mtm="${t}" class="${mf.tm===t?'on':''}">${t}</button>`).join('')}<input id="mtTm" type="time" data-fresh="1" value="${esc(slots.includes(mf.tm)?'':mf.tm)}" aria-label="다른 시간" class="${mf.tm&&!slots.includes(mf.tm)?'on':''}"></div></div>
  <div class="mtfs"><label>몇 명 더 모을까요?</label><div class="mtstep"><button data-mmore="-1" ${mf.more<=1?'disabled':''} aria-label="한 명 적게">−</button><b>${mf.more}명</b><button data-mmore="1" ${mf.more>=8?'disabled':''} aria-label="한 명 더">+</button><small>나까지 ${mf.more+1}명</small></div></div>
  <div class="mtfs"><label>한마디 <small>선택</small></label><input id="mtT" maxlength="40" placeholder="예: 11시 50분 정문에서 만나요" value="${esc(mf.t)}"></div>
  <div class="mtfb"><button class="pill ghost" data-mfx="1">취소</button><button class="pill" data-mpost="1" ${mf.busy?'disabled':''}>${mf.busy?'올리는 중…':'모집 올리기'}</button></div>
  </div>`;
 }
-function meetCardHTML(m){
+function meetCardHTML(m,hist){hist=hist===true;
  const st=meetState(m),ids=Object.keys(m.ms).sort((a,b)=>a===m.uid?-1:b===m.uid?1:0),n=ids.length,pl=meetPlace(m),busy=meetBusy.has(m.id);
- const lab={cx:'취소됨',past:'지난 모임',full:'다 모였어요',open:`${m.max-n}명 더`}[st];
+ const lab=hist&&st!=='cx'?(meetMine(m)?'내가 모음':'참여'):{cx:'취소됨',past:m.day&&m.day!==dayStr(Date.now())?meetDayLabel(m.day):'지난 모임',full:'다 모였어요',open:`${m.max-n}명 더`}[st];
  let btn='';
  if(st==='open'||st==='full'){
   if(meetMine(m))btn=`<button class="pill sm ghost${delArm==='mt'+m.id?' danger':''}" data-mcx="${esc(m.id)}" ${busy?'disabled':''}>${delArm==='mt'+m.id?'한 번 더 누르면 취소':'모집 취소'}</button>`;
   else if(meetIn(m))btn=`<button class="pill sm ghost" data-mleave="${esc(m.id)}" ${busy?'disabled':''}>나가기</button>`;
   else if(st==='open')btn=`<button class="pill sm" data-mjoin="${esc(m.id)}" ${busy||isTesterMe()?'disabled':''}>참여</button>`;
  }
+ if(hist)return `<div class="mt mh ${st}"><div class="mtt"><b>${esc(hhmm(m.at))}</b><small>${lab}</small></div>
+ <div class="mtm">${meetPlaceLine(m,pl)}${m.t?`<p class="mtn">${esc(m.t)}</p>`:''}
+  <div class="mtw"><span class="avs">${ids.slice(0,5).map(u=>`<span data-user="${esc(u)}">${avHTML(u,22,m.ms[u])}</span>`).join('')}</span><span class="mtc"><b>${n}명</b> ${ids.map(u=>esc(nameOf(u,m.ms[u]).split(' · ').pop())).join(', ')}</span></div></div></div>`;
  return `<div class="mt ${st}${meetIn(m)?' in':''}${pg&&pg.arg===m.id?' hl':''}" id="mt-${esc(m.id)}">
  <div class="mtt"><b>${esc(hhmm(m.at))}</b><small>${lab}</small></div>
- <div class="mtm">${pl.p?`<button class="mtp" data-mgo="${esc(m.pid)}">${esc(pl.name)}<i>›</i></button>`:`<span class="mtp">${esc(pl.name)}</span>`}
+ <div class="mtm">${meetPlaceLine(m,pl)}
   ${m.t?`<p class="mtn">${esc(m.t)}</p>`:''}
   <div class="mtw"><span class="avs">${ids.slice(0,5).map(u=>`<span data-user="${esc(u)}">${avHTML(u,22,m.ms[u])}</span>`).join('')}</span><span class="mtc"><b>${n}/${m.max}명</b> ${ids.map(u=>esc(nameOf(u,m.ms[u]).split(' · ').pop())).join(', ')}</span></div></div>
  ${btn?`<div class="mta">${btn}</div>`:''}</div>`;
+}
+/* 모임 카드의 가게 줄: 등록 가게는 상세로, 카카오 가게는 지도 미리보기(못 찾으면 카카오맵)로 */
+function meetPlaceLine(m,pl){
+ if(pl.p)return `<button class="mtp" data-mgo="${esc(pl.p.id)}"><span>${esc(pl.name)}</span><i>›</i></button>`;
+ if(pl.kid){
+  const w=pl.k?getT({lng:+pl.k.x,lat:+pl.k.y},'walk'):null;
+  const sub=`<small class="mtks">카카오${pl.k?` · ${esc((pl.k.category_name||'').split(' > ').slice(-1)[0]||'음식점')} · 도보 ${fmtMin(w.min)}`:''}</small>`;
+  return (pl.k?`<button class="mtp" data-mkp="${esc(pl.kid)}"><span>${esc(pl.name)}</span><i>›</i></button>`
+   :`<a class="mtp" href="${esc(kakaoUrl(pl.kid))}" target="_blank" rel="noopener"><span>${esc(pl.name)}</span><i>›</i></a>`)+sub;
+ }
+ return `<span class="mtp"><span>${esc(pl.name)}</span></span>`;
 }
 PAGES.meet={title:'점심 같이 가요',lock:'점심 같이 가요',lockWhat:'점심 모임',
  still(why){return !!mf&&why!=='places'&&why!=='meets'},
@@ -5106,47 +5201,110 @@ PAGES.meet={title:'점심 같이 가요',lock:'점심 같이 가요',lockWhat:'�
  render(){
   if(!member())return '<div class="pempty"><b>로그인하면 같이 먹을 사람을 모을 수 있어요</b><span>같은 회사 사람끼리만 보여요</span><button class="pill" data-login="1">로그인</button></div>';
   if(!inCo())return '<div class="pempty"><b>내 회사 지도에서 볼 수 있어요</b><span>점심 모임은 같은 회사 사람끼리만 보여요</span></div>';
-  const here=meetsHere(),live=here.filter(m=>meetState(m)==='open'||meetState(m)==='full'),done=here.filter(m=>!live.includes(m));
+  const here=meetsHere(),live=here.filter(m=>meetState(m)==='open'||meetState(m)==='full');
+  /* 알림(취소 등)에서 연 모임이 이미 끝났으면 그 모임만 위에 따로 보여 줌. 다른 지난 모임은 마이페이지에서 */
+  const tg=pg&&pg.arg&&!live.some(m=>m.id===pg.arg)?(meets.find(m=>m.id===pg.arg)||meetOne.get(pg.arg)):null;
+  if(pg&&pg.arg&&!tg&&!live.some(m=>m.id===pg.arg))meetFetchOne(pg.arg);
   const other=meetAll?0:meets.length-here.length;
   const head=mf?meetFormHTML():`<button class="mtnew" data-mnew="1">${IC_MEET}<span><b>같이 먹을 사람 모으기</b><small>시간·가게만 고르면 돼요 · 우리 회사 사람만 봐요</small></span></button>`;
   const sw=meetSitesN()?`<div class="mtsw"><button data-mall="0" class="${meetAll?'':'on'}">${esc(originName())}</button><button data-mall="1" class="${meetAll?'on':''}">모든 근무지</button>${other?`<small>다른 근무지 ${other}개</small>`:''}</div>`:'';
-  const list=live.length?live.map(meetCardHTML).join(''):`<div class="mtempty">오늘 올라온 모집이 아직 없어요.<br>먼저 올려 보세요.</div>`;
-  return head+sw+`<div class="mtlist">${list}</div>`+(done.length?`<h4 class="mth4">지난 모임</h4><div class="mtlist">${done.map(meetCardHTML).join('')}</div>`:'')+'<div class="mtfoot">오늘 모임만 보여요. 모임 시각 10분 뒤에 마감돼요.</div>';
+  const list=live.length?live.map(m=>meetCardHTML(m)).join(''):`<div class="mtempty">오늘 올라온 모집이 아직 없어요.<br>먼저 올려 보세요.</div>`;
+  return head+(tg?`<h4 class="mth4">알림에서 연 모임</h4><div class="mtlist">${meetCardHTML(tg)}</div>`:'')+sw+`<div class="mtlist">${list}</div>`+`<div class="mtfoot">오늘 모임만 보여요. 모임 시각 10분 뒤에 마감돼요.<button data-page="meethist">지난 모임은 마이페이지에서 볼 수 있어요 ›</button></div>`;
  },
  after(){
-  const q=$('#mtQ');if(q)q.oninput=()=>{mf.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>drawPage(false),150)};
+  const q=$('#mtQ');if(q)q.oninput=()=>{mf.q=q.value;clearTimeout(q._t);q._t=setTimeout(meetListPaint,120);meetKSearch()};
   const t=$('#mtT');if(t)t.oninput=()=>{mf.t=t.value};
   const tm=$('#mtTm');if(tm)tm.onchange=()=>{if(tm.value){mf.tm=tm.value;drawPage(false)}};
   if(pg&&pg.arg&&!pg.hlDone){const el=document.getElementById('mt-'+pg.arg);if(el){pg.hlDone=true;el.scrollIntoView({block:'center'})}}
  },
  click(e){
   const t=e.target;
-  if(t.closest('[data-mnew]')){const nx=MEET_TIMES.map(atOf).find(x=>x>Date.now()+120000);mf={pid:null,pn:'',q:'',tm:nx?hhmm(nx):'',more:1,t:''};drawPage(true);setTimeout(()=>{const q=$('#mtQ');if(q&&isDesk())q.focus()},50);return true}
+  if(t.closest('[data-mnew]')){const nx=MEET_TIMES.map(atOf).find(x=>x>Date.now()+120000);mf={pid:null,pn:'',q:'',kid:'',kr:null,kq:'',ks:null,tm:nx?hhmm(nx):'',more:1,t:''};drawPage(true);setTimeout(()=>{const q=$('#mtQ');if(q&&isDesk())q.focus()},50);return true}
   if(t.closest('[data-mfx]')){mf=null;drawPage(false);return true}
-  const mp=t.closest('[data-mpick]');if(mp){mf.pid=mp.dataset.mpick;mf.pn='';mf.q='';drawPage(false);return true}
-  if(t.closest('[data-mpfree]')){mf.pn=mf.q.trim().slice(0,30);mf.pid=null;mf.q='';drawPage(false);return true}
-  if(t.closest('[data-mpclr]')){mf.pid=null;mf.pn='';drawPage(false);return true}
+  const mp=t.closest('[data-mpick]');if(mp){mf.pid=mp.dataset.mpick;mf.pn='';mf.kid='';mf.kr=null;mf.q='';drawPage(false);return true}
+  const mk=t.closest('[data-mpk]');if(mk){const r=mf.ks&&mf.ks.res.find(x=>String(x.id)===mk.dataset.mpk);if(r){mf.kid=String(r.id);mf.kr=r;mf.kq=mf.q.trim().slice(0,30);mf.pid=null;mf.pn='';mf.q=''}drawPage(false);return true}
+  if(t.closest('[data-mpfree]')){mf.pn=mf.q.trim().slice(0,30);mf.pid=null;mf.kid='';mf.kr=null;mf.q='';drawPage(false);return true}
+  if(t.closest('[data-mpclr]')){const back=mf.kq||'';mf.pid=null;mf.pn='';mf.kid='';mf.kr=null;mf.q=back;mf.kq='';drawPage(false);if(back)meetKSearch();setTimeout(()=>{const q=$('#mtQ');if(q&&isDesk())q.focus()},30);return true}
   const tm=t.closest('[data-mtm]');if(tm){mf.tm=tm.dataset.mtm;drawPage(false);return true}
   const mo=t.closest('[data-mmore]');if(mo){mf.more=Math.max(1,Math.min(8,mf.more+ +mo.dataset.mmore));drawPage(false);return true}
   if(t.closest('[data-mpost]')){meetPost();return true}
   const al=t.closest('[data-mall]');if(al){meetAll=al.dataset.mall==='1';drawPage(false);return true}
   const go=t.closest('[data-mgo]');if(go){goPlace(go.dataset.mgo,cloud.co);return true}
+  const kp=t.closest('[data-mkp]');if(kp){const r=kInfo.get(kp.dataset.mkp);if(r){closePage();if(view==='add'||picking){window.open(kakaoUrl(kp.dataset.mkp),'_blank','noopener')}else openKpoi(r)}return true}
   const j=t.closest('[data-mjoin]');if(j){meetJoin(j.dataset.mjoin,true);return true}
   const l=t.closest('[data-mleave]');if(l){meetJoin(l.dataset.mleave,false);return true}
   const c=t.closest('[data-mcx]');if(c){if(arm('mt'+c.dataset.mcx,c,'한 번 더 누르면 취소'))meetCancel(c.dataset.mcx);else setTimeout(()=>pageRefresh('meets'),4100);return true}
  }};
+/* 알림에서 연 모임이 오늘 목록에 없을 때(지난날 모임) 그 하나만 불러옴 */
+const meetOne=new Map(),meetOneTry=new Set();
+function meetFetchOne(id){
+ if(!id||meetOneTry.has(id)||!member())return;meetOneTry.add(id);const {db,fs}=cloud;
+ fs.getDoc(fs.doc(db,'meets',id)).then(d=>{if(!d.exists())return;const m={id:d.id,...d.data()};if(typeof m.at!=='number'||!m.ms||typeof m.ms!=='object')return;meetOne.set(id,m);ensureUsers(Object.keys(m.ms));pageRefresh('meets')}).catch(()=>{});
+}
+const WEEK='일월화수목금토';
+function meetDayLabel(day){
+ const t=dayStr(Date.now()),y=dayStr(Date.now()-864e5);if(day===t)return '오늘';if(day===y)return '어제';
+ const [Y,M,D]=day.split('-').map(Number),d=new Date(Y,M-1,D);
+ return (Y!==new Date().getFullYear()?Y+'년 ':'')+M+'월 '+D+'일 ('+WEEK[d.getDay()]+')';
+}
+/* ---------- 마이페이지 > 지난 점심 모임 ----------
+ 내가 모으거나 참여한 모임(us에 내 계정)을 화면을 열 때 한 번만 불러옴 (최대 MH_MAX개, 무료 읽기 한도 아끼기).
+ 정렬은 브라우저에서 (색인 추가 없이 되는 조회: co 같음 + us에 내 계정) */
+const MH_MAX=150;let mh=null;
+function mhLoad(force){
+ if(!member()||!cloud.co)return;
+ const key=cloud.uid+'|'+cloud.co;
+ if(mh&&mh.key===key&&!force&&(mh.busy||mh.list))return;
+ mh={key,busy:true,list:mh&&mh.key===key?mh.list:null,err:''};
+ const {db,fs}=cloud;
+ fs.getDocs(fs.query(fs.collection(db,'meets'),fs.where('co','==',cloud.co),fs.where('us','array-contains',cloud.uid),fs.limit(MH_MAX)))
+  .then(sn=>{if(!mh||mh.key!==key)return;mh.list=sn.docs.map(d=>({id:d.id,...d.data()})).filter(m=>typeof m.at==='number'&&m.ms&&typeof m.ms==='object');ensureUsers(mh.list.flatMap(m=>Object.keys(m.ms)))})
+  .catch(e=>{console.warn('meethist',e&&e.code);if(mh&&mh.key===key)mh.err='불러오지 못했어요'})
+  .finally(()=>{if(mh&&mh.key===key)mh.busy=false;pageRefresh('meets')});
+}
+PAGES.meethist={title:'지난 점심 모임',lock:'지난 점심 모임',lockWhat:'점심 모임 기록',
+ on(){mhLoad()},
+ render(){
+  if(!member())return '<div class="pempty"><b>로그인하면 내 점심 모임 기록을 볼 수 있어요</b><button class="pill" data-login="1">로그인</button></div>';
+  const me=cloud.uid,all=new Map();
+  (mh&&mh.list||[]).concat(meets,[...meetOne.values()]).forEach(m=>{if(m.co===cloud.co&&(me in m.ms||m.uid===me))all.set(m.id,m)});
+  const arr=[...all.values()].filter(m=>{const st=meetState(m);return st==='past'||st==='cx'}).sort((a,b)=>b.at-a.at);
+  if(!arr.length){
+   if(!mh||mh.busy)return '<div class="pempty"><span>불러오는 중…</span></div>';
+   if(mh.err)return `<div class="pempty"><b>${esc(mh.err)}</b><button class="pill ghost" data-mhre="1">다시 불러오기</button></div>`;
+   return '<div class="pempty"><b>아직 지난 점심 모임이 없어요</b><span>모임 시각이 지나면 여기에 남아요</span><button class="pill" data-page="meet">점심 같이 가요</button></div>';
+  }
+  const done=arr.filter(m=>!m.cx&&Object.keys(m.ms).length>1);
+  const mates=new Set(done.flatMap(m=>Object.keys(m.ms)).filter(u=>u!==me));
+  const shown=arr.slice(0,pg.n||15);let last='',h='';
+  shown.forEach(m=>{const d=m.day||dayStr(m.at);if(d!==last){h+=`${last?'</div>':''}<h4 class="mth4">${esc(meetDayLabel(d))}</h4><div class="mtlist">`;last=d}h+=meetCardHTML(m,true)});
+  h+='</div>';
+  return `<div class="mhsum"><div><b>${done.length}</b><span>같이 먹은 모임</span></div><div><b>${mates.size}</b><span>같이 먹은 동료</span></div><div><b>${arr.filter(m=>meetMine(m)&&!m.cx).length}</b><span>내가 모은 모임</span></div></div>`
+   +h+(arr.length>shown.length?'<button class="morebtn" data-more="1">더 보기</button>':'')
+   +`<div class="mtfoot">내가 모으거나 참여한 모임만 보여요. 우리 회사 사람끼리만 볼 수 있어요.${mh&&mh.list&&mh.list.length>=MH_MAX?` 최근 기록 ${MH_MAX}개까지만 불러와요.`:''}</div>`;
+ },
+ click(e){
+  const t=e.target;
+  if(t.closest('[data-mhre]')){mhLoad(true);drawPage(false);return true}
+  const go=t.closest('[data-mgo]');if(go){goPlace(go.dataset.mgo,cloud.co);return true}
+  const kp=t.closest('[data-mkp]');if(kp){const r=kInfo.get(kp.dataset.mkp);if(r){closePage();if(view==='add'||picking)window.open(kakaoUrl(kp.dataset.mkp),'_blank','noopener');else openKpoi(r)}return true}
+ }};
 async function meetPost(){
  const f=mf;if(!f||f.busy)return;const tt=$('#mtT');if(tt)f.t=tt.value;
  if(isTesterMe())return toast('시험 계정은 보기만 할 수 있어요');
- if(!f.pid&&!f.pn){const q=(f.q||'').trim();if(q){f.pn=q.slice(0,30)}else return toast('어디서 먹을지 골라 주세요')}
+ if(!f.pid&&!f.pn&&!f.kid){const q=(f.q||'').trim();if(q){f.pn=q.slice(0,30)}else return toast('어디서 먹을지 골라 주세요')}
  if(!/^\d{2}:\d{2}$/.test(f.tm||''))return toast('몇 시에 갈지 골라 주세요');
  const at=atOf(f.tm);if(at<Date.now()-60000)return toast('이미 지난 시간이에요. 다른 시간을 골라 주세요');
  const p=f.pid&&places.find(x=>x.id===f.pid);if(f.pid&&(!p||p.local))return toast('가게를 다시 골라 주세요');
+ if(!f.pid&&f.kid&&!(f.kq||'').trim())return toast('가게를 다시 검색해서 골라 주세요');
  f.busy=true;drawPage(false);
  const {db,fs}=cloud,me=author();
  let ref;
  try{
-  ref=await fs.addDoc(fs.collection(db,'meets'),{co:cloud.co,site:meetSite(),uid:cloud.uid,n:me,pid:f.pid||'',pn:f.pid?'':f.pn.trim().slice(0,30),at,day:dayStr(at),max:f.more+1,ms:{[cloud.uid]:me},t:(f.t||'').trim().slice(0,40),cx:false,ts:Date.now()});
+  const d={co:cloud.co,site:meetSite(),uid:cloud.uid,n:me,pid:f.pid||'',pn:f.pid||f.kid?'':f.pn.trim().slice(0,30),at,day:dayStr(at),max:f.more+1,ms:{[cloud.uid]:me},us:[cloud.uid],t:(f.t||'').trim().slice(0,40),cx:false,ts:Date.now()};
+  /* 등록 안 된 카카오 가게: ID와 찾을 때 쓴 검색어만 저장 (이름·주소·좌표는 저장 안 함) */
+  if(!f.pid&&f.kid){d.kid=f.kid;d.kq=f.kq||'';if(f.kr)kInfo.set(f.kid,f.kr)}
+  ref=await fs.addDoc(fs.collection(db,'meets'),d);
  }catch(e){console.error(e);f.busy=false;drawPage(false);return toast('올리지 못했어요. 잠시 후 다시 시도해 주세요')}
  mf=null;toast('모집 글을 올렸어요. 누가 참여하면 알려 드려요');
  if(pg&&pg.name==='meet'){pg.arg=ref.id;pg.hlDone=false;try{history.replaceState(null,'',location.pathname+location.search+'#/meet/'+ref.id)}catch(e){}}
@@ -5159,7 +5317,11 @@ async function meetJoin(id,join){
  meetBusy.add(id);pageRefresh('meets');
  const {db,fs}=cloud;
  try{
-  await fs.updateDoc(fs.doc(db,'meets',id),{['ms.'+cloud.uid]:join?author():fs.deleteField()});
+  const uid=cloud.uid,upd={['ms.'+uid]:join?author():fs.deleteField()};
+  /* us(참여자 계정 목록)도 같이: 마이페이지 이력에서 '내가 낀 모임'을 찾는 데 씀. 예전 모임(us 없음)은 지금 참여자로 채움 */
+  if(Array.isArray(m.us))upd.us=join?fs.arrayUnion(uid):fs.arrayRemove(uid);
+  else{const ids=Object.keys(m.ms).filter(u=>u!==uid);upd.us=join?ids.concat(uid):ids}
+  await fs.updateDoc(fs.doc(db,'meets',id),upd);
   if(join){toast(`${hhmm(m.at)} 모임에 참여했어요`);notify(m.uid,'meet',id,hhmm(m.at))}else toast('모임에서 나왔어요');
  }catch(e){console.error(e);toast(join?'참여하지 못했어요. 자리가 찼거나 마감됐을 수 있어요':'나오지 못했어요. 잠시 후 다시 시도해 주세요')}
  finally{meetBusy.delete(id);pageRefresh('meets')}
