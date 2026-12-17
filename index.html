@@ -5387,6 +5387,8 @@ function dmOn(){
   /* 다른 회사 사람 정보는 읽을 수 없음(규칙) → 보낼 수 없는 상대로 안내 */
   if(e&&e.code==='permission-denied'&&dmS&&dmS.peer===peer){dmS.other=true;drawPage(false)}})}
  dmSync();
+ /* 처음 그릴 때는 dmS가 없어 '불러오는 중'이었음 → 대화방 정보가 이미 있으면 바로 다시 그림 */
+ dmPaint();
 }
 async function dmOlder(){
  if(!dmS||!dmS.cur||dmS.loading)return;dmS.loading=true;dmPaint();const {db,fs}=cloud,s0=dmS;
