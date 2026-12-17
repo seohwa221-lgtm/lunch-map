@@ -98,7 +98,10 @@ for (const [to, list] of byTo) {
     from: [{ collectionId: 'push' }],
     where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: to } } },
   });
-  const want = list.filter(n => np[KIND[n.k] || n.k] !== false).sort((a, b) => a.ts - b.ts);
+  // 같은 사람의 팔로우 알림이 여러 장 있으면(예전 화면에서 껐다 켠 경우) 휴대폰에는 한 번만
+  const followFrom = new Set();
+  const want = list.filter(n => np[KIND[n.k] || n.k] !== false).sort((a, b) => a.ts - b.ts)
+    .filter(n => n.k !== 'follow' || (!followFrom.has(n.from) && followFrom.add(n.from)));
   // 받는 사람의 안 읽은 알림 수 (홈 화면 아이콘 숫자)
   const unread = subs.length ? (await query({
     from: [{ collectionId: 'notifs' }],

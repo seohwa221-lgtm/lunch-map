@@ -906,7 +906,10 @@ service cloud.firestore {
         && request.resource.data.k in ['follow','comment','like','clike','meet','meetx','dm']
         && str(request.resource.data.get('rid', ''), 0, 80)
         // 실제 일어난 일에 대해서만: 내가 그 사람을 팔로우했거나, 그 사람이 쓴 후기·댓글에 반응했을 때
+        // 팔로우 알림은 보낸 사람→받는 사람마다 한 장(문서 이름 f_보낸사람_받는사람). 이미 있으면 덮어쓸 수 없어서
+        // 팔로우를 껐다 켜도 알림·휴대폰 푸시가 다시 가지 않음 (2026-12-18)
         && ((request.resource.data.k == 'follow'
+              && nid == 'f_' + request.auth.uid + '_' + request.resource.data.to
               && exists(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + request.resource.data.to)))
           || (request.resource.data.k in ['comment','like'] && str(request.resource.data.get('rid', ''), 1, 40)
               && reviewDoc(request.resource.data.rid).data.uid == request.resource.data.to)
@@ -930,7 +933,9 @@ service cloud.firestore {
         && request.resource.data.read == false;
       allow update: if request.auth != null && resource.data.to == request.auth.uid
         && changed().hasOnly(['read']) && request.resource.data.read == true;
-      allow delete: if request.auth != null && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      // 보낸 사람은 팔로우 알림을 못 지움 (지우고 다시 만들어 알림을 또 보내는 것을 막음). 받는 사람은 지울 수 있음
+      allow delete: if request.auth != null && (resource.data.to == request.auth.uid
+        || (resource.data.from == request.auth.uid && resource.data.k != 'follow'));
     }
 
     // ---------- 1:1 메시지 (2026-12-17) ----------
