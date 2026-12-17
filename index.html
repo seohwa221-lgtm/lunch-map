@@ -803,7 +803,8 @@ textarea,.field input{border:1px solid var(--line)}
 .lk.on{color:var(--like)}.lk.on svg path{fill:var(--like);stroke:var(--like)}
 .lk.pop svg{animation:pop .35s}
 @keyframes pop{40%{transform:scale(1.35)}}
-.likes{padding:2px 16px 0;font-size:14px}
+.likes{display:block;padding:2px 16px 0;font-size:14px;text-align:left;color:inherit;cursor:pointer}
+.likes:hover b{text-decoration:underline}
 .txt{padding:6px 16px 0;font-size:15px;line-height:1.6;white-space:pre-wrap;word-break:break-word;color:var(--pk)}
 .clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
 .cmore{padding:6px 16px 0;color:var(--pg);font-size:14px}
@@ -996,6 +997,9 @@ textarea,.field input{border:1px solid var(--line)}
 .rvbar{display:flex;align-items:center;gap:4px;margin-top:6px}
 .rvbar button{display:flex;align-items:center;gap:4px;height:34px;padding:0 8px;border-radius:17px;color:var(--pg);font-size:13px;font-weight:700}
 .rvbar button svg{width:19px;height:19px}
+.rvbar .lkn{min-width:30px;padding:0 6px;margin-left:-6px;justify-content:center;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#c8ccd2}
+.lkrest{display:flex;align-items:center;gap:10px;padding:12px 16px;color:var(--pg);font-size:13.5px}
+.lkrest i{width:44px;height:44px;border-radius:50%;background:#f2f3f5;display:grid;place-items:center;flex:none;font-style:normal;font-weight:800;color:var(--pg)}
 .rvbar .more{margin-left:auto;color:var(--pk)}
 .rvbar .redit{margin-left:auto;color:var(--ink,#111);background:#f2f3f5}.rvbar .redit+.more{margin-left:0}
 .editpill{height:30px;padding:0 12px;border-radius:15px;background:#f2f3f5;font-size:12.5px;font-weight:800;color:#111;flex:none}
@@ -2557,7 +2561,7 @@ function renderDetail(){
  ${p.reviews.map(r=>!r.local&&rptHidden('review',r.id)?`<div class="rv rvhid">신고가 쌓여 가려진 후기예요<button data-show="${esc(rptKey('review',r.id))}">보기</button></div>`:r.local?`<div class="rv"><header><span class="av" style="background:${CATS[p.cat]}">${esc(r.n[0])}</span><b>${esc(r.n)}</b><span class="s">${starStr(r.s)}</span><small>${esc(r.d)}</small></header><p>${esc(r.t)}</p>${mine(r)&&r.id?`<div class="rvown"><button data-rvedit="${esc(r.id)}">수정</button><button data-rvdel="${esc(r.id)}" class="${delArm==='r'+r.id?'danger':''}">${delArm==='r'+r.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:''}</div>`
   :`<div class="rv rvs ${r.hid?'ishid':''}" data-post="${esc(r.id)}"><header><button class="avbtn" data-user="${esc(r.uid||'')}">${avHTML(r.uid,34,r.n)}</button><div class="who"><b>${esc(nameOf(r.uid,r.n))}${badgeHTML(r.uid,r.co)}</b><small><span class="s">${starStr(r.s)}</span> · ${esc(r.ts?fmtWhen(r.ts):r.d)}${r.vis==='co'?' · '+IC_LOCK+'우리 회사만':r.vis==='me'?' · '+IC_ME+'나만 보기':''}${r.hid?' · 숨김':''}</small></div></header>
   <p class="clamp">${esc(r.t)}</p><div class="rvphs" data-rid="${esc(r.id)}">${rvPhotosHTML(r)}</div>
-  <div class="rvbar"><button class="lk ${r.likes.includes(cloud&&cloud.uid)?'on':''}" data-rlike="${esc(r.id)}">${IC_HEART}<span>${r.lc||''}</span></button><button data-post="${esc(r.id)}">${IC_CMT}<span>${r.cc||''}</span></button>${isMe(r.uid)?`<button class="redit" data-redit="${esc(r.id)}">고치기</button>`:''}<button class="more" data-post="${esc(r.id)}">자세히</button></div></div>`).join('')}`}`;
+  <div class="rvbar"><button class="lk ${r.likes.includes(cloud&&cloud.uid)?'on':''}" data-rlike="${esc(r.id)}" aria-label="좋아요">${IC_HEART}</button>${r.lc?`<button class="lkn" data-likers="${esc(r.id)}" aria-label="좋아요 누른 사람 보기">${r.lc}</button>`:''}<button data-post="${esc(r.id)}">${IC_CMT}<span>${r.cc||''}</span></button>${isMe(r.uid)?`<button class="redit" data-redit="${esc(r.id)}">고치기</button>`:''}<button class="more" data-post="${esc(r.id)}">자세히</button></div></div>`).join('')}`}`;
  hsLoad(body,hsm);const phb=$('#phBox');if(phb)setTimeout(()=>watchMd(phb));
 }
 
@@ -3128,6 +3132,8 @@ body.addEventListener('click',e=>{
  if(e.target.closest('[data-redit]'))return;/* 내 후기 고치기 버튼은 아래 document 처리에서 */
  if(e.target.closest('[data-login]'))return askLogin(null,'');
  if(e.target.closest('[data-pmore]')){pplMore=true;const y=body.scrollTop;renderList();body.scrollTop=y;return}
+ /* 좋아요 숫자 → 누른 사람 목록 */
+ const lkr=e.target.closest('[data-likers]');if(lkr)return openLikers(lkr.dataset.likers);
  /* 후기 카드: 사람 → 프로필, 하트 → 좋아요, 나머지 → 후기 자세히 (사진은 크게 보기) */
  const sb=e.target.closest('[data-user],[data-rlike],[data-post]');
  if(sb&&!e.target.closest('[data-ph]')){if(sb.dataset.user!=null){if(sb.dataset.user)openPage('profile',sb.dataset.user);return}if(sb.dataset.rlike)return likeReview(sb.dataset.rlike,sb);return openPage('post',sb.dataset.post)}
@@ -4615,12 +4621,13 @@ pageEl.addEventListener('click',e=>{
  if(t.closest('.cars>.car'))return;
  if(t.closest('[data-pg="back"],[data-pg="x"]')&&pg&&pg.name==='compose'&&cmp&&!cmp.busy&&(cmp.t.trim()||cmp.files.length)&&!confirm('쓰던 후기가 있어요. 닫으면 내용이 사라져요. 닫을까요?'))return;
  if(t.closest('[data-pg="x"]')){closePage();return}
- if(t.closest('[data-pg="back"]')){if(history.length>1&&pg&&pg.fromApp)history.back();else{if(pg&&pg.name==='post'||pg&&pg.name==='profile')openPage('feed',null,true);else if(pg&&pg.name==='dm')openPage('notifs','dm',true);else closePage()}return}
+ if(t.closest('[data-pg="back"]')){if(pg&&pg.name==='likers'){if(lkBack){lkBack=false;history.back()}else openPage('post',pg.arg,true);return}if(history.length>1&&pg&&pg.fromApp)history.back();else{if(pg&&pg.name==='post'||pg&&pg.name==='profile')openPage('feed',null,true);else if(pg&&pg.name==='dm')openPage('notifs','dm',true);else closePage()}return}
  if(t.closest('[data-login]')){askLogin(null,'');return}
  const P=pg&&PAGES[pg.name];if(P&&P.click&&P.click(e)===true)return;
  const dg=t.closest('[data-dmgo]');if(dg){if(!member())return askLogin(null,'메시지는');return openPage('dm',dg.dataset.dmgo)}
  const u=t.closest('[data-user]');if(u&&!t.closest('[data-follow]')){if(u.dataset.user)openPage('profile',u.dataset.user);return}
  const lk=t.closest('[data-rlike]');if(lk)return likeReview(lk.dataset.rlike,lk);
+ const lr=t.closest('[data-likers]');if(lr)return openLikers(lr.dataset.likers);
  const fl=t.closest('[data-follow]');if(fl){fl.disabled=true;toggleFollow(fl.dataset.follow).catch(err=>{console.error(err);toast('팔로우하지 못했어요')}).finally(()=>{fl.disabled=false});return}
  const sh=t.closest('[data-share]');if(sh)return sharePost(sh.dataset.share);
  const gp=t.closest('[data-gplace]');if(gp)return goPlace(gp.dataset.gplace,gp.dataset.co);
@@ -4712,7 +4719,7 @@ function cardHTML(r,full){
  ${placeChip(r)}
  ${carHTML(r,ph)}
  <div class="acts2"><button class="lk ${liked?'on':''}" data-rlike="${esc(r.id)}" aria-label="좋아요">${IC_HEART}</button>${far?'':`<button data-post="${esc(r.id)}" aria-label="댓글">${IC_CMT}</button>`}${r.vis==='me'?'':`<button data-share="${esc(r.id)}" aria-label="공유">${IC_SEND}</button>`}</div>
- ${r.lc?`<div class="likes">좋아요 <b>${r.lc}</b>개</div>`:''}
+ ${r.lc?`<button class="likes" data-likers="${esc(r.id)}" aria-label="좋아요 누른 사람 보기">좋아요 <b>${r.lc}</b>개</button>`:''}
  <p class="txt ${full?'':'clamp'}">${esc(r.t)}</p>
  ${!full&&r.cc?`<button class="cmore" data-post="${esc(r.id)}">댓글 ${r.cc}개 모두 보기</button>`:''}
  </article>`;
@@ -5111,6 +5118,32 @@ $('#avFile').addEventListener('change',async e=>{const f=e.target.files&&e.targe
  try{ep.av=await shrink(f,320,28000,true);const sc=pageEl.querySelector('.pgbody'),y=sc?sc.scrollTop:0;
   /* 입력 중인 이름·소개는 그대로 두고 사진만 바꿈 */
   const box=pageEl.querySelector('.epav');if(box)box.firstElementChild.outerHTML=`<img class="avi" src="${esc(ep.av)}" alt="" style="width:96px;height:96px">`;if(sc)sc.scrollTop=y}catch(err){console.error(err);toast('사진을 줄이지 못했어요')}});
+/* 좋아요 누른 사람 (후기, 2026-12-18): 피드·후기 자세히·프로필 목록의 '좋아요 N개', 가게 상세 후기의 하트 옆 숫자를 누르면 열림.
+ 같은 회사 사람만 이름·사진이 보이고 누르면 프로필로 감. 다른 회사 사람(전체 공개 후기)·탈퇴한 계정은 '그 밖에 N명'으로 숫자만.
+ 같은 회사 사람은 이미 실시간으로 받는 프로필(coUsers → users)에서 찾으므로 다른 회사 사람 프로필을 새로 불러오지 않음(Firestore 읽기도 늘지 않음).
+ 운영자는 모든 회사 사람을 봄(모르는 사람만 불러옴). 최근에 누른 사람이 위 */
+let lkBack=false;
+function openLikers(rid){if(!rid)return;lkBack=true;openPage('likers',rid)}
+async function likersOn(){
+ const id=pg.arg;let r=allRev(id);
+ if(!r&&cloud){try{const d=await cloud.fs.getDoc(cloud.fs.doc(cloud.db,'reviews',id));if(d.exists()){r=revOf({...d.data(),id});revCache.set(id,r)}else pg.gone=true}catch(e){pg.gone=true;console.warn(e)}if(pg&&pg.name==='likers'&&pg.arg===id)drawPage(false)}
+ if(!r||!isSuperMe())return;
+ await ensureUsers(r.likes);if(pg&&pg.name==='likers'&&pg.arg===id){pg.ready=true;drawPage(false)}
+}
+PAGES.likers={title:'좋아요',lock:'좋아요',lockWhat:'좋아요 누른 사람',
+ on(){likersOn()},
+ render(){
+  const r=allRev(pg.arg);
+  if(r&&coBlocked(r.co)&&r.vis!=='all')return '<div class="pempty"><b>다른 회사 후기는 볼 수 없어요</b><span>회사 메일로 소속이 정해진 계정은 내 회사 지도와 후기만 볼 수 있어요</span></div>';
+  if(!r)return pg.gone?'<div class="pempty"><b>후기를 찾을 수 없어요</b><span>삭제됐거나 볼 수 없는 후기예요</span></div>':'<div class="pempty"><span>불러오는 중…</span></div>';
+  const ids=r.likes.slice().reverse(),sup=isSuperMe(),me=cloud&&cloud.uid;
+  if(!ids.length)return '<div class="pempty"><b>아직 좋아요가 없어요</b><span>후기 사진을 두 번 누르거나 하트를 누르면 좋아요가 돼요</span></div>';
+  if(sup?!pg.ready:!coUsers.length)return '<div class="pempty"><span>불러오는 중…</span></div>';
+  const show=[],rest=[];ids.forEach(uid=>{const u=users.get(uid);(u&&(sup||cloud&&cloud.co&&u.co===cloud.co)?show:rest).push(uid)});
+  const row=uid=>{const u=users.get(uid);return `<div class="urow" data-user="${esc(uid)}">${avHTML(uid,44)}<div><b>${esc(u.team)}${uid===me?' (나)':''}${badgeHTML(uid,u.co)}</b><small>${esc(coInfo(u.co).name)}${u.bio?' · '+esc(u.bio.slice(0,30)):''}</small></div>${member()&&uid!==me?`<button class="pill sm ${following.has(uid)?'ghost':''}" data-follow="${esc(uid)}">${following.has(uid)?'팔로잉':'팔로우'}</button>`:''}</div>`};
+  const note=rest.length?`<div class="lkrest"><i>+${rest.length}</i><span>${sup?`탈퇴했거나 프로필이 없는 계정 ${rest.length}명`:`그 밖에 ${rest.length}명 · 다른 회사 사람이거나 탈퇴한 계정이라 이름은 보이지 않아요`}</span></div>`:'';
+  return `<div class="pintro">${ids.length}명이 이 후기를 좋아해요${!sup&&rest.length?' · 같은 회사 사람만 이름이 보여요':''}</div><div class="ulist">${show.map(row).join('')}</div>${note}`;
+ }};
 PAGES.follows={lock:'팔로우',lockWhat:'팔로우 목록',title:()=>{const [uid,k]=(pg.arg||'').split('|');return esc(nameOf(uid,''))+(k==='fr'?' · 팔로워':' · 팔로잉')},
  on(){const [uid,k]=(pg.arg||'').split('|');if(!cloud||!uid)return;const {db,fs}=cloud;pg.list=null;
   fs.getDocs(fs.query(fs.collection(db,'follows'),fs.where(k==='fr'?'b':'a','==',uid))).then(s=>{pg.list=s.docs.map(d=>d.data()[k==='fr'?'a':'b']);ensureUsers(pg.list);drawPage(false)}).catch(e=>{console.warn(e);pg.list=[];drawPage(false)})},
@@ -6428,7 +6461,7 @@ PAGES.privacy={title:'개인정보 처리방침',
  <p>위치(GPS)는 위 표의 경우에만 브라우저가 묻고 내가 허용할 때 한 번 쓰며, 저장하지 않습니다. 이동 시간은 회사 출발지와 가게 위치로만 계산합니다.</p>
  <h3>2. 보관 기간</h3><p>회원 탈퇴 때까지 보관하고, 탈퇴하면 프로필·후기·사진·댓글·팔로우·알림·차단·신고 기록과 계정을 바로 지웁니다. 내가 모은 점심 모임은 지우고, 다른 사람이 모은 모임에서는 내 이름을 뺍니다. 다른 사람이 나를 팔로우한 기록, 내가 남긴 좋아요 표시는 남을 수 있으나 탈퇴한 계정으로는 이름이 보이지 않습니다. <b>내가 보낸 1:1 메시지는 상대방의 대화 기록이기도 해서 상대 대화방에 남고, 보낸 사람은 '알 수 없는 사용자'로 보입니다.</b> 알림은 60일이 지나면 지워집니다.</p>
  <h3>3. 맡기는 곳(처리 위탁)과 국외 이전</h3><p>계정과 글은 Google LLC의 Firebase(Authentication, Cloud Firestore)에 저장됩니다. 이 과정에서 정보가 Google의 해외 서버에 저장될 수 있습니다. 지도·가게 정보는 카카오맵 오픈 API와 OpenFreeMap을 쓰며, 이 서비스들에는 메일·이름 같은 개인정보를 보내지 않습니다.</p>
- <h3>4. 공개 범위</h3><p>프로필(이름·사진·소개·회사)과 '전체 공개' 후기는 로그인하지 않은 사람과 다른 회사 사람도 볼 수 있습니다. '우리 회사만'으로 쓴 후기와 그 사진·댓글은 같은 회사로 인증(회사 메일·명함·동료 초대)한 사람만 볼 수 있습니다. 다만 부적절한 글을 관리하기 위해 서비스 운영자는 모든 회사의 글을 볼 수 있습니다. 메일 주소는 회사 관리자와 운영자만 볼 수 있습니다.</p>
+ <h3>4. 공개 범위</h3><p>프로필(이름·사진·소개·회사)과 '전체 공개' 후기는 로그인하지 않은 사람과 다른 회사 사람도 볼 수 있습니다. '우리 회사만'으로 쓴 후기와 그 사진·댓글은 같은 회사로 인증(회사 메일·명함·동료 초대)한 사람만 볼 수 있습니다. 다만 부적절한 글을 관리하기 위해 서비스 운영자는 모든 회사의 글을 볼 수 있습니다. 메일 주소는 회사 관리자와 운영자만 볼 수 있습니다. 후기에 누른 좋아요는 그 후기를 볼 수 있는 같은 회사 사람에게 이름·사진으로 보이고, 다른 회사 사람에게는 이름 없이 숫자로만 보입니다.</p>
  <h3>5. 내 권리</h3><p>프로필 편집에서 언제든 정보를 고치고, 내 글을 지우고, 설정 > 회원 탈퇴로 모든 정보를 지울 수 있습니다. 동의하지 않으면 가입할 수 없지만, 로그인 없이 지도와 공개 후기를 둘러볼 수는 있습니다.</p>
  <h3>6. 관리자와 문의</h3><p>각 회사 지도는 운영자가 지정한 회사 관리자가 관리하고, 서비스 전체는 운영자가 관리합니다. 개인정보 관련 문의나 삭제 요청은 회사 관리자 또는 운영자에게 사내 메일·메신저로 연락해 주세요.</p>
  <h3>7. 바뀌는 경우</h3><p>이 방침이 바뀌면 앱에서 다시 동의를 받습니다.</p></div>`}};
