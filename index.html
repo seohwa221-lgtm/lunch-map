@@ -89,6 +89,19 @@ body.picking .lbl.dim{pointer-events:none}
 body.picking .pickbar{display:flex}
 body.picking .chips{display:none}
 @media(min-width:860px){.top{left:432px;max-width:760px}}
+.gmsw{display:flex;gap:4px;margin-top:8px;padding:4px;width:fit-content;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:99px;box-shadow:var(--shadow)}
+.gmsw[hidden]{display:none}
+.gmsw button{border:0;background:transparent;font:inherit;font-size:13px;font-weight:800;padding:6px 14px;border-radius:99px;color:#6b665c;cursor:pointer;white-space:nowrap}
+.gmsw button.on{background:var(--ink);color:#fff}
+.lbl b .gcn{display:block;font-style:normal;font-size:9.5px;font-weight:800;line-height:1.15;color:var(--c);margin-top:1px;letter-spacing:-.2px}
+.lbl.sel b .gcn{color:#fff}
+.chip.gc i{width:9px;height:9px;border-radius:50% 50% 50% 2px;transform:rotate(-45deg);display:inline-block;margin-right:5px}
+.gcb{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:var(--g);background:color-mix(in srgb,var(--g) 12%,#fff);border:1.5px solid color-mix(in srgb,var(--g) 35%,#fff);padding:3px 9px;border-radius:99px;white-space:nowrap;align-self:center}
+.gcb i{width:8px;height:8px;border-radius:50% 50% 50% 2px;transform:rotate(-45deg);background:var(--g)}
+.gcrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 6px}
+.gcrow small{color:#8a8478;font-size:12px}
+.gnote{margin:2px 0 8px;padding:8px 12px;border-radius:12px;background:#fff6e0;color:#7a5a12;font-size:12.5px;line-height:1.45}
+body.gm .fabs .kbtn,body.gm #diceBtn{display:none}
 
 .fabs{position:fixed;right:14px;bottom:calc(var(--sheetH) + 28px);z-index:4;display:flex;flex-direction:column;gap:10px;align-items:flex-end;transition:bottom .35s cubic-bezier(.2,.8,.2,1)}
 .ctl{display:flex;flex-direction:column;background:#fff;border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
@@ -426,7 +439,7 @@ textarea,.field input{border:1px solid var(--line)}
 .lbl.grp.sel .pin.cnt{background:var(--c)}
 .lbl.grp.sel .pin.cnt em{color:#fff}
 /* 축소했을 때 합친 동그라미 */
-.clu .cb{width:var(--s,40px);height:var(--s,40px);border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 0 0 5px rgba(255,90,54,.25),0 6px 14px rgba(16,24,40,.35);display:grid;place-items:center;transition:transform .15s,opacity .15s}
+.clu .cb{width:var(--s,40px);height:var(--s,40px);border-radius:50%;background:var(--cbg,var(--accent));border:3px solid #fff;box-shadow:0 0 0 5px rgba(255,90,54,.25),0 6px 14px rgba(16,24,40,.35);display:grid;place-items:center;transition:transform .15s,opacity .15s}
 .clu .cb b{color:#fff;font-size:15px;font-weight:800}
 .mk.clu:hover .cb{transform:scale(1.08)}
 .mk.clu.dim .cb{opacity:.45}
@@ -895,6 +908,7 @@ body.tester .toast{margin-top:36px}
     <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="식당 검색 · 새 맛집 등록" autocomplete="off" enterkeyhint="search"><button type="button" class="qx" id="qx" hidden aria-label="검색어 지우기"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></label>
     <button class="mebtn guest" id="meBtn" hidden aria-label="로그인"><span class="mel">로그인</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </div>
+  <div class="gmsw" id="gmSw" hidden role="group" aria-label="지도 보기 방식"><button data-gm="0" class="on">🏢 우리 회사</button><button data-gm="1">🌏 전체 지도</button></div>
   <div class="chips" id="chips"></div>
   <button type="button" class="qflt" id="qflt" hidden aria-label="검색어 지우기"></button>
   <div class="pickbar"><span id="pickMsg">핀을 가게 위치에 맞추세요</span><span class="pbtns"><button id="pickCancel">취소</button><button id="pickOk" class="ok">여기로 정하기</button></span></div>
@@ -1111,6 +1125,8 @@ const INV_DAYS=7,INV_MAX=10;
 const invLink=code=>location.origin+location.pathname+'?inv='+code;
 let cloud=null;                 /* 연결되면 {db,fs,au,auth,uid,ok} · uid는 로그인 계정 번호(내 글 구분용), ok는 회사 메일 인증까지 끝났는지 */
 let cloudPlaces=[],cloudReviews={},cloudState=FIREBASE_CONFIG?'connecting':'off';
+/* 전체 지도(GM): 모든 회사의 맛집 + '전체 공개' 후기만. 내 회사 지도 데이터(cloudPlaces·coReviews)와는 따로 보관 */
+let GM=false,gmPlaces=[],gmReviews={},gmCo='',gmAt=0,gmState='';
 
 /* ---------- 저장소 ---------- */
 let store={places:[],reviews:{},hq:null,hideSamples:false,routes:{},nick:''};
@@ -1141,8 +1157,10 @@ let places=[];
 /* 내 브라우저에만 저장된 리뷰에도 수정·삭제용 번호를 붙여 둠 */
 Object.values(store.reviews).forEach(a=>a.forEach(r=>{if(!r.id)r.id='r'+Math.random().toString(36).slice(2,10)}));
 function buildPlaces(){
+ if(GM){places=gmPlaces.map(p=>({...p,shared:true,reviews:gmReviews[p.id]||[]}))}
+ else{
  places=store.places.map(p=>({...p,local:true,reviews:[]})).concat(cloudPlaces.map(p=>({...p,shared:true,reviews:[]})));
- places.forEach(p=>{p.reviews=(cloudReviews[p.id]||[]).concat((store.reviews[p.id]||[]).map(r=>({...r,local:true})))});
+ places.forEach(p=>{p.reviews=(cloudReviews[p.id]||[]).concat((store.reviews[p.id]||[]).map(r=>({...r,local:true})))});}
  /* 카카오 가게 이름은 저장하지 않고, 볼 때 카카오에서 불러온 이름을 씀 */
  places.forEach(p=>{if(p.kid&&!p.local){const r=kInfo.get(String(p.kid));p.name=r?r.place_name:(p.sname||'카카오 장소')}});
  kResolveAll();
@@ -1193,7 +1211,7 @@ const kDocId=kid=>(CO==='aumovio'?'':CO+'_')+'k'+kid;
 /* 내가 쓴 글인지: 공유 모드면 익명 로그인 번호(uid)가 같은지, 아니면 내 브라우저에 저장된 글인지 */
 function mine(x){return !!x&&(x.local?true:isMe(x.uid))}
 /* 가게 정보는 회사 메일로 로그인한 사람이면 누구나 고칠 수 있음 (삭제는 등록한 사람만). 로그인 전엔 버튼을 누르면 로그인 창이 뜸 */
-function canEdit(p){return !!p&&(p.local?true:!!cloud&&(!member()||inCo()))}
+function canEdit(p){return !!p&&(p.local?true:!!cloud&&!gmFar(p)&&(!member()||inCo()))}
 /* 수정 시각을 '방금 / 3시간 전 / 12월 16일'처럼 표시 */
 function fmtWhen(ms){const m=Math.round((Date.now()-ms)/60000);if(m<1)return '방금';if(m<60)return m+'분 전';if(m<1440)return Math.floor(m/60)+'시간 전';const d=new Date(ms);return (d.getMonth()+1)+'월 '+d.getDate()+'일'}
 /* 같은 가게가 이미 있는지: 카카오 장소 ID가 같거나, 이름이 같고 150m 안에 있으면 같은 가게로 봄 */
@@ -1258,6 +1276,7 @@ let kq='',kres=[],kmsg='';
 let rvStar=0;
 const FILTERS=[['all','전체'],['한식','한식'],['중식','중식'],['일식','일식'],['고기','고기·회식'],['카페','카페'],['분식','분식'],['walk10','걸어서 10분'],['resv','예약 가능'],['top','평점 4.5+']];
 function visible(p){
+ if(GM&&gmCo&&p.co!==gmCo)return false;
  if(query){const q=query.toLowerCase();if(!(p.name+p.cat+(p.menu||'')+(p.memo||'')).toLowerCase().includes(q))return false}
  if(filter==='all')return true;
  if(filter==='walk10')return getT(p,'walk').min<=10;
@@ -1273,7 +1292,8 @@ const tabPx=()=>isDesk()||document.body.classList.contains('picking')?0:58;
 function sheetPx(){const H=innerHeight-tabPx();return sheetState==='mini'?118:sheetState==='full'?H*0.84:Math.min(H*0.42,360)}
 function setSheet(s){sheetState=s;document.documentElement.style.setProperty('--sheetH',sheetPx()+'px')}
 const folded=()=>document.body.classList.contains('folded');
-const pad=()=>isDesk()?{top:110,bottom:60,left:folded()?60:400,right:190}:{top:150,bottom:Math.min(sheetPx(),innerHeight*0.5)+40+tabPx(),left:50,right:90};
+const gmH=()=>document.body.classList.contains('hasgm')?44:0;
+const pad=()=>isDesk()?{top:110+gmH(),bottom:60,left:folded()?60:400,right:190}:{top:150+gmH(),bottom:Math.min(sheetPx(),innerHeight*0.5)+40+tabPx(),left:50,right:90};
 
 const map=new maplibregl.Map({
  container:'map',style:'https://tiles.openfreemap.org/styles/liberty',
@@ -1396,7 +1416,7 @@ async function kpoiLoad(){
 function kpoiPaint(){
  const src=map.getSource('kpoi');if(!src)return;
  const reg=new Set(places.filter(p=>p.kid).map(p=>String(p.kid))),f=[];
- KP.pois.forEach((p,id)=>{if(!reg.has(id))f.push({type:'Feature',properties:{id,name:p.place_name,c:p.category_group_code},geometry:{type:'Point',coordinates:[+p.x,+p.y]}})});
+ KP.pois.forEach((p,id)=>{if(!GM&&!reg.has(id))f.push({type:'Feature',properties:{id,name:p.place_name,c:p.category_group_code},geometry:{type:'Point',coordinates:[+p.x,+p.y]}})});
  src.setData({type:'FeatureCollection',features:f});
 }
 /* 지도 색: 그림책 같은 따뜻한 톤 */
@@ -1508,7 +1528,7 @@ function makeMarker(p){
 }
 function paintLabel(p){
  const m=marks.get(p.id);if(!m)return;const t=getT(p,mode);
- m.el.style.setProperty('--c',CATS[p.cat]);m.el.innerHTML=`${p.cover?`<div class="pin photo"><img src="${esc(p.cover)}" alt=""></div>`:`<div class="pin">${ico(p.cat)}</div>`}<b>${esc(p.name)}</b><span>${mode==='car'?'차':'도보'} ${fmtMin(t.min)}${t.real?'':'~'}</span>`;
+ const g=GM&&p.co;m.el.style.setProperty('--c',g?coColor(p.co):CATS[p.cat]);m.el.innerHTML=`${p.cover?`<div class="pin photo"><img src="${esc(p.cover)}" alt=""></div>`:`<div class="pin">${ico(p.cat)}</div>`}<b>${esc(p.name)}${g?`<em class="gcn">${esc(coShort(p.co))}</em>`:''}</b><span>${mode==='car'?'차':'도보'} ${fmtMin(t.min)}${t.real?'':'~'}</span>`;
 }
 function rebuildMarkers(){marks.forEach(m=>m.mk.remove());marks.clear();places.forEach(makeMarker)}
 places.forEach(makeMarker);
@@ -1540,7 +1560,9 @@ function bldGroups(list){
  bldCache={sig,list,groups};return groups;
 }
 const byTime=(a,b)=>getT(a,mode).min-getT(b,mode).min;
-const grpCol=ps=>ps.every(p=>p.cat===ps[0].cat)?CATS[ps[0].cat]:'#ff5a36';
+const grpCol=ps=>GM?(ps.every(p=>p.co===ps[0].co)?coColor(ps[0].co):'#3a3a40'):ps.every(p=>p.cat===ps[0].cat)?CATS[ps[0].cat]:'#ff5a36';
+/* 전체 지도: 묶음 동그라미를 회사 색으로 (한 회사면 단색, 여러 회사면 회사 색 조각) */
+function cluBg(ps){const cs=[...new Set(ps.map(p=>p.co))].sort().slice(0,4).map(coColor);if(cs.length<2)return cs[0]||'';const k=100/cs.length;return `conic-gradient(${cs.map((c,i)=>`${c} ${i*k}% ${(i+1)*k}%`).join(',')})`}
 /* 건물 핀: 건물마다 하나 (가게 묶음이 바뀌면 새로 만듦) */
 const gmarks=new Map();
 function grpMarker(g){
@@ -1569,6 +1591,7 @@ function cluMarker(key,c){
   wrap.addEventListener('click',e=>{e.stopPropagation();openBld(m.c.ps.map(p=>p.id),'near')});
  }
  m.c=c;m.mk.setLngLat([c.lng,c.lat]);
+ m.wrap.style.setProperty('--cbg',GM?cluBg(c.ps):'');
  const n=c.ps.length;if(m.n!==n){m.n=n;m.wrap.innerHTML=`<div class="cb"><b>${n}</b></div>`;m.wrap.style.setProperty('--s',Math.min(50,36+Math.log2(n)*4)+'px')}
  return m;
 }
@@ -1774,6 +1797,7 @@ let anim=0;
 function clearRoute(){cancelAnimationFrame(anim);stopRunner();const s=map.getSource('route');if(s)s.setData({type:'FeatureCollection',features:[]})}
 function drawRoute(animate=true){
  const s=map.getSource('route');if(!s||!selected)return;
+ if(gmFar(selected)){clearRoute();return}
  want(selected,mode);
  const t=getT(selected,mode);
  const coords=t.geom||[[HQ.lng,HQ.lat],[selected.lng,selected.lat]];
@@ -1786,6 +1810,7 @@ function drawRoute(animate=true){
  anim=requestAnimationFrame(step);
 }
 function frameSelected(){
+ if(gmFar(selected)){map.setPadding({top:0,right:0,bottom:0,left:0});const pd=pad();return map.flyTo({center:[selected.lng,selected.lat],zoom:Math.max(map.getZoom(),15.5),padding:pd,duration:900})}
  const t=getT(selected,mode),coords=(t.geom||[]).concat([[HQ.lng,HQ.lat],[selected.lng,selected.lat]]);
  const b=coords.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(coords[0],coords[0]));
  map.setPadding({top:0,right:0,bottom:0,left:0});const pd=pad();pd.right=isDesk()?260:120;pd.top=isDesk()?pd.top:130;pd.left=Math.max(pd.left,isDesk()?(folded()?60:420):40);map.fitBounds(b,{padding:pd,pitch:is3D?55:0,bearing:map.getBearing(),maxZoom:16.5,duration:1100});
@@ -1849,8 +1874,8 @@ const body=$('#body');
 body.addEventListener('wheel',e=>{const st=e.target.closest('.phstrip');if(!st||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
  const max=st.scrollWidth-st.clientWidth;if(max<2)return;if((e.deltaY>0&&st.scrollLeft>=max-1)||(e.deltaY<0&&st.scrollLeft<=0))return;
  st.scrollLeft+=e.deltaY;e.preventDefault()},{passive:false});
-function renderChips(){if(typeof syncRings==='function')syncRings();$('#chips').innerHTML=FILTERS.map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${CATS[k]?`<i style="background:${CATS[k]}"></i>`:''}${l}</button>`).join('');requestAnimationFrame(()=>typeof chipFade==='function'&&chipFade())}
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;/* 이미 고른 칩을 한 번 더 누르면 '전체'로 */filter=b.dataset.f===filter&&filter!=='all'?'all':b.dataset.f;renderChips();if(filter==='all')chipsEl.scrollTo({left:0,behavior:'smooth'});openPanel();if(view==='list')renderList();else if(view==='bld')renderBld();queueDeclutter()});
+function renderChips(){if(typeof syncRings==='function')syncRings();const gco=GM?[...new Set(places.map(p=>p.co).filter(Boolean))].sort().map(id=>`<button class="chip gc ${gmCo===id?'on':''}" data-gc="${esc(id)}"><i style="background:${coColor(id)}"></i>${esc(coShort(id))}</button>`).join(''):'';$('#chips').innerHTML=gco+FILTERS.filter(([k])=>!(GM&&(k==='walk10'))).map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${CATS[k]?`<i style="background:${CATS[k]}"></i>`:''}${l}</button>`).join('');requestAnimationFrame(()=>typeof chipFade==='function'&&chipFade())}
+$('#chips').addEventListener('click',e=>{const g=e.target.closest('[data-gc]');if(g){gmCo=gmCo===g.dataset.gc?'':g.dataset.gc;renderChips();openPanel();if(view==='list')renderList();queueDeclutter();return}const b=e.target.closest('[data-f]');if(!b)return;/* 이미 고른 칩을 한 번 더 누르면 '전체'로 */filter=b.dataset.f===filter&&filter!=='all'?'all':b.dataset.f;renderChips();if(filter==='all')chipsEl.scrollTo({left:0,behavior:'smooth'});openPanel();if(view==='list')renderList();else if(view==='bld')renderBld();queueDeclutter()});
 $('#q').addEventListener('input',e=>{query=e.target.value.trim();syncQ();topSearchSchedule();if(!query&&!e.isTrusted&&!isDesk()&&!picking&&sheetState==='full')setSheet('mid');openPanel();
  /* 휴대폰: 검색 중엔 목록을 끝까지 펴서 키보드에 가려지지 않게 (카카오 결과까지 보이도록) */
  if(query&&!isDesk()&&!picking&&sheetState!=='full')setSheet('full');if(view==='list')renderList();else back();queueDeclutter()});
@@ -1876,12 +1901,14 @@ const segHTML=()=>`<div class="seg"><button data-mode="car" class="${mode==='car
 function itemHTML(p){const t=getT(p,mode),a=avg(p),far=mode==='walk'&&t.min>40;
   return `<div class="item" data-id="${esc(p.id)}">${p.cover?`<div class="thumb ph"><img src="${esc(p.cover)}" alt="" loading="lazy"></div>`:`<div class="thumb" style="--c:${CATS[p.cat]}">${ico(p.cat,CATS[p.cat])}</div>`}
   <div class="info"><div class="nm">${esc(p.name)}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${pubRevs(p).length})</span><span>· ${esc(p.cat)}</span>`:canRead()||p.local?`<span>리뷰 없음</span><span>· ${esc(p.cat)}</span>`:`<span>${esc(p.cat)}</span>${p.price?`<span>· ${esc(p.price)}</span>`:''}`}${p.reserve?'<span class="badge">예약 가능</span>':''}</div></div>
-  <div class="time ${far?'far':''} ${t.real?'':'est'}"><b>${far?'도보 비추천':fmtMin(t.min)}</b><small>${mode==='car'?'차':'도보'} · ${fmtKm(t.km)}</small></div></div>`}
+  ${GM&&p.co?`<div class="gcb" style="--g:${coColor(p.co)}"><i></i>${esc(coShort(p.co))}</div></div>`:`<div class="time ${far?'far':''} ${t.real?'':'est'}"><b>${far?'도보 비추천':fmtMin(t.min)}</b><small>${mode==='car'?'차':'도보'} · ${fmtKm(t.km)}</small></div></div>`}`}
 function renderList(){
- const arr=places.filter(visible).sort((a,b)=>getT(a,mode).min-getT(b,mode).min);
+ const arr=places.filter(visible).sort(GM?(a,b)=>avg(b)-avg(a)||pubRevs(b).length-pubRevs(a).length||a.name.localeCompare(b.name,'ko'):(a,b)=>getT(a,mode).min-getT(b,mode).min);
  const fc=$('#foldCnt');if(fc)fc.textContent=arr.length+'곳';
  const allReal=arr.every(p=>getT(p,mode).real);
- body.innerHTML=`<div class="lhead"><div class="from"><i></i>${coLocked()?`<span class="fromt">${esc(coInfo().name)}에서 출발</span>`:`<button class="fromt cosw" data-act="cosw" title="다른 회사 지도 보기">${esc(coInfo().name)}에서 출발<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`}${cloudState==='error'?'<span class="cloud off"><i></i>공유 연결 안 됨</span>':''}</div><div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 검색해서 등록</button></div>`+
+ if(GM)body.innerHTML=`<div class="lhead"><div class="from"><i></i><span class="fromt">전체 지도 · 모든 회사</span>${gmState==='load'?'<span class="cloud"><i></i>불러오는 중</span>':gmState==='error'?'<span class="cloud off"><i></i>불러오기 실패</span>':''}</div><div><h2>${arr.length}곳 · ${gmCo?esc(coShort(gmCo))+' · ':''}별점 높은 순</h2></div></div><div class="gnote">다른 회사 맛집은 <b>전체 공개</b> 후기만 보여요. 등록·후기 쓰기는 ‘우리 회사’ 지도에서 할 수 있어요.</div>`+
+ (arr.length?arr.map(itemHTML).join(''):`<div class="empty">${gmState==='load'||!gmAt?'전체 지도를 불러오는 중…':'조건에 맞는 식당이 없어요.'}</div>`);
+ else body.innerHTML=`<div class="lhead"><div class="from"><i></i>${coLocked()?`<span class="fromt">${esc(coInfo().name)}에서 출발</span>`:`<button class="fromt cosw" data-act="cosw" title="다른 회사 지도 보기">${esc(coInfo().name)}에서 출발<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`}${cloudState==='error'?'<span class="cloud off"><i></i>공유 연결 안 됨</span>':''}</div><div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 검색해서 등록</button></div>`+
  (query&&arr.length?`<div class="qbar"><span><b>‘${esc(query)}’</b> 검색 결과 ${arr.length}곳만 보는 중</span><button data-act="qclr">전체 보기</button></div>`:'')+
  (arr.length?arr.map(itemHTML).join('')
  :`<div class="empty">${query?`‘${esc(query)}’ 검색 결과, 등록된 가게 중에는 없어요.<br><button class="qclr" data-act="qclr">검색어 지우고 전체 보기</button>`:places.length?'조건에 맞는 식당이 없어요.':'아직 등록된 맛집이 없어요. 위 검색창에서 가게 이름을 찾아 등록해 주세요'}</div>`)+
@@ -1892,13 +1919,14 @@ function renderList(){
 /* 상단 검색창에 쓴 이름으로 카카오 음식점·카페도 찾아 '눌러서 등록' 목록으로 보여줌 (저장하지 않음) */
 let ks={q:'',res:[],msg:''},ksT=0,ksSeq=0;const ksCache=new Map();
 function ksHTML(){
+ if(GM)return '';
  const kr=ks.q===query?ks.res.filter(r=>!places.some(p=>p.kid&&String(p.kid)===String(r.id))):[];
  return `<div class="ksec">카카오에서 찾은 가게 · 눌러서 등록</div>`+
   (kr.length?kr.map(r=>`<button class="kitem" data-ks="${esc(r.id)}"><i class="kd ${r.category_group_code==='CE7'?'ce':''}"></i><div><b>${esc(r.place_name)}</b><small>${esc((r.category_name||'').split(' > ').slice(-1)[0])} · ${esc(r.road_address_name||r.address_name||'')}${r.distance?` · ${fmtKm(r.distance/1000)}`:''}</small></div><em>등록</em></button>`).join('')
   :`<div class="khint">${esc(ks.q===query?(ks.msg||'회사 근처 음식점·카페 중에는 없어요'):'찾는 중…')}</div>`)+
   `<button class="manual" data-act="manualadd">찾는 가게가 없나요? 지도에서 위치를 찍어 직접 등록</button>`;
 }
-function topSearchSchedule(){clearTimeout(ksT);if(query&&KAKAO_JS_KEY)ksT=setTimeout(topSearch,350)}
+function topSearchSchedule(){clearTimeout(ksT);if(query&&KAKAO_JS_KEY&&!GM)ksT=setTimeout(topSearch,350)}
 /* 업종 이름으로 찾을 때: 카카오 분류 검색(가까운 순)으로 주변 가게를 여러 곳 보여 줌.
  code=카카오 분류(FD6 음식점, CE7 카페), f=분류 이름에 들어 있어야 하는 말(없으면 그 분류 전부) */
 const KS_CAT=[
@@ -1965,19 +1993,20 @@ function renderDetail(){
  const dist=[5,4,3,2,1].map(s=>[s,pubRevs(p).filter(r=>r.s===s).length]);
  /* 카카오맵 길찾기: 출발지 = 앱의 출발지(공장 입구), 도착지 = 가게. 차/도보는 지금 고른 방식대로.
   휴대폰에서는 카카오가 이 링크를 앱 링크(출발지 sp·도착지 ep 포함)로 바꿔 카카오맵 앱을 열어 줌 */
- const kakao=`https://map.kakao.com/link/by/${mode==='walk'?'walk':'car'}/${encodeURIComponent(myHQ()?'출발지':coInfo().origin)},${HQ.lat},${HQ.lng}/${encodeURIComponent(p.name)},${p.lat},${p.lng}`;
+ const far=gmFar(p),kakao=far?`https://map.kakao.com/link/map/${encodeURIComponent(p.name)},${p.lat},${p.lng}`:`https://map.kakao.com/link/by/${mode==='walk'?'walk':'car'}/${encodeURIComponent(myHQ()?'출발지':coInfo().origin)},${HQ.lat},${HQ.lng}/${encodeURIComponent(p.name)},${p.lat},${p.lng}`;
  const kl=p.kid&&kLive&&kLive.kid===String(p.kid)?kLive:null;
  const kinfo=p.kurl&&/^https?:\/\/place\.map\.kakao\.com\//.test(p.kurl)?p.kurl:null;
  body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span><button class="xb" data-act="closepanel" aria-label="닫고 지도 보기">${IC_X}</button></div>
- <div class="catl"><i style="background:${CATS[p.cat]}"></i>${esc(p.cat)} · ${esc(p.price||'가격 정보 없음')}${p.by&&canRead()?` · ${esc(p.by)} 등록`:''}</div>
+ <div class="catl"><i style="background:${CATS[p.cat]}"></i>${esc(p.cat)} · ${esc(p.price||'가격 정보 없음')}${p.by&&canRead()&&!far?` · ${esc(p.by)} 등록`:''}</div>
+ ${GM&&p.co?`<div class="gcrow"><span class="gcb" style="--g:${coColor(p.co)}"><i></i>${esc((companies.get(p.co)||{}).name||p.co)}</span><small>${far?'다른 회사가 등록한 맛집 · 전체 공개 후기만 보여요':'우리 회사가 등록한 맛집 · 전체 공개 후기만 보여요'}</small></div>`:''}
  <h2>${esc(p.name)}</h2>
  <div class="rate">${!canRead()&&!p.local?'<small>평점·후기는 로그인 후 볼 수 있어요</small>':a?`<span class="star">${starStr(a)}</span><b>${a.toFixed(1)}</b><small>리뷰 ${n}개</small>`:'<small>아직 리뷰가 없어요</small>'}</div>
  ${p.local?'':`<div id="phBox" class="phbox">${photosHTML(p)}</div>`}
- <div class="trips mini">
+ ${far?'':`<div class="trips mini">
   <button class="trip car ${mode==='car'?'on':''}" data-mode="car"><span class="ic">${IC.car}</span><span><small>차로</small><b>${fmtMin(c.min)}${c.real?'':'~'}</b><em>${fmtKm(c.km)} · 주차 포함</em></span></button>
   <button class="trip walk ${mode==='walk'?'on':''}" data-mode="walk"><span class="ic">${IC.walk}</span><span><small>걸어서</small><b>${fmtMin(w.min)}${w.real?'':'~'}</b><em>${w.min>40?'걷기엔 멀어요':fmtKm(w.km)}</em></span></button>
  </div>
- <div class="src">${c.real&&w.real?'OSM 도로망 길찾기 기준 · 실시간 교통 미반영':'길찾기 결과를 받는 중 · ~ 표시는 직선거리 추정'}</div>
+ <div class="src">${c.real&&w.real?'OSM 도로망 길찾기 기준 · 실시간 교통 미반영':'길찾기 결과를 받는 중 · ~ 표시는 직선거리 추정'}</div>`}
  <div class="resv ${p.reserve?'ok':'no'}">${p.reserve?'<b>예약 가능</b>':'<b>예약 불가</b>'}<span>${esc(p.rinfo||(p.reserve?'예약 방법 정보 없음':'현장 대기'))}</span></div>
  <div class="rows">
   ${EXTRA.filter(([k])=>k!=='rinfo').map(([k,l])=>`<div class="row"><span>${l}</span><span class="${p[k]?'':'none'}">${p[k]?esc(k==='tags'?tagList(p[k]).map(v=>(TAGS.find(x=>x[0]===v)||[v,v])[1]).join(' · '):k==='parking'?parkView(p[k]):p[k]):'아직 없어요'}</span></div>`).join('')}
@@ -1989,17 +2018,17 @@ function renderDetail(){
   ${kl.r.category_name?`<div class="row"><span>분류</span><span>${esc(kl.r.category_name.split(' > ').slice(1).join(' · ')||kl.r.category_name)}</span></div>`:''}
   <div class="ksrc">장소 정보: 카카오맵 오픈 API (화면을 열 때마다 새로 불러오고 저장하지 않음)</div></div>`:''}
  ${kinfo?`<a class="btn" style="margin-top:12px" href="${esc(kinfo)}" target="_blank" rel="noopener">카카오맵에서 영업시간·메뉴·사진 보기</a>`:''}
- <div class="acts"><a class="btn pri" href="${kakao}" target="_blank" rel="noopener">${IC.pin}카카오맵 길찾기</a><button class="btn ${bookOpen?'on':''}" data-act="book" ${p.reserve?'':'disabled'}>예약</button><button class="btn" data-act="share">공유</button></div>
+ <div class="acts"><a class="btn pri" href="${kakao}" target="_blank" rel="noopener">${IC.pin}${far?'카카오맵에서 보기':'카카오맵 길찾기'}</a><button class="btn ${bookOpen?'on':''}" data-act="book" ${p.reserve?'':'disabled'}>예약</button><button class="btn" data-act="share">공유</button></div>
  ${bookOpen&&p.reserve?bookHTML(p,kl,kinfo):''}
  ${mine(p)?`<div class="own"><span>내가 등록한 가게</span><button data-act="editplace">정보 수정</button><button data-act="delplace" class="${delArm==='p'+p.id?'danger':''}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:canEdit(p)?`<div class="own"><span>정보가 틀렸나요? 누구나 고칠 수 있어요</span><button data-act="editplace">정보 수정</button></div>`:''}
- ${p.local?'':`<div class="edited">${p.eby&&canRead()?`마지막 수정 · ${esc(p.eby)}${p.ets?` · ${esc(fmtWhen(p.ets))}`:''} · `:''}${rptBtn('place',p.id,'정보 신고')}</div>`}
+ ${p.local?'':`<div class="edited">${p.eby&&canRead()&&!far?`마지막 수정 · ${esc(p.eby)}${p.ets?` · ${esc(fmtWhen(p.ets))}`:''} · `:''}${rptBtn('place',p.id,'정보 신고')}</div>`}
  ${!p.local&&rptCount('place',p.id)>=RPT_HIDE?`<div class="rptbar">신고가 ${rptCount('place',p.id)}건 들어온 가게예요. 정보가 맞지 않을 수 있으니 [정보 수정]으로 바로잡아 주세요</div>`:''}
  ${!p.local&&!canRead()?`<h3>후기·사진</h3>${lockHTML('후기·사진')}`:`<h3>리뷰 <small>${n}개</small></h3>
  ${n?`<div class="sum"><div class="big"><b>${a.toFixed(1)}</b><div>${starStr(a)}</div></div><div class="bars">${dist.map(([s,k])=>`<div>${s}<p><i style="width:${k/n*100}%"></i></p></div>`).join('')}</div></div>`:''}
  ${p.local?`<div class="write">${nickHTML()}<div class="stars" id="rvStars">${[1,2,3,4,5].map(i=>`<button data-star="${i}" class="${i<=rvStar?'on':''}" aria-label="${i}점">★</button>`).join('')}</div>
  <textarea id="rvText" placeholder="메뉴, 대기 시간, 주차 팁 등을 남겨 주세요">${rvEdit?esc(rvEdit.t):''}</textarea>
  ${rvEdit?'<div class="rvbtns"><button class="btn" data-act="rvcancel">취소</button><button class="btn pri" data-act="post">리뷰 수정 완료</button></div>':'<button class="btn pri" data-act="post">리뷰 등록</button>'}</div>`
- :`<button class="wbtn" data-act="compose"><span class="av sm">${avHTML(cloud&&cloud.uid,28)}</span><span>${member()&&inCo()?'이 가게 후기를 남겨 주세요 · 사진 여러 장, 긴 글 OK':'로그인하고 이 가게 후기 쓰기'}</span><b>후기 쓰기</b></button>`}
+ :far?'':`<button class="wbtn" data-act="compose"><span class="av sm">${avHTML(cloud&&cloud.uid,28)}</span><span>${member()&&inCo()?'이 가게 후기를 남겨 주세요 · 사진 여러 장, 긴 글 OK':'로그인하고 이 가게 후기 쓰기'}</span><b>후기 쓰기</b></button>`}
  ${p.reviews.map(r=>!r.local&&rptHidden('review',r.id)?`<div class="rv rvhid">신고가 쌓여 가려진 후기예요<button data-show="${esc(rptKey('review',r.id))}">보기</button></div>`:r.local?`<div class="rv"><header><span class="av" style="background:${CATS[p.cat]}">${esc(r.n[0])}</span><b>${esc(r.n)}</b><span class="s">${starStr(r.s)}</span><small>${esc(r.d)}</small></header><p>${esc(r.t)}</p>${mine(r)&&r.id?`<div class="rvown"><button data-rvedit="${esc(r.id)}">수정</button><button data-rvdel="${esc(r.id)}" class="${delArm==='r'+r.id?'danger':''}">${delArm==='r'+r.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:''}</div>`
   :`<div class="rv rvs ${r.hid?'ishid':''}" data-post="${esc(r.id)}"><header><button class="avbtn" data-user="${esc(r.uid||'')}">${avHTML(r.uid,34,r.n)}</button><div class="who"><b>${esc(nameOf(r.uid,r.n))}${badgeHTML(r.uid,r.co)}</b><small><span class="s">${starStr(r.s)}</span> · ${esc(r.ts?fmtWhen(r.ts):r.d)}${r.vis==='co'?' · '+IC_LOCK+'우리 회사만':r.vis==='me'?' · '+IC_ME+'나만 보기':''}${r.hid?' · 숨김':''}</small></div></header>
   <p class="clamp">${esc(r.t)}</p><div class="rvphs" data-rid="${esc(r.id)}">${rvPhotosHTML(r)}</div>
@@ -2204,11 +2233,11 @@ function photosOn(p){
   phoFilter();
   pho.ready=true;paintPhotos();syncCover(p.id);if(lbId)paintLb();
  };
- const u1=fs.onSnapshot(fs.query(col,fs.where('pid','==',p.id),...pubW(fs,CO)),snap=>{
+ const u1=fs.onSnapshot(fs.query(col,fs.where('pid','==',p.id),...(GM?[fs.where('vis','==','all')]:pubW(fs,CO))),snap=>{
   if(pho.pid!==p.id)return;part.pub=snap.docs;build();
  },e=>{if(e&&e.code==='permission-denied'&&!canSeeCo(CO)&&pho.pid===p.id)return setTimeout(()=>{if(pho.pid===p.id)photosOn(p)});console.error(e);pho.ready=true;paintPhotos()});
  /* 내 '나만 보기' 사진 (나에게만 보임, 대표 사진은 안 됨) */
- const u2=canSeeCo(CO)&&cloud.uid?fs.onSnapshot(fs.query(col,fs.where('pid','==',p.id),...meW(fs)),snap=>{if(pho.pid!==p.id)return;part.me=snap.docs;build()},e=>console.warn('my photos',e&&e.code)):()=>{};
+ const u2=!GM&&canSeeCo(CO)&&cloud.uid?fs.onSnapshot(fs.query(col,fs.where('pid','==',p.id),...meW(fs)),snap=>{if(pho.pid!==p.id)return;part.me=snap.docs;build()},e=>console.warn('my photos',e&&e.code)):()=>{};
  pho.unsub=()=>{u1();u2()};
 }
 function photosHTML(p){
@@ -2321,11 +2350,11 @@ function select(id){
  selected=places.find(p=>p.id===id);if(!selected)return;
  fromBld=view==='bld'?{ids:bldIds.slice(),kind:bldKind}:null;
  view='detail';rvStar=0;rvEdit=null;delArm=null;bookOpen=false;if(sheetState!=='mid')setSheet('mid');if(isDesk())setFold(false);
- kLive=null;if(pho.pid!==selected.id){photosOn(selected);rvFilesClear()}render();kakaoLive(selected);highlightBuilding([selected.lng,selected.lat]);want(selected,'car');want(selected,'walk');drawRoute(true);frameSelected();queueDeclutter();
+ kLive=null;if(pho.pid!==selected.id){photosOn(selected);rvFilesClear()}render();kakaoLive(selected);highlightBuilding([selected.lng,selected.lat]);if(!gmFar(selected)){want(selected,'car');want(selected,'walk')}drawRoute(true);frameSelected();queueDeclutter();
 }
 function back(){
  fromBld=null;highlightBuilding(null);kLive=null;kSel=null;photosOff();rvFilesClear();view='list';selected=null;rvEdit=null;delArm=null;bookOpen=false;if(draft.editId)draft=emptyDraft();dupWarn=null;clearRoute();tmpMk.remove();render();queueDeclutter();
- fitNear(900);
+ if(GM)gmFit();else fitNear(900);
 }
 function openHQ(){if(picking)return;if(isDesk())setFold(false);highlightBuilding(null);selected=null;clearRoute();view='hq';if(sheetState==='mini')setSheet('mid');render();map.flyTo({center:[HQ.lng,HQ.lat],zoom:16,padding:pad(),duration:900});queueDeclutter()}
 function setMode(m){
@@ -2379,6 +2408,7 @@ body.addEventListener('click',e=>{
  const act=b.dataset.act;
  if(cloud&&!member()&&NEED_LOGIN[act])return askLogin(resumeAct(act),NEED_LOGIN[act]);
  if(cloud&&member()&&!inCo()&&NEED_LOGIN[act])return toast('다른 회사 지도에는 글을 쓸 수 없어요');
+ if(GM&&(act==='addplace'||act==='manualadd'||act==='kreg'||act==='compose'||act==='editplace'||act==='post'))return toast('등록·후기 쓰기는 ‘우리 회사’ 지도에서 할 수 있어요');
  if(act==='qclr')return clearQuery(false);
  if(act==='compose')return openCompose({pid:selected&&selected.id});
  if(act==='cosw')return coLocked()?null:openPage('companies');
@@ -2540,7 +2570,7 @@ addEventListener('resize',()=>setSheet(sheetState));
 
 /* ---------- 동료 공유: Firestore 연결 ---------- */
 function cloudRefresh(){
- buildPlaces();rebuildMarkers();kpoiPaint();places.forEach(p=>{want(p,'car');want(p,'walk')});
+ gmPaint();buildPlaces();rebuildMarkers();kpoiPaint();places.forEach(p=>{if(gmFar(p))return;want(p,'car');want(p,'walk')});
  if(view==='list')renderListSoft();
  else if(view==='my')renderMy();
  else if(view==='detail'&&selected){
@@ -2935,6 +2965,9 @@ function loginChanged(){
 const inCo=()=>!!(cloud&&cloud.ok&&cloud.co&&cloud.co===CO);
 function stopListen(){if(cloud&&cloud.unsub){cloud.unsub.forEach(f=>{try{f()}catch(e){}});cloud.unsub=[]}}
 let listenKey='';
+/* 가게 문서 → 화면용 (내 회사 지도·전체 지도 공통) */
+function placeOfDoc(d){const x=d.data({serverTimestamps:'estimate'});return{id:d.id,name:typeof x.name==='string'?x.name:'',sname:typeof x.name==='string'?x.name:'',cat:CATS[x.cat]?x.cat:'한식',lng:x.lng,lat:x.lat,price:x.price||'',reserve:!!x.reserve,
+    ...extraOf(x),cover:typeof x.cover==='string'&&x.cover.startsWith('data:image/jpeg;base64,')?x.cover:'',coverId:x.coverId||'',kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null,eby:x.eby||'',euid:x.euid||null,ets:x.ets&&x.ets.toMillis?x.ets.toMillis():null,co:x.co,hid:!!x.hid,ts:x.ts||0}}
 function startListen(force){
  if(!cloud)return;
  const key=CO+'|'+(cloud.uid||'')+'|'+(canSeeCo(CO)?'m':canRead()?'g':'x');
@@ -2980,6 +3013,77 @@ function startListen(force){
   },e=>console.warn('users',e&&e.code))])];
  if(key.endsWith('|x')){cloudRefresh();pageRefresh('reviews')}
 }
+/* ---------- 전체 지도 (Global Map) ----------
+ 로그인한 사람이 '우리 회사 / 전체 지도'를 바꿔 볼 수 있음. 전체 지도에서는
+ ① 모든 회사의 가게(places: 규칙상 누구나 읽기)  ② vis==all(전체 공개) 후기만 불러옴.
+ '우리 회사만'·'나만 보기' 후기는 쿼리 조건(vis==all)과 규칙(canSee) 양쪽에서 막혀 다른 회사 사람에겐 읽기 자체가 거부됨.
+ 읽기량을 줄이려고 한 번 불러온 뒤 3분 동안은 다시 부르지 않고(가게 600·후기 1000곳까지) */
+const gmFar=p=>!!(GM&&p&&p.co&&cloud&&p.co!==cloud.co);
+const BRAND_CO={aumovio:'#f26b1d','ahnlab-com':'#0072ce','samsung-com':'#1428a0','shinhan-com':'#0046ff'};  /* 참고용 기본색(공식 로고 색을 근사). 운영자가 회사 문서의 color로 바꾸면 그게 우선 */
+const AUTO_CO=['#e0457b','#12a05a','#8e5bd6','#e6a100','#0aa3b8','#c0572a','#5c7cfa','#7a9a1b','#d63fc4','#2c8f7a'];
+const HEX_RE=/^#[0-9a-f]{6}$/i;
+function hex2rgb(h){return[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))}
+function rgb2hex(r){return'#'+r.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('')}
+function rgb2hsl([r,g,b]){r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2;let h=0,sat=0;if(M!==m){const d=M-m;sat=l>.5?d/(2-M-m):d/(M+m);h=M===r?(g-b)/d+(g<b?6:0):M===g?(b-r)/d+2:(r-g)/d+4;h*=60}return[h,sat,l]}
+function hsl2rgb([h,sat,l]){const c=(1-Math.abs(2*l-1))*sat,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;const[r,g,b]=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return[(r+m)*255,(g+m)*255,(b+m)*255]}
+const rgbDist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+/* 회사별 대표색: 회사 문서의 color → 기본 브랜드색 → 자동 배정. 서로 너무 비슷하면(색 거리 < 60) 색상(hue)을 돌려 구분 */
+let coColKey='',coColMap=new Map();
+function coColors(){
+ const ids=[...companies.keys()].sort(),key=ids.map(i=>i+(companies.get(i).color||'')).join('|');
+ if(key===coColKey)return coColMap;
+ const out=new Map(),used=[];let ai=0;
+ ids.forEach(id=>{
+  const c=companies.get(id);let hx=c&&HEX_RE.test(c.color||'')?c.color:BRAND_CO[id];
+  if(!hx){while(ai<AUTO_CO.length&&used.some(u=>rgbDist(u,hex2rgb(AUTO_CO[ai]))<60))ai++;hx=AUTO_CO[ai%AUTO_CO.length];ai++}
+  let rgb=hex2rgb(hx);
+  for(let t=0;t<12&&used.some(u=>rgbDist(u,rgb)<60);t++){const[h,sat,l]=rgb2hsl(rgb);rgb=hsl2rgb([(h+37)%360,Math.max(sat,.55),Math.min(.6,Math.max(.4,l))])}
+  used.push(rgb);out.set(id,rgb2hex(rgb));
+ });
+ coColKey=key;coColMap=out;return out;
+}
+const coColor=id=>coColors().get(id)||'#8a8478';
+const coShort=id=>{const n=(companies.get(id)||{}).name||id||'';return n.split('(')[0].trim().split(' ')[0].slice(0,8)};
+async function gmLoad(force){
+ if(!cloud||!cloud.ok||!canRead())return;
+ if(!force&&gmAt&&Date.now()-gmAt<180000){gmState='on';return}
+ const {db,fs}=cloud;gmState='load';
+ try{
+  const [pq,rq]=await Promise.all([
+   fs.getDocs(fs.query(fs.collection(db,'places'),fs.limit(600))),
+   fs.getDocs(fs.query(fs.collection(db,'reviews'),fs.where('vis','==','all'),fs.limit(1000)))]);
+  gmPlaces=pq.docs.map(placeOfDoc).filter(p=>typeof p.lng==='number'&&typeof p.lat==='number'&&p.co&&(!p.hid||isCoAdmin(p.co)));
+  const m={};rq.docs.map(d=>revOf({...d.data(),id:d.id})).filter(r=>r.vis==='all'&&(!r.hid||isCoAdmin(r.co))).sort((a,b)=>b.ts-a.ts).forEach(r=>(m[r.pid]=m[r.pid]||[]).push(r));
+  gmReviews=m;gmAt=Date.now();gmState='on';
+ }catch(e){console.error(e);gmState='error';if(GM)toast('전체 지도를 불러오지 못했어요. 잠시 후 다시 시도해 주세요')}
+ if(GM){cloudRefresh();renderChips()}
+}
+function gmFit(){
+ if(!places.length)return fitNear(600);
+ const pts=places.map(p=>[p.lng,p.lat]);
+ const b=pts.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(pts[0],pts[0]));
+ map.setPadding({top:0,right:0,bottom:0,left:0});
+ map.fitBounds(b,{padding:pad(),pitch:is3D?55:0,bearing:map.getBearing(),maxZoom:15,duration:900});
+}
+function setGM(on){
+ on=!!on&&canRead();
+ if(on===GM){gmPaint();return}
+ GM=on;gmCo='';
+ document.body.classList.toggle('gm',GM);
+ if(view!=='list'){highlightBuilding(null);selected=null;clearRoute();tmpMk.remove();photosOff();view='list'}
+ if(query){$('#q').value='';query='';syncQ();clearTimeout(ksT)}
+ buildPlaces();rebuildMarkers();kpoiPaint();renderChips();render();gmPaint();queueDeclutter();
+ if(GM){gmFit();gmLoad().then(()=>{if(GM&&gmState==='on')gmFit()})}else fitNear(700);
+}
+function gmPaint(){
+ const sw=$('#gmSw');if(!sw)return;
+ const show=!!(cloud&&canRead());
+ if(GM&&!show){GM=false;document.body.classList.remove('gm');buildPlaces();rebuildMarkers();kpoiPaint()}
+ sw.hidden=!show;document.body.classList.toggle('hasgm',show);
+ sw.querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.gm==='1')===GM));
+}
+document.addEventListener('click',e=>{const b=e.target.closest('#gmSw [data-gm]');if(b)setGM(b.dataset.gm==='1')});
+
 /* 공개 범위: all=전체(모든 회사), co=회사 안(같은 회사만), me=나만 보기(쓴 사람만. 운영자·관리자도 못 봄)
  규칙(firestore.rules canSee)이 '쿼리 조건만 보고' 허락하므로, 목록을 불러올 때는 항상
  ① 공개 글: vis in [all, co] (+ 같은 회사면 co==회사) 또는 vis==all  ② 내 나만 보기 글: uid==나 && vis==me 로 나눠서 불러옴 */
@@ -3570,13 +3674,13 @@ PAGES.post={title:'후기',lock:true,lockWhat:'후기',
  still(why){const i=$('#cmtIn');return why==='reviews'&&i&&document.activeElement===i},
  render(){
   const r=allRev(pg.arg);
-  if(r&&coBlocked(r.co))return '<div class="pempty"><b>다른 회사 후기는 볼 수 없어요</b><span>회사 메일로 소속이 정해진 계정은 내 회사 지도와 후기만 볼 수 있어요</span></div>';
+  if(r&&coBlocked(r.co)&&r.vis!=='all')return '<div class="pempty"><b>다른 회사 후기는 볼 수 없어요</b><span>회사 메일로 소속이 정해진 계정은 내 회사 지도와 후기만 볼 수 있어요</span></div>';
   if(!r)return pg.gone?'<div class="pempty"><b>후기를 찾을 수 없어요</b><span>삭제됐거나 볼 수 없는 후기예요</span></div>':'<div class="pempty"><span>불러오는 중…</span></div>';
   const me=cloud&&cloud.uid;
   return cardHTML(r,true)+`<div class="cmts"><h3>댓글 ${cmts.length}</h3>${cmts.length?cmts.map(c=>rptHidden('comment',c.id)?`<div class="cm hidc">신고가 쌓여 가려진 댓글이에요</div>`:`<div class="cm ${c.hid?'ishid':''}"><button class="avbtn" data-user="${esc(c.uid)}">${avHTML(c.uid,32,c.n)}</button><div><div class="cmh"><button class="nm" data-user="${esc(c.uid)}">${esc(nameOf(c.uid,c.n))}</button>${badgeHTML(c.uid)}<small>${esc(fmtWhen(c.ts))}</small></div><p>${esc(c.t)}</p>
    <div class="cma">${c.uid===me||r.uid===me||isCoAdmin(r.co)?`<button data-cdel="${esc(c.id)}">${delArm==='c'+c.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}${member()&&c.uid!==me?`<button data-crpt="${esc(c.id)}">${rptMine('comment',c.id)?'신고 취소':'신고'}</button>`:''}${isCoAdmin(r.co)?`<button data-chide="${esc(c.id)}">${c.hid?'보이기':'숨기기'}</button>`:''}</div></div></div>`).join(''):'<div class="cnone">첫 댓글을 남겨 보세요</div>'}</div>`;
  },
- foot(){const r=allRev(pg.arg);if(!r||coBlocked(r.co))return '';
+ foot(){const r=allRev(pg.arg);if(!r||coBlocked(r.co)&&r.vis!=='all')return '';
   if(!member())return `<button class="cmlogin" data-clogin="1">로그인하고 댓글 달기</button>`;
   if(r.vis==='co'&&!canSeeCo(r.co))return '';
   if(r.vis==='me'&&r.uid!==cloud.uid)return '';
@@ -4003,6 +4107,7 @@ PAGES.admin={title:'관리자',
   <button class="submit" data-acsave="1">회사 정보 저장</button>
   <div class="field" style="margin-top:22px"><span>회사 관리자 ${ad.length}명</span><div class="ulist">${ad.map(uid=>`<div class="urow">${avHTML(uid,36)}<div><b>${esc(nameOf(uid,'(프로필 없음)'))}</b></div>${isSuperMe()?`<button class="pill sm ghost" data-acrm="${esc(uid)}">빼기</button>`:''}</div>`).join('')}${ad.length?'':'<div class="ro">아직 없어요. 운영자가 지정해요</div>'}</div>
   ${isSuperMe()?`<select id="acAdd"><option value="">회사 관리자로 지정할 사람 고르기</option>${coUsers.filter(u=>!ad.includes(u.uid)).map(u=>`<option value="${esc(u.uid)}">${esc(u.team)}</option>`).join('')}</select><button class="btn" style="width:100%;margin-top:8px" data-acadd="1">회사 관리자로 지정</button>`:'<small class="ro">회사 관리자 지정·해제는 운영자만 할 수 있어요</small>'}</div>
+  ${isSuperMe()?`<div class="field" style="margin-top:22px"><span>전체 지도 마커 색 (운영자 전용)</span><div style="display:flex;gap:8px;align-items:center"><input type="color" id="acColor" value="${esc(coColor(CO))}" style="width:56px;height:40px;padding:0;border:0;background:none"><button class="btn" style="flex:1" data-accolor="1">이 색으로 저장</button><button class="btn" data-accolor="auto">자동</button></div><small>비슷한 색의 회사가 있으면 앱이 자동으로 조금 다르게 보여 줘요</small></div>`:''}
   ${isSuperMe()?`<div class="field" style="margin-top:22px"><span>운영자 전용</span><button class="btn" style="width:100%" data-achide="1">${c.hidden?'회사 목록에 다시 보이기':'회사 목록에서 숨기기'}</button></div>`:''}
   </div>`;
  },
@@ -4047,6 +4152,8 @@ PAGES.admin={title:'관리자',
   const rm=t.closest('[data-acrm]');if(rm){if(!isSuperMe())return true;fs.updateDoc(fs.doc(db,'companies',CO),{admins:(c.admins||[]).filter(x=>x!==rm.dataset.acrm)}).then(()=>toast('관리자에서 뺐어요')).catch(()=>toast('바꾸지 못했어요'));return true}
   if(t.closest('[data-acadd]')){if(!isSuperMe())return true;const v=$('#acAdd').value;if(!v){toast('사람을 골라 주세요');return true}
    fs.updateDoc(fs.doc(db,'companies',CO),{admins:(c.admins||[]).concat(v)}).then(()=>toast('관리자로 지정했어요')).catch(()=>toast('바꾸지 못했어요'));return true}
+  const cb=t.closest('[data-accolor]');if(cb){if(!isSuperMe())return true;const v=cb.dataset.accolor==='auto'?fs.deleteField():$('#acColor').value;
+   fs.updateDoc(fs.doc(db,'companies',CO),{color:v}).then(()=>toast('마커 색을 바꿨어요')).catch(()=>toast('바꾸지 못했어요'));return true}
   if(t.closest('[data-achide]')){fs.updateDoc(fs.doc(db,'companies',CO),{hidden:!c.hidden}).then(()=>toast('바꿨어요')).catch(()=>toast('바꾸지 못했어요'));return true}
  }};
 let coEdit=null;
