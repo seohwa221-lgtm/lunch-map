@@ -8,7 +8,7 @@
 
 ## 한눈에 보기
 
-<img src="images/timeline.png" width="560" alt="작업 타임라인">
+> 보기 좋은 타임라인과 이후 작업은 **[작업 기록 페이지](https://seohwa221-lgtm.github.io/lunch-map/history/)** 에서 볼 수 있습니다.
 
 ```mermaid
 pie showData

@@ -5,9 +5,7 @@
 
 **👉 사이트: https://seohwa221-lgtm.github.io/lunch-map/** (휴대폰·PC 브라우저, 설치 필요 없음 · 운영 비용 0원)
 
-| 회사 고르기 | 지도와 맛집 목록 | 가게 정보·길찾기 |
-|---|---|---|
-| <img src="docs/images/company-select.jpg" width="220" alt="회사 고르기 화면"> | <img src="docs/images/map-list.jpg" width="360" alt="지도와 맛집 목록 화면"> | <img src="docs/images/place-detail.jpg" width="360" alt="가게 정보와 길찾기 화면"> |
+**📜 작업 기록: https://seohwa221-lgtm.github.io/lunch-map/history/** (날짜별 타임라인 · 기능별 · 작업 흐름, 새 작업이 합쳐지면 자동으로 추가)
 
 ---
 
@@ -38,28 +36,14 @@ flowchart LR
 
 ---
 
-## 작업 기록 요약
+## 작업 기록
 
-2026년 12월 15일 밤 ~ 12월 17일 저녁, Pull Request **76개**를 `main`에 합쳤습니다.
-PR마다 링크가 달린 전체 목록은 **[작업 기록(docs/HISTORY.md)](docs/HISTORY.md)** 에 있습니다.
+**[작업 기록 페이지](https://seohwa221-lgtm.github.io/lunch-map/history/)** 에서 볼 수 있습니다.
 
-<img src="docs/images/timeline.png" width="560" alt="3일 동안의 작업 타임라인: 7단계, PR 76개">
-
-| 날짜 | 주요 작업 | PR |
-|---|---|---|
-| 12/15 밤 | 카카오 장소 검색으로 맛집 등록, Firebase에 저장해 동료와 공유, 본인 글 수정·삭제 | [#1](https://github.com/seohwa221-lgtm/lunch-map/pull/1)~[#3](https://github.com/seohwa221-lgtm/lunch-map/pull/3) |
-| 12/16 새벽 | 카카오맵 길찾기 출발지 고정, 위치 찍기 핀, 가게 건물 테두리 표시 | [#4](https://github.com/seohwa221-lgtm/lunch-map/pull/4)~[#12](https://github.com/seohwa221-lgtm/lunch-map/pull/12) |
-| 12/16 낮 | 회사 메일 로그인, 예약·공유, 누구나 고치는 가게 정보, 사진·좋아요, 신고, 로그인 없이 둘러보기 | [#13](https://github.com/seohwa221-lgtm/lunch-map/pull/13)~[#34](https://github.com/seohwa221-lgtm/lunch-map/pull/34) |
-| 12/16 밤 | 큰 개편: 회사별 지도, 피드·후기·댓글·팔로우·알림·프로필, 관리자 화면, 기존 데이터 이전 | [#35](https://github.com/seohwa221-lgtm/lunch-map/pull/35)~[#40](https://github.com/seohwa221-lgtm/lunch-map/pull/40) |
-| 12/17 새벽 | 앱 전체 운영자, 영업시간 입력 개선, 지도 핀·주변 식당 묶기 | [#41](https://github.com/seohwa221-lgtm/lunch-map/pull/41)~[#47](https://github.com/seohwa221-lgtm/lunch-map/pull/47) |
-| 12/17 오전 | 보안 점검, 회사 고르기, 명함 인증·동료 초대, 운영자·회사 관리자·엑셀 멤버 등록, 규칙 자동 게시 | [#48](https://github.com/seohwa221-lgtm/lunch-map/pull/48)~[#60](https://github.com/seohwa221-lgtm/lunch-map/pull/60) |
-| 12/17 오후 | 알림 설정·휴대폰 푸시, 나만 보기, 회사 소속 고정, 시험 계정, 지도 묶음·상세 화면 정리 | [#61](https://github.com/seohwa221-lgtm/lunch-map/pull/61)~[#77](https://github.com/seohwa221-lgtm/lunch-map/pull/77) |
-
-## 작업 흐름 (workflow)
-
-요청 한 줄이 실제 사이트에 반영되기까지의 과정입니다.
-
-<img src="docs/images/workflow.png" width="560" alt="요청 → 작업 스레드 → 시험 → PR 머지 → 사이트 배포·규칙 게시·푸시 → 실사이트 확인">
+- **타임라인**: 날짜·시간대별로 묶은 작업 카드. 누르면 PR마다 무엇을 바꿨는지 요약이 펼쳐집니다.
+- **기능별**: 지도, 맛집, 후기·피드, 로그인, 관리자, 알림, 보안, 화면 분류별 모음.
+- **작업 흐름**: 요청 한 줄이 실제 사이트가 되기까지의 순서.
+- 페이지를 열 때마다 GitHub에서 합친 PR 목록을 새로 불러오므로, 따로 고치지 않아도 새 작업이 자동으로 올라옵니다.
 
 ---
 
@@ -67,7 +51,8 @@ PR마다 링크가 달린 전체 목록은 **[작업 기록(docs/HISTORY.md)](do
 
 | 문서 | 내용 |
 |---|---|
-| [docs/HISTORY.md](docs/HISTORY.md) | PR 76개 전체 기록 (날짜별·기능별, PR 링크) |
+| [작업 기록 페이지](https://seohwa221-lgtm.github.io/lunch-map/history/) | 타임라인·기능별·작업 흐름 (원본 `history/index.html`) |
+| [docs/HISTORY.md](docs/HISTORY.md) | PR 1~77 표 형식 기록 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 화면·기능 상세, Firestore 데이터 구조, 보안 규칙, 외부 서비스·무료 한도, 설정값, 배포 순서 |
 | [DESIGN.md](DESIGN.md) | 화면 디자인 기준 (참고한 앱, 색·글자·부품) |
 

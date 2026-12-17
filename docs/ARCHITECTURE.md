@@ -168,14 +168,14 @@ lunch-map/
 ├─ .github/workflows/
 │  ├─ deploy-firestore-rules.yml  main에 합치면 규칙 자동 게시
 │  └─ push-notifs.yml             5분마다 푸시 알림 발송
+├─ history/                   작업 기록 웹페이지 (GitHub에서 PR 목록을 불러와 그림, data.json은 예비 기록)
 ├─ .nojekyll                  GitHub Pages가 파일을 그대로 올리게 하는 표시
 ├─ DESIGN.md                  화면 디자인 기준
 ├─ README.md                  앱 소개·작업 기록 요약
 └─ docs/
    ├─ ARCHITECTURE.md         이 문서
-   ├─ HISTORY.md              PR 전체 작업 기록
-   ├─ images/                 README 스크린샷·타임라인·작업 흐름 그림
-   └─ visuals/                그림 원본(HTML)
+   └─ HISTORY.md              PR 1~77 표 형식 기록
+
 ```
 
 ## 설정값 위치 (`index.html`)
