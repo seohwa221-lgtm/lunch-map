@@ -504,6 +504,13 @@ textarea,.field input{border:1px solid var(--line)}
  body.folded .fold .flbl{display:inline}
  body.folded .fold svg{transform:rotate(180deg)}
 }
+/* 손가락(폰·태블릿)으로 쓸 때 접힌 왼쪽 목록을 펴는 손잡이. 왼쪽 가장자리 가운데에 붙어 있고, 누르거나 오른쪽으로 끌면 펴짐 */
+.lhand{display:none}
+@media(min-width:860px){
+ body.tch.folded .lhand{display:grid;place-items:center;position:fixed;left:0;top:50%;z-index:7;width:28px;height:84px;margin-top:-42px;padding:0;border-radius:0 16px 16px 0;background:var(--card);border:1px solid var(--line);border-left:0;box-shadow:4px 2px 12px rgba(40,30,10,.14);color:var(--sub);touch-action:none;-webkit-user-select:none;user-select:none;transition:opacity .2s}
+ body.tch.folded .lhand::after{content:"";position:absolute;left:0;top:-14px;bottom:-14px;width:48px}
+ body.tch.folded.picking .lhand{display:none}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* 회사 메일 로그인 화면 */
 .gate{position:fixed;inset:0;z-index:30;background:#fbf1df;display:flex;align-items:center;align-items:safe center;justify-content:center;padding:20px;overflow:auto}
@@ -3244,6 +3251,69 @@ function setFold(f){if(folded()===f)return;document.body.classList.toggle('folde
 /* 목록 패널 열기: 컴퓨터는 접힌 왼쪽 패널을 펴고, 휴대폰은 아래로 내려간 시트를 중간까지 올림 */
 function openPanel(){if(isDesk())setFold(false);else if(sheetState==='mini'&&!picking)setSheet('mid')}
 $('#foldBtn').onclick=()=>setFold(!folded());
+/* 손가락(폰·태블릿)으로 쓸 때 왼쪽 목록 패널(넓은 화면):
+   - 목록을 왼쪽으로 밀면 손가락을 따라가다가 놓으면 접힘(조금만 밀었다 놓으면 제자리)
+   - 지도 빈 곳을 누르면 접힘(가게 핀·묶음·주변 식당 점·지도 버튼은 원래대로 열림)
+   - 접힌 뒤엔 왼쪽 가장자리 손잡이를 누르거나 오른쪽으로 끌어 폄 (기존 '목록' 버튼도 그대로)
+   마우스(PC)로 쓸 때는 아무것도 바뀌지 않음: 손가락 입력에만 반응 */
+{
+ const sh=$('#sheet'),fb=$('#foldBtn'),OFF=372;let lastPT='';
+ const markTouch=()=>document.body.classList.add('tch');
+ try{if(matchMedia('(hover:none) and (pointer:coarse)').matches)markTouch()}catch(e){}
+ addEventListener('pointerdown',e=>{lastPT=e.pointerType;if(e.pointerType==='touch')markTouch()},true);
+ const hand=document.createElement('button');hand.type='button';hand.className='lhand';hand.setAttribute('aria-label','목록 펴기');hand.title='목록 펴기';
+ hand.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+ document.body.appendChild(hand);
+ const hold=on=>{const v=on?'none':'';sh.style.transition=v;fb.style.transition=v};
+ const put=x=>{sh.style.transform=x?`translateX(${x}px)`:''};
+ /* 놓은 뒤: 인라인 위치를 지우면서 CSS 이동 효과로 남은 거리를 마저 움직임 */
+ const settle=f=>{hold(false);put(0);fb.style.opacity='';hand.style.opacity='';setFold(f)};
+ /* 가로로 스크롤되는 곳(사진 넘기기·칩 줄 등)에서 시작한 밀기는 그쪽 몫 */
+ const hScroll=el=>{for(;el&&el!==sh;el=el.parentElement){if(el.scrollWidth>el.clientWidth+2){const o=getComputedStyle(el).overflowX;if(o==='auto'||o==='scroll')return true}}return false};
+ const vel=t=>(t.last[0]-t.prev[0])/Math.max(1,t.last[1]-t.prev[1]);
+ /* 목록을 왼쪽으로 밀어서 접기 (touch 이벤트: 세로 스크롤은 그대로 두고, 가로로 민다고 판단될 때만 스크롤을 막음) */
+ let t=null;
+ sh.addEventListener('touchstart',e=>{
+  t=null;if(!isDesk()||folded()||picking||e.touches.length!==1)return;
+  const g=e.target;if(g.closest&&g.closest('input,textarea,select,[contenteditable="true"],[draggable="true"]')||hScroll(g))return;
+  const p=e.touches[0],n=performance.now();t={x:p.clientX,y:p.clientY,ax:'',dx:0,last:[p.clientX,n],prev:[p.clientX,n]};
+ },{passive:true});
+ sh.addEventListener('touchmove',e=>{
+  if(!t)return;if(e.touches.length!==1){if(t.ax==='x')settle(false);t=null;return}
+  const p=e.touches[0],dx=p.clientX-t.x,dy=p.clientY-t.y;
+  if(!t.ax){if(Math.hypot(dx,dy)<10)return;if(!(dx<0&&Math.abs(dx)>Math.abs(dy)*1.2)||!e.cancelable){t=null;return}t.ax='x';t.x=p.clientX;hold(true);fb.style.opacity='0'}
+  if(e.cancelable)e.preventDefault();
+  t.dx=Math.max(-OFF,Math.min(0,p.clientX-t.x));put(t.dx);
+  t.prev=t.last;t.last=[p.clientX,performance.now()];
+ },{passive:false});
+ const endSwipe=e=>{if(!t)return;const o=t;t=null;if(o.ax!=='x')return;
+  if(e.type==='touchcancel'){settle(false);return}
+  settle(o.dx<-Math.min(110,sh.offsetWidth*0.3)||vel(o)<-0.35&&o.dx<-24)};
+ sh.addEventListener('touchend',endSwipe);sh.addEventListener('touchcancel',endSwipe);
+ /* 지도 빈 곳을 누르면 접기 */
+ map.on('click',e=>{
+  if(lastPT!=='touch'||!isDesk()||folded()||picking)return;
+  const g=e.originalEvent&&e.originalEvent.target;
+  if(g&&g.closest&&g.closest('.maplibregl-marker,.maplibregl-ctrl,.maplibregl-popup,button,a'))return;
+  const ls=['kpoi-dot','kpoi-name','kpoi-clu','kpoi-clu-n'].filter(id=>map.getLayer(id));
+  if(ls.length&&map.queryRenderedFeatures(e.point,{layers:ls}).length)return;
+  const ae=document.activeElement;if(ae&&sh.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))ae.blur();
+  setFold(true);
+ });
+ /* 접혔을 때 왼쪽 손잡이: 누르면 펴고, 오른쪽으로 끌면 목록이 손가락을 따라 나옴 */
+ let h=null;
+ hand.addEventListener('pointerdown',e=>{if(!isDesk()||!folded())return;const n=performance.now();h={x:e.clientX,id:e.pointerId,dx:0,moved:false,last:[e.clientX,n],prev:[e.clientX,n]};try{hand.setPointerCapture(e.pointerId)}catch(_){}});
+ hand.addEventListener('pointermove',e=>{if(!h||e.pointerId!==h.id)return;const dx=Math.max(0,e.clientX-h.x);
+  if(!h.moved){if(dx<6)return;h.moved=true;hold(true);hand.style.opacity='0'}
+  h.dx=Math.min(OFF,dx);put(h.dx-OFF);h.prev=h.last;h.last=[e.clientX,performance.now()]});
+ hand.addEventListener('pointerup',e=>{if(!h||e.pointerId!==h.id)return;const o=h;h=null;
+  if(!o.moved){settle(false);return}
+  const open=o.dx>Math.min(110,OFF*0.3)||vel(o)>0.35&&o.dx>24;
+  settle(!open)});
+ hand.addEventListener('pointercancel',e=>{if(!h||e.pointerId!==h.id)return;const o=h;h=null;if(o.moved)settle(true)});
+ /* 화면을 돌리거나 크기가 바뀌어 좁은 화면(아래 시트)이 되면 남은 위치값을 지움 */
+ addEventListener('resize',()=>{if(!t&&!h){put(0);hold(false);fb.style.opacity='';hand.style.opacity=''}});
+}
 /* 카카오에 없는 가게: 검색어를 이름으로 채우고 직접 위치를 찍어 등록 */
 function startManualAdd(){if(isDesk())setFold(false);highlightBuilding(null);tmpMk.remove();draft={...emptyDraft(),name:query.slice(0,30)};kmsg='';kSel=null;dupWarn=null;rvEdit=null;selected=null;clearRoute();view='add';setSheet(isDesk()?'mid':'full');render()}
 /* 카카오 가게를 골라 등록 시작: 이름·종류를 채우고 지도에서 핀 위치를 확인받음 */
