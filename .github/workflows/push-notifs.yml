@@ -1,0 +1,46 @@
+# 새 알림(좋아요·댓글·팔로우)을 휴대폰 푸시로 보냅니다. 5분마다 실행(GitHub 사정에 따라 몇 분 늦을 수 있음).
+# Firebase 무료 요금제는 서버(Cloud Functions)를 못 써서 GitHub Actions가 대신 보냅니다. 공개 저장소라 실행 비용은 무료.
+# 인증: 규칙 게시와 같은 Workload Identity Federation + 서비스 계정 github-rules-deploy
+#   (이 작업용으로 'Cloud Datastore 사용자' 역할 추가: Firestore 읽기·쓰기)
+# 주의: 저장소에 60일 동안 아무 활동이 없으면 GitHub이 예약 실행을 자동으로 멈춥니다 → Actions 탭에서 다시 켜기.
+name: 휴대폰 알림 보내기
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: push-notifs
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      - name: Google 인증
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: bugangmatjip
+          workload_identity_provider: projects/1017253836864/locations/global/workloadIdentityPools/github/providers/lunch-map
+          service_account: github-rules-deploy@bugangmatjip.iam.gserviceaccount.com
+
+      - name: 보내기
+        working-directory: scripts
+        run: |
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund web-push@4 google-auth-library@11
+          node push-notifs.mjs
