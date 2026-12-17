@@ -493,8 +493,10 @@ textarea,.field input{border:1px solid var(--line)}
  background-image:repeating-linear-gradient(32deg,transparent 0 46px,rgba(214,186,150,.28) 46px 48px),repeating-linear-gradient(-58deg,transparent 0 70px,rgba(214,186,150,.22) 70px 73px)}
 .gate.intro .gbox{display:none}
 .gate.intro .gintro{padding:12px 0 24px;display:flex;flex-direction:column;justify-content:center;width:100%;max-width:440px;margin:auto;position:relative}
-.gi-badge{width:58px;height:58px;border-radius:18px;background:var(--brandG);color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px rgba(255,66,8,.35)}
-.gi-badge svg{width:30px;height:30px}
+.gi-badge{width:64px;height:64px;border-radius:20px;background:#fff;display:grid;place-items:center;box-shadow:0 10px 24px rgba(255,66,8,.18),0 1px 0 rgba(0,0,0,.04)}
+.gi-badge svg{width:42px;height:42px}
+.copick .gi-badge{margin-bottom:14px}
+.gbox h1 .gl{display:inline-block;width:30px;height:30px;vertical-align:-5px;margin-right:6px}.gbox h1 .gl svg{width:100%;height:100%;display:block}
 .gi-eyebrow{margin-top:18px;display:inline-flex;align-self:flex-start;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:#fff;border:1px solid #f0dcc4;font-size:12px;font-weight:700;color:#a4532c;letter-spacing:.02em}
 .gi-eyebrow i{width:7px;height:7px;border-radius:50%;background:#ff4208}
 .gintro h1{margin-top:12px;font-size:34px;line-height:1.15;letter-spacing:-.03em;color:#231d17}
@@ -1028,7 +1030,7 @@ body.tester .toast{margin-top:36px}
 <div class="page" id="page" hidden></div>
 <nav class="nav" id="nav"></nav>
 <div class="copick" id="coPick" hidden></div>
-<div class="gate" id="gate" hidden><button class="gx" data-g="close" aria-label="닫고 계속 둘러보기">×</button><div class="gintro" id="gintro"></div><div class="gbox"><h1>부강면</h1><div id="gbody"></div></div></div>
+<div class="gate" id="gate" hidden><button class="gx" data-g="close" aria-label="닫고 계속 둘러보기">×</button><div class="gintro" id="gintro"></div><div class="gbox"><h1><span class="gl"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M35.5 32C35.5 32 26 24 26 15.5A9.5 9.5 0 0 1 45 15.5C45 24 35.5 32 35.5 32Z" fill="#ffb400"/><circle cx="35.5" cy="15.5" r="3.6" fill="#fff"/><path d="M17 46.5C17 46.5 3.5 35.5 3.5 25.5A13.5 13.5 0 0 1 30.5 25.5C30.5 35.5 17 46.5 17 46.5Z" fill="#ff4208" stroke="#fff" stroke-width="2.8" paint-order="stroke"/><path d="M9.5 22.5H24.5C24.5 27.7 21.3 30.5 17 30.5S9.5 27.7 9.5 22.5Z" fill="#fff"/><rect x="14.5" y="30" width="5" height="2" rx="1" fill="#fff"/></svg></span>부강면</h1><div id="gbody"></div></div></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
@@ -2879,9 +2881,10 @@ function authErr(e){
 }
 function setGate(v,msg,ok){gateView=v;gateMsg=msg||'';gateOk=!!ok;renderGate()}
 /* 쓰기 버튼을 처음 눌렀을 때 보이는 안내: 왜 로그인이 필요한지 */
+const LOGO_SVG=`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M35.5 32C35.5 32 26 24 26 15.5A9.5 9.5 0 0 1 45 15.5C45 24 35.5 32 35.5 32Z" fill="#ffb400"/><circle cx="35.5" cy="15.5" r="3.6" fill="#fff"/><path d="M17 46.5C17 46.5 3.5 35.5 3.5 25.5A13.5 13.5 0 0 1 30.5 25.5C30.5 35.5 17 46.5 17 46.5Z" fill="#ff4208" stroke="#fff" stroke-width="2.8" paint-order="stroke"/><path d="M9.5 22.5H24.5C24.5 27.7 21.3 30.5 17 30.5S9.5 27.7 9.5 22.5Z" fill="#fff"/><rect x="14.5" y="30" width="5" height="2" rx="1" fill="#fff"/></svg>`;
 function introHTML(){
  const ic=(c,p)=>`<span class="gi-ic" style="background:${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${p}</svg></span>`;
- return `<div class="gi-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><path d="M9.5 8v3.2M12 8v3.2M9.5 11.2c0 1 .8 1.6 1.25 1.6S12 12.2 12 11.2M10.75 12.8V15M14.6 8c.9 0 1.2 1.6 1.2 3h-1.2V15"/></svg></div>
+ return `<div class="gi-badge">${LOGO_SVG}</div>
  ${invInfo?`<div class="gi-inv"><b>${esc(invInfo.n)}</b>님이 <b>${esc(coInfo(invInfo.co).name)}</b> 맛집 지도로 초대했어요. 회사 메일이 아니어도 개인 메일로 가입하고 메일 인증만 하면 바로 들어가요.</div>`:''}
  <span class="gi-eyebrow"><i></i>${urlCo||invInfo?esc(coInfo(invInfo?invInfo.co:CO).name):'회사'} 사람끼리 만드는 맛집 지도</span>
  <h1>우리 회사 사람들이<br><em>진짜 가는 맛집</em></h1>
@@ -4386,7 +4389,7 @@ let cpQ='',cpNear=null,cpMsg='',cpOpen=false,cpBack=false;const cpCnt=new Map();
 const coPickNeed=()=>!urlCo&&!store.co&&!store.inv&&!/^#(p=|\/post\/)/.test(location.hash);
 function openCoPick(back){
  const el=$('#coPick');cpOpen=true;cpBack=!!back;el.hidden=false;
- el.innerHTML=`${cpBack?`<button class="xb cpxt" data-cpclose="1" aria-label="닫기">${IC_X}</button>`:''}<div class="cpw"><span class="cpe">${IC.pin}회사 사람끼리 만드는 맛집 지도</span>
+ el.innerHTML=`${cpBack?`<button class="xb cpxt" data-cpclose="1" aria-label="닫기">${IC_X}</button>`:''}<div class="cpw"><div class="gi-badge">${LOGO_SVG}</div><span class="cpe">${IC.pin}회사 사람끼리 만드는 맛집 지도</span>
  <h1>우리 회사 사람들이<br><em>진짜 가는 맛집</em></h1>
  <p class="cpl">같은 회사 동료들이 직접 가 보고 남긴 후기로 채우는 점심 지도예요. 우리 회사를 고르면 회사 근처 맛집과 이동 시간을 보여 드려요.</p>
  <div class="cptop"><span>회사 메일이 있으면 고르지 않아도 돼요. 로그인하면 <b>우리 회사 지도</b>로 바로 들어가요.</span><button data-cplogin="login">로그인</button></div>
