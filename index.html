@@ -1285,14 +1285,16 @@ function addLandmarks(kind){
     ...txt(['interpolate',['linear'],['zoom'],11,11,15,13]),'symbol-sort-key':['coalesce',['get','rank'],0],'icon-allow-overlap':false,'text-optional':true},
    paint:{'text-color':['match',cls,'bus','#0d7a45','#1f4fc4'],'text-halo-color':'#ffffff','text-halo-width':2}});
  }else{
-  const T={gov:['town_hall'],school:['school','kindergarten'],uni:['college','university'],hosp:['hospital'],park:['park'],police:['police'],fire:['fire_station'],
-   post:['post'],lib:['library'],museum:['museum','art_gallery'],stadium:['stadium','sports_centre'],sight:['attraction','castle','monument','memorial','viewpoint'],mall:['department_store','mall']};
-  const icon=['case'],pri=['case'];const P={gov:1,hosp:1,uni:1,park:2,school:2,mall:2,stadium:2,sight:2};
-  Object.entries(T).forEach(([k,v])=>{const t=['any',['match',cls,v,true,false],['match',sub,v,true,false]];icon.push(t,'lm-'+k);pri.push(t,(P[k]||3)*100)});
+  /* [분류(class), 세부분류(subclass)] 중 하나라도 맞으면 그 아이콘 */
+  const T={gov:[['town_hall'],['government']],school:[['school'],[]],uni:[['college','university'],[]],hosp:[['hospital'],[]],park:[['park'],[]],
+   police:[['police'],[]],fire:[['fire_station'],[]],post:[[],['post_office']],lib:[[],['library']],museum:[['museum'],['gallery']],
+   stadium:[['stadium'],['stadium','sports_centre']],sight:[['attraction','castle','monument'],[]],mall:[['department_store','mall'],['department_store','mall']]};
+  const P={gov:1,hosp:1,uni:1,park:2,school:2,mall:2,stadium:2,sight:2};
+  const icon=['case'],pri=['case'],any=['any'];
+  Object.entries(T).forEach(([k,[c,sc]])=>{const t=['any',['match',cls,c.length?c:['-'],true,false],['match',sub,sc.length?sc:['-'],true,false]];icon.push(t,'lm-'+k);pri.push(t,(P[k]||3)*100);any.push(t)});
   icon.push('');pri.push(900);
-  const all=Object.values(T).flat();
   map.addLayer({id:'lm-poi',type:'symbol',source:src,'source-layer':'poi',minzoom:14,
-   filter:['all',['has','name'],['any',['match',cls,all,true,false],['match',sub,all,true,false]],['!',['match',cls,['railway','rail','bus','airport','ferry_terminal'],true,false]]],
+   filter:['all',['has','name'],['!',['match',sub,['kindergarten','artwork','community_centre'],true,false]],any,['!',['match',cls,['railway','rail','bus','airport','ferry_terminal'],true,false]]],
    layout:{'icon-image':icon,'icon-size':0.9,...txt(12),'symbol-sort-key':['+',pri,['coalesce',['get','rank'],50]]},
    paint:{'text-color':['case',['match',cls,['park'],true,false],'#2f7a3a',['match',cls,['hospital'],true,false],'#c23b40','#6a5d4f'],'text-halo-color':'#ffffff','text-halo-width':1.8,
     'icon-opacity':['interpolate',['linear'],['zoom'],14,0,14.4,1],'text-opacity':['interpolate',['linear'],['zoom'],14,0,14.4,1]}});
