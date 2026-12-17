@@ -3338,7 +3338,7 @@ $('#foldBtn').onclick=()=>setFold(!folded());
  },{passive:false});
  const endSwipe=e=>{if(!t)return;const o=t;t=null;if(o.ax!=='x')return;
   if(e.type==='touchcancel'){settle(false);return}
-  settle(o.dx<-Math.min(110,sh.offsetWidth*0.3)||vel(o)<-0.35&&o.dx<-24)};
+  settle(o.dx<-Math.min(110,sh.offsetWidth*0.3)||vel(o)<-0.5&&o.dx<-40)};
  sh.addEventListener('touchend',endSwipe);sh.addEventListener('touchcancel',endSwipe);
  /* 지도 빈 곳을 누르면 접기 */
  map.on('click',e=>{
@@ -3358,7 +3358,7 @@ $('#foldBtn').onclick=()=>setFold(!folded());
   h.dx=Math.min(OFF,dx);put(h.dx-OFF);h.prev=h.last;h.last=[e.clientX,performance.now()]});
  hand.addEventListener('pointerup',e=>{if(!h||e.pointerId!==h.id)return;const o=h;h=null;
   if(!o.moved){settle(false);return}
-  const open=o.dx>Math.min(110,OFF*0.3)||vel(o)>0.35&&o.dx>24;
+  const open=o.dx>Math.min(110,OFF*0.3)||vel(o)>0.5&&o.dx>40;
   settle(!open)});
  hand.addEventListener('pointercancel',e=>{if(!h||e.pointerId!==h.id)return;const o=h;h=null;if(o.moved)settle(true)});
  /* 화면을 돌리거나 크기가 바뀌어 좁은 화면(아래 시트)이 되면 남은 위치값을 지움 */
