@@ -1951,7 +1951,7 @@ function openKclu(ids,ll){
 function kItemHTML(r){
  const t=getT({lng:+r.x,lat:+r.y},mode),far=mode==='walk'&&t.min>40,cat=catFromKakao(r.category_name),col=CATS[cat]||'#f08a5d';
  const sub=(r.category_name||'').split(' > ').slice(-1)[0]||'음식점';
- return `<div class="item kitem" data-kid="${esc(String(r.id))}"><div class="thumb" style="--c:${col}">${ico(cat,col)}</div>
+ return `<div class="item kcl" data-kid="${esc(String(r.id))}"><div class="thumb" style="--c:${col}">${ico(cat,col)}</div>
   <div class="info"><div class="nm">${esc(r.place_name)}</div><div class="sub"><span>${esc(sub)}</span>${r.road_address_name||r.address_name?`<span>· ${esc((r.road_address_name||r.address_name).split(' ').slice(-2).join(' '))}</span>`:''}</div></div>
   <div class="time ${far?'far':''} est"><b>${far?'도보 비추천':fmtMin(t.min)}</b><small>${mode==='car'?'차':'도보'} · ${fmtKm(t.km)}</small></div></div>`;
 }
