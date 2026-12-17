@@ -1001,6 +1001,68 @@ body.tester .toast{margin-top:36px}
 body.kb .upd{display:none!important}
 @media(max-width:859px){body.picking .upd{bottom:calc(env(safe-area-inset-bottom) + 12px)}body:has(#page:not([hidden]) .pgfoot) .upd{bottom:calc(var(--tabH) + 80px)}}
 @media(min-width:860px){.upd{bottom:24px}}
+/* 점심 같이 가요 */
+.mtbar,.mtrow{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;margin:8px 0 2px;border-radius:12px;background:var(--soft);color:var(--ink);font-size:13.5px;text-align:left}
+.mtbar span,.mtrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtbar b,.mtrow b{font-weight:800}
+.mtbar i,.mtrow i{font-style:normal;color:var(--mute);font-size:18px;line-height:1}
+.mtbar .mti,.mtrow .mti{flex:none;color:var(--sub)}
+.mtbar.on,.mtrow.on{background:#fff3ec;box-shadow:inset 0 0 0 1px #ffd3bd}
+.mtbar.on .mti,.mtrow.on .mti,.mtbar.on b,.mtrow.on b{color:var(--accent)}
+.mtrow{margin-top:10px}
+.mtbar.fd{width:auto;margin:10px 16px 0}
+.mtnew{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:14px 16px 4px;padding:14px 16px;border-radius:16px;background:var(--brandG);color:#fff;text-align:left;box-shadow:0 6px 16px rgba(255,66,8,.22)}
+.mtnew .mti{width:26px;height:26px;flex:none}
+.mtnew span{display:flex;flex-direction:column;gap:2px}
+.mtnew b{font-size:16px;font-weight:800}
+.mtnew small{font-size:12.5px;opacity:.92}
+.mtf{margin:12px 16px 4px;padding:4px 0 14px;border:1px solid var(--pl);border-radius:16px;background:#fff}
+.mtfs{padding:12px 14px 0}
+.mtfs>label{display:flex;gap:6px;align-items:baseline;font-weight:800;font-size:14px;margin-bottom:8px}
+.mtfs>label small{color:var(--pg);font-weight:600;font-size:12px}
+.mtfs>input{width:100%;border:1px solid #e1e5e8;border-radius:12px;padding:11px 13px;font-size:16px;outline:0;background:#fafbfc}
+.mtfs>input:focus{border-color:#b9c2c9;background:#fff}
+.mtchips{display:flex;flex-wrap:wrap;gap:6px}
+.mtchips button,.mtchips input{height:36px;padding:0 12px;border-radius:18px;box-shadow:inset 0 0 0 1px #cfd9de;font-weight:700;font-size:14px;background:#fff;color:var(--ink);font-variant-numeric:tabular-nums}
+.mtchips input{border:0;font-family:inherit;width:124px;outline:0;font-size:16px}
+.mta .pill.danger{background:#e5484d;color:#fff;box-shadow:none}
+.mtchips .on{background:var(--pk);color:#fff;box-shadow:none}
+.mtstep{display:flex;align-items:center;gap:12px}
+.mtstep button{width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 1px #cfd9de;font-size:22px;font-weight:600;line-height:1}
+.mtstep button:disabled{opacity:.35}
+.mtstep b{font-size:18px;min-width:42px;text-align:center}
+.mtstep small{color:var(--pg);font-size:12.5px}
+.mtfb{display:flex;justify-content:flex-end;gap:8px;padding:16px 14px 0}
+.mtsw{display:flex;align-items:center;gap:6px;padding:12px 16px 0}
+.mtsw button{height:30px;padding:0 12px;border-radius:15px;box-shadow:inset 0 0 0 1px #cfd9de;font-size:12.5px;font-weight:700}
+.mtsw button.on{background:var(--pk);color:#fff;box-shadow:none}
+.mtsw small{color:var(--pg);font-size:12px;margin-left:2px}
+.mtlist{display:flex;flex-direction:column;gap:8px;padding:10px 16px 0}
+.mt{display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px var(--pl)}
+.mt.in{box-shadow:inset 0 0 0 1.5px #ffb894;background:#fffaf7}
+.mt.hl{animation:mthl 1.6s ease 2}
+@keyframes mthl{50%{background:#ffe9dc}}
+.mt.past,.mt.cx{opacity:.55}
+.mt.cx .mtt b{text-decoration:line-through}
+.mtt{display:flex;flex-direction:column;align-items:center;min-width:52px;padding-top:2px}
+.mtt b{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.mtt small{font-size:11.5px;color:var(--accent);font-weight:700;white-space:nowrap}
+.mt.full .mtt small,.mt.past .mtt small,.mt.cx .mtt small{color:var(--pg)}
+.mtm{flex:1;min-width:0}
+.mtp{display:inline-flex;align-items:center;gap:2px;max-width:100%;font-weight:800;font-size:15px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtp i{font-style:normal;color:var(--mute);font-weight:600}
+.mtn{margin:3px 0 0;color:var(--ink);font-size:13.5px;line-height:1.45;word-break:break-word}
+.mtw{display:flex;align-items:center;gap:6px;margin-top:6px;min-width:0}
+.mtw .avs{display:flex;flex:none}
+.mtw .avs>span{margin-left:-6px;border-radius:50%;box-shadow:0 0 0 2px #fff;display:flex;cursor:pointer}
+.mtw .avs>span:first-child{margin-left:0}
+.mtc{font-size:12.5px;color:var(--pg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mtc b{color:var(--ink)}
+.mta{flex:none;align-self:center}
+.mta .pill.ghost{color:var(--pg)}
+.mtempty{padding:26px 10px;text-align:center;color:var(--pg);font-size:14px;line-height:1.6}
+.mth4{margin:22px 16px 0;font-size:13px;color:var(--pg);font-weight:700}
+.mtfoot{padding:18px 16px 28px;color:#a0a9b1;font-size:12px;text-align:center}
 </style>
 </head>
 <body>
@@ -2065,7 +2127,7 @@ function renderList(){
  const allReal=arr.every(p=>getT(p,mode).real);
  if(GM)body.innerHTML=`<div class="lhead"><div class="from"><i></i><span class="fromt">전체 지도 · 모든 회사</span>${gmState==='load'?'<span class="cloud"><i></i>불러오는 중</span>':gmState==='error'?'<span class="cloud off"><i></i>불러오기 실패</span>':''}</div><div><h2>${arr.length}곳 · ${gmCo?esc(coShort(gmCo))+' · ':''}별점 높은 순</h2></div></div><div class="gnote">다른 회사 맛집은 <b>전체 공개</b> 후기만 보여요. 등록·후기 쓰기는 ‘우리 회사’ 지도에서 할 수 있어요.</div>`+
  (arr.length?arr.map(itemHTML).join(''):`<div class="empty">${gmState==='load'||!gmAt?'전체 지도를 불러오는 중…':'조건에 맞는 식당이 없어요.'}</div>`);
- else body.innerHTML=`<div class="lhead"><div class="from"><i></i>${coLocked()?`<span class="fromt">${esc(coInfo().name)}에서 출발</span>`:`<button class="fromt cosw" data-act="cosw" title="다른 회사 지도 보기">${esc(coInfo().name)}에서 출발<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`}${cloudState==='error'?'<span class="cloud off"><i></i>공유 연결 안 됨</span>':''}</div><div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 검색해서 등록</button></div>`+
+ else body.innerHTML=`<div class="lhead"><div class="from"><i></i>${coLocked()?`<span class="fromt">${esc(coInfo().name)}에서 출발</span>`:`<button class="fromt cosw" data-act="cosw" title="다른 회사 지도 보기">${esc(coInfo().name)}에서 출발<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`}${cloudState==='error'?'<span class="cloud off"><i></i>공유 연결 안 됨</span>':''}</div><div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 검색해서 등록</button></div>${meetBarHTML()}`+
  (query&&arr.length?`<div class="qbar"><span><b>‘${esc(query)}’</b> 검색 결과 ${arr.length}곳만 보는 중</span><button data-act="qclr">전체 보기</button></div>`:'')+
  (arr.length?arr.map(itemHTML).join('')
  :`<div class="empty">${query?`‘${esc(query)}’ 검색 결과, 등록된 가게 중에는 없어요.<br><button class="qclr" data-act="qclr">검색어 지우고 전체 보기</button>`:places.length?'조건에 맞는 식당이 없어요.':'아직 등록된 맛집이 없어요. 위 검색창에서 가게 이름을 찾아 등록해 주세요'}</div>`)+
@@ -2177,6 +2239,7 @@ function renderDetail(){
  ${kinfo?`<a class="btn" style="margin-top:12px" href="${esc(kinfo)}" target="_blank" rel="noopener">카카오맵에서 영업시간·메뉴·사진 보기</a>`:''}
  <div class="acts"><a class="btn pri" href="${kakao}" target="_blank" rel="noopener">${IC.pin}${far?'카카오맵에서 보기':'카카오맵 길찾기'}</a><button class="btn ${bookOpen?'on':''}" data-act="book" ${p.reserve?'':'disabled'}>예약</button><button class="btn" data-act="share">공유</button></div>
  ${bookOpen&&p.reserve?bookHTML(p,kl,kinfo):''}
+ ${meetPlaceHTML(p)}
  ${mine(p)?`<div class="own"><span>내가 등록한 가게</span><button data-act="editplace">정보 수정</button><button data-act="delplace" class="${delArm==='p'+p.id?'danger':''}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:canEdit(p)?`<div class="own"><span>정보가 틀렸나요? 누구나 고칠 수 있어요</span><button data-act="editplace">정보 수정</button></div>`:''}
  ${p.local?'':`<div class="edited">${p.eby&&canRead()&&!far?`마지막 수정 · ${esc(p.eby)}${p.ets?` · ${esc(fmtWhen(p.ets))}`:''} · `:''}${rptBtn('place',p.id,'정보 신고')}</div>`}
  ${!p.local&&rptCount('place',p.id)>=RPT_HIDE?`<div class="rptbar">신고가 ${rptCount('place',p.id)}건 들어온 가게예요. 정보가 맞지 않을 수 있으니 [정보 수정]으로 바로잡아 주세요</div>`:''}
@@ -2623,6 +2686,8 @@ body.addEventListener('click',e=>{
  if(act==='withdraw'){if(!arm('withdraw',b,'한 번 더 누르면 탈퇴 (내 글도 모두 삭제)'))return;b.disabled=true;
   withdraw().catch(e=>{console.error(e);b.disabled=false;
    if(e&&/requires-recent-login/.test(e.code||'')){toast('보안을 위해 다시 로그인한 뒤 탈퇴해 주세요');cloud.au.signOut(cloud.auth)}else toast('탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
+ if(act==='meet')return openMeet();
+ if(act==='meetp')return b.dataset.mid?openMeet({id:b.dataset.mid}):openMeet({pid:selected&&selected.id});
  if(act==='dice')return $('#diceBtn').click();
  if(act==='rvphoto')return $('#rvFile').click();
  if(act==='phadd')return $('#phFile').click();
@@ -3609,8 +3674,9 @@ function socialOn(){
   fs.onSnapshot(fs.query(fs.collection(db,'notifs'),fs.where('to','==',uid)),s=>{
    notifs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0));ensureUsers(notifs.map(n=>n.from));navPaint();pageRefresh('notifs');
   },e=>console.warn('notifs',e&&e.code))];
+ meetWatch();
 }
-function socialOff(){if(cloud&&cloud.unsoc){cloud.unsoc.forEach(f=>{try{f()}catch(e){}});cloud.unsoc=[]}following=new Set();notifs=[];reqWatch(true);navPaint()}
+function socialOff(){if(cloud&&cloud.unsoc){cloud.unsoc.forEach(f=>{try{f()}catch(e){}});cloud.unsoc=[]}following=new Set();notifs=[];reqWatch(true);if(typeof meetWatch==='function')meetWatch();navPaint()}
 /* 명함 인증 요청 (관리자만): 회사 관리자는 자기 회사, 운영자는 모든 회사 */
 let cardReqs=[],siteReqList=[],reqKey='';
 const reqCount=()=>cardReqs.length+siteReqList.length;
@@ -3636,7 +3702,7 @@ async function notify(to,k,rid,t){
 /* ---------- 알림 설정·휴대폰 푸시 ----------
  users.np = {like, comment, follow, push}: false면 꺼짐(없으면 켜짐)
  휴대폰 푸시: 표준 Web Push. 이 기기를 push/{uid_해시}에 저장 → GitHub Actions가 5분마다 새 알림을 보냄 */
-const NOTI_KIND={like:'like',clike:'like',comment:'comment',follow:'follow'};
+const NOTI_KIND={like:'like',clike:'like',comment:'comment',follow:'follow',meet:'meet',meetx:'meet'};
 const PUSH={ok:'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window,
  ios:/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
  app:()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
@@ -4123,7 +4189,7 @@ PAGES.feed={title:()=>'<span class="brand">피드</span>',lock:'피드',lockWhat
   const t=pg.tab||'co',l=feedList();
   const tabs0=`<div class="ftabs"><button data-tab="co" class="${t==='co'?'on':''}">${esc(coInfo().name.split(' ')[0].slice(0,10))}</button><button data-tab="follow" class="${t==='follow'?'on':''}">팔로잉</button><button data-tab="all" class="${t==='all'?'on':''}">전체 회사</button></div>`;
   const tabs=tabs0+(t==='all'?(isSuperMe()?supBar():'<div class="cofnote">모든 회사의 전체 공개 후기 · 다른 회사 글엔 좋아요만 돼요</div>'):'');
-  const cta=`<button class="fcta" data-nav2="compose"><span>${avHTML(cloud&&cloud.uid,36)}</span><span class="ph">${member()?'오늘 점심 어땠나요?':'로그인하고 후기를 남겨 보세요'}</span><b>후기 쓰기</b></button>`;
+  const cta=(t==='co'?meetFeedHTML():'')+`<button class="fcta" data-nav2="compose"><span>${avHTML(cloud&&cloud.uid,36)}</span><span class="ph">${member()?'오늘 점심 어땠나요?':'로그인하고 후기를 남겨 보세요'}</span><b>후기 쓰기</b></button>`;
   if(t==='follow'&&!member())return tabs+`<div class="pempty"><b>팔로우한 사람의 후기를 모아 봐요</b><span>로그인하면 마음에 드는 동료를 팔로우할 수 있어요</span><button class="pill" data-login="1">로그인</button></div>`;
   if(!l)return tabs+cta+'<div class="pempty"><span>불러오는 중…</span></div>';
   if(t==='all'&&isSuperMe()&&supFeed.err&&!l.length)return tabs+cta+'<div class="pempty"><b>후기를 불러오지 못했어요</b><span>잠시 뒤 다시 시도해 주세요</span><button class="pill" data-supre="1">다시 불러오기</button></div>';
@@ -4388,11 +4454,11 @@ PAGES.notifs={title:'알림',
   if(!member())return '<div class="pempty"><b>로그인하면 알림을 받아요</b><span>내 후기에 좋아요·댓글이 달리거나 누가 팔로우하면 알려 드려요</span></div>';
   const setL=`<button class="nset" data-page="notiset">${PUSH.sub&&Notification.permission==='granted'?'휴대폰 알림 켜짐':'휴대폰 알림 받기'} · 알림 설정 <i>›</i></button>`;
   if(!notifs.length)return setL+'<div class="pempty"><b>아직 알림이 없어요</b><span>내 후기에 좋아요·댓글이 달리거나 누가 팔로우하면 여기에 보여요</span></div>';
-  const txt={follow:'님이 회원님을 팔로우하기 시작했어요',comment:'님이 댓글을 남겼어요: ',like:'님이 회원님의 후기를 좋아해요',clike:'님이 댓글을 좋아해요'};
-  const ic={follow:'#3a7bf0',comment:'#12a05a',like:'#ff3040',clike:'#ff3040'};
+  const txt={follow:'님이 회원님을 팔로우하기 시작했어요',comment:'님이 댓글을 남겼어요: ',like:'님이 회원님의 후기를 좋아해요',clike:'님이 댓글을 좋아해요',meet:'님이 점심 모임에 참여했어요 ',meetx:'님이 점심 모임을 취소했어요 '};
+  const ic={follow:'#3a7bf0',comment:'#12a05a',like:'#ff3040',clike:'#ff3040',meet:'#ff8a00',meetx:'#8a8f98'};
   let lastDay='';
   return setL+`<div class="nlist">${notifs.map(n=>{const day=Date.now()-n.ts<864e5?'오늘':Date.now()-n.ts<7*864e5?'이번 주':'이전 활동';const h=day!==lastDay?`<h4>${day}</h4>`:'';lastDay=day;
-   return h+`<div class="nrow ${n.read?'':'unread'}" ${n.rid?`data-post="${esc(n.rid)}"`:`data-user="${esc(n.from)}"`}><span class="nav2">${avHTML(n.from,44,n.n)}<i style="background:${ic[n.k]||'#999'}"></i></span><p><b>${esc(nameOf(n.from,n.n))}</b>${txt[n.k]||''}${n.k==='comment'?esc(n.t):''}<small> ${esc(fmtWhen(n.ts))}</small></p>${n.k==='follow'&&n.from!==cloud.uid?`<button class="pill sm ${following.has(n.from)?'ghost':''}" data-follow="${esc(n.from)}">${following.has(n.from)?'팔로잉':'맞팔로우'}</button>`:''}</div>`}).join('')}</div>`;
+   return h+`<div class="nrow ${n.read?'':'unread'}" ${/^meet/.test(n.k)?`data-page="meet" data-arg="${esc(n.rid||'')}"`:n.rid?`data-post="${esc(n.rid)}"`:`data-user="${esc(n.from)}"`}><span class="nav2">${avHTML(n.from,44,n.n)}<i style="background:${ic[n.k]||'#999'}"></i></span><p><b>${esc(nameOf(n.from,n.n))}</b>${txt[n.k]||''}${n.k==='comment'||/^meet/.test(n.k)?esc(n.t):''}<small> ${esc(fmtWhen(n.ts))}</small></p>${n.k==='follow'&&n.from!==cloud.uid?`<button class="pill sm ${following.has(n.from)?'ghost':''}" data-follow="${esc(n.from)}">${following.has(n.from)?'팔로잉':'맞팔로우'}</button>`:''}</div>`}).join('')}</div>`;
  }};
 
 /* ---------- 알림 설정 ---------- */
@@ -4414,7 +4480,7 @@ PAGES.notiset={title:'알림 설정',
   return `<div class="set">
   <div class="sgrp">${push}</div>
   <h4 class="sgh">이런 알림 받기</h4>
-  <div class="sgrp">${sw('like','좋아요','내 후기·댓글을 누가 좋아할 때')}${sw('comment','댓글','내 후기에 댓글이 달릴 때')}${sw('follow','팔로우','누가 나를 팔로우할 때')}</div>
+  <div class="sgrp">${sw('like','좋아요','내 후기·댓글을 누가 좋아할 때')}${sw('comment','댓글','내 후기에 댓글이 달릴 때')}${sw('follow','팔로우','누가 나를 팔로우할 때')}${sw('meet','점심 모임','내 모집에 누가 참여하거나, 참여한 모임이 취소될 때')}</div>
   <div class="shint" style="border:0;padding:10px 24px">끈 종류는 알림 탭에도, 휴대폰에도 오지 않아요.</div></div>`;
  },
  click(e){
@@ -4426,6 +4492,178 @@ PAGES.notiset={title:'알림 설정',
   const on=!b.classList.contains('on');b.classList.toggle('on',on);
   saveNp({[k]:on}).catch(err=>{console.warn(err);b.classList.toggle('on',!on);toast('저장하지 못했어요')});return true;
  }};
+
+/* ---------- 점심 같이 가요 (2026-12-17) ----------
+ 같은 회사 사람끼리 "12시 국밥집 2명 더" 같은 모집 글을 올리고 누르면 참여.
+ Firestore meets/{자동}: co·site(근무지)·uid(모집한 사람)·n·pid(등록 가게, 이름은 저장 안 함)·pn(직접 적은 곳)·at(모임 시각 ms)·day(그날 YYYY-MM-DD)
+  ·max(모집한 사람 포함 인원)·ms{계정: 이름}(참여자, 모집한 사람 포함)·t(한마디)·cx(취소)·ts
+ 오늘(day) 것만 불러오고, 모임 시각 10분 뒤에는 참여·나가기가 닫힘(규칙도 같음). 기본은 내 근무지 모임만 보여 줌 */
+const IC_MEET='<svg class="mti" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 19.5c.8-3.3 3.1-5.2 6-5.2s5.2 1.9 6 5.2M15.2 14.6c.6-.2 1.2-.3 1.8-.3 2.3 0 4 1.5 4.6 4.2"/></svg>';
+let meets=[],meetKey='',meetUnsub=null,meetAll=false,mf=null,meetBusy=new Set();
+const MEET_GRACE=600000,MEET_TIMES=['11:30','11:40','11:50','12:00','12:10','12:20','12:30','13:00'];
+const dayStr=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const hhmm=ms=>{const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const atOf=tm=>{const [h,m]=tm.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);return d.getTime()};
+function meetWatch(){
+ const want=member()&&cloud.co?cloud.co+'|'+dayStr(Date.now()):'';
+ if(want===meetKey)return;meetKey=want;
+ if(meetUnsub){try{meetUnsub()}catch(e){}meetUnsub=null}meets=[];
+ if(!want){meetPaint();return}
+ const {db,fs}=cloud,co=cloud.co,day=dayStr(Date.now());
+ meetUnsub=fs.onSnapshot(fs.query(fs.collection(db,'meets'),fs.where('co','==',co),fs.where('day','==',day)),s=>{
+  if(meetKey!==co+'|'+day)return;
+  meets=s.docs.map(d=>({id:d.id,...d.data()})).filter(m=>typeof m.at==='number'&&m.ms&&typeof m.ms==='object').sort((a,b)=>a.at-b.at||a.ts-b.ts);
+  ensureUsers(meets.flatMap(m=>Object.keys(m.ms)));meetPaint();
+ },e=>console.warn('meets',e&&e.code));
+}
+/* 내 근무지 번호 (기본 근무지 = 회사 번호) */
+function meetSite(){const s=cloud&&cloud.profile&&cloud.profile.site;return s&&s!==cloud.co&&sites.has(s)&&sites.get(s).co===cloud.co?s:cloud.co}
+const meetSitesN=()=>!!cloud&&[...sites.values()].some(s=>s.co===cloud.co);
+function meetState(m){if(m.cx)return 'cx';if(Date.now()>m.at+MEET_GRACE)return 'past';if(Object.keys(m.ms).length>=m.max)return 'full';return 'open'}
+const meetIn=m=>!!(cloud&&cloud.uid&&m.ms&&cloud.uid in m.ms);
+const meetMine=m=>!!(cloud&&m.uid===cloud.uid);
+function meetPlace(m){if(!m.pid)return {name:m.pn||'어딘가',p:null};const p=places.find(x=>x.id===m.pid)||cloudPlaces.find(x=>x.id===m.pid);return {name:p&&p.name||'등록된 가게',p}}
+function meetsHere(){const s=meetSite();return meetAll?meets:meets.filter(m=>(m.site||m.co)===s||meetMine(m)||meetIn(m))}
+/* 지금 참여할 수 있는(또는 내가 낀) 오늘 모임 */
+const meetsLive=()=>meetsHere().filter(m=>{const st=meetState(m);return st==='open'||st==='full'&&meetIn(m)});
+let meetSig='';
+function meetPaint(){
+ const sig=meetsLive().map(m=>m.id+Object.keys(m.ms).length+meetState(m)).join(',')+'|'+meets.length;
+ if(sig!==meetSig){meetSig=sig;if(view==='list')renderListSoft();else if(view==='detail'&&selected){const y=body.scrollTop;renderDetail();body.scrollTop=y}}
+ pageRefresh('meets');
+}
+/* 날짜가 바뀌거나 모임 시각이 지나면 다시 그림 */
+setInterval(()=>{meetWatch();if(meets.length)meetPaint()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){meetWatch();if(meets.length)meetPaint()}});
+/* 지도 목록 위 한 줄 */
+function meetBarHTML(){
+ if(!member()||!inCo()||GM)return '';
+ const l=meetsLive();
+ if(!l.length)return `<button class="mtbar" data-act="meet">${IC_MEET}<span><b>점심 같이 갈 사람?</b> 모집 글 올리기</span><i>›</i></button>`;
+ const m=l[0],n=Object.keys(m.ms).length;
+ return `<button class="mtbar on" data-act="meet">${IC_MEET}<span><b>점심 같이 가요 ${l.length}</b> ${esc(hhmm(m.at))} ${esc(meetPlace(m).name)} ${n}/${m.max}명${l.length>1?' 외':''}</span><i>›</i></button>`;
+}
+/* 피드 위: 오늘 모집이 있을 때만 한 줄 */
+function meetFeedHTML(){const b=meetsLive().length?meetBarHTML():'';return b.replace('class="mtbar on" data-act="meet"','class="mtbar on fd" data-page="meet"')}
+/* 가게 상세: 이 가게 오늘 모임 또는 '이 가게로 모으기' */
+function meetPlaceHTML(p){
+ if(!member()||!inCo()||!p||p.local||gmFar(p))return '';
+ const m=meetsLive().find(x=>x.pid===p.id);
+ if(m)return `<button class="mtrow on" data-act="meetp" data-mid="${esc(m.id)}">${IC_MEET}<span>오늘 <b>${esc(hhmm(m.at))}</b> 여기서 같이 먹어요 · ${Object.keys(m.ms).length}/${m.max}명</span><i>›</i></button>`;
+ return `<button class="mtrow" data-act="meetp">${IC_MEET}<span>여기서 같이 먹을 사람 구하기</span><i>›</i></button>`;
+}
+function openMeet(o){
+ if(!cloud)return toast('공유 연결이 안 돼 있어요');
+ if(!member())return askLogin(()=>openMeet(o),'점심 모임은');
+ if(o&&o.pid){const nx=MEET_TIMES.map(atOf).find(t=>t>Date.now()+120000);mf={pid:o.pid,pn:'',q:'',tm:nx?hhmm(nx):'',more:1,t:''}}
+ openPage('meet',o&&o.id||null);
+}
+function meetFormHTML(){
+ const p=mf.pid&&(places.find(x=>x.id===mf.pid)||null);
+ const q=mf.q.trim().toLowerCase();
+ const cand=q?places.filter(x=>!x.local&&(x.name||'').toLowerCase().includes(q)).slice(0,6):places.filter(x=>!x.local).sort((a,b)=>getT(a,'walk').min-getT(b,'walk').min).slice(0,5);
+ const now=Date.now(),slots=MEET_TIMES.filter(t=>atOf(t)>now+120000);
+ return `<div class="mtf">
+ <div class="mtfs"><label>어디서 먹을까요?</label>
+  ${p?`<div class="ppicked"><i style="background:${CATS[p.cat]}"></i><b>${esc(p.name)}</b><small>${esc(p.cat)}</small><button data-mpclr="1">바꾸기</button></div>`
+  :mf.pn?`<div class="ppicked"><i style="background:#c3c7cc"></i><b>${esc(mf.pn)}</b><small>직접 적음</small><button data-mpclr="1">바꾸기</button></div>`
+  :`<input id="mtQ" placeholder="가게 이름 검색 또는 직접 적기" value="${esc(mf.q)}" maxlength="30" autocomplete="off"><div class="plist">${cand.map(x=>`<button data-mpick="${esc(x.id)}"><i style="background:${CATS[x.cat]}"></i><b>${esc(x.name)}</b><small>${esc(x.cat)} · 도보 ${fmtMin(getT(x,'walk').min)}</small></button>`).join('')}${q?`<button class="padd" data-mpfree="1">‘${esc(mf.q.trim())}’(으)로 정하기</button>`:''}${!q&&!cand.length?'<div class="cnone">등록된 가게가 없어요. 이름을 직접 적어 주세요</div>':''}</div>`}</div>
+ <div class="mtfs"><label>몇 시에 갈까요?${slots.length?'':'<small>시간을 직접 골라 주세요</small>'}</label><div class="mtchips">${slots.map(t=>`<button data-mtm="${t}" class="${mf.tm===t?'on':''}">${t}</button>`).join('')}<input id="mtTm" type="time" data-fresh="1" value="${esc(slots.includes(mf.tm)?'':mf.tm)}" aria-label="다른 시간" class="${mf.tm&&!slots.includes(mf.tm)?'on':''}"></div></div>
+ <div class="mtfs"><label>몇 명 더 모을까요?</label><div class="mtstep"><button data-mmore="-1" ${mf.more<=1?'disabled':''} aria-label="한 명 적게">−</button><b>${mf.more}명</b><button data-mmore="1" ${mf.more>=8?'disabled':''} aria-label="한 명 더">+</button><small>나까지 ${mf.more+1}명</small></div></div>
+ <div class="mtfs"><label>한마디 <small>선택</small></label><input id="mtT" maxlength="40" placeholder="예: 11시 50분 정문에서 만나요" value="${esc(mf.t)}"></div>
+ <div class="mtfb"><button class="pill ghost" data-mfx="1">취소</button><button class="pill" data-mpost="1" ${mf.busy?'disabled':''}>${mf.busy?'올리는 중…':'모집 올리기'}</button></div>
+ </div>`;
+}
+function meetCardHTML(m){
+ const st=meetState(m),ids=Object.keys(m.ms).sort((a,b)=>a===m.uid?-1:b===m.uid?1:0),n=ids.length,pl=meetPlace(m),busy=meetBusy.has(m.id);
+ const lab={cx:'취소됨',past:'지난 모임',full:'다 모였어요',open:`${m.max-n}명 더`}[st];
+ let btn='';
+ if(st==='open'||st==='full'){
+  if(meetMine(m))btn=`<button class="pill sm ghost${delArm==='mt'+m.id?' danger':''}" data-mcx="${esc(m.id)}" ${busy?'disabled':''}>${delArm==='mt'+m.id?'한 번 더 누르면 취소':'모집 취소'}</button>`;
+  else if(meetIn(m))btn=`<button class="pill sm ghost" data-mleave="${esc(m.id)}" ${busy?'disabled':''}>나가기</button>`;
+  else if(st==='open')btn=`<button class="pill sm" data-mjoin="${esc(m.id)}" ${busy||isTesterMe()?'disabled':''}>참여</button>`;
+ }
+ return `<div class="mt ${st}${meetIn(m)?' in':''}${pg&&pg.arg===m.id?' hl':''}" id="mt-${esc(m.id)}">
+ <div class="mtt"><b>${esc(hhmm(m.at))}</b><small>${lab}</small></div>
+ <div class="mtm">${pl.p?`<button class="mtp" data-mgo="${esc(m.pid)}">${esc(pl.name)}<i>›</i></button>`:`<span class="mtp">${esc(pl.name)}</span>`}
+  ${m.t?`<p class="mtn">${esc(m.t)}</p>`:''}
+  <div class="mtw"><span class="avs">${ids.slice(0,5).map(u=>`<span data-user="${esc(u)}">${avHTML(u,22,m.ms[u])}</span>`).join('')}</span><span class="mtc"><b>${n}/${m.max}명</b> ${ids.map(u=>esc(nameOf(u,m.ms[u]).split(' · ').pop())).join(', ')}</span></div></div>
+ ${btn?`<div class="mta">${btn}</div>`:''}</div>`;
+}
+PAGES.meet={title:'점심 같이 가요',lock:'점심 같이 가요',lockWhat:'점심 모임',
+ still(why){return !!mf&&why!=='places'&&why!=='meets'},
+ on(){meetWatch()},
+ render(){
+  if(!member())return '<div class="pempty"><b>로그인하면 같이 먹을 사람을 모을 수 있어요</b><span>같은 회사 사람끼리만 보여요</span><button class="pill" data-login="1">로그인</button></div>';
+  if(!inCo())return '<div class="pempty"><b>내 회사 지도에서 볼 수 있어요</b><span>점심 모임은 같은 회사 사람끼리만 보여요</span></div>';
+  const here=meetsHere(),live=here.filter(m=>meetState(m)==='open'||meetState(m)==='full'),done=here.filter(m=>!live.includes(m));
+  const other=meetAll?0:meets.length-here.length;
+  const head=mf?meetFormHTML():`<button class="mtnew" data-mnew="1">${IC_MEET}<span><b>같이 먹을 사람 모으기</b><small>시간·가게만 고르면 돼요 · 우리 회사 사람만 봐요</small></span></button>`;
+  const sw=meetSitesN()?`<div class="mtsw"><button data-mall="0" class="${meetAll?'':'on'}">${esc(originName())}</button><button data-mall="1" class="${meetAll?'on':''}">모든 근무지</button>${other?`<small>다른 근무지 ${other}개</small>`:''}</div>`:'';
+  const list=live.length?live.map(meetCardHTML).join(''):`<div class="mtempty">오늘 올라온 모집이 아직 없어요.<br>먼저 올려 보세요.</div>`;
+  return head+sw+`<div class="mtlist">${list}</div>`+(done.length?`<h4 class="mth4">지난 모임</h4><div class="mtlist">${done.map(meetCardHTML).join('')}</div>`:'')+'<div class="mtfoot">오늘 모임만 보여요. 모임 시각 10분 뒤에 마감돼요.</div>';
+ },
+ after(){
+  const q=$('#mtQ');if(q)q.oninput=()=>{mf.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>drawPage(false),150)};
+  const t=$('#mtT');if(t)t.oninput=()=>{mf.t=t.value};
+  const tm=$('#mtTm');if(tm)tm.onchange=()=>{if(tm.value){mf.tm=tm.value;drawPage(false)}};
+  if(pg&&pg.arg&&!pg.hlDone){const el=document.getElementById('mt-'+pg.arg);if(el){pg.hlDone=true;el.scrollIntoView({block:'center'})}}
+ },
+ click(e){
+  const t=e.target;
+  if(t.closest('[data-mnew]')){const nx=MEET_TIMES.map(atOf).find(x=>x>Date.now()+120000);mf={pid:null,pn:'',q:'',tm:nx?hhmm(nx):'',more:1,t:''};drawPage(true);setTimeout(()=>{const q=$('#mtQ');if(q&&isDesk())q.focus()},50);return true}
+  if(t.closest('[data-mfx]')){mf=null;drawPage(false);return true}
+  const mp=t.closest('[data-mpick]');if(mp){mf.pid=mp.dataset.mpick;mf.pn='';mf.q='';drawPage(false);return true}
+  if(t.closest('[data-mpfree]')){mf.pn=mf.q.trim().slice(0,30);mf.pid=null;mf.q='';drawPage(false);return true}
+  if(t.closest('[data-mpclr]')){mf.pid=null;mf.pn='';drawPage(false);return true}
+  const tm=t.closest('[data-mtm]');if(tm){mf.tm=tm.dataset.mtm;drawPage(false);return true}
+  const mo=t.closest('[data-mmore]');if(mo){mf.more=Math.max(1,Math.min(8,mf.more+ +mo.dataset.mmore));drawPage(false);return true}
+  if(t.closest('[data-mpost]')){meetPost();return true}
+  const al=t.closest('[data-mall]');if(al){meetAll=al.dataset.mall==='1';drawPage(false);return true}
+  const go=t.closest('[data-mgo]');if(go){goPlace(go.dataset.mgo,cloud.co);return true}
+  const j=t.closest('[data-mjoin]');if(j){meetJoin(j.dataset.mjoin,true);return true}
+  const l=t.closest('[data-mleave]');if(l){meetJoin(l.dataset.mleave,false);return true}
+  const c=t.closest('[data-mcx]');if(c){if(arm('mt'+c.dataset.mcx,c,'한 번 더 누르면 취소'))meetCancel(c.dataset.mcx);else setTimeout(()=>pageRefresh('meets'),4100);return true}
+ }};
+async function meetPost(){
+ const f=mf;if(!f||f.busy)return;const tt=$('#mtT');if(tt)f.t=tt.value;
+ if(isTesterMe())return toast('시험 계정은 보기만 할 수 있어요');
+ if(!f.pid&&!f.pn){const q=(f.q||'').trim();if(q){f.pn=q.slice(0,30)}else return toast('어디서 먹을지 골라 주세요')}
+ if(!/^\d{2}:\d{2}$/.test(f.tm||''))return toast('몇 시에 갈지 골라 주세요');
+ const at=atOf(f.tm);if(at<Date.now()-60000)return toast('이미 지난 시간이에요. 다른 시간을 골라 주세요');
+ const p=f.pid&&places.find(x=>x.id===f.pid);if(f.pid&&(!p||p.local))return toast('가게를 다시 골라 주세요');
+ f.busy=true;drawPage(false);
+ const {db,fs}=cloud,me=author();
+ let ref;
+ try{
+  ref=await fs.addDoc(fs.collection(db,'meets'),{co:cloud.co,site:meetSite(),uid:cloud.uid,n:me,pid:f.pid||'',pn:f.pid?'':f.pn.trim().slice(0,30),at,day:dayStr(at),max:f.more+1,ms:{[cloud.uid]:me},t:(f.t||'').trim().slice(0,40),cx:false,ts:Date.now()});
+ }catch(e){console.error(e);f.busy=false;drawPage(false);return toast('올리지 못했어요. 잠시 후 다시 시도해 주세요')}
+ mf=null;toast('모집 글을 올렸어요. 누가 참여하면 알려 드려요');
+ if(pg&&pg.name==='meet'){pg.arg=ref.id;pg.hlDone=false;try{history.replaceState(null,'',location.pathname+location.search+'#/meet/'+ref.id)}catch(e){}}
+ drawPage(true);
+}
+async function meetJoin(id,join){
+ const m=meets.find(x=>x.id===id);if(!m||meetBusy.has(id))return;
+ if(isTesterMe())return toast('시험 계정은 보기만 할 수 있어요');
+ if(join&&meetState(m)!=='open')return toast(meetState(m)==='full'?'자리가 다 찼어요':'참여할 수 없는 모임이에요');
+ meetBusy.add(id);pageRefresh('meets');
+ const {db,fs}=cloud;
+ try{
+  await fs.updateDoc(fs.doc(db,'meets',id),{['ms.'+cloud.uid]:join?author():fs.deleteField()});
+  if(join){toast(`${hhmm(m.at)} 모임에 참여했어요`);notify(m.uid,'meet',id,hhmm(m.at))}else toast('모임에서 나왔어요');
+ }catch(e){console.error(e);toast(join?'참여하지 못했어요. 자리가 찼거나 마감됐을 수 있어요':'나오지 못했어요. 잠시 후 다시 시도해 주세요')}
+ finally{meetBusy.delete(id);pageRefresh('meets')}
+}
+async function meetCancel(id){
+ const m=meets.find(x=>x.id===id);if(!m||meetBusy.has(id))return;
+ meetBusy.add(id);pageRefresh('meets');const {db,fs}=cloud;
+ try{
+  await fs.updateDoc(fs.doc(db,'meets',id),{cx:true});
+  Object.keys(m.ms).filter(u=>u!==cloud.uid).forEach(u=>notify(u,'meetx',id,hhmm(m.at)));
+  toast('모집을 취소했어요'+(Object.keys(m.ms).length>1?'. 참여한 사람에게 알려 드려요':''));
+ }catch(e){console.error(e);toast('취소하지 못했어요. 잠시 후 다시 시도해 주세요')}
+ finally{meetBusy.delete(id);pageRefresh('meets')}
+}
 
 /* ---------- 설정 ---------- */
 PAGES.settings={title:'설정',
