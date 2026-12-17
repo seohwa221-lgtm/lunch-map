@@ -70,9 +70,10 @@ service cloud.firestore {
     function changed() {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
-    // 같은 회사 글이면 볼 수 있고, 전체 공개면 누구나
+    // 후기·사진·댓글은 로그인한 회사 사람만: 전체 공개 글은 모든 회사 사람, '우리 회사만' 글은 같은 회사 사람
+    // (로그인 안 한 손님은 맛집 정보(places)만 볼 수 있음)
     function canSee(d) {
-      return d.vis == 'all' || (signedIn() && d.co == myCo()) || mod(d.co);
+      return (signedIn() && (d.vis == 'all' || d.co == myCo())) || mod(d.co);
     }
     // 관리자: 숨기기/다시 보이기
     function hideOnly() {
@@ -296,7 +297,7 @@ service cloud.firestore {
       allow delete: if isOwner() || mod(resource.data.co);
     }
     match /photoData/{id} {
-      allow get: if true;    // 사진 번호를 아는 경우에만 열림 (번호는 photos 규칙을 따라 볼 수 있는 사람만 앎)
+      allow get: if signedIn() || isSuper();    // 사진 번호를 아는 경우에만 열림 (번호는 photos 규칙을 따라 볼 수 있는 사람만 앎)
       allow list: if false;  // 목록으로 한꺼번에 가져오기는 막음
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['img','uid'])
@@ -307,7 +308,7 @@ service cloud.firestore {
         || (exists(/databases/$(database)/documents/photos/$(id)) && mod(photoDoc(id).data.co));
     }
     match /photoMd/{id} {
-      allow get: if true;
+      allow get: if signedIn() || isSuper();
       allow list: if false;
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['img','uid'])
@@ -343,7 +344,7 @@ service cloud.firestore {
     // ---------- 프로필 ----------
     // users: 누구나 볼 수 있는 프로필 (이름=team, 회사, 소개, 사진). 본인만 쓰기
     match /users/{uid} {
-      allow read: if true;
+      allow read: if signedIn() || isSuper() || (request.auth != null && request.auth.uid == uid);
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['team','co','bio','av','agree','ts'])
         && str(request.resource.data.team, 1, 20)
@@ -368,7 +369,8 @@ service cloud.firestore {
     // ---------- 팔로우 ----------
     // follows/{나_상대}: a가 b를 팔로우. 누구나 볼 수 있음(팔로워 수), 본인만 만들고 지움
     match /follows/{fid} {
-      allow read: if true;
+      allow read: if signedIn() || isSuper()
+        || (request.auth != null && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid));
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['a','b','ts'])
         && request.resource.data.a == request.auth.uid
