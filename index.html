@@ -3258,7 +3258,7 @@ async function startPickAddr(addr,ll,lla,fb,msg){
  if(picking)return;
  /* 안내는 토스트 대신 위쪽 핀 찍기 막대에 (토스트가 막대를 가려서) */
  $('#toast').classList.remove('show');
- startPick('co',p||(ll?[ll.lng,ll.lat]:fb),msg||(a?(p?'적은 주소에서 시작했어요. 지도를 움직여 핀을 정확한 위치에 맞추세요':'적은 주소를 지도에서 못 찾았어요. 지도를 움직여 핀을 위치에 맞추세요'):''));
+ startPick('co',p||(ll?[ll.lng,ll.lat]:fb),msg||(a?(p?'적은 주소에서 시작했어요. 핀을 정확한 위치에 맞추세요':'주소를 못 찾았어요. 지도를 움직여 핀을 맞추세요'):''));
 }
 function endPick(){picking=null;document.body.classList.remove('picking');pickMk.remove();
  if(view==='add'&&draft.lng!=null){tmpMk.setLngLat([draft.lng,draft.lat]).addTo(map);highlightBuilding([draft.lng,draft.lat])}
