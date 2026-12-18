@@ -190,7 +190,7 @@ flowchart LR
 | `photoMd` (피드용 사진) | `photos`와 같은 ID | `img`(긴 쪽 1080px, 약 118KB 이하) `uid` | `photos`와 같이 |
 | `photoData` (큰 사진) | `photos`와 같은 ID | `img`(긴 쪽 1600px, 약 400KB 이하) `uid` | `photos`와 같이 |
 | `reports` (신고) | `종류_대상ID_신고자ID` | `t`(place·review·photo·comment·user) `id` `co`(신고한 글의 회사) `uid` `why` `ts` | 신고: 누구나 / 취소: 신고자 / 정리: 관리자 |
-| `users` (프로필) | 계정 ID | `team`(화면 이름 '팀 · 이름') `dept`(팀) `nm`(이름) `co` `site`(근무지, 비면 기본 근무지) `bio` `av`(사진 320px) `agree`(동의 시각) `ts`(가입) | 쓰기: 본인만 (`site`는 내 회사 근무지만) / 하나 열기: 회사 사람 / 목록 조회: 같은 회사만(운영자 전체) |
+| `users` (프로필) | 계정 ID | `team`(화면 이름: 팀만, 이름을 넣었으면 '팀 · 이름') `dept`(팀) `nm`(이름, 선택: 비면 '') `co` `site`(근무지, 비면 기본 근무지) `bio` `av`(사진 320px) `agree`(동의 시각) `ts`(가입) | 쓰기: 본인만 (`site`는 내 회사 근무지만) / 하나 열기: 회사 사람 / 목록 조회: 같은 회사만(운영자 전체) |
 | `sites` (근무지) | `회사번호--무작위` | `co` `name` `addr` `lat` `lng` `uid`(만든 관리자) `ts` `rq`(요청에서 만들었으면 요청자) `hc`(근무자 수, 선택) | 읽기: 누구나 / 만들기·이름·위치 수정·삭제: 그 회사 관리자·운영자 |
 | `cafes` (구내식당) | `caf-무작위`(영문 소문자·숫자 4~16자) | `co` `site`(근무지, 기본 근무지면 회사 번호) `name` `lat` `lng` `hours` `memo` `uid`(만든 관리자) `ts` `cover` `coverId` `cpin` | 읽기: 그 회사 사람·시험 계정·관리자 / 만들기·수정·삭제: 그 회사 관리자·운영자 / `cover`만: 그 회사 사람(그 구내식당의 실제 사진만) |
 | `siteReqs` (근무지 추가 요청) | 계정 ID | `co` `name` `addr` `lat` `lng` `email` `ts` `st`(wait·ok·no) `site`(승인된 근무지) `why`(거절 이유) | 만들기·취소: 본인 / 읽기: 본인·그 회사 관리자 / 승인(같은 회사 근무지가 같이 생겨야 함)·거절: 관리자 |

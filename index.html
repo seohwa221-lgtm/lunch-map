@@ -1567,32 +1567,35 @@ const SELF=SUPER.concat(['p8BVTemNx9TNwfrTH3BusmJKXsx1']);
 /* 이 계정 번호(uid)가 나인지 */
 function isMe(u){return !!(u&&cloud&&cloud.uid&&(u===cloud.uid||(SELF.includes(cloud.uid)&&SELF.includes(u))))}
 /* 작성자 이름: 로그인하면 마이페이지의 팀 이름으로 고정 */
-/* 표시 이름 = '팀 · 이름' (규칙 nmOk·deptOk와 같은 형식) */
+/* 표시 이름 = 팀만, 이름을 넣었으면 '팀 · 이름' (규칙 nmOk·deptOk·teamNameOk와 같은 형식). 이름은 선택 (2026-12-18) */
 const NM_RE=/^([가-힣]{2,6}|[A-Za-z][A-Za-z .-]{0,18}[A-Za-z])$/,DEPT_RE=/^[가-힣A-Za-z0-9][가-힣A-Za-z0-9 &()\/.-]{0,14}$/;
 const squish=v=>String(v||'').replace(/\s+/g,' ').trim();
-const dispName=(dept,nm)=>dept+' · '+nm;
+const dispName=(dept,nm)=>nm?dept+' · '+nm:dept;
 /* 회사 관리자가 미리 등록한 이름·팀 (있으면 본인이 못 바꿈). dept가 ''이면 팀은 본인이 적음 */
 function rosterLock(){const r=cloud&&cloud.roster;return r&&r.nm?{nm:r.nm,dept:r.team||''}:null}
 /* 이름 칸 검사: 문제가 있으면 안내 문구, 괜찮으면 '' */
 function nameErr(dept,nm){const L=rosterLock();
  if(!(L&&L.dept)){if(!dept)return '팀(부서)을 입력해 주세요';if(!DEPT_RE.test(dept))return '팀은 한글·영문·숫자로 15자까지 적어 주세요 (이모지·특수문자 안 돼요)'}
- if(!L){if(!nm)return '이름을 입력해 주세요';if(!NM_RE.test(nm))return '이름은 한글 2~6자나 영문으로 적어 주세요 (이모지·특수문자 안 돼요)'}
+ if(!L&&nm&&!NM_RE.test(nm))return '이름은 한글 2~6자나 영문으로 적어 주세요 (이모지·특수문자 안 돼요). 이름은 비워 둬도 돼요'
  return ''}
-/* 내 프로필 이름이 '팀 · 이름' 형식에 맞는지 (명단에 등록된 사람은 명단과 같아야 함) */
-function nameGood2(p){return !!(p&&typeof p.nm==='string'&&typeof p.dept==='string'&&p.nm&&p.dept&&p.team===dispName(p.dept,p.nm))}
+/* 내 프로필 이름이 형식에 맞는지: 팀은 꼭, 이름은 선택 (명단에 등록된 사람은 명단과 같아야 함) */
+function nameGood2(p){return !!(p&&typeof p.nm==='string'&&typeof p.dept==='string'&&p.dept&&p.team===dispName(p.dept,p.nm))}
 /* 글자 형식은 저장할 때 규칙이 검사하므로 여기선 구조만 (관리자가 고친 이름도 그대로 인정) */
 function nameGood(p){if(!nameGood2(p))return false;const L=rosterLock();return !L||(p.nm===L.nm&&(!L.dept||p.dept===L.dept))}
 /* 예전 자유 이름("품질팀 김OO")에서 팀·이름 추측해 칸을 미리 채움 */
 function guessName(t){t=squish(t).replace(/[·|/,]/g,' ').replace(/\s+/g,' ');const w=t.split(' ');if(w.length<2)return {dept:'',nm:NM_RE.test(t)?t:''};
  const nm=w[w.length-1],dept=w.slice(0,-1).join(' ');return {dept:DEPT_RE.test(dept)?dept:'',nm:NM_RE.test(nm)?nm:''}}
-/* 이름·팀 두 칸 HTML (pre: 입력칸 id 앞글자) */
-function nameFields(pre,dept,nm){const L=rosterLock(),dl=!!(L&&L.dept),nl=!!L;
- return `<div class="nmrow"><label class="field"><span>팀 (부서)</span><input id="${pre}Dept" maxlength="15" placeholder="예: 품질팀" value="${esc(dl?L.dept:dept)}" ${dl?'readonly class="lock"':''}></label>
- <label class="field"><span>이름</span><input id="${pre}Nm" maxlength="20" placeholder="예: 김서화" value="${esc(nl?L.nm:nm)}" ${nl?'readonly class="lock"':''}></label></div>
- <p class="nmprev">후기·댓글에 <b id="${pre}Prev">${esc(dispName((dl?L.dept:dept)||'팀',(nl?L.nm:nm)||'이름'))}</b> (으)로 보여요${nl?'<br><small>회사 관리자가 등록한 이름이라 바꿀 수 없어요. 틀렸다면 관리자에게 말해 주세요</small>':''}</p>`}
-function readName(pre){const L=rosterLock();const dept=L&&L.dept?L.dept:squish(($('#'+pre+'Dept')||{}).value),nm=L?L.nm:squish(($('#'+pre+'Nm')||{}).value);return {dept,nm,err:nameErr(dept,nm)}}
+/* 팀·이름 칸 HTML (pre: 입력칸 id 앞글자). noNm: 가입 화면처럼 팀만 받음 (이름은 프로필 편집에서 선택으로) */
+function nameFields(pre,dept,nm,noNm){const L=rosterLock(),dl=!!(L&&L.dept),nl=!!L,d0=dl?L.dept:dept,n0=nl?L.nm:nm;
+ const deptF=`<label class="field"><span>팀 (부서)</span><input id="${pre}Dept" maxlength="15" placeholder="예: 품질팀" value="${esc(d0)}" ${dl?'readonly class="lock"':''}></label>`;
+ if(noNm)return `${deptF}<p class="nmprev">후기·댓글에 <b id="${pre}Prev">${esc(dispName(d0||'팀',n0))}</b> (으)로 보여요${nl?'<br><small>회사 관리자가 등록한 이름이에요. 틀렸다면 관리자에게 말해 주세요</small>':n0?'<br><small>이름은 프로필 편집에서 바꾸거나 지울 수 있어요</small>':'<br><small>이름은 적지 않아도 돼요. 원하면 나중에 프로필 편집에서 넣을 수 있어요</small>'}</p>`;
+ return `<div class="nmrow">${deptF}
+ <label class="field"><span>이름 <small>(선택)</small></span><input id="${pre}Nm" maxlength="20" placeholder="비워 둬도 돼요" value="${esc(n0)}" ${nl?'readonly class="lock"':''}></label></div>
+ <p class="nmprev">후기·댓글에 <b id="${pre}Prev">${esc(dispName(d0||'팀',n0))}</b> (으)로 보여요${nl?'<br><small>회사 관리자가 등록한 이름이라 바꿀 수 없어요. 틀렸다면 관리자에게 말해 주세요</small>':''}</p>`}
+/* keepNm: 이름 칸이 없는 화면(가입)에서 쓸 이름 (이미 있던 이름은 지우지 않음) */
+function readName(pre,keepNm){const L=rosterLock(),ni=$('#'+pre+'Nm');const dept=L&&L.dept?L.dept:squish(($('#'+pre+'Dept')||{}).value),nm=L?L.nm:ni?squish(ni.value):squish(keepNm);return {dept,nm,err:nameErr(dept,nm)}}
 document.addEventListener('input',e=>{const m=/^(g|ep|ue)(Dept|Nm)$/.exec(e.target.id||'');if(!m)return;const pv=$('#'+m[1]+'Prev');if(!pv)return;
- const d=squish(($('#'+m[1]+'Dept')||{}).value),n=squish(($('#'+m[1]+'Nm')||{}).value);pv.textContent=dispName(d||'팀',n||'이름')});
+ const L=m[1]==='ue'?null:rosterLock(),ni=$('#'+m[1]+'Nm'),d=squish(($('#'+m[1]+'Dept')||{}).value),n=ni?squish(ni.value):L?L.nm:m[1]==='g'?squish(gateNmKeep):'';pv.textContent=dispName(d||'팀',n)});
 const author=()=>cloud&&cloud.profile&&cloud.profile.team?cloud.profile.team:((store.nick||'').trim().slice(0,20)||'익명');
 const mailDom=m=>{const d=String(m||'').trim().toLowerCase().split('@');return d.length===2&&d[0]&&/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d[1])?d[1]:''};
 /* 회사 메일처럼 보이는지 (개인 메일 도메인이 아니면 OK. 실제 회사 소속은 등록된 도메인인지로 정해짐) */
@@ -3922,9 +3925,9 @@ function renderGate(){
   <div class="glinks"><button data-g="join">뒤로</button><span></span></div>`;return}
  if(gateView==='team'){
   const P=cloud.profile||{},old=P.team||'',agreed=agreeOk(P),fix=!!old&&!nameGood(P);
-  const g0=P.nm!=null?{dept:P.dept||'',nm:P.nm||''}:guessName(old),gv=gateTeam||g0;
-  gbody.innerHTML=`<p class="gsub">${fix?`이제 이름은 <b>팀 · 이름</b>으로 보여요. 팀과 이름을 따로 적어 주세요.${old?`<br><small>지금 이름: ${esc(old)}</small>`:''}`:old?(P.agree?'개인정보 처리방침이 바뀌었어요. 1:1 메시지, 점심 모임, 위치 사용 내용이 들어갔어요. 확인하고 동의해 주세요.':'개인정보 처리방침이 새로 생겼어요. 확인하고 동의해 주세요.'):'후기·댓글에 <b>팀 · 이름</b>으로 보여요. 별명 말고 이름을 적어 주세요.'}</p>
-  ${nameFields('g',gv.dept,gv.nm)}
+  const g0=P.nm!=null?{dept:P.dept||'',nm:P.nm||''}:guessName(old),gv=gateTeam||g0;gateNmKeep=typeof P.nm==='string'&&NM_RE.test(P.nm)?P.nm:'';   /* 이미 넣어 둔 이름만 그대로 (예전 자유 이름에서 추측한 이름은 안 씀) */
+  gbody.innerHTML=`<p class="gsub">${fix?`이제 후기·댓글에는 <b>팀</b>으로 보여요. 팀을 적어 주세요.${old?`<br><small>지금 이름: ${esc(old)}</small>`:''}`:old?(P.agree?'개인정보 처리방침이 바뀌었어요. 1:1 메시지, 점심 모임, 위치 사용 내용이 들어갔어요. 확인하고 동의해 주세요.':'개인정보 처리방침이 새로 생겼어요. 확인하고 동의해 주세요.'):'일하는 팀(부서)만 적으면 바로 시작해요.'}</p>
+  ${nameFields('g',gv.dept,gateNmKeep,true)}
   <div class="gco">소속 <b>${esc(coInfo(cloud.co).name)}</b><span class="vbadge sm" title="${esc(VIA_NAME[cloud.via]||'회사 인증')}">${IC_CHECK}</span></div>
   ${gateSite?`<div class="gco">근무지 <b>${esc((siteOf(gateSite,cloud.co)||mainSite(cloud.co)).name)}</b><button type="button" class="lnk" data-g="site">바꾸기</button></div>`:''}
   ${agreed?'':`<label class="gchk agree"><input type="checkbox" id="gAgree" ${gateAgree?'checked':''}><span><b>[필수]</b> 개인정보 수집·이용에 동의합니다 <button type="button" class="lnk" data-g="privacy">내용 보기</button></span></label>`}${msg}
@@ -3987,10 +3990,10 @@ function renderGate(){
 }
 /* 가입·비밀번호 재설정 안내: 회사 메일은 본인 확인용, 비밀번호는 이 사이트 전용 (회사 메일 비밀번호를 넣는 사고 막기) */
 const PW_WARN='<p class="gwarn"><b>회사 메일 비밀번호를 넣지 마세요.</b> 회사 메일은 본인 확인 메일을 받는 데만 써요. 여기 비밀번호는 이 사이트(부강면) 로그인용이라 회사 메일 비밀번호와 다르게 새로 정해 주세요.</p>';
-let gateLinkUp=false,gateTeam='',gateAgree=false,gateInv='',gateCard={co:'',nm:'',img:''},invInfo=null;
+let gateLinkUp=false,gateTeam='',gateNmKeep='',gateAgree=false,gateInv='',gateCard={co:'',nm:'',img:''},invInfo=null;
 const VIA_NAME={mail:'회사 메일 인증',card:'명함 인증',invite:'동료 초대',roster:'미리 등록',admin:'운영자 지정'};
 /* 화면을 다시 그려도(로그인 중·오류 표시) 입력한 값이 지워지지 않게 따로 기억 */
-gate.addEventListener('input',e=>{const id=e.target.id,v=e.target.value;if(id==='gMail')gateMail=v;if(id==='gPw')gatePw=v;if(id==='gDept'||id==='gNm')gateTeam={dept:(($('#gDept')||{}).value)||'',nm:(($('#gNm')||{}).value)||''};if(id==='gInv')gateInv=v;if(id==='gCardNm')gateCard.nm=v;
+gate.addEventListener('input',e=>{const id=e.target.id,v=e.target.value;if(id==='gMail')gateMail=v;if(id==='gPw')gatePw=v;if(id==='gDept'||id==='gNm'){const gm=gate.querySelector('.gmsg:not(.ok)');if(gm&&gateView==='team'){gm.remove();gateMsg=''}}if(id==='gDept'||id==='gNm')gateTeam={dept:(($('#gDept')||{}).value)||'',nm:$('#gNm')?$('#gNm').value||'':gateNmKeep};if(id==='gInv')gateInv=v;if(id==='gCardNm')gateCard.nm=v;
  if(id==='gCoName')gateCo.name=v;if(id==='gCoOrigin')gateCo.origin=v;if(id==='gCoAddr')gateCo.addr=v;
  if(id==='gSrName')siteReqF.name=v;if(id==='gSrAddr')siteReqF.addr=v;
  if(id==='gSiteQ'){siteQ=v;const L=$('#gSiteList');if(L)L.innerHTML=siteRowsHTML()}});
@@ -4053,7 +4056,7 @@ gate.addEventListener('click',async e=>{
   catch(err){console.error(err);gateBusy=false;return setGate('conew','등록하지 못했어요. 잠시 후 다시 시도해 주세요')}}
  if(/^(site|sitesel|sitegeo|dosite|sitereq|srhere|srpick|dositereq|sitereqcancel)$/.test(g)&&await siteGateClick(g,b))return;
  const mail=(gateMail||'').trim().toLowerCase(),pw=(($('#gPw')||{}).value)||gatePw||'';if($('#gPw'))gatePw=pw;
- if(g==='doteam'){const n=readName('g');gateTeam={dept:n.dept,nm:n.nm};if(n.err)return setGate('team',n.err);
+ if(g==='doteam'){const n=readName('g',gateNmKeep);gateTeam={dept:n.dept,nm:n.nm};if(n.err)return setGate('team',n.err);
   const agreed=agreeOk(cloud.profile);if(!agreed&&!gateAgree)return setGate('team','개인정보 수집·이용에 동의해 주세요');
   gateBusy=true;renderGate();try{await saveProfile({team:dispName(n.dept,n.nm),dept:n.dept,nm:n.nm,...(agreed?{}:{agree:Date.now()}),...(gateSite?{site:gateSite}:{})});gateBusy=false;gateTeam='';gateSite=null;siteMode='';syncHQ();return checkAccess()}catch(err){console.error(err);gateBusy=false;return setGate('team','저장하지 못했어요. 잠시 후 다시 시도해 주세요')}}
  if(g==='dolink')return linkSend(gateView==='linksent'?(store.linkMail||''):mail);
@@ -5618,10 +5621,10 @@ PAGES.editprofile={title:'프로필 편집',
  render(){
   if(!member())return '';const u=users.get(cloud.uid)||userOf(cloud.uid,cloud.profile);
   return `<div class="epf"><div class="epav">${ep&&ep.av?`<img class="avi" src="${esc(ep.av)}" alt="" style="width:96px;height:96px">`:avHTML(cloud.uid,96)}<button data-epav="1">사진 바꾸기</button>${ep&&ep.av?'<button data-epdel="1" class="red">사진 지우기</button>':''}</div>
-  ${nameFields('ep',u.dept||guessName(u.team).dept,u.nm||guessName(u.team).nm)}
+  ${nameFields('ep',u.nm!=null?u.dept||'':guessName(u.team).dept,u.nm!=null?u.nm:guessName(u.team).nm)}
   <label class="field"><span>소개 <small>(150자)</small></span><textarea id="epBio" maxlength="150" placeholder="예: 국밥과 돈까스를 좋아하는 품질팀 막내">${esc(u.bio)}</textarea></label>
   <div class="field"><span>소속</span><div class="ro">${esc(coInfo(cloud.co).name)} ${badgeHTML(cloud.uid,cloud.co)}</div></div>
-  <p class="note">이름은 <b>팀 · 이름</b>으로 보여요. 바꾸면 내가 쓴 후기·가게의 작성자 이름도 같이 바뀌어요.</p></div>`;
+  <p class="note">이름은 넣지 않아도 돼요. 넣으면 <b>팀 · 이름</b>, 비우면 <b>팀</b>으로 보여요. 바꾸면 내가 쓴 후기·가게의 작성자 이름도 같이 바뀌어요.</p></div>`;
  },
  click(e){
   if(e.target.closest('[data-epav]')){$('#avFile').click();return true}
@@ -6552,7 +6555,7 @@ PAGES.admin={title:()=>admView()?esc(coInfo().name)+' 관리자':'관리자',
    const l=coUsers.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
    return tabs+`<div class="pintro">가입자 ${l.length}명 · 메일은 관리자만 볼 수 있어요</div><div class="ulist">${l.map(u=>{const c=cnt(u.uid),pv=adminEmails&&adminEmails.get(u.uid)||allAdm.priv.get(u.uid);
     const mb=coMembers&&coMembers.get(u.uid);
-    return `<div class="urow" data-user="${esc(u.uid)}">${avHTML(u.uid,44)}<div><b>${esc(u.team)}${SUPER.includes(u.uid)?' <em class="admtag">운영자</em>':testerUids().has(u.uid)?' <em class="admtag">시험 계정</em>':(companies.get(CO)||{}).admins&&companies.get(CO).admins.includes(u.uid)?' <em class="admtag">관리자</em>':''}${mb?`<span class="vlab">${esc(VIA_NAME[mb.via]||'')}</span>`:''}</b><small>${esc(pv?pv.email:'메일 정보 없음')} · 가입 ${u.ts?esc(fmtWhen(u.ts)):'-'}${mb?' · '+(mb.via==='invite'?esc(nameOf(mb.by,'동료'))+' 초대':mb.via==='roster'?esc(nameOf(mb.by,'관리자'))+' 미리 등록':mb.via==='admin'?'운영자가 소속 지정':esc(nameOf(mb.by,'관리자'))+' 승인'):''}</small><small>가게 ${c.p} · 후기 ${c.r} · 받은 좋아요 ${c.l}${c.last?' · 최근 후기 '+esc(fmtWhen(c.last)):''}</small>${!nameGood2(u)&&!testerUids().has(u.uid)?`<small class="nmbad">이름이 '팀 · 이름' 형식이 아니에요 · 다음 접속 때 다시 적게 돼요</small>`:''}${isSuperMe()||isCoAdmin(CO)?`<div class="abtns" style="margin-top:6px">${sup?`<button data-uedit="${esc(u.uid)}">정보 바꾸기</button>`:isCoAdmin(CO)&&!SUPER.includes(u.uid)?`<button data-uedit="${esc(u.uid)}">이름·팀 고치기</button>`:''}${canPromote(u.uid)?`<button data-apromo="${esc(u.uid)}">${delArm==='m'+u.uid?'한 번 더 누르면 관리자로 지정':'관리자로 지정'}</button>`:''}${mb&&u.uid!==cloud.uid?`<button class="red" data-akick="${esc(u.uid)}">${delArm==='k'+u.uid?'한 번 더 누르면 내보내기':'회사에서 내보내기'}</button>`:''}</div>`:''}</div></div>`}).join('')}</div>`;
+    return `<div class="urow" data-user="${esc(u.uid)}">${avHTML(u.uid,44)}<div><b>${esc(u.team)}${SUPER.includes(u.uid)?' <em class="admtag">운영자</em>':testerUids().has(u.uid)?' <em class="admtag">시험 계정</em>':(companies.get(CO)||{}).admins&&companies.get(CO).admins.includes(u.uid)?' <em class="admtag">관리자</em>':''}${mb?`<span class="vlab">${esc(VIA_NAME[mb.via]||'')}</span>`:''}</b><small>${esc(pv?pv.email:'메일 정보 없음')} · 가입 ${u.ts?esc(fmtWhen(u.ts)):'-'}${mb?' · '+(mb.via==='invite'?esc(nameOf(mb.by,'동료'))+' 초대':mb.via==='roster'?esc(nameOf(mb.by,'관리자'))+' 미리 등록':mb.via==='admin'?'운영자가 소속 지정':esc(nameOf(mb.by,'관리자'))+' 승인'):''}</small><small>가게 ${c.p} · 후기 ${c.r} · 받은 좋아요 ${c.l}${c.last?' · 최근 후기 '+esc(fmtWhen(c.last)):''}</small>${!nameGood2(u)&&!testerUids().has(u.uid)?`<small class="nmbad">팀이 따로 적혀 있지 않아요 · 다음 접속 때 다시 적게 돼요</small>`:''}${isSuperMe()||isCoAdmin(CO)?`<div class="abtns" style="margin-top:6px">${sup?`<button data-uedit="${esc(u.uid)}">정보 바꾸기</button>`:isCoAdmin(CO)&&!SUPER.includes(u.uid)?`<button data-uedit="${esc(u.uid)}">이름·팀 고치기</button>`:''}${canPromote(u.uid)?`<button data-apromo="${esc(u.uid)}">${delArm==='m'+u.uid?'한 번 더 누르면 관리자로 지정':'관리자로 지정'}</button>`:''}${mb&&u.uid!==cloud.uid?`<button class="red" data-akick="${esc(u.uid)}">${delArm==='k'+u.uid?'한 번 더 누르면 내보내기':'회사에서 내보내기'}</button>`:''}</div>`:''}</div></div>`}).join('')}</div>`;
   }
   if(t==='roster')return tabs+'<div class="epf">'+rosterHTML()+'</div>';
   if(t==='site')return tabs+siteAdminHTML();
@@ -6767,9 +6770,11 @@ PAGES.uedit={title:'가입자 정보 바꾸기',
  still(why){return !!(ued&&ued.uid===pg.arg&&ued.loaded&&why!=='companies')},
  on(){
   if(!isSuperMe()&&!isCoAdmin(CO))return;const uid=pg.arg,{db,fs}=cloud;ued={uid,loaded:false};
-  Promise.all([fs.getDoc(fs.doc(db,'users',uid)),fs.getDoc(fs.doc(db,'members',uid)),fs.getDoc(fs.doc(db,'private',uid))]).then(([u,m,p])=>{
+  /* members·private는 없는 문서면 회사 관리자에게 읽기 거절이 나므로(회사 메일로 들어온 사람은 members가 없음) 없는 것으로 봄 */
+  const opt=c=>fs.getDoc(fs.doc(db,c,uid)).catch(()=>null),has=d=>d&&d.exists()?d.data():null;
+  Promise.all([fs.getDoc(fs.doc(db,'users',uid)),opt('members'),opt('private')]).then(([u,m,p])=>{
    if(!ued||ued.uid!==uid)return;
-   ued={uid,loaded:true,u:u.exists()?u.data():null,m:m.exists()?m.data():null,p:p.exists()?p.data():null,dropAv:false,ros:null};drawPage(false);
+   ued={uid,loaded:true,u:u.exists()?u.data():null,m:has(m),p:has(p),dropAv:false,ros:null};drawPage(false);
    /* 회사 관리자가 미리 등록한 메일이면 그 명단도 같이 고침 */
    const em=ued.p&&ued.p.email&&String(ued.p.email).toLowerCase();
    if(em)fs.getDoc(fs.doc(db,'roster',em)).then(r=>{if(ued&&ued.uid===uid&&r.exists()){ued.ros={em,...r.data()};drawPage(false)}}).catch(()=>{});
@@ -6779,8 +6784,8 @@ PAGES.uedit={title:'가입자 정보 바꾸기',
   if(!isSuperMe()&&!isCoAdmin(CO))return '<div class="pempty"><b>관리자만 쓸 수 있어요</b></div>';
   if(!ued||!ued.loaded)return '<div class="pempty"><span>불러오는 중…</span></div>';
   const u=ued.u||{},m=ued.m,p=ued.p,co=(m&&m.co)||u.co||'',gs=u.nm!=null?{dept:u.dept||'',nm:u.nm||''}:guessName(u.team||'');
-  const nmF=`<div class="nmrow"><label class="field"><span>팀 (부서)</span><input id="ueDept" maxlength="30" value="${esc(gs.dept)}"></label><label class="field"><span>이름</span><input id="ueNm" maxlength="30" value="${esc(gs.nm)}"></label></div>
-  <p class="nmprev">지금 보이는 이름 <b>${esc(u.team||'-')}</b> → <b id="uePrev">${esc(dispName(gs.dept||'팀',gs.nm||'이름'))}</b>${ued.ros?'<br><small>미리 등록한 멤버 명단의 이름·팀도 같이 바뀌어요</small>':''}</p>`;
+  const nmF=`<div class="nmrow"><label class="field"><span>팀 (부서)</span><input id="ueDept" maxlength="30" value="${esc(gs.dept)}"></label><label class="field"><span>이름 <small>(선택)</small></span><input id="ueNm" maxlength="30" placeholder="비워 둬도 돼요" value="${esc(gs.nm)}"></label></div>
+  <p class="nmprev">지금 보이는 이름 <b>${esc(u.team||'-')}</b> → <b id="uePrev">${esc(dispName(gs.dept||'팀',gs.nm))}</b>${ued.ros?'<br><small>미리 등록한 멤버 명단의 이름·팀도 같이 바뀌어요</small>':''}</p>`;
   if(!admSup())return `<div class="epf uedf"><div class="meta">메일 <b>${esc(p&&p.email||'정보 없음')}</b></div>${nmF}<button class="submit" data-uesave="1">저장</button></div>`;
   const list=[...companies.values()].sort((a,b)=>a.name.localeCompare(b.name,'ko'));
   const c=companies.get(co),isAdm=!!(c&&Array.isArray(c.admins)&&c.admins.includes(ued.uid));
@@ -6802,7 +6807,8 @@ PAGES.uedit={title:'가입자 정보 바꾸기',
   if(t.closest('#ueAv')){ued.dropAv=t.checked;return true}
   const sv=t.closest('[data-uesave]');if(sv){
    const dept=squish($('#ueDept').value),nm=squish($('#ueNm').value),ADM_RE=/^[가-힣A-Za-z0-9 ()&\/._-]{1,30}$/;
-   if(!ADM_RE.test(dept)||!ADM_RE.test(nm)){toast('팀과 이름을 한글·영문·숫자로 적어 주세요');return true}
+   if(!ADM_RE.test(dept)||(nm&&!ADM_RE.test(nm))){toast('팀과 이름을 한글·영문·숫자로 적어 주세요 (이름은 비워 둬도 돼요)');return true}
+   if(!nm&&ued.ros){toast('미리 등록한 멤버 명단에 있는 사람은 이름을 비울 수 없어요. 명단에서 먼저 지워 주세요');return true}
    const team=dispName(dept,nm),sup=admSup();
    const bio=sup?($('#ueBio').value||'').trim().slice(0,150):'',co=sup?$('#ueCo').value:'',adm=sup&&$('#ueAdm').checked;
    const oldCo=(ued.m&&ued.m.co)||(ued.u&&ued.u.co)||'';sv.disabled=true;
@@ -7213,11 +7219,11 @@ PAGES.privacy={title:'개인정보 처리방침',
  <tr><td>명함 인증을 고른 경우: 명함 사진, 이름</td><td>회사 관리자가 같은 회사 사람인지 확인. <b>명함 사진은 승인하거나 거절하는 즉시 지웁니다</b></td></tr>
  <tr><td>동료 초대로 가입한 경우: 초대한 사람, 초대 링크</td><td>회사 관리자가 가입 경로를 확인</td></tr>
  <tr><td>회사 관리자가 미리 등록한 경우: 메일, 이름, 팀</td><td>그 메일로 가입하면 회사 확인 없이 바로 그 회사 멤버로 넣고 이름 칸을 미리 채움. 회사 관리자와 운영자만 봄. 회사 관리자가 명단에서 지우면 바로 삭제</td></tr>
- <tr><td>이름(닉네임), 프로필 사진, 소개, 소속 회사</td><td>후기·댓글 작성자 표시, 프로필</td></tr>
+ <tr><td>팀(부서), 이름(넣은 경우만, 선택), 프로필 사진, 소개, 소속 회사</td><td>후기·댓글 작성자 표시, 프로필</td></tr>
  <tr><td>내가 쓴 가게 정보·후기·사진·댓글, 좋아요·팔로우·신고 기록, 작성 시각</td><td>서비스 제공, 부적절한 글 관리</td></tr>
  <tr><td>1:1 메시지: 같은 회사 동료와 주고받은 메시지 내용, 보낸 시각, 안 읽은 수, 차단 기록</td><td>대화 상대와 메시지 주고받기. 대화방은 두 사람만 볼 수 있고 회사 관리자와 운영자도 앱에서는 볼 수 없음. 다만 저장소(Firebase)를 관리하는 운영자 계정으로는 기술적으로 열어볼 수 있음</td></tr>
  <tr><td>메시지 신고: 신고할 때 '이 메시지 내용을 관리자에게 보여 주기'를 고르면 그 메시지 한 개</td><td>회사 관리자가 신고를 확인할 때 봄</td></tr>
- <tr><td>점심 모임: 모은 사람·참여한 사람의 이름(팀 · 이름), 모임 시각, 가게, 인원</td><td>같은 회사 사람에게 모임을 보여 주고 참여 받기. 지난 모임 기록 보기</td></tr>
+ <tr><td>점심 모임: 모은 사람·참여한 사람의 표시 이름(팀, 이름을 넣었으면 팀 · 이름), 모임 시각, 가게, 인원</td><td>같은 회사 사람에게 모임을 보여 주고 참여 받기. 지난 모임 기록 보기</td></tr>
  <tr><td>위치(GPS): 근무지 추천, 회사 찾기에서 '내 위치'를 누른 경우에만 한 번</td><td>가까운 근무지·회사 순서로 보여 주기. 내 기기 안에서만 쓰고 서버에 보내거나 저장하지 않음</td></tr>
  <tr><td>오류·불편 신고를 보낸 경우: 쓴 내용, 붙인 화면 사진, 메일·이름·회사, 기기·브라우저 종류와 화면 크기, 앱 버전, 지도 상태, 신고 직전의 오류 기록과 누른 버튼 순서</td><td>운영자가 문제를 찾아 고치는 데만 씀. 운영자와 보낸 사람만 볼 수 있고, 신고 화면의 '같이 보내는 정보 보기'에서 보내기 전에 확인할 수 있음</td></tr>
  <tr><td>브라우저에 저장되는 설정(자동 로그인, 출발 위치, 길찾기 결과)</td><td>내 기기에서만 쓰고 서버로 보내지 않음</td></tr></table>
