@@ -155,7 +155,7 @@
 | 🍽️ 맛집 | 카카오 장소 검색으로 등록, 영업시간·메뉴·주차·가격대를 누구나 함께 고치기, 예약·공유 버튼, 필터, "오늘 뭐 먹지?" |
 | 📸 후기·피드 | 사진 6장·긴 글 후기, 공개 범위(전체·회사 안·나만 보기), 피드(우리 회사·팔로잉·전체), 댓글·좋아요, 프로필·팔로우, 검색창에서 이름·팀으로 같은 회사 동료 찾기 |
 | 🔐 로그인·회사 | 둘러보기는 로그인 없이, 쓸 때만 로그인. 회사 메일 인증, 명함 인증·동료 초대로 가입, 회사마다 따로 지도 |
-| 🛠️ 관리 | 운영자(전체)·회사 관리자(회사별) 역할, 신고 처리, 가입자 관리, 엑셀로 멤버 미리 등록, 시험 계정으로 일반 화면 보기 |
+| 🛠️ 관리 | 운영자(전체)·회사 관리자(회사별) 역할, 신고 처리, 가입자 관리, 엑셀로 멤버 미리 등록, 시험 계정으로 일반 화면 보기, 앱 오류·불편 신고 모아 보기와 Claude에게 한 번에 넘기기 |
 | 🔔 알림 | 좋아요·댓글·팔로우 앱 안 알림, 종류별 끄기, 휴대폰 푸시 |
 | 💬 메시지 | 같은 회사 동료와 1:1 메시지(두 사람만 읽음), 차단·신고, 새 메시지 알림 |
 
@@ -170,7 +170,7 @@ flowchart LR
   APP["📱 index.html<br/>휴대폰·PC 브라우저"]
   subgraph FB["🔥 Firebase · bugangmatjip (Spark 무료)"]
     AUTH["Authentication<br/>이메일·비밀번호 + 인증 메일"]
-    FS[("Cloud Firestore<br/>컬렉션 22개")]
+    FS[("Cloud Firestore<br/>컬렉션 24개")]
     RULES{{"보안 규칙<br/>firestore.rules"}}
   end
   subgraph EXT["🌐 무료 외부 서비스"]
@@ -201,7 +201,7 @@ flowchart LR
   SA -->|Web Push| PS["브라우저<br/>푸시 서버"] --> PHONE["📱 sw.js<br/>알림 표시"]
 ```
 
-### Firestore 데이터 (컬렉션 22개)
+### Firestore 데이터 (컬렉션 24개)
 
 ```mermaid
 flowchart LR
@@ -236,6 +236,7 @@ flowchart LR
     push["push<br/>푸시 받을 기기"]
     pushcfg["pushcfg<br/>푸시 키 (개인 키는 앱이 못 읽음)"]
     reports["reports<br/>신고"]
+    bugs["bugs · bugImg<br/>앱 오류·불편 신고"]
   end
   domains --> companies
   places --> reviews --> comments
