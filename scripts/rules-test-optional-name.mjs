@@ -32,6 +32,6 @@ await T('name removed but team keeps name ✗',updateDoc(doc(OLD,'users/u_old'),
 await T('co admin clears name',updateDoc(doc(ADM,'users/u_old'),{team:'개발',nm:''}),true);
 await T('co admin bad team ✗',updateDoc(doc(ADM,'users/u_old'),{team:'개발 · ',nm:''}),false);
 // 미리 등록된 사람은 명단 이름 그대로
-await T('roster user without name ✗',setDoc(doc(ROS,'users/u_ros'),P('생산','','생산')),false);
+await T('roster user team only (2026-12-18: 이름 선택)',setDoc(doc(ROS,'users/u_ros'),P('생산','','생산')),true);
 await T('roster user with roster name',setDoc(doc(ROS,'users/u_ros'),P('생산 · 홍길','홍길','생산')),true);
 console.log(fail?`${fail} FAILED`:'ALL PASS');await env.cleanup();process.exit(fail?1:0);
