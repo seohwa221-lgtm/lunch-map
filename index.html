@@ -1117,9 +1117,10 @@ body.tester .toast{margin-top:36px}
  .peek .pkm{flex:none;display:flex;align-items:center;gap:5px;height:32px;padding:0 10px;border-radius:16px;background:var(--soft);color:var(--ink);font-size:12.5px;font-weight:700;white-space:nowrap}
  .peek .pkm svg{width:16px;height:16px}
  .peek .pko{flex:none;display:flex;align-items:center;gap:3px;height:34px;padding:0 12px 0 14px;border-radius:17px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:700;white-space:nowrap}
- .sdown{display:grid;place-items:center;position:absolute;right:8px;top:0;z-index:2;width:44px;height:30px;padding:0;color:var(--mute);background:none;border:0}
+ body.v-list .sdown{display:grid}
+ .sdown{place-items:center;position:absolute;right:8px;top:0;z-index:2;width:44px;height:30px;padding:0;color:var(--sub);background:none;border:0}
  .sdown:active{color:var(--ink)}
- body[data-sheet="mini"] .sdown,body.picking .sdown,body.kb .sdown{display:none}
+ body[data-sheet="mini"] .sdown,body.picking .sdown,body.kb .sdown{display:none!important}
 }
 @media(max-width:859px) and (max-height:760px){.sdown{height:22px}}
 /* 전체 화면 버튼 */
@@ -2411,7 +2412,7 @@ function ftPaint(){const b=$('#ftBtn');if(!b)return;const fl=FILTERS.filter(([k]
 function ftOpen(on){const t=$('#tline');if(!t)return;t.classList.toggle('open',on);$('#ftBtn').setAttribute('aria-expanded',on);if(on)setTimeout(()=>{const c=chipsEl.querySelector('.chip.on');if(c)chipsEl.scrollLeft+=c.getBoundingClientRect().left-chipsEl.getBoundingClientRect().left-40;chipFade()},420)}
 $('#ftBtn').addEventListener('click',()=>ftOpen(!$('#tline').classList.contains('open')));
 $('#chips').addEventListener('click',e=>{const g=e.target.closest('[data-gc]');if(g){gmCo=gmCo===g.dataset.gc?'':g.dataset.gc;renderChips();openPanel();if(view==='list')renderList();queueDeclutter();return}const b=e.target.closest('[data-f]');if(!b)return;/* 여러 개 고를 수 있음: 누르면 켜고, 켜진 걸 다시 누르면 끔. '전체'는 모두 끔. 접기는 맨 왼쪽 [종류] 버튼으로만 */const k=b.dataset.f;if(k==='all')fsel.clear();else if(fsel.has(k))fsel.delete(k);else fsel.add(k);const sl=chipsEl.scrollLeft;renderChips();chipsEl.scrollLeft=sl;openPanel();if(view==='list')renderList();else if(view==='bld')renderBld();queueDeclutter()});
-$('#q').addEventListener('input',e=>{query=e.target.value.trim();syncQ();topSearchSchedule();if(!query&&!e.isTrusted&&!isDesk()&&!picking&&sheetState==='full')setSheet(peekBack?'mini':'mid');openPanel();
+$('#q').addEventListener('input',e=>{query=e.target.value.trim();syncQ();topSearchSchedule();if(!query&&!e.isTrusted&&!isDesk()&&!picking&&sheetState==='full')setSheet(peekBack?'mini':'mid');if(query||e.isTrusted)openPanel();
  /* 휴대폰: 검색 중엔 목록을 끝까지 펴서 키보드에 가려지지 않게 (카카오 결과까지 보이도록) */
  if(query&&!isDesk()&&!picking&&sheetState!=='full')setSheet('full');if(view==='list')renderList();else back();queueDeclutter()});
 /* 검색어 지우기: × 버튼(검색창 안), 지도 위 '검색 중 · 지우기', 목록 위 안내. 검색어는 저장하지 않음 */
@@ -3533,7 +3534,7 @@ addEventListener('resize',()=>setSheet(sheetState));
 /* 휴대폰 접힌 한 줄 내용: 지금 화면 제목(예: 16곳 · 차로 가까운 순) + 오늘 점심 모임 + 펼치기 버튼 */
 function paintPeek(){
  const el=$('#peek');if(!el||isDesk())return;
- const h=body.querySelector('h2'),t=(h&&h.textContent.trim())||'목록';
+ const h=body.querySelector('h2'),t=(view==='detail'&&selected&&selected.name)||(h&&h.textContent.trim())||'목록';
  let ml=[];try{if(view==='list'&&!GM&&member()&&inCo())ml=meetsLive()}catch(_){}
  el.innerHTML=`<span class="pkt">${esc(t)}</span>${ml.length?`<button type="button" class="pkm" data-pk="meet">${IC_MEET}같이 가요 ${ml.length}</button>`:''}<span class="pko">${view==='list'?'목록 보기':'펼치기'}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></span>`;
 }
