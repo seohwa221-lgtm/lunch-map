@@ -1106,6 +1106,22 @@ body.tester .toast{margin-top:36px}
  .grab{height:22px}
  .qa{padding:8px 0 2px}.qa button{height:38px}
 }
+/* 휴대폰: 아래 목록 창을 평소엔 접어 두는 한 줄(peek). 누르거나 위로 끌면 펼쳐짐. 펼친 창 오른쪽 위 ⌄ 버튼·지도 빈 곳 누르기로 다시 접힘 */
+.peek,.sdown{display:none}
+@media(max-width:859px){
+ body[data-sheet="mini"]:not(.picking) .sheet>.body{display:none}
+ body[data-sheet="mini"]:not(.picking) .sheet>.grab{height:14px}
+ body[data-sheet="mini"]:not(.picking) .peek{display:flex}
+ .peek{flex:none;align-items:center;gap:8px;height:46px;padding:0 12px 4px 18px;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
+ .peek .pkt{flex:1;min-width:0;font-size:15.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .peek .pkm{flex:none;display:flex;align-items:center;gap:5px;height:32px;padding:0 10px;border-radius:16px;background:var(--soft);color:var(--ink);font-size:12.5px;font-weight:700;white-space:nowrap}
+ .peek .pkm svg{width:16px;height:16px}
+ .peek .pko{flex:none;display:flex;align-items:center;gap:3px;height:34px;padding:0 12px 0 14px;border-radius:17px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:700;white-space:nowrap}
+ .sdown{display:grid;place-items:center;position:absolute;right:8px;top:0;z-index:2;width:44px;height:30px;padding:0;color:var(--mute);background:none;border:0}
+ .sdown:active{color:var(--ink)}
+ body[data-sheet="mini"] .sdown,body.picking .sdown,body.kb .sdown{display:none}
+}
+@media(max-width:859px) and (max-height:760px){.sdown{height:22px}}
 /* 전체 화면 버튼 */
 #fsBtn[hidden]{display:none!important}
 /* 새 버전 안내: 아래쪽 작은 검은 알약. 휴대폰은 아래 탭 위, 컴퓨터는 화면 아래 가운데. 키보드가 뜨면 숨김 */
@@ -1280,6 +1296,8 @@ a.mtp{color:inherit;text-decoration:none}
 <button class="fold" id="foldBtn" aria-label="목록 접기/펴기" title="목록 접기/펴기"><span class="flbl">목록 <b id="foldCnt"></b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
 <section class="sheet" id="sheet">
   <div class="grab" id="grab"><i></i></div>
+  <button class="sdown" id="sdown" type="button" aria-label="목록 내리기" title="목록 내리기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+  <div class="peek" id="peek" role="button" tabindex="0" aria-label="목록 펼치기"></div>
   <div class="body" id="body"><div class="empty">지도를 불러오는 중…</div></div>
 </section>
 <div class="toast" id="toast"></div>
@@ -1776,8 +1794,13 @@ function sheetPx(){
  /* 휴대폰 키보드가 올라와 있으면 키보드 위 남은 높이 안에서만 (시트 안 칸에 쓰는 중이면 거의 다 펼침) */
  const kb=KB.open?KB.px:0;
  if(KB.open&&!isDesk()){const H=innerHeight-kb;return KB.inSheet?Math.max(200,H-84):Math.max(118,Math.min(H*0.5,H-150))}
- const H=innerHeight-tabPx();return sheetState==='mini'?118:sheetState==='full'?H*0.84:Math.min(H*(!isDesk()&&innerHeight<=760?0.5:0.42),360)}
-function setSheet(s){sheetState=s;document.documentElement.style.setProperty('--sheetH',sheetPx()+'px');const b=document.body;if(b)b.dataset.sheet=s}
+ const H=innerHeight-tabPx();return sheetState==='mini'?(picking||isDesk()?118:PEEK_H):sheetState==='full'?H*0.84:Math.min(H*(!isDesk()&&innerHeight<=760?0.5:0.42),360)}
+/* 휴대폰 아래 창 접힌 높이: 손잡이 14 + 한 줄 46 + 여백 6 */
+const PEEK_H=66;
+/* peekBack: 접혀 있던 창이 가게 선택·검색 등으로 저절로 올라온 경우. 목록으로 돌아오면 다시 접음 */
+let peekBack=false;
+function setSheet(s){const prev=sheetState;sheetState=s;if(s==='mini')peekBack=false;else if(prev==='mini'&&!picking&&!isDesk())peekBack=true;
+ document.documentElement.style.setProperty('--sheetH',sheetPx()+'px');const b=document.body;if(b)b.dataset.sheet=s;if(s==='mini'&&typeof paintPeek==='function')paintPeek()}
 const folded=()=>document.body.classList.contains('folded');
 const gmH=()=>document.body.classList.contains('hasgm')?44:0;
 /* PC 위쪽 여백: 검색창·칩 줄 아래로 핀 머리(40px)까지 보이게 */
@@ -2345,7 +2368,14 @@ function highlightBuilding(ll){
 }
 /* 지도 탭 */
 map.on('click',e=>{
- if(!picking)return;
+ if(!picking){
+  /* 휴대폰: 목록이 펼쳐져 있을 때 지도 빈 곳을 누르면 목록을 접음 (가게 핀·묶음·주변 식당 점·지도 버튼은 원래대로) */
+  if(isDesk()||sheetState==='mini'||KB.open||!['list','hq','bld','kclu'].includes(view))return;
+  const g=e.originalEvent&&e.originalEvent.target;
+  if(g&&g.closest&&g.closest('.maplibregl-marker,.maplibregl-ctrl,.maplibregl-popup,button,a'))return;
+  const ls=['kpoi-dot','kpoi-name','kpoi-clu','kpoi-clu-n'].filter(id=>map.getLayer(id));
+  if(ls.length&&map.queryRenderedFeatures(e.point,{layers:ls}).length)return;
+  setSheet('mini');return}
  map.easeTo({center:e.lngLat,duration:350});
 });
 /* 출발지(HQ)가 바뀌면: 출발 마커·반경 링·가게 이동 시간 다시 계산 */
@@ -2381,7 +2411,7 @@ function ftPaint(){const b=$('#ftBtn');if(!b)return;const fl=FILTERS.filter(([k]
 function ftOpen(on){const t=$('#tline');if(!t)return;t.classList.toggle('open',on);$('#ftBtn').setAttribute('aria-expanded',on);if(on)setTimeout(()=>{const c=chipsEl.querySelector('.chip.on');if(c)chipsEl.scrollLeft+=c.getBoundingClientRect().left-chipsEl.getBoundingClientRect().left-40;chipFade()},420)}
 $('#ftBtn').addEventListener('click',()=>ftOpen(!$('#tline').classList.contains('open')));
 $('#chips').addEventListener('click',e=>{const g=e.target.closest('[data-gc]');if(g){gmCo=gmCo===g.dataset.gc?'':g.dataset.gc;renderChips();openPanel();if(view==='list')renderList();queueDeclutter();return}const b=e.target.closest('[data-f]');if(!b)return;/* 여러 개 고를 수 있음: 누르면 켜고, 켜진 걸 다시 누르면 끔. '전체'는 모두 끔. 접기는 맨 왼쪽 [종류] 버튼으로만 */const k=b.dataset.f;if(k==='all')fsel.clear();else if(fsel.has(k))fsel.delete(k);else fsel.add(k);const sl=chipsEl.scrollLeft;renderChips();chipsEl.scrollLeft=sl;openPanel();if(view==='list')renderList();else if(view==='bld')renderBld();queueDeclutter()});
-$('#q').addEventListener('input',e=>{query=e.target.value.trim();syncQ();topSearchSchedule();if(!query&&!e.isTrusted&&!isDesk()&&!picking&&sheetState==='full')setSheet('mid');openPanel();
+$('#q').addEventListener('input',e=>{query=e.target.value.trim();syncQ();topSearchSchedule();if(!query&&!e.isTrusted&&!isDesk()&&!picking&&sheetState==='full')setSheet(peekBack?'mini':'mid');openPanel();
  /* 휴대폰: 검색 중엔 목록을 끝까지 펴서 키보드에 가려지지 않게 (카카오 결과까지 보이도록) */
  if(query&&!isDesk()&&!picking&&sheetState!=='full')setSheet('full');if(view==='list')renderList();else back();queueDeclutter()});
 /* 검색어 지우기: × 버튼(검색창 안), 지도 위 '검색 중 · 지우기', 목록 위 안내. 검색어는 저장하지 않음 */
@@ -3143,6 +3173,7 @@ function select(id){
 }
 function back(){
  fromBld=null;highlightBuilding(null);kLive=null;kSel=null;photosOff();rvFilesClear();view='list';selected=null;rvEdit=null;delArm=null;bookOpen=false;if(draft.editId)draft=emptyDraft();dupWarn=null;clearRoute();tmpMk.remove();render();queueDeclutter();
+ if(!isDesk()&&peekBack&&!query&&!picking&&sheetState!=='mini')setSheet('mini');
  if(GM)gmFit();else fitNear(900);
 }
 function openHQ(){if(picking)return;if(isDesk())setFold(false);highlightBuilding(null);selected=null;clearRoute();view='hq';if(sheetState==='mini')setSheet('mid');render();map.flyTo({center:[HQ.lng,HQ.lat],zoom:16,padding:pad(),duration:900});queueDeclutter()}
@@ -3152,7 +3183,8 @@ function setMode(m){
 }
 let tt;function toast(m,ms){const el=$('#toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),ms||2400)}
 
-function startPick(kind,center,msg){picking=kind;document.body.classList.add('picking');
+let pickPeek=false;
+function startPick(kind,center,msg){pickPeek=peekBack;picking=kind;document.body.classList.add('picking');
  $('#pickMsg').textContent=msg||'지도를 움직여 핀을 '+(kind==='hq'?'출발 위치':kind==='co'?'회사 출발 위치(정문 등)':'가게 입구')+'에 맞추세요';setSheet('mini');
  /* 핀 시작 위치: 카카오 검색 결과 > 이미 찍어 둔 위치 > (가게) 지금 보고 있는 지도 가운데 / (출발지) 현재 출발지.
     회사로 되돌아가지 않도록 지도는 그 자리에서 확대만 함 */
@@ -3164,7 +3196,7 @@ function startPick(kind,center,msg){picking=kind;document.body.classList.add('pi
 function endPick(){picking=null;document.body.classList.remove('picking');pickMk.remove();
  if(view==='add'&&draft.lng!=null){tmpMk.setLngLat([draft.lng,draft.lat]).addTo(map);highlightBuilding([draft.lng,draft.lat])}
  else if(view==='detail'&&selected)highlightBuilding([selected.lng,selected.lat]);else highlightBuilding(null);
- setSheet(view==='add'&&!isDesk()?'full':'mid');map.easeTo({pitch:is3D?55:0,padding:pad(),duration:600});if(view==='add'){renderAdd();const lb=body.querySelector('.locbtn');if(lb)body.scrollTop=lb.offsetTop-120}queueDeclutter()}
+ setSheet(view==='add'&&!isDesk()?'full':'mid');peekBack=pickPeek;map.easeTo({pitch:is3D?55:0,padding:pad(),duration:600});if(view==='add'){renderAdd();const lb=body.querySelector('.locbtn');if(lb)body.scrollTop=lb.offsetTop-120}queueDeclutter()}
 $('#pickCancel').onclick=endPick;$('#pickOk').onclick=confirmPick;
 
 /* 사람 검색 결과 줄: 키보드 Enter·Space로도 열기 */
@@ -3466,7 +3498,7 @@ function goHome(){
  fromBld=null;fromKclu=null;bldIds=[];kcluIds=[];highlightBuilding(null);kLive=null;kSel=null;photosOff();rvFilesClear();
  view='list';selected=null;rvEdit=null;rvStar=0;delArm=null;bookOpen=false;dupWarn=null;kq='';kres=[];kmsg='';clearRoute();tmpMk.remove();
  $('#toast').classList.remove('show');
- renderChips();if(!isDesk())setSheet('mid');render();queueDeclutter();
+ renderChips();if(!isDesk())setSheet('mini');render();queueDeclutter();
  fitNear(900);
 }
 $('#logoBtn').onclick=goHome;
@@ -3481,21 +3513,34 @@ const order=['mini','mid','full'],grab=$('#grab');
  function start(e,tap){if(isDesk()||e.pointerType==='mouse'&&e.button!==0)return;d={y:e.clientY,t:performance.now(),h0:sheetPx(),moved:false,tap,id:e.pointerId,last:[e.clientY,performance.now()],prev:[e.clientY,performance.now()]}}
  function move(e){if(!d||e.pointerId!==d.id)return;const dy=e.clientY-d.y;
   if(!d.moved){if(Math.abs(dy)<6)return;d.moved=true;sheetEl.style.transition='none';$('.fabs')&&($('.fabs').style.transition='none');try{e.target.setPointerCapture(e.pointerId)}catch(_){}}
-  const max=hOf('full')+40,h=Math.max(90,Math.min(max,d.h0-dy));
+  const max=hOf('full')+40,h=Math.max(hOf('mini')-6,Math.min(max,d.h0-dy));
   document.documentElement.style.setProperty('--sheetH',h+'px');d.prev=d.last;d.last=[e.clientY,performance.now()]}
  function end(e){if(!d||e.pointerId!==d.id)return;const o=d;d=null;sheetEl.style.transition='';$('.fabs')&&($('.fabs').style.transition='');
-  if(!o.moved){const st=o.tap();if(st)setSheet(st);return}
+  if(!o.moved){const st=o.tap();if(st){setSheet(st);peekBack=false}return}
   const cur=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheetH'))||sheetPx();
   const v=(o.last[0]-o.prev[0])/Math.max(1,o.last[1]-o.prev[1]); /* px/ms, 아래로 +, 마지막 움직임 기준 */
   const hs=order.map(hOf);let i=hs.reduce((a,h,k)=>Math.abs(h-cur)<Math.abs(hs[a]-cur)?k:a,0);
   if(v<-0.45){i=hs.findIndex(h=>h>cur+8);if(i<0)i=2}else if(v>0.45){i=-1;hs.forEach((h,k)=>{if(h<cur-8)i=k});if(i<0)i=0}
-  setSheet(order[i])}
+  setSheet(order[i]);peekBack=false}
  function cancel(e){if(!d||e.pointerId!==d.id)return;d=null;sheetEl.style.transition='';$('.fabs')&&($('.fabs').style.transition='');setSheet(sheetState)}
- grab.addEventListener('pointerdown',e=>start(e,()=>sheetState==='full'?'mid':'full'));
+ grab.addEventListener('pointerdown',e=>start(e,()=>sheetState==='mid'?'full':'mid'));
+ /* 접힌 한 줄: 누르거나 위로 끌면 펼침 (같이 가요 버튼은 그 화면을 바로 엶) */
+ $('#peek').addEventListener('pointerdown',e=>{if(e.target.closest('[data-pk]'))return;start(e,()=>'mid')});
  body.addEventListener('pointerdown',e=>{if(!e.target.closest('.lhead')||e.target.closest('button,a,input,select'))return;start(e,()=>sheetState==='mini'?'mid':null)});
  addEventListener('pointermove',move,{passive:true});addEventListener('pointerup',end);addEventListener('pointercancel',cancel);
 }
 addEventListener('resize',()=>setSheet(sheetState));
+/* 휴대폰 접힌 한 줄 내용: 지금 화면 제목(예: 16곳 · 차로 가까운 순) + 오늘 점심 모임 + 펼치기 버튼 */
+function paintPeek(){
+ const el=$('#peek');if(!el||isDesk())return;
+ const h=body.querySelector('h2'),t=(h&&h.textContent.trim())||'목록';
+ let ml=[];try{if(view==='list'&&!GM&&member()&&inCo())ml=meetsLive()}catch(_){}
+ el.innerHTML=`<span class="pkt">${esc(t)}</span>${ml.length?`<button type="button" class="pkm" data-pk="meet">${IC_MEET}같이 가요 ${ml.length}</button>`:''}<span class="pko">${view==='list'?'목록 보기':'펼치기'}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></span>`;
+}
+new MutationObserver(()=>{if(sheetState==='mini')paintPeek()}).observe(body,{childList:true});
+$('#peek').addEventListener('click',e=>{if(e.target.closest('[data-pk="meet"]'))return openMeet()});
+$('#peek').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSheet('mid');peekBack=false}});
+$('#sdown').onclick=()=>{const ae=document.activeElement;if(ae&&$('#sheet').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))ae.blur();setSheet('mini')};
 
 
 /* ---------- 동료 공유: Firestore 연결 ---------- */
@@ -6840,7 +6885,7 @@ async function initCloud(){
  }catch(e){console.error(e);cloud=null;cloudState='error';render()}
 }
 
-renderChips();setSheet('mid');render();readShareHash();navPaint();routePage();initCloud();
+renderChips();setSheet(isDesk()?'mid':'mini');render();readShareHash();navPaint();routePage();initCloud();
 }
 </script>
 </body>
