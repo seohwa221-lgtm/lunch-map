@@ -1140,8 +1140,10 @@ body.kbmv .sheet,body.kbmv .fabs{transition:none!important}
  body.drop.kb .sheet{bottom:calc(var(--kb) + 8px)!important}
  body.drop .grab{height:10px}body.drop .grab i{display:none}
  body.drop .fabs{display:none}
- body.drop .sdown{top:4px}
- body.drop .sdown svg{transform:rotate(180deg)}
+ body.drop .sdown,body.drop.kb .sdown{display:flex!important;top:6px;right:8px;width:auto;height:28px;padding:0 10px;border-radius:14px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:700;align-items:center}
+ body.drop .sdown svg{display:none}
+ body.drop .sdown::after{content:'닫기'}
+ body.drop .lhead>.from{padding-right:64px}
 }
 @keyframes dropIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
 /* 전체 화면 버튼 */
