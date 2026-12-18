@@ -1797,6 +1797,8 @@ const tabPx=()=>isDesk()||document.body.classList.contains('picking')?0:(innerHe
 function sheetPx(){
  /* 휴대폰 키보드가 올라와 있으면 키보드 위 남은 높이 안에서만 (시트 안 칸에 쓰는 중이면 거의 다 펼침) */
  const kb=KB.open?KB.px:0;
+ /* 접힌 한 줄 상태는 키보드가 떠도 한 줄 그대로 (빈 흰 창이 커지지 않게) */
+ if(sheetState==='mini'&&!picking&&!isDesk())return PEEK_H;
  if(KB.open&&!isDesk()){const H=innerHeight-kb;return KB.inSheet?Math.max(200,H-84):Math.max(118,Math.min(H*0.5,H-150))}
  const H=innerHeight-tabPx();return sheetState==='mini'?(picking||isDesk()?118:PEEK_H):sheetState==='full'?H*0.84:Math.min(H*(!isDesk()&&innerHeight<=760?0.5:0.42),360)}
 /* 휴대폰 아래 창 접힌 높이: 손잡이 14 + 한 줄 46 + 여백 6 */
@@ -2425,6 +2427,10 @@ function clearQuery(keepFocus){const q=$('#q');if(!q.value&&!query)return;q.valu
 $('#qx').addEventListener('pointerdown',e=>e.preventDefault());/* 눌러도 키보드가 내려가지 않게 */
 $('#qx').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();clearQuery(document.activeElement===$('#q'))});
 $('#qflt').addEventListener('click',()=>clearQuery(false));
+/* 휴대폰: 목록이 접힌 채 검색창을 누르면 바로 목록을 펼쳐 키보드 위에 보여 줌.
+   아무것도 안 쓰고 키보드를 닫으면(가게를 고르지 않았으면) 다시 접음 */
+$('#q').addEventListener('focus',()=>{if(!isDesk()&&!picking&&sheetState==='mini'&&(view==='list'||view==='hq')){if(view!=='list')back();setSheet('full')}});
+$('#q').addEventListener('blur',()=>setTimeout(()=>{if(isDesk()||picking||!peekBack||query||view!=='list'||sheetState==='mini')return;const ae=document.activeElement;if(ae&&isField(ae))return;setSheet('mini')},300));
 $('#q').addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.value){e.preventDefault();clearQuery(true)}});
 /* 필터 줄: 끝부분 흐림 표시, 마우스 휠·끌기로 옆으로 넘기기 */
 const chipsEl=$('#chips');
