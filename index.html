@@ -1114,7 +1114,7 @@ body.tester .toast{margin-top:36px}
  .qa{padding:8px 0 2px}.qa button{height:38px}
 }
 /* 휴대폰: 아래 목록 창을 평소엔 접어 두는 한 줄(peek). 누르거나 위로 끌면 펼쳐짐. 펼친 창 오른쪽 위 ⌄ 버튼·지도 빈 곳 누르기로 다시 접힘 */
-.peek,.sdown{display:none}
+.peek,.sdown{display:none}.sdown .icx{display:none}body.drop .sdown .icx{display:block}
 @media(max-width:859px){
  body[data-sheet="mini"]:not(.picking) .sheet>.body{display:none}
  body[data-sheet="mini"]:not(.picking) .sheet>.grab{height:14px}
@@ -1140,14 +1140,16 @@ body.kbmv .sheet,body.kbmv .fabs{transition:none!important}
  body.drop.kb .sheet{bottom:calc(var(--kb) + 8px)!important}
  body.drop .grab{height:10px}body.drop .grab i{display:none}
  body.drop .fabs{display:none}
- body.drop .sdown,body.drop.kb .sdown{display:flex!important;top:10px;right:16px;width:auto;height:28px;padding:0 10px;border-radius:14px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:700;align-items:center}
- body.drop .sdown svg{display:none}
- body.drop .sdown::after{content:'닫기'}
- body.drop .lhead>.from{padding-right:64px}
+ body.drop .sdown,body.drop.kb .sdown{display:flex!important;top:8px;right:12px;width:34px;height:34px;padding:0;border-radius:50%;background:var(--soft);color:var(--ink);align-items:center;justify-content:center}
+ body.drop .sdown .icdn{display:none}
+ body.drop .sheet .body{overscroll-behavior-y:contain}
+ body.drop .sheet.pull{transition:none!important;animation:none}
+ body.drop .sheet.pullgo{transition:transform .18s ease-in,opacity .18s ease-in!important;animation:none}
+ body.drop .lhead>.from{padding-right:48px}
  /* 검색 목록에선 큰 버튼·안내 카드를 빼서 검색창 바로 아래부터 가게가 보이게 (2026-12-18) */
  body.drop .qa,body.drop .cafhint{display:none}
  body.drop.kb .lhead>.from{display:none}
- body.drop.kb .lhead{padding-right:64px;padding-top:2px}
+ body.drop.kb .lhead{padding-right:48px;padding-top:2px}
 }
 @keyframes dropIn{from{clip-path:inset(0 0 100% 0 round 18px);transform:translateY(-6px)}to{clip-path:inset(0 0 0 0 round 18px);transform:none}}
 /* 전체 화면 버튼 */
@@ -1324,7 +1326,7 @@ a.mtp{color:inherit;text-decoration:none}
 <button class="fold" id="foldBtn" aria-label="목록 접기/펴기" title="목록 접기/펴기"><span class="flbl">목록 <b id="foldCnt"></b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
 <section class="sheet" id="sheet">
   <div class="grab" id="grab"><i></i></div>
-  <button class="sdown" id="sdown" type="button" aria-label="목록 내리기" title="목록 내리기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button class="sdown" id="sdown" type="button" aria-label="목록 내리기" title="목록 내리기"><svg class="icdn" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><svg class="icx" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <div class="peek" id="peek" role="button" tabindex="0" aria-label="목록 펼치기"></div>
   <div class="body" id="body"><div class="empty">지도를 불러오는 중…</div></div>
 </section>
@@ -3641,6 +3643,23 @@ new MutationObserver(()=>{if(sheetState==='mini')paintPeek()}).observe(body,{chi
 $('#peek').addEventListener('click',e=>{if(e.target.closest('[data-pk="meet"]'))return openMeet()});
 $('#peek').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSheet('mid');peekBack=false}});
 $('#sdown').onclick=()=>{const ae=document.activeElement;if(ae&&($('#sheet').contains(ae)||ae===$('#q'))&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))ae.blur();setSheet('mini')};
+/* 휴대폰 검색 목록: 맨 위까지 올라간 상태에서 아래로 쓸어내리면 닫힘 (손가락 따라 내려가다 충분히 내리면 닫고, 아니면 제자리) */
+{const sh=$('#sheet');let p=null;
+ const reset=()=>{sh.classList.remove('pull','pullgo');sh.style.transform='';sh.style.opacity=''};
+ sh.addEventListener('touchstart',e=>{if(!document.body.classList.contains('drop')||e.touches.length!==1){p=null;return}
+  const t=e.touches[0];if(t.target.closest&&t.target.closest('input,textarea,select,.seg,.hs,[data-hscroll]')){p=null;return}
+  p={y:t.clientY,x:t.clientX,t:performance.now(),on:null,dy:0,last:[t.clientY,performance.now()],prev:[t.clientY,performance.now()]}},{passive:true});
+ sh.addEventListener('touchmove',e=>{if(!p)return;const t=e.touches[0],dy=t.clientY-p.y,dx=t.clientX-p.x;
+  if(p.on===null){if(Math.abs(dy)<6&&Math.abs(dx)<6)return;p.on=dy>0&&Math.abs(dy)>Math.abs(dx)&&body.scrollTop<=0;if(!p.on){p=null;return}sh.classList.add('pull')}
+  if(e.cancelable)e.preventDefault();p.dy=Math.max(0,dy);p.prev=p.last;p.last=[t.clientY,performance.now()];
+  sh.style.transform=`translateY(${p.dy}px)`;sh.style.opacity=String(Math.max(.4,1-p.dy/500))},{passive:false});
+ const fin=()=>{if(!p)return;const o=p;p=null;if(!o.on)return;
+  const v=(o.last[0]-o.prev[0])/Math.max(1,o.last[1]-o.prev[1]);
+  if(o.dy>90||o.dy>24&&v>0.5){sh.classList.remove('pull');sh.classList.add('pullgo');sh.style.transform='translateY(40%)';sh.style.opacity='0';
+   setTimeout(()=>{$('#sdown').click();reset()},170)}
+  else{sh.classList.remove('pull');sh.classList.add('pullgo');sh.style.transform='';sh.style.opacity='';setTimeout(reset,190)}};
+ sh.addEventListener('touchend',fin);sh.addEventListener('touchcancel',fin);
+}
 
 
 /* ---------- 동료 공유: Firestore 연결 ---------- */
