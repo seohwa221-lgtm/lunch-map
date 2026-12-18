@@ -281,6 +281,8 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .lb .lbbtns button{height:42px;padding:0 16px;border-radius:12px;background:#fff;color:#191919;font-weight:700;font-size:14px;white-space:nowrap}
 .lb .lbbtns .pinb.on{background:#fee500}
 @media (max-width:380px){.lb .lbbtns{gap:5px}.lb .lbbtns button{padding:0 10px;font-size:13.5px}}
+/* 휴대폰에서 관리자 버튼까지 있으면 [닫기]는 빼서 한 줄에 (오른쪽 위 X로 닫음) */
+@media (max-width:440px){.lb .lbbtns:has(.pinb) [data-lb="close"]{display:none}}
 .lb .lbbtns .like.on{background:#e5484d;color:#fff}
 .lb .lbbtns .danger{background:#e5484d;color:#fff}
 .fillme{display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1.5px dashed var(--line);background:#fff;font-size:13px;font-weight:600;color:var(--sub,#666)}
@@ -3067,7 +3069,7 @@ function paintLb(){
  if(gal.mode==='pl'){const x=pho.list.find(y=>y.id===id),on=x.likes.includes(me);
   info=`${esc(x.by)} · ${esc(fmtWhen(x.ts))}${loading?' · 불러오는 중…':''}`;
   /* 관리자: 대표 사진 고정·풀기 (가게는 전체 공개 사진만) */
-  const pn=selected&&canPin(selected)&&x.vis!=='me'?(pinPhoto(selected)===x?'<button data-lb="unpin" class="pinb on">대표 해제</button>':'<button data-lb="pin" class="pinb">대표로 지정</button>'):'';
+  const pn=selected&&canPin(selected)&&x.vis!=='me'?(pinPhoto(selected)===x?'<button data-lb="unpin" class="pinb on">대표 해제</button>':'<button data-lb="pin" class="pinb">대표사진으로 지정</button>'):'';
   btns=`<button class="like ${on?'on':''}" data-lb="like">♥ 좋아요 ${x.lc}</button>${pn}${isMe(x.uid)?`<button data-lb="del" class="${delArm==='ph'+x.id?'danger':''}">${delArm==='ph'+x.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}${x.uid!==me?`<button data-lb="rpt">${rptMine('photo',x.id)?'신고 취소':'신고'}</button>`:''}<button data-lb="close">닫기</button>`}
  else{info=loading?'불러오는 중…':'';btns='<button data-lb="close">닫기</button>'}
  const fi=lb.querySelector('.lbinfo'),fb=lb.querySelector('.lbbtns');
