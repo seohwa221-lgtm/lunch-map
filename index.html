@@ -3239,6 +3239,26 @@ function startPick(kind,center,msg){pickPeek=peekBack;picking=kind;document.body
  if(kind==='place')tmpMk.remove();
  pickMk.setLngLat(start).addTo(map);pickEl.style.zIndex=20;highlightBuilding(start);
  map.easeTo({center:start,zoom:Math.max(map.getZoom(),16),pitch:0,padding:pad(),duration:600});queueDeclutter()}
+/* 주소를 적고 위치를 찍을 때: 핀을 적은 주소에서 시작.
+ ll = 이미 찍어 둔 위치, lla = 그 위치를 찍을 때 적혀 있던 주소. 주소가 그대로면 찍어 둔 위치에서,
+ 처음이거나 주소를 바꿨으면 카카오 주소 검색(안 되면 장소 검색) 위치에서 시작. 못 찾으면 fb(예전처럼)에서 시작하고 안내.
+ 카카오 좌표는 지도를 옮기는 데만 쓰고, 저장하는 위치는 사용자가 맞춘 핀 위치 */
+function addrLL(q){
+ q=String(q||'').trim();if(q.length<2)return Promise.resolve(null);
+ const look=loadKakao().then(k=>{const S=k.maps.services.Status,pt=r=>r?[+r.x,+r.y]:null;
+  return new Promise(res=>new k.maps.services.Geocoder().addressSearch(q,(d,st)=>res(st===S.OK&&d[0]?pt(d[0]):null)))
+   .then(p=>p||new Promise(res=>new k.maps.services.Places().keywordSearch(q,(d,st)=>res(st===S.OK&&d[0]?pt(d[0]):null),{size:1})))})
+  .then(p=>p&&isFinite(p[0])&&isFinite(p[1])?p:null).catch(()=>null);
+ return Promise.race([look,new Promise(res=>setTimeout(()=>res(null),5000))]);
+}
+async function startPickAddr(addr,ll,lla,fb,msg){
+ const a=String(addr||'').trim();
+ if(ll&&(!a||a===String(lla||'').trim()))return startPick('co',[ll.lng,ll.lat],msg);
+ let p=null;if(a){toast('적은 주소를 지도에서 찾는 중…',5000);p=await addrLL(a)}
+ if(picking)return;
+ startPick('co',p||(ll?[ll.lng,ll.lat]:fb),msg);
+ if(a)toast(p?'적은 주소에서 시작해요. 핀을 정확한 위치에 맞춰 주세요':'주소로 위치를 찾지 못했어요. 지도를 움직여 직접 찾아 주세요',3400);
+}
 function endPick(){picking=null;document.body.classList.remove('picking');pickMk.remove();
  if(view==='add'&&draft.lng!=null){tmpMk.setLngLat([draft.lng,draft.lat]).addTo(map);highlightBuilding([draft.lng,draft.lat])}
  else if(view==='detail'&&selected)highlightBuilding([selected.lng,selected.lat]);else highlightBuilding(null);
@@ -3897,8 +3917,8 @@ gate.addEventListener('click',async e=>{
   catch(err){console.error(err);gateBusy=false;return setGate('card','보내지 못했어요. 잠시 후 다시 시도해 주세요')}}
  if(g==='copick'){
   /* 로그인 창을 잠깐 내리고 지도에서 회사 위치를 찍음 */
-  gate.hidden=true;coPickDone=ll=>{gateCo.ll=ll;gate.hidden=false;renderGate()};
-  const c=map.getCenter();startPick('co',gateCo.ll?[gateCo.ll.lng,gateCo.ll.lat]:[c.lng,c.lat]);
+  gate.hidden=true;const a0=gateCo.addr;coPickDone=ll=>{gateCo.ll=ll;gateCo.lla=a0;gate.hidden=false;renderGate()};
+  const c=map.getCenter();startPickAddr(gateCo.addr,gateCo.ll,gateCo.lla,[c.lng,c.lat]);
   $('#pickCancel').onclick=()=>{endPick();coPickDone=null;gate.hidden=false;$('#pickCancel').onclick=endPick};return}
  if(g==='docoreg'){
   const n=gateCo.name.trim(),o=gateCo.origin.trim();
@@ -4114,8 +4134,9 @@ async function siteGateClick(g,b){
  if(g==='sitereq'){if(!siteReqF.name&&siteQ)siteReqF.name=siteQ.trim().slice(0,30);if(!siteReqF.ll&&siteGeo.pos){siteReqF.ll={lat:+siteGeo.pos.lat.toFixed(6),lng:+siteGeo.pos.lng.toFixed(6)};siteReqF.here=true}setGate('sitereq');return true}
  if(g==='srhere'){if(siteGeo.pos){siteReqF.ll={lat:+siteGeo.pos.lat.toFixed(6),lng:+siteGeo.pos.lng.toFixed(6)};siteReqF.here=true}renderGate();return true}
  if(g==='srpick'){
-  gate.hidden=true;coPickDone=ll=>{siteReqF.ll=ll;siteReqF.here=false;gate.hidden=false;renderGate()};
-  const c=siteReqF.ll||siteGeo.pos||HQ;startPick('co',[c.lng,c.lat]);
+  gate.hidden=true;const a0=siteReqF.addr;coPickDone=ll=>{siteReqF.ll=ll;siteReqF.lla=a0;siteReqF.here=false;gate.hidden=false;renderGate()};
+  /* '지금 위치'로 자동 지정된 곳보다 적은 주소를 먼저 씀 */
+  const c=siteGeo.pos||HQ;startPickAddr(siteReqF.addr,siteReqF.here?null:siteReqF.ll,siteReqF.lla,siteReqF.here&&siteReqF.ll?[siteReqF.ll.lng,siteReqF.ll.lat]:[c.lng,c.lat]);
   $('#pickCancel').onclick=()=>{endPick();coPickDone=null;gate.hidden=false;$('#pickCancel').onclick=endPick};return true}
  if(g==='dositereq'){
   const name=(siteReqF.name||'').trim().slice(0,30),addr=(siteReqF.addr||'').trim().slice(0,60),ll=siteReqF.ll;
@@ -6321,8 +6342,10 @@ function siteAdminClick(t){
    .catch(err=>{console.error(err);hs.disabled=false;toast('저장하지 못했어요')});return true}
  const dl=t.closest('[data-sdel]');if(dl){const id=dl.dataset.sdel;if(delArm!=='s'+id){delArm='s'+id;drawPage(false);return true}dl.disabled=true;
   fs.deleteDoc(fs.doc(db,'sites',id)).then(()=>{delArm=null;sites.delete(id);toast('근무지를 지웠어요');drawPage(false)}).catch(err=>{console.error(err);dl.disabled=false;toast('지우지 못했어요')});return true}
- if(t.closest('[data-sdpick]')){siteAdd.name=($('#sdName')||{}).value||siteAdd.name;siteAdd.addr=($('#sdAddr')||{}).value||siteAdd.addr;
-  const c=siteAdd.ll||coInfo(co);closePage();coPickDone=ll=>{siteAdd.ll=ll;openAdminTab('site');toast('위치를 골랐어요. [근무지 추가]를 눌러 주세요')};startPick('co',[c.lng,c.lat]);return true}
+ if(t.closest('[data-sdpick]')){if($('#sdName'))siteAdd.name=$('#sdName').value;if($('#sdAddr'))siteAdd.addr=$('#sdAddr').value;
+  const c=coInfo(co),a0=siteAdd.addr;closePage();coPickDone=ll=>{$('#pickCancel').onclick=endPick;siteAdd.ll=ll;siteAdd.lla=a0;openAdminTab('site');toast('위치를 골랐어요. [근무지 추가]를 눌러 주세요')};
+  $('#pickCancel').onclick=()=>{endPick();coPickDone=null;$('#pickCancel').onclick=endPick;openAdminTab('site')};
+  startPickAddr(siteAdd.addr,siteAdd.ll,siteAdd.lla,[c.lng,c.lat]);return true}
  const ad=t.closest('[data-sdadd]');if(ad){
   const name=($('#sdName').value||'').trim().slice(0,30),addr=($('#sdAddr').value||'').trim().slice(0,60),ll=siteAdd.ll;
   siteAdd.name=name;siteAdd.addr=addr;
@@ -6364,7 +6387,7 @@ PAGES.admin={title:()=>admView()?esc(coInfo().name)+' 관리자':'관리자',
   /* 로그인이 끝나기 전에 열린 경우(새로고침·계정 바꾸기 직후): 관리자로 확인되면 그때 불러오기 */
   if(isCoAdmin(CO)&&!pg.ready)setTimeout(()=>{if(pg&&pg.name==='admin'&&!pg.ready)PAGES.admin.on()},0);
   if(!isCoAdmin(CO))return `<div class="pempty"><b>관리자만 볼 수 있어요</b><span>${isSuperMe()?'전체 관리자는 회사 지도를 바꾸면 그 회사를 관리할 수 있어요':''}</span></div>`;
-  if(!pg.tab&&admTabNext){pg.tab=admTabNext;admTabNext=null}
+  if(!pg.tab&&admTabNext){pg.tab=admTabNext;admTabNext=null}else if(!pg.tab)coEdit=null;/* 관리자 화면을 새로 열면 저장 안 한 회사 정보는 버림 */
   if(!pg.tab){let s=null;try{s=sessionStorage.getItem('lm-adm-tab');sessionStorage.removeItem('lm-adm-tab')}catch(e){}if(s==='all'&&admSup())pg.tab='all'}
   let t=pg.tab||'rpt';const grp=new Map();
   reportDocs.forEach(r=>{const k=r.t+'_'+r.id;(grp.get(k)||grp.set(k,{t:r.t,id:r.id,list:[]}).get(k)).list.push(r)});
@@ -6408,12 +6431,12 @@ PAGES.admin={title:()=>admView()?esc(coInfo().name)+' 관리자':'관리자',
    if(!hidR.length&&!hidP.length)return tabs+'<div class="pempty"><b>숨긴 글이 없어요</b><span>사진·댓글은 그 후기·가게 화면에서 다시 보이게 할 수 있어요</span></div>';
    return tabs+`<div class="alist">${hidP.map(p=>`<div class="arow"><div><b>비공개 맛집</b><p>${esc((places.find(x=>x.id===p.id)||p).name||p.sname||'카카오 장소')}</p></div><div class="abtns"><button data-aplace="${esc(p.id)}">보기</button><button data-aunhide="place|${esc(p.id)}">다시 공개</button></div></div>`).join('')}${hidR.map(r=>`<div class="arow"><div><b>후기 · ${esc(nameOf(r.uid,r.n))}</b><p>${esc(r.t.slice(0,80))}</p></div><div class="abtns"><button data-post="${esc(r.id)}">보기</button><button data-aunhide="review|${esc(r.id)}">다시 보이게</button></div></div>`).join('')}</div>`;
   }
-  const c=coInfo(),ad=Array.isArray(c.admins)?c.admins:[];
+  const c=coInfo(),ad=Array.isArray(c.admins)?c.admins:[],ce=coEditOf()||{},cv=k=>ce[k]!=null?ce[k]:(c[k]||''),cl=ce.ll||c;
   return tabs+`<div class="epf">
-  <label class="field"><span>회사 이름</span><input id="acName" maxlength="30" value="${esc(c.name)}"></label>
-  <label class="field"><span>출발지 이름</span><input id="acOrigin" maxlength="30" value="${esc(c.origin)}"></label>
-  <label class="field"><span>주소</span><input id="acAddr" maxlength="60" value="${esc(c.addr||'')}"></label>
-  <div class="field"><span>회사 출발 위치</span><button class="locbtn set" data-acpick="1">${IC.pin}${c.lat.toFixed(5)}, ${c.lng.toFixed(5)} · 지도에서 다시 찍기</button></div>
+  <label class="field"><span>회사 이름</span><input id="acName" maxlength="30" value="${esc(cv('name'))}"></label>
+  <label class="field"><span>출발지 이름</span><input id="acOrigin" maxlength="30" value="${esc(cv('origin'))}"></label>
+  <label class="field"><span>주소</span><input id="acAddr" maxlength="60" value="${esc(cv('addr'))}"></label>
+  <div class="field"><span>회사 출발 위치</span><button class="locbtn set" data-acpick="1">${IC.pin}${cl.lat.toFixed(5)}, ${cl.lng.toFixed(5)}${ce.ll?' (저장 전)':''} · 지도에서 다시 찍기</button></div>
   <div class="field"><span>메일 도메인</span><div class="ro">${(c.domains||[]).map(d=>'@'+esc(d)).join(', ')}</div></div>
   <button class="submit" data-acsave="1">회사 정보 저장</button>
   <div class="field" style="margin-top:22px"><span>회사 관리자 ${ad.length}명</span><div class="ulist">${ad.map(uid=>`<div class="urow">${avHTML(uid,36)}<div><b>${esc(nameOf(uid,'(프로필 없음)'))}${uid===cloud.uid?' (나)':''}</b></div>${sup?`<button class="pill sm ghost" data-acrm="${esc(uid)}">빼기</button>`:uid===cloud.uid?`<button class="pill sm ghost" data-acquit="1">${delArm==='quit'?'한 번 더 누르면 그만두기':'그만두기'}</button>`:''}</div>`).join('')}${ad.length?'':'<div class="ro">아직 없어요</div>'}</div>
@@ -6461,11 +6484,15 @@ PAGES.admin={title:()=>admView()?esc(coInfo().name)+' 관리자':'관리자',
   if(siteAdminClick(t))return true;
   if(t.closest('[data-areload]')){allAdm.at=0;loadAllAdmin(true);return true}
   const c=coInfo();
-  if(t.closest('[data-acpick]')){const done=ll=>{coEdit={...(coEdit||{}),ll};openAdminTab('co');toast('위치를 골랐어요. [회사 정보 저장]을 눌러 주세요')};
-   closePage();coPickDone=done;startPick('co',[c.lng,c.lat]);return true}
+  if(t.closest('[data-acpick]')){
+   /* 적던 이름·주소는 지도에 다녀와도 그대로 두고, 핀은 적은 주소에서 시작 (주소를 안 바꿨으면 지금 저장된 위치) */
+   const ed=coEditOf(),f={co:CO,name:$('#acName').value,origin:$('#acOrigin').value,addr:$('#acAddr').value},a0=f.addr;
+   coEdit={...(ed||{}),...f};const ll=ed&&ed.ll||{lng:c.lng,lat:c.lat},lla=ed&&ed.ll?ed.lla:(c.addr||'');
+   const done=ll=>{$('#pickCancel').onclick=endPick;coEdit={...(coEdit||{}),ll,lla:a0};openAdminTab('co');toast('위치를 골랐어요. [회사 정보 저장]을 눌러 주세요')};
+   closePage();coPickDone=done;$('#pickCancel').onclick=()=>{endPick();coPickDone=null;$('#pickCancel').onclick=endPick;openAdminTab('co')};startPickAddr(a0,ll,lla,[c.lng,c.lat]);return true}
   if(t.closest('[data-acsave]')){const ch={name:$('#acName').value.trim().slice(0,30),origin:$('#acOrigin').value.trim().slice(0,30),addr:$('#acAddr').value.trim().slice(0,60)};
    if(!ch.name||!ch.origin){toast('회사 이름과 출발지 이름을 입력해 주세요');return true}
-   if(coEdit&&coEdit.ll){ch.lat=coEdit.ll.lat;ch.lng=coEdit.ll.lng}
+   const ce=coEditOf();if(ce&&ce.ll){ch.lat=ce.ll.lat;ch.lng=ce.ll.lng}
    fs.updateDoc(fs.doc(db,'companies',CO),ch).then(()=>{coEdit=null;toast('회사 정보를 저장했어요')}).catch(err=>{console.error(err);toast('저장하지 못했어요')});return true}
   const rm=t.closest('[data-acrm]');if(rm){if(!admSup())return true;fs.updateDoc(fs.doc(db,'companies',CO),{admins:(c.admins||[]).filter(x=>x!==rm.dataset.acrm)}).then(()=>toast('관리자에서 뺐어요')).catch(()=>toast('바꾸지 못했어요'));return true}
   if(t.closest('[data-acadd]')){if(!isCoAdmin(CO))return true;const v=$('#acAdd').value;if(!v){toast('사람을 골라 주세요');return true}
@@ -6477,6 +6504,8 @@ PAGES.admin={title:()=>admView()?esc(coInfo().name)+' 관리자':'관리자',
   if(t.closest('[data-achide]')){if(!admSup())return true;fs.updateDoc(fs.doc(db,'companies',CO),{hidden:!c.hidden}).then(()=>toast('바꿨어요')).catch(()=>toast('바꾸지 못했어요'));return true}
  }};
 let coEdit=null;
+/* 회사 정보 탭에서 저장 전에 고친 값(지금 보는 회사 것만) */
+const coEditOf=()=>coEdit&&coEdit.co===CO?coEdit:null;
 /* 관리자 화면: 이 회사에 명함·초대로 들어온 사람 (가입자 목록에 표시) */
 let coMembers=null;
 function loadMembers(){
