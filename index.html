@@ -6155,7 +6155,7 @@ function loadDmQuotes(){if(!cloud||!isCoAdmin(CO))return;const {db,fs}=cloud,k=C
  fs.getDocs(fs.query(fs.collection(db,'dmRpts'),fs.where('co','==',k))).then(s=>{if(dmQKey!==k)return;dmQuotes=s.docs.map(d=>({did:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0));ensureUsers(dmQuotes.map(q=>q.who).concat(reportDocs.filter(r=>r.t==='user').map(r=>r.id)));pageRefresh('admin')}).catch(e=>{console.warn('dmRpts',e&&e.code);dmQuotes=[]})}
 PAGES.admin={title:()=>admView()?esc(coInfo().name)+' 관리자':'관리자',
  on(){
-  if(!isCoAdmin(CO)&&!isSuperMe())return;const {db,fs}=cloud;
+  if(!isCoAdmin(CO)&&!isSuperMe())return;pg.ready=1;const {db,fs}=cloud;
   if(isSuperMe()){if(!pg.tab)pg.tab=admView()?admDefTab():cardReqs.length?'req':siteReqList.some(r=>r.co===CO)?'site':'all';loadAllAdmin()}
   else{if(!pg.tab&&admView())pg.tab=admDefTab();if(!pg.tab&&cardReqs.length)pg.tab='req';else if(!pg.tab&&siteReqList.length)pg.tab='site';fs.getDocs(fs.query(fs.collection(db,'private'),fs.where('co','==',CO))).then(s=>{adminEmails=new Map(s.docs.map(d=>[d.id,d.data()]));pageRefresh('admin')}).catch(e=>{console.warn(e);adminEmails=new Map()})}
   loadMembers();loadRoster();loadDmQuotes();
@@ -6165,6 +6165,8 @@ PAGES.admin={title:()=>admView()?esc(coInfo().name)+' 관리자':'관리자',
   cafFormRead();if($('#sdName'))siteAdd.name=$('#sdName').value;if($('#sdAddr'))siteAdd.addr=$('#sdAddr').value;return false}
   return pg.tab==='co'&&why!=='companies'&&why!=='users'},
  render(){
+  /* 로그인이 끝나기 전에 열린 경우(새로고침·계정 바꾸기 직후): 관리자로 확인되면 그때 불러오기 */
+  if(isCoAdmin(CO)&&!pg.ready)setTimeout(()=>{if(pg&&pg.name==='admin'&&!pg.ready)PAGES.admin.on()},0);
   if(!isCoAdmin(CO))return `<div class="pempty"><b>관리자만 볼 수 있어요</b><span>${isSuperMe()?'전체 관리자는 회사 지도를 바꾸면 그 회사를 관리할 수 있어요':''}</span></div>`;
   if(!pg.tab&&admTabNext){pg.tab=admTabNext;admTabNext=null}
   if(!pg.tab){let s=null;try{s=sessionStorage.getItem('lm-adm-tab');sessionStorage.removeItem('lm-adm-tab')}catch(e){}if(s==='all'&&admSup())pg.tab='all'}
@@ -6627,6 +6629,7 @@ function admFs(fs){
 function testerMode(){
  if(!cloud)return;const u=cloud.auth.currentUser,on=!!(cloud.tester&&u&&u.uid===cloud.tester);
  if(store.tview&&u&&SUPER.includes(u.uid)){delete store.tview;save()}
+ if(on&&cloud.testerCo&&store.tview!==cloud.testerCo){store.tview=cloud.testerCo;save()}
  const adm=!on&&admOn(),tv=!on&&!adm&&!!store.tview&&!(u&&!u.isAnonymous);
  cloud.fs=on?(cloud.fsT||(cloud.fsT=testerFs(cloud.fs0))):adm?(cloud.fsA||(cloud.fsA=admFs(cloud.fs0))):cloud.fs0;
  const show=on||adm||tv;document.body.classList.toggle('tester',show);
