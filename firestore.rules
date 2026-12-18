@@ -545,6 +545,9 @@ service cloud.firestore {
       allow update: if
         legacyFix(['co', 'vis'])
         || hideOnly()
+        // 관리자(운영자 포함)가 댓글을 지울 때: 댓글 수만 하나 줄이기 (2026-12-18)
+        || (changed().hasOnly(['cc']) && request.resource.data.cc is int && request.resource.data.cc >= 0
+          && request.resource.data.cc == resource.data.get('cc', 0) - 1 && mod(resource.data.co))
         // 쓴 사람: 별점·글·공개 범위·작성자 이름 (운영자의 다른 계정 글이면 계정 번호를 지금 계정으로 옮김)
         || (isOwner()
           && changed().hasOnly(['s','t','n','vis','uid'])
