@@ -1499,11 +1499,11 @@ let GM=false,gmPlaces=[],gmReviews={},gmCo='',gmAt=0,gmState='';
 let store={places:[],reviews:{},hq:null,hideSamples:false,routes:{},nick:''};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)store=Object.assign(store,s)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
-if(urlInv.length>=12){store.inv=urlInv;save();const u=new URL(location.href);u.searchParams.delete('inv');history.replaceState(null,'',u.pathname+u.search+u.hash)}
+if(urlInv.length>=12){store.inv=urlInv;save();const u=new URL(location.href);u.searchParams.delete('inv');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}
 /* 메일 링크 로그인으로 돌아온 경우(?mode=signIn&oobCode=…): 주소를 기억해 두고, 주소창·공유 링크에 일회용 코드가 남지 않게 바로 지움.
  실제 로그인은 Firebase가 연결된 뒤 linkSignIn()이 함 */
 const LINK_HREF=(()=>{try{const p=new URLSearchParams(location.search);if(!((p.get('oobCode')&&p.get('mode')==='signIn')||/oobCode=/.test(p.get('link')||'')))return '';
- const href=location.href,u=new URL(href);['apiKey','oobCode','mode','lang','continueUrl','link','tenantId'].forEach(k=>u.searchParams.delete(k));history.replaceState(null,'',u.pathname+u.search+u.hash);return href}catch(e){return ''}})();
+ const href=location.href,u=new URL(href);['apiKey','oobCode','mode','lang','continueUrl','link','tenantId'].forEach(k=>u.searchParams.delete(k));history.replaceState(history.state,'',u.pathname+u.search+u.hash);return href}catch(e){return ''}})();
 
 /* ---------- 회사 ----------
  회사마다 지도가 따로 있음(companies/{회사번호}). 출발지 = 보고 있는 회사의 위치.
@@ -2964,7 +2964,7 @@ function openGallery(ids,id,mode,th){
  const keep=!lb.hidden&&gal;
  gal={ids,i:Math.max(0,ids.indexOf(id)),mode,th:th||{}};delArm=null;
  if(!keep){lb.innerHTML='';lb.classList.add('gal');lb.hidden=false;
-  if(!lbPushed){try{history.pushState({lb:1},'',location.href);lbPushed=true}catch(e){}}}
+  if(!lbPushed){try{history.pushState({...hst(),lb:1},'',location.href);lbPushed=true}catch(e){}}}
  paintLb();
 }
 /* 가게 사진: ids가 없으면 그 가게 사진 줄 전체 */
@@ -4773,25 +4773,71 @@ async function likeReview(rid,btn){
 /* ---------- 페이지(지도 위 화면) ---------- */
 const pageEl=$('#page'),navEl=$('#nav');
 let pg=null;           /* {name,arg} */
+let prevRt=0;
+/* 화면 이동 기록. 브라우저 기록 칸(history.state)마다 붙여 둠
+   lmd: 지도 위에 몇 번째로 연 화면인지(지도=0), fm: 바로 앞 칸이 이 앱의 지도, rt: 맨 앞이 이 앱의 지도(앱 안에서 연 화면들)
+   sv: 그 화면을 떠날 때의 탭·더 보기 수·스크롤 → 뒤로 돌아오면 되살림
+   주소로 바로 들어온 화면(알림·공유 주소)은 앞 칸이 이 앱이 아닐 수 있어 fm·rt 없이 1부터 셈 */
+const hst=()=>history.state&&typeof history.state==='object'?history.state:{};
+let pgDepth=0;
+function savePgView(){
+ if(!pg)return;const sc=pageEl.querySelector('.pgbody');
+ try{history.replaceState({...hst(),sv:{nm:pg.name,arg:pg.arg,tab:pg.tab,cof:pg.cof,n:pg.n,y:sc?sc.scrollTop:0}},'',location.href)}catch(e){}
+}
 function openPage(name,arg,replace){
  const h='#/'+name+(arg?'/'+encodeURIComponent(arg):'');
  if(location.hash===h)return routePage();
- if(replace)history.replaceState(null,'',location.pathname+location.search+h),routePage();else location.hash=h;
+ const url=location.pathname+location.search+h;
+ if(replace){const st={...hst()};delete st.sv;history.replaceState(st,'',url);return routePage()}
+ savePgView();const st=hst();
+ history.pushState(pg?{lmd:pgDepth+1,rt:st.rt?1:0}:{lmd:1,fm:1,rt:1},'',url);routePage();
 }
-function closePage(){if(pg){history.pushState(null,'',location.pathname+location.search);routePage()}}
-function routePage(){
+function closePage(){if(pg){history.pushState({lmd:0},'',location.pathname+location.search);routePage()}}
+/* 왼쪽 위 뒤로: 한 단계 전 화면으로. 맨 처음 연 화면이면 지도로(닫힘) */
+function pageBack(){
+ if(!pg)return;const st=hst();
+ if(st.lmd>1||st.lmd===1&&st.fm){history.back();return}
+ /* 주소로 바로 들어와 앞 화면이 없을 때: 가까운 목록 화면으로 */
+ const fb={post:['feed'],profile:['feed'],dm:['dms'],likers:['post',pg.arg]}[pg.name];
+ if(fb)openPage(fb[0],fb[1]||null,true);else closePage();
+}
+/* X·아래 지도 탭: 쌓인 화면을 한꺼번에 닫고 지도로. 앱 안에서 연 화면들이면 기록도 지도 칸까지 되돌려
+   닫은 뒤 휴대폰 뒤로 가기로 닫은 화면이 다시 열리지 않게 함 */
+function pageCloseAll(){
+ if(!pg)return;const st=hst();
+ if(st.rt&&st.lmd>0){history.go(-st.lmd);return}
+ closePage();
+}
+function routePage(ev){
+ let st=hst();
  const m=location.hash.match(/^#\/([a-z]+)(?:\/(.+))?$/);
- if(!m){if(pg){pg=null;pageEl.hidden=true;pageEl.innerHTML='';pageEl.classList.remove('over');document.body.classList.remove('pg-on');cmtOff();dmOff();navPaint();queueDeclutter()}return}
+ if(!m){pgDepth=0;if(st.lmd==null)try{history.replaceState({...st,lmd:0},'',location.href)}catch(e){}
+  if(pg){pg=null;pageEl.hidden=true;pageEl.innerHTML='';pageEl.classList.remove('over');document.body.classList.remove('pg-on');cmtOff();dmOff();navPaint();queueDeclutter()}return}
  /* 예전 주소(알림 화면의 메시지 탭) → 메시지함 */
  if(m[1]==='notifs'&&m[2]==='dm')return openPage('dms',null,true);
  let arg=null;try{arg=m[2]?decodeURIComponent(m[2]):null}catch(e){}
- const prev=pg;pg={name:m[1],arg,tab:prev&&prev.name===m[1]&&prev.arg===arg?prev.tab:null,n:15};
+ const prev=pg;
+ /* 기록 칸에 표시가 없으면 주소가 바뀌어 새로 연 화면(알림 누르기 등)이나 처음 들어온 화면 */
+ if(st.lmd==null){st=prev?{...st,lmd:pgDepth+1,rt:prevRt}:ev?{...st,lmd:1,fm:1,rt:1}:{...st,lmd:1};
+  try{history.replaceState(st,'',location.href)}catch(e){}}
+ pgDepth=st.lmd;prevRt=st.rt?1:0;
+ const sv=st.sv&&st.sv.nm===m[1]&&st.sv.arg===arg?st.sv:null;
+ pg={name:m[1],arg,tab:sv?sv.tab:prev&&prev.name===m[1]&&prev.arg===arg?prev.tab:null,n:sv&&sv.n||15};if(sv&&sv.cof)pg.cof=sv.cof;
  if(!PAGES[pg.name]){pg=null;return closePage()}
  if(picking)endPick();
  cmtOff();if(!(prev&&prev.name==='dm'&&pg.name==='dm'&&prev.arg===pg.arg))dmOff();pageEl.hidden=false;document.body.classList.add('pg-on');
  {const g=document.getElementById('gate');pageEl.classList.toggle('over',pg.name==='privacy'&&!!g&&!g.hidden)}
  pageEl.innerHTML='';drawPage(true);navPaint();
  if(PAGES[pg.name].on&&!(PAGES[pg.name].lock&&!canRead()))PAGES[pg.name].on();
+ if(sv&&sv.y)restoreScroll(sv.y);
+}
+/* 뒤로 돌아온 화면의 스크롤 되살리기. 목록이 늦게 채워지면 잠깐 동안 다시 맞춤(그 사이 손대면 멈춤) */
+function restoreScroll(y){
+ const pgNow=pg;let tries=0,touched=false;const stop=()=>{touched=true};
+ pageEl.addEventListener('pointerdown',stop,{once:true});pageEl.addEventListener('wheel',stop,{once:true,passive:true});
+ const go=()=>{if(touched||pg!==pgNow)return;const sc=pageEl.querySelector('.pgbody');if(!sc)return;sc.scrollTop=y;
+  if(Math.abs(sc.scrollTop-y)>2&&++tries<12)setTimeout(go,150)};
+ go();
 }
 addEventListener('hashchange',routePage);
 function drawPage(top){
@@ -4840,8 +4886,8 @@ pageEl.addEventListener('click',e=>{
  const t=e.target;
  if(t.closest('.cars>.car'))return;
  if(t.closest('[data-pg="back"],[data-pg="x"]')&&pg&&pg.name==='compose'&&cmp&&!cmp.busy&&(cmp.t.trim()||cmp.files.length)&&!confirm('쓰던 후기가 있어요. 닫으면 내용이 사라져요. 닫을까요?'))return;
- if(t.closest('[data-pg="x"]')){closePage();return}
- if(t.closest('[data-pg="back"]')){if(pg&&pg.name==='likers'){if(lkBack){lkBack=false;history.back()}else openPage('post',pg.arg,true);return}if(history.length>1&&pg&&pg.fromApp)history.back();else{if(pg&&pg.name==='post'||pg&&pg.name==='profile')openPage('feed',null,true);else if(pg&&pg.name==='dm')openPage('dms',null,true);else closePage()}return}
+ if(t.closest('[data-pg="x"]')){pageCloseAll();return}
+ if(t.closest('[data-pg="back"]')){pageBack();return}
  if(t.closest('[data-login]')){askLogin(null,'');return}
  const P=pg&&PAGES[pg.name];if(P&&P.click&&P.click(e)===true)return;
  const dg=t.closest('[data-dmgo]');if(dg){if(!member())return askLogin(null,'메시지는');return openPage('dm',dg.dataset.dmgo)}
@@ -4911,7 +4957,7 @@ function navPaint(){
 navEl.addEventListener('click',e=>{
  const b=e.target.closest('[data-nav]');if(!b)return;const k=b.dataset.nav;
  if(picking)return toast('위치를 먼저 정하거나 취소해 주세요');
- if(k==='map')return closePage();
+ if(k==='map')return pageCloseAll();
  if(k==='feed')return openPage('feed');
  if(k==='compose')return openCompose({});
  if(k==='notifs'){if(!member())return askLogin(()=>openPage('notifs'),'알림은');return openPage('notifs')}
@@ -5347,8 +5393,7 @@ $('#avFile').addEventListener('change',async e=>{const f=e.target.files&&e.targe
  같은 회사 사람만 이름·사진이 보이고 누르면 프로필로 감. 다른 회사 사람(전체 공개 후기)·탈퇴한 계정은 '그 밖에 N명'으로 숫자만.
  같은 회사 사람은 이미 실시간으로 받는 프로필(coUsers → users)에서 찾으므로 다른 회사 사람 프로필을 새로 불러오지 않음(Firestore 읽기도 늘지 않음).
  운영자는 모든 회사 사람을 봄(모르는 사람만 불러옴). 최근에 누른 사람이 위 */
-let lkBack=false;
-function openLikers(rid){if(!rid)return;lkBack=true;openPage('likers',rid)}
+function openLikers(rid){if(!rid)return;openPage('likers',rid)}
 async function likersOn(){
  const id=pg.arg;let r=allRev(id);
  if(!r&&cloud){try{const d=await cloud.fs.getDoc(cloud.fs.doc(cloud.db,'reviews',id));if(d.exists()){r=revOf({...d.data(),id});revCache.set(id,r)}else pg.gone=true}catch(e){pg.gone=true;console.warn(e)}if(pg&&pg.name==='likers'&&pg.arg===id)drawPage(false)}
@@ -5709,7 +5754,7 @@ async function meetPost(){
   ref=await fs.addDoc(fs.collection(db,'meets'),d);
  }catch(e){console.error(e);f.busy=false;drawPage(false);return toast('올리지 못했어요. 잠시 후 다시 시도해 주세요')}
  mf=null;toast('모집 글을 올렸어요. 누가 참여하면 알려 드려요');
- if(pg&&pg.name==='meet'){pg.arg=ref.id;pg.hlDone=false;try{history.replaceState(null,'',location.pathname+location.search+'#/meet/'+ref.id)}catch(e){}}
+ if(pg&&pg.name==='meet'){pg.arg=ref.id;pg.hlDone=false;try{history.replaceState(history.state,'',location.pathname+location.search+'#/meet/'+ref.id)}catch(e){}}
  drawPage(true);
 }
 async function meetJoin(id,join){
@@ -6068,7 +6113,7 @@ function setCompany(id,pin){
  if(coBlocked(id)){if(CO===cloud.co)return toast('내 회사 지도만 볼 수 있어요');id=cloud.co;pin=false}const same=id===CO;CO=id;store.co=id;save();
  if(!same&&query){$('#q').value='';query='';syncQ();clearTimeout(ksT)}
  if(pin!==undefined)coPinned=!!(pin&&!(cloud&&cloud.co===id));
- const u=new URL(location.href);if(cloud&&cloud.co===id||!coPinned)u.searchParams.delete('c');else u.searchParams.set('c',id);history.replaceState(null,'',u.pathname+u.search+u.hash);
+ const u=new URL(location.href);if(cloud&&cloud.co===id||!coPinned)u.searchParams.delete('c');else u.searchParams.set('c',id);history.replaceState(history.state,'',u.pathname+u.search+u.hash);
  if(same&&listenKey.startsWith(id+'|'))return startListen();
  HQ=myHQ()||coHQ();
  cloudPlaces=[];cafMap=new Map();cloudReviews={};coReviews=[];coUsers=[];reports=new Map();reportDocs=[];placesIn=false;kSel=null;
