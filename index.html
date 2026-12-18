@@ -109,7 +109,8 @@ body.picking .tline{display:none}
 .gcrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 6px}
 .gcrow small{color:#8a8478;font-size:12px}
 .gnote{margin:2px 0 8px;padding:8px 12px;border-radius:12px;background:#fff6e0;color:#7a5a12;font-size:12.5px;line-height:1.45}
-body.gm #kpoiBtn,body.gm #diceBtn{display:none}
+/* 전체 지도에서도 [주변 식당]은 보임 (등록은 우리 회사 지도에서만). 오늘 뭐 먹지는 우리 회사 지도에서만 */
+body.gm #diceBtn{display:none}
 
 .fabs{position:fixed;right:14px;bottom:calc(var(--sheetH) + 28px);z-index:4;display:flex;flex-direction:column;gap:10px;align-items:flex-end;transition:bottom .35s cubic-bezier(.2,.8,.2,1)}
 .ctl{display:flex;flex-direction:column;background:#fff;border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
@@ -1965,7 +1966,7 @@ async function kpoiLoad(){
 function kpoiPaint(){
  const src=map.getSource('kpoi');if(!src)return;
  const reg=new Set(places.filter(p=>p.kid).map(p=>String(p.kid))),f=[];
- KP.pois.forEach((p,id)=>{if(!GM&&!reg.has(id))f.push({type:'Feature',properties:{id,name:p.place_name,c:p.category_group_code},geometry:{type:'Point',coordinates:[+p.x,+p.y]}})});
+ KP.pois.forEach((p,id)=>{if(!reg.has(id))f.push({type:'Feature',properties:{id,name:p.place_name,c:p.category_group_code},geometry:{type:'Point',coordinates:[+p.x,+p.y]}})});
  src.setData({type:'FeatureCollection',features:f});
 }
 /* 지도 색: 그림책 같은 따뜻한 톤 */
@@ -2825,7 +2826,7 @@ function renderKpoi(){
  <div class="kaddr">${esc(r.road_address_name||r.address_name||'')}${r.phone?` · <a href="tel:${esc(r.phone.replace(/[^0-9+]/g,''))}">${esc(r.phone)}</a>`:''}</div>
  ${hidKid(r.id)?`<div class="src">회사 관리자가 비공개로 돌린 가게라 다시 등록할 수 없어요 · 차로 약 ${fmtMin(c.min)} · 걸어서 약 ${fmtMin(w.min)}</div>`
  :`<div class="src">아직 아무도 등록하지 않은 가게예요 · 차로 약 ${fmtMin(c.min)} · 걸어서 약 ${fmtMin(w.min)}</div>
- <button class="submit" data-act="kreg">맛집으로 등록하기</button>`}
+ ${GM?`<div class="gnote" style="margin-top:10px">맛집 등록은 ‘우리 회사’ 지도에서 할 수 있어요.</div>`:'<button class="submit" data-act="kreg">맛집으로 등록하기</button>'}`}
  ${r.place_url?`<a class="btn" style="margin-top:8px;width:100%" href="${esc(r.place_url)}" target="_blank" rel="noopener">카카오맵에서 메뉴·사진 보기</a>`:''}
  <div class="ksrc">장소 정보: 카카오맵 오픈 API (화면에 보여주기만 하고 저장하지 않음)</div></div>`;
 }
