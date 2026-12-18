@@ -1135,6 +1135,17 @@ body.tester .toast{margin-top:36px}
 }
 @media(max-width:859px) and (max-height:760px){.sdown{height:22px}}
 body.kbmv .sheet,body.kbmv .fabs{transition:none!important}
+@media(max-width:859px){
+ body.drop .sheet{top:var(--dropTop,72px);bottom:calc(var(--tabH) + 8px);left:10px;right:10px;height:auto!important;border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.18);transition:none;animation:dropIn .18s ease-out}
+ body.drop.kb .sheet{bottom:calc(var(--kb) + 8px)!important}
+ body.drop .grab{height:10px}body.drop .grab i{display:none}
+ body.drop .fabs{display:none}
+ body.drop .sdown,body.drop.kb .sdown{display:flex!important;top:6px;right:8px;width:auto;height:28px;padding:0 10px;border-radius:14px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:700;align-items:center}
+ body.drop .sdown svg{display:none}
+ body.drop .sdown::after{content:'닫기'}
+ body.drop .lhead>.from{padding-right:64px}
+}
+@keyframes dropIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
 /* 전체 화면 버튼 */
 #fsBtn[hidden]{display:none!important}
 /* 새 버전 안내: 아래쪽 작은 검은 알약. 휴대폰은 아래 탭 위, 컴퓨터는 화면 아래 가운데. 키보드가 뜨면 숨김 */
@@ -1303,7 +1314,6 @@ a.mtp{color:inherit;text-decoration:none}
 <div class="cross" id="cross" aria-hidden="true"><svg width="40" height="52" viewBox="0 0 40 52"><path d="M20 50C20 50 4 31 4 19a16 16 0 0 1 32 0c0 12-16 31-16 31z" fill="#f26b3a" stroke="#2a2722" stroke-width="2.5"/><circle cx="20" cy="19" r="6" fill="#fff" stroke="#2a2722" stroke-width="2"/></svg><i></i></div>
 
 <div class="fabs">
-  <button class="mtfab" id="mtFab" type="button"></button>
   <button class="dice" id="diceBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>오늘 뭐 먹지?</button>
 </div>
 
@@ -1813,11 +1823,15 @@ function sheetPx(){
  const H=innerHeight-tabPx();return sheetState==='mini'?(picking||isDesk()?118:PEEK_H):sheetState==='full'?H*0.84:Math.min(H*(!isDesk()&&innerHeight<=760?0.5:0.42),360)}
 /* 휴대폰 아래 창 접힌 높이: 손잡이 14 + 한 줄 46 + 여백 6 */
 const PEEK_H=66;
+/* 휴대폰 검색 목록: 아래에서 올라오지 않고 검색창 바로 아래에 붙어서 내려옴 (2026-12-18) */
+function dropSync(){const b=document.body;if(!b)return;const on=!isDesk()&&!picking&&typeof view!=='undefined'&&view==='list'&&sheetState!=='mini';
+ if(on){const bar=document.querySelector('.top .bar');if(bar)document.documentElement.style.setProperty('--dropTop',Math.round(bar.getBoundingClientRect().bottom+6)+'px')}
+ b.classList.toggle('drop',on)}
 /* 휴대폰 목록 화면은 아래 창이 없음(2026-12-18): 접히면 완전히 숨기고, 검색창을 누를 때만 목록이 올라옴 */
 const mobList=()=>!isDesk()&&!picking&&view==='list';
 /* peekBack: 접혀 있던 창이 가게 선택·검색 등으로 저절로 올라온 경우. 목록으로 돌아오면 다시 접음 */
 let peekBack=false;
-function setSheet(s){const prev=sheetState;sheetState=s;if(s==='mini')peekBack=false;else if(prev==='mini'&&!picking&&!isDesk())peekBack=true;
+function setSheet(s){const prev=sheetState;sheetState=s;dropSync();if(s==='mini')peekBack=false;else if(prev==='mini'&&!picking&&!isDesk())peekBack=true;
  document.documentElement.style.setProperty('--sheetH',sheetPx()+'px');const b=document.body;if(b)b.dataset.sheet=s;if(s==='mini'&&typeof paintPeek==='function')paintPeek()}
 const folded=()=>document.body.classList.contains('folded');
 const gmH=()=>document.body.classList.contains('hasgm')?44:0;
@@ -2617,6 +2631,7 @@ function renderDetail(){
  <h2>${esc(p.name)}</h2>
  ${p.hid&&!p.local?`<div class="hidbar">${IC_LOCK}<span><b>비공개 맛집이에요</b>회사 사람들의 지도·목록·피드에는 안 보이고 관리자에게만 보여요</span></div>`:''}
  <div class="rate">${!canRead()&&!p.local?'<small>평점·후기는 로그인 후 볼 수 있어요</small>':a?`<span class="star">${starStr(a)}</span><b>${a.toFixed(1)}</b><small>리뷰 ${n}개</small>`:'<small>아직 리뷰가 없어요</small>'}</div>
+ ${meetPlaceHTML(p)}
  ${grCardHTML(p)}
  ${p.local?'':`<div id="phBox" class="phbox">${photosHTML(p)}</div>`}
  ${far||p.caf?'':`<div class="trips mini">
@@ -2638,7 +2653,6 @@ function renderDetail(){
  ${kinfo?`<a class="btn" style="margin-top:12px" href="${esc(kinfo)}" target="_blank" rel="noopener">카카오맵에서 영업시간·메뉴·사진 보기</a>`:''}
  <div class="acts"><a class="btn pri" href="${kakao}" target="_blank" rel="noopener">${IC.pin}${far?'카카오맵에서 보기':'카카오맵 길찾기'}</a><button class="btn ${bookOpen?'on':''}" data-act="book" ${p.reserve?'':'disabled'}>예약</button><button class="btn" data-act="share">공유</button></div>
  ${bookOpen&&p.reserve?bookHTML(p,kl,kinfo):''}
- ${meetPlaceHTML(p)}
  ${mine(p)?`<div class="own"><span>내가 등록한 가게</span><button data-act="editplace">정보 수정</button><button data-act="delplace" class="${delArm==='p'+p.id?'danger':''}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:canEdit(p)?`<div class="own"><span>정보가 틀렸나요? 누구나 고칠 수 있어요</span><button data-act="editplace">정보 수정</button></div>`:''}`}
  ${!p.local&&!p.caf&&isCoAdmin(p.co)?`<div class="own padm2"><span>관리자 메뉴 · ${p.hid?'지금 비공개':'지금 공개 중'}</span><button data-act="phide" class="${p.hid?'pri':''}">${p.hid?'다시 공개하기':'비공개로 돌리기'}</button></div>`:''}
  ${p.local||p.caf?'':`<div class="edited">${p.eby&&canRead()&&!far?`마지막 수정 · ${esc(p.eby)}${p.ets?` · ${esc(fmtWhen(p.ets))}`:''} · `:''}${rptBtn('place',p.id,'정보 신고')}</div>`}
@@ -2660,7 +2674,6 @@ function renderDetail(){
 function cafDetailHTML(p){
  return `<div class="rows"><div class="row"><span>운영 시간</span><span class="${p.hours?'':'none'}">${p.hours?esc(p.hours):'아직 없어요'}</span></div><div class="row"><span>한마디</span><span class="${p.memo?'':'none'}">${p.memo?esc(p.memo):'아직 없어요'}</span></div></div>
  <div class="acts"><button class="btn" data-act="share">공유</button></div>
- ${meetPlaceHTML(p)}
  ${isCoAdmin(p.co)?`<div class="own"><span>관리자만 보이는 메뉴</span><button data-cafedit="${esc(p.id)}">정보 수정</button></div>`:''}`;
 }
 
@@ -2809,7 +2822,7 @@ function renderKpoi(){
  ${r.place_url?`<a class="btn" style="margin-top:8px;width:100%" href="${esc(r.place_url)}" target="_blank" rel="noopener">카카오맵에서 메뉴·사진 보기</a>`:''}
  <div class="ksrc">장소 정보: 카카오맵 오픈 API (화면에 보여주기만 하고 저장하지 않음)</div></div>`;
 }
-function render(){document.body.className=document.body.className.replace(/\bv-\w+/g,'').trim()+' v-'+view;({list:renderList,bld:renderBld,detail:renderDetail,add:renderAdd,hq:renderHQ,my:renderMy,kpoi:renderKpoi,kclu:renderKclu})[view]();body.scrollTop=0;if(!isDesk()&&sheetState==='mini')setSheet('mini')}
+function render(){document.body.className=document.body.className.replace(/\bv-\w+/g,'').trim()+' v-'+view;({list:renderList,bld:renderBld,detail:renderDetail,add:renderAdd,hq:renderHQ,my:renderMy,kpoi:renderKpoi,kclu:renderKclu})[view]();body.scrollTop=0;if(!isDesk()&&sheetState==='mini')setSheet('mini');dropSync()}
 
 /* ---------- 가게 사진 ----------
  Firebase Storage는 무료(Spark) 요금제에서 쓸 수 없어서(결제 수단 등록 필요) 사진을 브라우저에서 줄여 Firestore에 저장.
@@ -3589,7 +3602,7 @@ const order=['mini','mid','full'],grab=$('#grab');
    빠르게 튕기면 그 방향으로 한 단계. 끌지 않고 누르기만 하면 예전처럼 (손잡이: 크게↔중간, 머리: 작을 때만 중간으로) */
 {const sheetEl=$('#sheet');let d=null;
  const hOf=st=>{const keep=sheetState;sheetState=st;const h=sheetPx();sheetState=keep;return h};
- function start(e,tap){if(isDesk()||e.pointerType==='mouse'&&e.button!==0)return;d={y:e.clientY,t:performance.now(),h0:sheetPx(),moved:false,tap,id:e.pointerId,last:[e.clientY,performance.now()],prev:[e.clientY,performance.now()]}}
+ function start(e,tap){if(document.body.classList.contains('drop'))return;if(isDesk()||e.pointerType==='mouse'&&e.button!==0)return;d={y:e.clientY,t:performance.now(),h0:sheetPx(),moved:false,tap,id:e.pointerId,last:[e.clientY,performance.now()],prev:[e.clientY,performance.now()]}}
  function move(e){if(!d||e.pointerId!==d.id)return;const dy=e.clientY-d.y;
   if(!d.moved){if(Math.abs(dy)<6)return;d.moved=true;sheetEl.style.transition='none';$('.fabs')&&($('.fabs').style.transition='none');try{e.target.setPointerCapture(e.pointerId)}catch(_){}}
   const max=hOf('full')+40,h=Math.max(hOf('mini')-6,Math.min(max,d.h0-dy));
@@ -3611,9 +3624,8 @@ const order=['mini','mid','full'],grab=$('#grab');
 addEventListener('resize',()=>{if(!isDesk()){document.body.classList.add('kbmv');clearTimeout(window.__kbmv);window.__kbmv=setTimeout(()=>document.body.classList.remove('kbmv'),450)}setSheet(sheetState)});
 /* 휴대폰 접힌 한 줄 내용: 지금 화면 제목(예: 16곳 · 차로 가까운 순) + 오늘 점심 모임 + 펼치기 버튼 */
 /* 휴대폰 지도 위 '같이 가요' 버튼: 오늘 모집 중인 점심 모임이 있을 때만 */
-function paintMtFab(){const b=$('#mtFab');if(!b)return;let n=0;try{if(!GM&&member()&&inCo())n=meetsLive().length}catch(_){}
+function paintMtFab(){const b=$('#mtFab');if(!b)return;/* 지금은 안 씀: 모임은 가게 창 맨 위에서 */let n=0;try{if(!GM&&member()&&inCo())n=meetsLive().length}catch(_){}
  b.classList.toggle('show',n>0);b.innerHTML=n?IC_MEET+'같이 가요 '+n:''}
-$('#mtFab').onclick=()=>openMeet();
 function paintPeek(){paintMtFab();
  const el=$('#peek');if(!el||isDesk())return;
  const h=body.querySelector('h2'),t=(view==='detail'&&selected&&selected.name)||(h&&h.textContent.trim())||'목록';
@@ -5693,7 +5705,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){meetWatch
 function meetBarHTML(){
  if(!member()||!inCo()||GM)return '';
  const l=meetsLive();
- if(!l.length)return `<button class="mtbar" data-act="meet">${IC_MEET}<span><b>점심 같이 갈 사람?</b> 모집 글 올리기</span><i>›</i></button>`;
+ if(!l.length)return isDesk()?`<button class="mtbar" data-act="meet">${IC_MEET}<span><b>점심 같이 갈 사람?</b> 모집 글 올리기</span><i>›</i></button>`:'';
  const m=l[0],n=Object.keys(m.ms).length;
  return `<button class="mtbar on" data-act="meet">${IC_MEET}<span><b>점심 같이 가요 ${l.length}</b> ${esc(hhmm(m.at))} ${esc(meetPlace(m).name)} ${n}/${m.max}명${l.length>1?' 외':''}</span><i>›</i></button>`;
 }
