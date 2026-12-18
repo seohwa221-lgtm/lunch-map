@@ -1129,6 +1129,10 @@ body.kb .upd{display:none!important}
 .mtbar.on .mti,.mtrow.on .mti,.mtbar.on b,.mtrow.on b{color:var(--accent)}
 .mtrow{margin-top:10px}
 .mtbar.fd{width:auto;margin:10px 16px 0}
+/* 모집 글 올리기(아직 모집 없음)·가게에서 사람 구하기: 다른 주요 버튼과 같은 아우모비오 그라데이션 */
+.mtbar:not(.on),.mtrow:not(.on){background:var(--brandG);color:#fff;box-shadow:0 6px 16px rgba(255,66,8,.22)}
+.mtbar:not(.on) .mti,.mtrow:not(.on) .mti,.mtbar:not(.on) i,.mtrow:not(.on) i{color:#fff}
+.mtfb .pill[data-mpost]{background:var(--brandG);box-shadow:0 6px 16px rgba(255,66,8,.25)}
 .mtnew{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:14px 16px 4px;padding:14px 16px;border-radius:16px;background:var(--brandG);color:#fff;text-align:left;box-shadow:0 6px 16px rgba(255,66,8,.22)}
 .mtnew .mti{width:26px;height:26px;flex:none}
 .mtnew span{display:flex;flex-direction:column;gap:2px}
