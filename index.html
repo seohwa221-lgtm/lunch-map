@@ -4417,7 +4417,7 @@ const NAV_IC={
 
 /* ---------- 사람(프로필) ---------- */
 const users=new Map();let coUsers=[],coReviews=[],reportDocs=[];
-function userOf(uid,d){d=d||{};return{uid,team:typeof d.team==='string'?d.team:'',nm:typeof d.nm==='string'?d.nm:null,dept:typeof d.dept==='string'?d.dept:null,co:d.co||'',bio:typeof d.bio==='string'?d.bio:'',av:typeof d.av==='string'&&d.av.startsWith('data:image/jpeg;base64,')?d.av:'',ts:d.ts||0,agree:d.agree||0,np:d.np&&typeof d.np==='object'?d.np:{},site:typeof d.site==='string'?d.site:''}}
+function userOf(uid,d){d=d||{};return{uid,team:typeof d.team==='string'?d.team:'',nm:typeof d.nm==='string'?d.nm:null,dept:typeof d.dept==='string'?d.dept:null,co:(admOn()&&uid===cloud.uid?store.admAs:d.co)||'',bio:typeof d.bio==='string'?d.bio:'',av:typeof d.av==='string'&&d.av.startsWith('data:image/jpeg;base64,')?d.av:'',ts:d.ts||0,agree:d.agree||0,np:d.np&&typeof d.np==='object'?d.np:{},site:typeof d.site==='string'?d.site:''}}
 const userTry=new Set();
 /* 아직 모르는 사람의 프로필을 불러옴 (한 번만) */
 function ensureUsers(uids){
