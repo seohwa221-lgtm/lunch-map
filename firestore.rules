@@ -741,8 +741,14 @@ service cloud.firestore {
           && cafVisOk(resource.data.pid, request.resource.data.vis));
       allow delete: if isOwner() || mod(resource.data.co);
     }
+    // 큰 사진·중간 사진 열람: 같은 ID의 photos 문서(회사·공개 범위)를 그대로 따름. 올린 사람·운영자는 항상
+    function photoBigOk(id) {
+      return isSuper()
+        || (request.auth != null && resource.data.uid == request.auth.uid)
+        || (exists(/databases/$(database)/documents/photos/$(id)) && canSee(photoDoc(id).data));
+    }
     match /photoData/{id} {
-      allow get: if viewer() || isSuper();    // 사진 번호를 아는 경우에만 열림 (번호는 photos 규칙을 따라 볼 수 있는 사람만 앎)
+      allow get: if photoBigOk(id);    // 작은 사진(photos)과 같은 기준: 번호를 알아도 볼 권한이 없으면 못 엶
       allow list: if false;  // 목록으로 한꺼번에 가져오기는 막음
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['img','uid'])
@@ -753,7 +759,7 @@ service cloud.firestore {
         || (exists(/databases/$(database)/documents/photos/$(id)) && mod(photoDoc(id).data.co));
     }
     match /photoMd/{id} {
-      allow get: if viewer() || isSuper();
+      allow get: if photoBigOk(id);
       allow list: if false;
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['img','uid'])
