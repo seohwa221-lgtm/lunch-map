@@ -155,29 +155,33 @@ service cloud.firestore {
     // ---------- 표시 이름 = '팀 · 이름' (2026-12-17) ----------
     // users.dept(팀) + users.nm(실명)을 따로 받고, users.team(화면에 보이는 이름)은 반드시 dept + ' · ' + nm
     // 실명: 한글 2~6자 또는 영문 2~20자. 팀: 한글·영문·숫자로 시작, 1~15자 (이모지·특수문자 안 됨)
+    // 2026-12-18: 이름은 선택. nm == '' 이면 team == dept (팀만 보임)
     function nmOk(v) {
       return v is string && v.matches('^([가-힣]{2,6}|[A-Za-z][A-Za-z .-]{0,18}[A-Za-z])$');
     }
     function deptOk(v) {
       return v is string && v.matches('^[가-힣A-Za-z0-9][가-힣A-Za-z0-9 &()/.-]{0,14}$');
     }
+    function teamNameOk(d) {
+      return d.nm == '' ? d.team == d.dept : d.team == d.dept + ' · ' + d.nm;
+    }
     function rosterRef() {
       return /databases/$(database)/documents/roster/$(request.auth.token.email.lower());
     }
     // 본인이 이름을 정할 때: 회사 관리자가 미리 등록한 메일(roster)이면 그 이름·팀으로 고정, 아니면 형식 검사
     function selfNameOk(d) {
-      return d.team == d.dept + ' · ' + d.nm
+      return d.nm is string && teamNameOk(d)
         && ((exists(rosterRef()) && get(rosterRef()).data.co == d.co)
           ? (d.nm == get(rosterRef()).data.nm
             && (get(rosterRef()).data.get('team', '') == '' ? deptOk(d.dept) : d.dept == get(rosterRef()).data.team))
-          : (nmOk(d.nm) && deptOk(d.dept)));
+          : ((d.nm == '' || nmOk(d.nm)) && deptOk(d.dept)));
     }
     // 관리자(운영자·회사 관리자)가 고칠 때: 글자 종류만 검사 (명단에 적힌 이름도 넣을 수 있게 조금 넓게)
     function admNameOk(d) {
       return d.nm is string && d.dept is string
-        && d.nm.matches('^[가-힣A-Za-z0-9 ()&/._-]{1,30}$')
+        && d.nm.matches('^[가-힣A-Za-z0-9 ()&/._-]{0,30}$')
         && d.dept.matches('^[가-힣A-Za-z0-9 ()&/._-]{1,30}$')
-        && d.team == d.dept + ' · ' + d.nm;
+        && teamNameOk(d);
     }
     // 알림 설정: users.np = {like, comment, follow, meet, dm, push} (true/false만)
     function npOk() {
