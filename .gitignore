@@ -1,0 +1,14 @@
+# Node / Capacitor
+node_modules/
+www/
+android/
+ios/
+.DS_Store
+
+# Build outputs
+dist/
+build/
+*.apk
+*.aab
+*.ipa
+*.xcarchive/

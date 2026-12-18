@@ -4892,7 +4892,7 @@ const PUSH={ok:'serviceWorker' in navigator&&'PushManager' in window&&'Notificat
  ios:/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
  app:()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
  sub:null,busy:false,checked:false};
-if('serviceWorker' in navigator){
+if(!window.Capacitor?.isNativePlatform?.() && 'serviceWorker' in navigator){
  navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(e=>console.warn('sw',e));
  navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.t==='open'&&d.url){try{const h=new URL(d.url).hash;if(h&&h!==location.hash)location.hash=h}catch(_){}}});
 }
