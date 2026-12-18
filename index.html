@@ -2439,6 +2439,8 @@ function clearQuery(keepFocus){const q=$('#q');if(!q.value&&!query)return;q.valu
 $('#qx').addEventListener('pointerdown',e=>e.preventDefault());/* 눌러도 키보드가 내려가지 않게 */
 $('#qx').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();clearQuery(document.activeElement===$('#q'))});
 $('#qflt').addEventListener('click',()=>clearQuery(false));
+/* 이미 커서가 있는 검색창을 다시 눌러도 목록이 올라오게 */
+$('#q').addEventListener('click',()=>{if(sheetState==='mini'&&mobList()&&KB.open){document.body.classList.add('kbmv');setSheet('full');setTimeout(()=>document.body.classList.remove('kbmv'),450)}});
 $('#q').addEventListener('focus',()=>setTimeout(()=>{if(document.activeElement===$('#q')&&sheetState==='mini'&&mobList()){document.body.classList.add('kbmv');setSheet('full');setTimeout(()=>document.body.classList.remove('kbmv'),450)}},600));
 $('#q').addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.value){e.preventDefault();clearQuery(true)}});
 /* 필터 줄: 끝부분 흐림 표시, 마우스 휠·끌기로 옆으로 넘기기 */
@@ -3621,7 +3623,7 @@ function paintPeek(){paintMtFab();
 new MutationObserver(()=>{if(sheetState==='mini')paintPeek()}).observe(body,{childList:true});
 $('#peek').addEventListener('click',e=>{if(e.target.closest('[data-pk="meet"]'))return openMeet()});
 $('#peek').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSheet('mid');peekBack=false}});
-$('#sdown').onclick=()=>{const ae=document.activeElement;if(ae&&$('#sheet').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))ae.blur();setSheet('mini')};
+$('#sdown').onclick=()=>{const ae=document.activeElement;if(ae&&($('#sheet').contains(ae)||ae===$('#q'))&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))ae.blur();setSheet('mini')};
 
 
 /* ---------- 동료 공유: Firestore 연결 ---------- */
