@@ -78,3 +78,31 @@
 - Apple 계정 삭제 기준: https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/
 - Google Play 개인 계정 테스트: https://support.google.com/googleplay/android-developer/answer/14151465
 - Google Play 계정 삭제 기준: https://support.google.com/googleplay/android-developer/answer/13327111
+
+
+## 현재 브랜치 구현 상태
+
+작업 브랜치 `release/mobile-stores`에 Capacitor 초기 구성을 추가했다.
+
+- `package.json`: Capacitor 9.2.0 의존성과 모바일 빌드 스크립트
+- `capacitor.config.json`: 앱 이름, 임시 앱 ID, `www` 웹 자산 디렉터리
+- `scripts/build-mobile.mjs`: 기존 `index.html`, manifest, icons를 `www/`로 복사
+- `.github/workflows/mobile-build.yml`: Android 디버그 APK와 iOS 시뮬레이터용 unsigned 빌드를 GitHub Actions에서 실행
+- `.gitignore`: 생성되는 `www/`, `android/`, `ios/` 등 빌드 산출물 제외
+- `index.html`: 네이티브 Capacitor 앱에서는 브라우저 PWA 서비스 워커 등록을 건너뛰고, 웹에서는 기존 동작을 유지
+
+### 빌드 산출물의 의미
+
+- Android 작업 결과는 디버그 APK다. Google Play에 제출할 서명된 AAB가 아니다.
+- iOS 작업 결과는 시뮬레이터용 unsigned 앱이다. TestFlight/App Store에 올릴 서명된 IPA가 아니다.
+- 스토어 배포용 빌드는 앱 식별자 확정, Apple 인증서·프로비저닝, Android 업로드 키와 서명 설정 후 별도 파이프라인으로 만든다.
+- iOS CI는 Xcode 27 runner를 사용한다. Android CI는 GitHub-hosted Ubuntu runner를 사용한다.
+- 현재 GitHub Actions 실행 결과를 확인하면서 환경 문제를 수정 중이다. 빌드 성공으로 확인되기 전까지 실제 설치 가능한 산출물이 생성됐다고 간주하지 않는다.
+
+### 임시 앱 식별자
+
+현재 `com.bugangmyeon.app`은 개발 빌드를 위한 임시 식별자다. 앱스토어 등록 전에 최종 Bundle ID/Application ID로 확정해야 하며, 최초 스토어 등록 후에는 변경이 까다로우므로 계정 등록 전에 소유·사용 가능 여부를 확인한다.
+
+### 네이티브 푸시
+
+현재 웹의 서비스 워커 및 브라우저 푸시 흐름은 네이티브 앱 빌드에서 제외한다. Capacitor 앱 푸시는 별도로 APNs(iOS)와 FCM(Android) 토큰 등록, Firebase 서버 발송 로직, 권한 요청, 알림 탭 딥링크를 연결해야 한다. 기존 웹 푸시 기능이 네이티브 앱에서 이미 동작한다고 가정하지 않는다.
