@@ -277,8 +277,10 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .lb .lbfoot{flex:none;display:flex;flex-direction:column;align-items:center;padding:0 16px calc(env(safe-area-inset-bottom) + 16px)}
 .lb .lbfoot .lbinfo:empty{display:none}
 .lb .lbhint{margin-top:8px;color:#9a9aa0;font-size:12px}
-.lb .lbbtns{display:flex;gap:8px;margin-top:12px}
-.lb .lbbtns button{height:42px;padding:0 16px;border-radius:12px;background:#fff;color:#191919;font-weight:700;font-size:14px}
+.lb .lbbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+.lb .lbbtns button{height:42px;padding:0 16px;border-radius:12px;background:#fff;color:#191919;font-weight:700;font-size:14px;white-space:nowrap}
+.lb .lbbtns .pinb.on{background:#fee500}
+@media (max-width:380px){.lb .lbbtns{gap:5px}.lb .lbbtns button{padding:0 10px;font-size:13.5px}}
 .lb .lbbtns .like.on{background:#e5484d;color:#fff}
 .lb .lbbtns .danger{background:#e5484d;color:#fff}
 .fillme{display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1.5px dashed var(--line);background:#fff;font-size:13px;font-weight:600;color:var(--sub,#666)}
@@ -374,7 +376,7 @@ input.lock{background:#f3f3f5;color:#555}
 .sw.on{background:var(--walk)}.sw.on::after{transform:translateX(20px)}
 .swrow{display:flex;align-items:center;justify-content:space-between;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--soft);font-weight:600}
 .submit{width:100%;height:54px;margin-top:20px;border-radius:16px;background:var(--brandG);color:#fff;font-weight:800;font-size:16px}
-.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translate(-50%,-20px);opacity:0;z-index:40;padding:11px 16px;border-radius:14px;background:rgba(22,23,26,.94);color:#fff;font-size:13.5px;font-weight:600;pointer-events:none;transition:.25s;max-width:calc(100% - 40px);text-align:center}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translate(-50%,-20px);opacity:0;z-index:75;padding:11px 16px;border-radius:14px;background:rgba(22,23,26,.94);color:#fff;font-size:13.5px;font-weight:600;pointer-events:none;transition:.25s;width:max-content;max-width:calc(100% - 40px);text-align:center;word-break:keep-all}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 /* ===== 세련된 기본 테마 ===== */
 :root{--amber:#fc860b;--red:#ee2d0c;--brandG:linear-gradient(120deg,#ffa214 0%,#fc860b 25%,#ff4208 70%,#ee2d0c 100%);--ink:#17181b;--sub:#6b6e76;--mute:#a2a5ad;--line:#ececef;--card:#fff;--soft:#f4f4f6;--accent:#ff4208;--lime:#e9f6c8;--car:#2f6bff;--walk:#12a05a;--shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.10);--bd:1px solid #ececef}
@@ -435,6 +437,7 @@ h2{font-weight:800;letter-spacing:-.025em}
 .phhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
 .phhead b{font-size:14.5px;font-weight:800}.phhead b small{font-size:13px;color:var(--sub);font-weight:600;margin-left:2px}
 .phhead button{font-size:13px;font-weight:700;color:var(--accent);padding:4px 0}
+.phtip{margin:6px 0 0;font-size:12px;color:var(--sub);line-height:1.4}
 .phstrip{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain}
 .phstrip::-webkit-scrollbar{display:none}
 .phstrip>*{position:relative;flex:none;width:150px;height:150px;border-radius:14px;overflow:hidden;background:var(--soft);padding:0;border:0;scroll-snap-align:start}
@@ -2795,7 +2798,9 @@ function render(){document.body.className=document.body.className.replace(/\bv-\
  Firebase Storage는 무료(Spark) 요금제에서 쓸 수 없어서(결제 수단 등록 필요) 사진을 브라우저에서 줄여 Firestore에 저장.
  photos/{id}: 작은 사진(th, 약 10KB)·좋아요(likes=누른 계정 목록, lc=개수)·올린 사람
  photoData/{id}: 크게 볼 사진(img, 약 150~300KB). 누를 때만 불러와 사용량을 아낌
- 가게 문서의 cover/coverId: 좋아요가 가장 많은 사진의 작은 사진 (목록 그림). 같으면 먼저 올린 사진 */
+ 가게 문서의 cover/coverId: 대표 사진의 작은 사진 (목록·지도 핀 그림).
+ 대표 사진 = 회사 관리자가 고정한 사진(cpin), 없으면 좋아요가 가장 많은 사진(같으면 먼저 올린 사진).
+ 가게 정보는 손님·다른 회사도 보므로 가게 대표 사진은 전체 공개 사진만 (구내식당은 회사 사람만 봐서 우리 회사만 사진도 됨) */
 /* ---------- 신고 ----------
  reports/{종류_대상ID_내계정}: 한 사람이 한 대상에 한 번만. 3명 이상 신고하면 리뷰·사진은 가려지고(눌러서 볼 수 있음),
  가게는 '정보가 맞지 않을 수 있어요' 안내가 붙음. 내 신고는 다시 눌러 취소 */
@@ -2878,8 +2883,9 @@ function photosHTML(p){
  if(pho.pid!==p.id||!pho.ready)return `<div class="phstrip">${p.cover?`<span class="ph1">${phBk(p.cover)}<img src="${esc(p.cover)}" alt=""></span>`:'<span class="sk"></span><span class="sk"></span>'}</div>`;
  const n=pho.list.length;
  if(!n)return `<button class="phempty" data-act="phadd" ${phBusy?'disabled':''}>${IC_CAM}<div><b>${phBusy?'올리는 중'+(phProg?' '+phProg:'')+'…':'아직 사진이 없어요'}</b>${phBusy?'':'<small>여러 장을 한 번에 골라도 돼요 · 첫 사진은 목록 그림으로 쓰여요</small>'}</div></button>`;
+ const pin=pinPhoto(p),best=pubPhoto(p);
  return `<div class="phhead"><b>사진 <small>${n}장</small></b><button data-act="phadd" ${phBusy?'disabled':''}>${phBusy?'올리는 중'+(phProg?' '+phProg:'')+'…':'+ 사진 올리기'}</button></div>
- <div class="hsw atS"><div class="phstrip hsc ${n===1?'one':''}">${pho.list.map(x=>`<button data-ph="${esc(x.id)}" aria-label="사진 크게 보기">${n===1?`${phBk(x.th)}<img data-md="${esc(x.id)}" src="${esc(mdOr(x))}" alt="">`:`<img src="${esc(x.th)}" alt="" loading="lazy">`}${x===pubPhoto()&&x.lc>0?'<span class="best">대표</span>':x.vis==='me'?`<span class="best">${IC_ME}</span>`:''}<span class="lk ${x.likes.includes(me)?'on':''}">♥ ${x.lc}</span></button>`).join('')}</div>${n>1?hnavs():''}</div>`;
+ <div class="hsw atS"><div class="phstrip hsc ${n===1?'one':''}">${phOrder(p).map(x=>`<button data-ph="${esc(x.id)}" aria-label="사진 크게 보기">${n===1?`${phBk(x.th)}<img data-md="${esc(x.id)}" src="${esc(mdOr(x))}" alt="">`:`<img src="${esc(x.th)}" alt="" loading="lazy">`}${x===best&&(x===pin||x.lc>0)?'<span class="best">대표</span>':x.vis==='me'?`<span class="best">${IC_ME}</span>`:''}<span class="lk ${x.likes.includes(me)?'on':''}">♥ ${x.lc}</span></button>`).join('')}</div>${n>1?hnavs():''}</div>${canPin(p)&&n>1&&!pin?'<p class="phtip">관리자: 사진을 누르면 대표 사진으로 정할 수 있어요</p>':''}`;
 }
 /* 다시 그려도 옆으로 넘겨 보던 사진 위치는 그대로 (좋아요·댓글 등으로 화면을 새로 그릴 때 첫 장으로 안 돌아가게) */
 function hsKey(c){const r=c.closest('[data-rid]')||c.querySelector('[data-rid]');if(r)return 'r'+r.dataset.rid;const i=c.closest('[id]');return i?'#'+i.id:''}
@@ -2899,14 +2905,36 @@ function rvPhotos(r){
  return pho.list.filter(x=>x.rid===r.id||(!x.rid&&x.k!=='pl'&&x.uid===r.uid&&latest&&latest.id===r.id)).sort((a,b)=>a.ts-b.ts);
 }
 function rvPhotosHTML(r){const l=rvPhotos(r);return l.length?`<div class="hsw rvw atS"><div class="rvpics hsc">${l.map(x=>`<button data-ph="${esc(x.id)}" aria-label="사진 크게 보기"><img src="${esc(x.th)}" alt="" loading="lazy"></button>`).join('')}</div>${l.length>1?hnavs():''}</div>`:''}
-/* 대표 사진 후보: '나만 보기' 사진은 빼고 좋아요 1등 */
-function pubPhoto(){return pho.list.find(x=>x.vis!=='me')||null}
-/* 목록 그림(cover)을 좋아요 1등 사진과 맞춤. 누가 보든 같은 값을 쓰므로 여러 명이 동시에 고쳐도 결과는 같음 */
+/* 대표 사진이 될 수 있는 사진: 가게는 전체 공개 사진만(가게 정보는 손님·다른 회사도 봄), 구내식당은 '나만 보기'만 빼고. 관리자가 숨긴 사진은 안 됨 */
+function coverOk(x,pid){return !!x&&!x.hid&&(isCafId(pid)?x.vis!=='me':x.vis==='all')}
+/* 회사 관리자가 고정한 대표 사진. 지워졌거나 숨겨졌거나 공개 범위가 바뀌었거나 신고로 가려지면 null (→ 좋아요 1등) */
+function pinPhoto(p){const c=p&&p.cpin;if(!c||pho.pid!==p.id)return null;const x=pho.list.find(y=>y.id===c);return coverOk(x,p.id)?x:null}
+/* 대표 사진: 관리자가 고른 사진, 없으면 좋아요 1등 */
+function pubPhoto(p){p=p||selected;if(!p)return null;return pinPhoto(p)||pho.list.find(x=>coverOk(x,p.id))||null}
+/* 사진 줄·크게 보기 순서: 고정한 대표 사진을 맨 앞에 */
+function phOrder(p){const k=pinPhoto(p);return k?[k,...pho.list.filter(x=>x!==k)]:pho.list}
+/* 대표 사진을 고를 수 있는 사람: 그 회사 관리자·운영자 */
+function canPin(p){return !!(p&&!p.local&&cloud&&cloud.ok&&!isTesterMe()&&isCoAdmin(p.co))}
+/* 목록 그림(cover)을 대표 사진과 맞춤. 누가 보든 같은 값을 쓰므로 여러 명이 동시에 고쳐도 결과는 같음 */
 function syncCover(pid){
  const p=places.find(x=>x.id===pid);if(!p||p.local||!cloud||!cloud.ok||!canRead()||pho.pid!==pid||!pho.unsub||!pho.ready)return;
- const best=pubPhoto(),want={coverId:best?best.id:'',cover:best?best.th:''};
- if(want.coverId===(p.coverId||'')&&want.cover===(p.cover||''))return;
+ /* 다른 회사 가게는 규칙상 못 고침 */
+ if(!canSeeCo(p.co)&&!isCoAdmin(p.co))return;
+ const best=pubPhoto(p),want={coverId:best?best.id:'',cover:best?best.th:''};
+ if(p.cpin&&!pinPhoto(p)){
+  /* 고정한 사진이 아직 공개 상태로 있는데 신고로 가려진 경우: 고정은 관리자만 풀 수 있음 */
+  const x=(pho.all||[]).find(y=>y.id===p.cpin);
+  if(coverOk(x,p.id)&&!isCoAdmin(p.co))return;
+  want.cpin='';
+ }
+ if(!('cpin' in want)&&want.coverId===(p.coverId||'')&&want.cover===(p.cover||''))return;
  const {db,fs}=cloud;fs.updateDoc(fs.doc(db,isCafId(pid)?'cafes':'places',pid),want).catch(e=>console.warn('cover',e));
+}
+/* 관리자: 대표 사진 고정(x) 또는 고정 풀기(x 없음 → 좋아요 1등으로) */
+async function setPin(p,x){
+ const {db,fs}=cloud;await cloudUid();
+ const best=x||pho.list.find(y=>coverOk(y,p.id)&&y.id!==p.cpin)||null;
+ await fs.updateDoc(fs.doc(db,isCafId(p.id)?'cafes':'places',p.id),{cpin:x?x.id:'',coverId:best?best.id:'',cover:best?best.th:''});
 }
 /* 사진 줄이기: 긴 쪽 max px, JPEG. 너무 크면 품질을 낮춰 limit 글자 안으로 */
 async function shrink(file,max,limit,square){
@@ -2999,7 +3027,7 @@ function openGallery(ids,id,mode,th){
  paintLb();
 }
 /* 가게 사진: ids가 없으면 그 가게 사진 줄 전체 */
-function openLb(id,ids){openGallery(ids&&ids.length?ids:pho.list.map(x=>x.id),id,'pl')}
+function openLb(id,ids){openGallery(ids&&ids.length?ids:phOrder(selected).map(x=>x.id),id,'pl')}
 function galThumb(id){if(!gal)return '';if(gal.mode==='pl'){const x=pho.list.find(y=>y.id===id);return x?x.th:''}return gal.th[id]||''}
 function galSrc(id){return lbImg[id]||mdImg.get(id)||galThumb(id)}
 async function galLoad(id){
@@ -3032,7 +3060,9 @@ function paintLb(){
  let info='',btns='';
  if(gal.mode==='pl'){const x=pho.list.find(y=>y.id===id),on=x.likes.includes(me);
   info=`${esc(x.by)} · ${esc(fmtWhen(x.ts))}${loading?' · 불러오는 중…':''}`;
-  btns=`<button class="like ${on?'on':''}" data-lb="like">♥ 좋아요 ${x.lc}</button>${isMe(x.uid)?`<button data-lb="del" class="${delArm==='ph'+x.id?'danger':''}">${delArm==='ph'+x.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}${x.uid!==me?`<button data-lb="rpt">${rptMine('photo',x.id)?'신고 취소':'신고'}</button>`:''}<button data-lb="close">닫기</button>`}
+  /* 관리자: 대표 사진 고정·풀기 (가게는 전체 공개 사진만) */
+  const pn=selected&&canPin(selected)&&x.vis!=='me'?(pinPhoto(selected)===x?'<button data-lb="unpin" class="pinb on">대표 해제</button>':'<button data-lb="pin" class="pinb">대표로 지정</button>'):'';
+  btns=`<button class="like ${on?'on':''}" data-lb="like">♥ 좋아요 ${x.lc}</button>${pn}${isMe(x.uid)?`<button data-lb="del" class="${delArm==='ph'+x.id?'danger':''}">${delArm==='ph'+x.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}${x.uid!==me?`<button data-lb="rpt">${rptMine('photo',x.id)?'신고 취소':'신고'}</button>`:''}<button data-lb="close">닫기</button>`}
  else{info=loading?'불러오는 중…':'';btns='<button data-lb="close">닫기</button>'}
  const fi=lb.querySelector('.lbinfo'),fb=lb.querySelector('.lbbtns');
  if(fi.innerHTML!==info)fi.innerHTML=info;if(fb.dataset.h!==btns){fb.dataset.h=btns;fb.innerHTML=btns}
@@ -3058,6 +3088,16 @@ lb.addEventListener('click',e=>{
  if(!gal||gal.mode!=='pl')return;
  const x=pho.list.find(y=>y.id===lbId);if(!x)return closeLb();
  if(a==='rpt'){const id=x.id;if(!rptMine('photo',id))closeLb();return openRpt('photo',id)}
+ if(a==='pin'||a==='unpin'){
+  const p=selected;if(!p||!canPin(p))return;
+  if(a==='pin'&&!coverOk(x,p.id))return toast(x.hid?'숨긴 사진은 대표 사진으로 쓸 수 없어요':'지도는 다른 회사 사람·손님도 봐서, 전체 공개 사진만 대표 사진이 될 수 있어요');
+  b.disabled=true;
+  setPin(p,a==='pin'?x:null).then(()=>{toast(a==='pin'?'대표 사진으로 정했어요':'대표 지정을 풀었어요. 좋아요가 가장 많은 사진이 대표가 돼요');if(lbId)paintLb();
+   /* 바뀐 대표 사진이 사진 줄 맨 앞에 보이도록 처음으로 되돌림 */
+   const st=$('#phBox .phstrip');if(st)st.scrollLeft=0})
+   .catch(err=>{console.error(err);b.disabled=false;toast(err&&err.code==='permission-denied'?'대표 사진을 바꿀 권한이 없어요':'저장하지 못했어요')});
+  return;
+ }
  if(a==='like'&&!member()){const id=x.id;return askLogin(()=>{const y=pho.list.find(z=>z.id===id);if(!y)return;if(!y.likes.includes(cloud.uid))toggleLike(y).catch(console.error);if(lbId===id)paintLb()},'좋아요는')}
  if(a==='like'){b.disabled=true;toggleLike(x).catch(err=>{console.error(err);toast('좋아요를 저장하지 못했어요');b.disabled=false});return}
  if(a==='del'){
@@ -3555,6 +3595,8 @@ function cloudRefresh(){
    /* 리뷰를 쓰는 중이면 화면을 다시 그리지 않음(입력 내용·커서 유지) */
    const ae=document.activeElement,ta=$('#rvText');
    if(!(ae&&body.contains(ae)&&/INPUT|TEXTAREA/.test(ae.tagName))&&!(ta&&ta.value.trim())){const y=body.scrollTop,st=rvStar;renderDetail();rvStar=st;document.querySelectorAll('#rvStars button').forEach((x,i)=>x.classList.toggle('on',i<rvStar));body.scrollTop=y}
+   /* 대표 사진 고정 등 가게 문서가 바뀌면 크게 보기 버튼도 맞춤 */
+   if(lbId)paintLb();
   }
   /* 보고 있던 구내식당이 지워졌거나 다른 근무지로 옮겨졌으면 목록으로 */
   else if(selected.caf)back();
@@ -4219,11 +4261,11 @@ function stopListen(){if(cloud&&cloud.unsub){cloud.unsub.forEach(f=>{try{f()}cat
 let listenKey='';
 /* 가게 문서 → 화면용 (내 회사 지도·전체 지도 공통) */
 function placeOfDoc(d){const x=d.data({serverTimestamps:'estimate'});return{id:d.id,name:typeof x.name==='string'?x.name:'',sname:typeof x.name==='string'?x.name:'',cat:CATS[x.cat]?x.cat:'한식',lng:x.lng,lat:x.lat,price:x.price||'',reserve:!!x.reserve,
-    ...extraOf(x),cover:typeof x.cover==='string'&&x.cover.startsWith('data:image/jpeg;base64,')?x.cover:'',coverId:x.coverId||'',kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null,eby:x.eby||'',euid:x.euid||null,ets:x.ets&&x.ets.toMillis?x.ets.toMillis():null,co:x.co,hid:!!x.hid,ts:x.ts||0}}
+    ...extraOf(x),cover:typeof x.cover==='string'&&x.cover.startsWith('data:image/jpeg;base64,')?x.cover:'',coverId:x.coverId||'',cpin:typeof x.cpin==='string'?x.cpin:'',kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null,eby:x.eby||'',euid:x.euid||null,ets:x.ets&&x.ets.toMillis?x.ets.toMillis():null,co:x.co,hid:!!x.hid,ts:x.ts||0}}
 /* 구내식당 문서 → 화면용 (가게와 같은 모양, caf 표시) */
 function cafOfDoc(d){const x=d.data({serverTimestamps:'estimate'});if(!x||typeof x.lat!=='number'||typeof x.lng!=='number')return null;
  return{id:d.id,caf:true,site:typeof x.site==='string'&&x.site?x.site:x.co,name:typeof x.name==='string'&&x.name?x.name:CAF,sname:'',cat:CAF,lng:x.lng,lat:x.lat,price:'',reserve:false,
-  ...extraOf(x),cover:typeof x.cover==='string'&&x.cover.startsWith('data:image/jpeg;base64,')?x.cover:'',coverId:x.coverId||'',kid:null,kurl:null,by:'',uid:x.uid||null,eby:'',euid:null,ets:null,co:x.co,hid:false,ts:x.ts||0}}
+  ...extraOf(x),cover:typeof x.cover==='string'&&x.cover.startsWith('data:image/jpeg;base64,')?x.cover:'',coverId:x.coverId||'',cpin:typeof x.cpin==='string'?x.cpin:'',kid:null,kurl:null,by:'',uid:x.uid||null,eby:'',euid:null,ets:null,co:x.co,hid:false,ts:x.ts||0}}
 function startListen(force){
  if(!cloud)return;
  const key=CO+'|'+(cloud.uid||'')+'|'+(canSeeCo(CO)?'m':canRead()?'g':'x');
@@ -4262,7 +4304,7 @@ function startListen(force){
   },e=>{console.warn('cafes',e&&e.code);cafMap=new Map()}),
   fs.onSnapshot(fs.query(col('places'),W('co','==',co)),snap=>{if(!live())return;
    cloudPlaces=snap.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return{id:d.id,name:typeof x.name==='string'?x.name:'',sname:typeof x.name==='string'?x.name:'',cat:CATS[x.cat]?x.cat:'한식',lng:x.lng,lat:x.lat,price:x.price||'',reserve:!!x.reserve,
-    ...extraOf(x),cover:typeof x.cover==='string'&&x.cover.startsWith('data:image/jpeg;base64,')?x.cover:'',coverId:x.coverId||'',kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null,eby:x.eby||'',euid:x.euid||null,ets:x.ets&&x.ets.toMillis?x.ets.toMillis():null,co:x.co,hid:!!x.hid,ts:x.ts||0}})
+    ...extraOf(x),cover:typeof x.cover==='string'&&x.cover.startsWith('data:image/jpeg;base64,')?x.cover:'',coverId:x.coverId||'',cpin:typeof x.cpin==='string'?x.cpin:'',kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null,eby:x.eby||'',euid:x.euid||null,ets:x.ets&&x.ets.toMillis?x.ets.toMillis():null,co:x.co,hid:!!x.hid,ts:x.ts||0}})
     .filter(p=>typeof p.lng==='number'&&typeof p.lat==='number');
    /* 비공개 가게도 받아 두고(관리자 화면·관리자 권한이 늦게 확인돼도 다시 보이게), 일반 사용자에게는 buildPlaces에서 뺌 */
    hidSync(co,cloudPlaces);

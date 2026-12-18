@@ -70,6 +70,43 @@ service cloud.firestore {
     function spotCo(pid) {
       return isCaf(pid) ? get(/databases/$(database)/documents/cafes/$(pid)).data.co : placeDoc(pid).data.co;
     }
+    // ---------- 대표 사진 (cover·coverId·cpin, 2026-12-18) ----------
+    // 대표 사진이 될 수 있는 사진: 그 가게(구내식당)의 실제 사진, 숨기지 않은 것, 작은 사진(th)이 그대로.
+    // 가게(places)는 손님·다른 회사도 읽으므로 전체 공개(vis == 'all') 사진만, 구내식당은 나만 보기만 빼고
+    function coverPhOk(pid, d, pub) {
+      return (d.coverId == '' && d.cover == '')
+        || (exists(/databases/$(database)/documents/photos/$(d.coverId))
+          && photoDoc(d.coverId).data.pid == pid
+          && (pub ? photoDoc(d.coverId).data.vis == 'all' : photoDoc(d.coverId).data.vis != 'me')
+          && photoDoc(d.coverId).data.get('hid', false) != true
+          && photoDoc(d.coverId).data.th == d.cover);
+    }
+    // 관리자가 고정한 대표 사진(cpin)이 없거나 더는 쓸 수 없는지 (지워짐·숨김·공개 범위 바뀜) → 일반 사용자도 대표 사진을 다시 맞출 수 있음
+    function pinFree(pid, pub) {
+      return resource.data.get('cpin', '') == ''
+        || !exists(/databases/$(database)/documents/photos/$(resource.data.cpin))
+        || photoDoc(resource.data.cpin).data.pid != pid
+        || photoDoc(resource.data.cpin).data.get('hid', false) == true
+        || (pub ? photoDoc(resource.data.cpin).data.vis != 'all' : photoDoc(resource.data.cpin).data.vis == 'me');
+    }
+    // 같은 회사 누구나: 대표 사진을 좋아요 1등 사진으로 맞추기 (관리자가 고정한 사진이 있으면 못 바꿈)
+    function coverSync(pid, pub) {
+      return changed().hasOnly(['cover', 'coverId', 'cpin'])
+        && str(request.resource.data.cover, 0, 30000) && str(request.resource.data.coverId, 0, 40)
+        && request.resource.data.get('cpin', '') == ''
+        && pinFree(pid, pub)
+        && coverPhOk(pid, request.resource.data, pub);
+    }
+    // 회사 관리자·운영자: 대표 사진 고정(cpin == coverId) 또는 고정 풀기(cpin == '')
+    function coverPin(pid, pub) {
+      return changed().hasOnly(['cover', 'coverId', 'cpin'])
+        && request.resource.data.get('cpin', '') != resource.data.get('cpin', '')
+        && mod(resource.data.co)
+        && str(request.resource.data.cover, 0, 30000) && str(request.resource.data.coverId, 0, 40)
+        && request.resource.data.get('cpin', '') is string
+        && (request.resource.data.get('cpin', '') == '' || request.resource.data.cpin == request.resource.data.coverId)
+        && coverPhOk(pid, request.resource.data, pub);
+    }
     // 구내식당 후기·사진은 전체 공개 불가 (우리 회사만·나만 보기)
     function cafVisOk(pid, vis) {
       return !isCaf(pid) || vis in ['co', 'me'];
@@ -442,7 +479,8 @@ service cloud.firestore {
         && str(d.get('memo', ''), 0, 200)
         && str(d.get('tags', ''), 0, 60)
         && str(d.get('cover', ''), 0, 30000)
-        && str(d.get('coverId', ''), 0, 40);
+        && str(d.get('coverId', ''), 0, 40)
+        && str(d.get('cpin', ''), 0, 40);
     }
     match /places/{id} {
       allow read: if true;   // 지도 둘러보기는 로그인 없이
@@ -465,6 +503,8 @@ service cloud.firestore {
       allow update: if
         legacyFix(['co'])
         || hideOnly()
+        // 회사 관리자·운영자: 대표 사진 고정·풀기
+        || (coverPin(id, true) && placeOk(request.resource.data))
         || (signedIn() && resource.data.co == myCo() && placeOk(request.resource.data) && (
           // 1) 같은 회사 누구나: 가게 정보 수정 (마지막 수정자·시각을 반드시 함께)
           (changed().hasOnly(['name','cat','lng','lat','price','reserve','hours','menu','parking','rinfo','memo','tags','eby','euid','ets'])
@@ -476,13 +516,8 @@ service cloud.firestore {
           || ('kid' in resource.data && changed().hasOnly(['name']) && !('name' in request.resource.data))
           // 3) 등록한 사람: 이름을 바꿨을 때 작성자 이름(by)만 새 이름으로
           || (resource.data.uid == request.auth.uid && changed().hasOnly(['by']) && request.resource.data.by == myTeam())
-          // 4) 목록 그림을 이 가게의 실제 사진(작은 사진 그대로)으로 맞추기, 또는 비우기
-          || (changed().hasOnly(['cover','coverId'])
-            && ((request.resource.data.coverId == '' && request.resource.data.cover == '')
-              || (exists(/databases/$(database)/documents/photos/$(request.resource.data.coverId))
-                && photoDoc(request.resource.data.coverId).data.pid == id
-                && photoDoc(request.resource.data.coverId).data.vis != 'me'
-                && photoDoc(request.resource.data.coverId).data.th == request.resource.data.cover)))
+          // 4) 목록 그림을 이 가게의 전체 공개 사진(작은 사진 그대로)으로 맞추기, 또는 비우기. 관리자가 고정한 사진이 있으면 안 됨
+          || coverSync(id, true)
           // 5) 마지막 수정자: 이름을 바꿨을 때 수정자 이름(eby)만
           || (resource.data.get('euid', '') == request.auth.uid && changed().hasOnly(['eby']) && request.resource.data.eby == myTeam())
         ));
@@ -493,7 +528,7 @@ service cloud.firestore {
     // 회사 관리자가 근무지마다 등록. 그 회사 사람(시험 계정 포함)과 관리자만 읽음: 손님·다른 회사·전체 지도에는 안 나옴
     // 후기·사진은 일반 가게처럼 pid = 구내식당 문서 이름, 공개 범위는 우리 회사만·나만 보기만(cafVisOk)
     function cafOk(d, id) {
-      return d.keys().hasOnly(['co','site','name','lat','lng','hours','memo','uid','ts','cover','coverId'])
+      return d.keys().hasOnly(['co','site','name','lat','lng','hours','memo','uid','ts','cover','coverId','cpin'])
         && d.keys().hasAll(['co','site','name','lat','lng','uid','ts'])
         && id.matches('^caf-[a-z0-9]{4,16}$')
         && d.co is string && exists(/databases/$(database)/documents/companies/$(d.co))
@@ -507,20 +542,16 @@ service cloud.firestore {
     match /cafes/{id} {
       allow read: if (viewer() && resource.data.co == myCo()) || mod(resource.data.co);
       allow create: if mod(request.resource.data.co) && cafOk(request.resource.data, id)
-        && !('cover' in request.resource.data) && !('coverId' in request.resource.data)
+        && !('cover' in request.resource.data) && !('coverId' in request.resource.data) && !('cpin' in request.resource.data)
         && request.resource.data.uid == request.auth.uid;
       allow update: if
         // 관리자: 이름·근무지·위치·운영 시간·한마디 (회사는 못 바꿈)
         (mod(resource.data.co) && changed().hasOnly(['site','name','lat','lng','hours','memo'])
           && cafOk(request.resource.data, id))
-        // 같은 회사 누구나: 목록 그림을 이 구내식당의 실제 사진으로 맞추기(가게와 같은 방식)
-        || (signedIn() && resource.data.co == myCo() && changed().hasOnly(['cover','coverId'])
-          && str(request.resource.data.cover, 0, 30000) && str(request.resource.data.coverId, 0, 40)
-          && ((request.resource.data.coverId == '' && request.resource.data.cover == '')
-            || (exists(/databases/$(database)/documents/photos/$(request.resource.data.coverId))
-              && photoDoc(request.resource.data.coverId).data.pid == id
-              && photoDoc(request.resource.data.coverId).data.vis != 'me'
-              && photoDoc(request.resource.data.coverId).data.th == request.resource.data.cover)));
+        // 관리자: 대표 사진 고정·풀기
+        || coverPin(id, false)
+        // 같은 회사 누구나: 목록 그림을 이 구내식당의 실제 사진으로 맞추기(가게와 같은 방식, 고정한 사진이 있으면 안 됨)
+        || (signedIn() && resource.data.co == myCo() && coverSync(id, false));
       allow delete: if mod(resource.data.co);
     }
 
