@@ -1618,6 +1618,8 @@ let GM=false,gmPlaces=[],gmReviews={},gmCo='',gmAt=0,gmState='';
 let store={places:[],reviews:{},hq:null,hideSamples:false,routes:{},nick:''};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)store=Object.assign(store,s)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+/* 회사 관리자가 미리 등록한 사람에게 보낸 주소(?reg=1)로 들어온 경우: 이 기기는 메일 링크 로그인 화면을 먼저 보여 줌 */
+if(new URLSearchParams(location.search).get('reg')==='1'){store.reg=Date.now();save();const u=new URL(location.href);u.searchParams.delete('reg');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}
 if(urlInv.length>=12){store.inv=urlInv;save();const u=new URL(location.href);u.searchParams.delete('inv');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}
 /* 메일 링크 로그인으로 돌아온 경우(?mode=signIn&oobCode=…): 주소를 기억해 두고, 주소창·공유 링크에 일회용 코드가 남지 않게 바로 지움.
  실제 로그인은 Firebase가 연결된 뒤 linkSignIn()이 함 */
@@ -3944,12 +3946,12 @@ function renderGate(){
   <div class="glinks"><button data-g="join">우리 회사 지도가 이미 있어요 (초대·명함)</button><button data-g="logout">다른 메일로 로그인</button></div>`;return}
  if(gateView==='site'||gateView==='sitereq')return renderSiteGate(msg);
  if(gateView==='link'){
-  gbody.innerHTML=`<p class="gsub">메일 주소만 적으면 로그인 링크를 보내 드려요. 메일에서 링크를 누르면 비밀번호 없이 바로 들어와요.</p>${mailF}
+  gbody.innerHTML=`<p class="gsub">회사 관리자가 미리 등록했거나 동료 초대로 온 분은 메일 주소만 적으면 로그인 링크를 보내 드려요. 메일에서 링크를 누르면 비밀번호 없이 바로 들어와요.</p>${mailF}
   <label class="gchk"><input type="checkbox" id="gAuto" ${store.autoLogin===false?'':'checked'}>자동 로그인 <small>(이 기기에서 로그인 유지)</small></label>
   ${gateLinkUp?`<label class="gchk agree"><input type="checkbox" id="gAgree" ${gateAgree?'checked':''}><span><b>[필수]</b> 개인정보 수집·이용에 동의합니다 <button type="button" class="lnk" data-g="privacy">내용 보기</button></span></label>`:''}${msg}
   <button class="btn pri" data-g="dolink" ${gateBusy?'disabled':''}>로그인 링크 받기</button>
   <div class="glinks"><button data-g="login">비밀번호로 로그인</button>${gateLinkUp?'':'<button data-g="linkup">처음이에요 (가입)</button>'}</div>
-  <p class="gsub" style="margin-top:12px">${gateLinkUp?'링크를 누르면 가입이 끝나요. ':'처음 쓰는 메일이면 링크를 누를 때 가입돼요. '}회사 관리자가 미리 등록한 메일이면 바로 우리 회사 지도로 들어가요.</p>
+  <p class="gsub" style="margin-top:12px">${gateLinkUp?'링크를 누르면 가입이 끝나요. ':'처음 쓰는 메일이면 링크를 누를 때 가입돼요. '}미리 등록된 메일이나 초대받은 회사로 바로 들어가요. 등록·초대 없이 처음 오셨다면 <b>비밀번호로 가입</b>해 주세요.</p>
   <p class="gsub">회사 메일을 PC에서만 볼 수 있으면 PC에서 메일의 링크를 열고 [폰으로 로그인]을 누르세요. 화면의 QR 코드를 폰으로 찍으면 폰에 로그인돼요.</p>`;return}
  if(gateView==='linksent'){
   gbody.innerHTML=`<p class="gsub"><b>${esc(store.linkMail||'')}</b>로 로그인 링크를 보냈어요. 메일의 링크를 누르면 바로 들어와요.</p>${msg}
@@ -3985,7 +3987,7 @@ function renderGate(){
   ${up?`<label class="gchk agree"><input type="checkbox" id="gAgree" ${gateAgree?'checked':''}><span><b>[필수]</b> 개인정보 수집·이용에 동의합니다 <button type="button" class="lnk" data-g="privacy">내용 보기</button></span></label>`:''}${msg}
   <button class="btn pri" data-g="${up?'dosignup':'dologin'}" ${gateBusy?'disabled':''}>${up?'가입하고 인증 메일 받기':'로그인'}</button>
   <div class="glinks"><button data-g="${up?'login':'signup'}">${up?'이미 가입했어요':'처음이에요 (가입)'}</button>${up?'':'<button data-g="reset">비밀번호를 잊었어요</button>'}</div>
-  ${linkOn()?`<button class="btn" style="margin-top:10px" data-g="${up?'linkup':'link'}">비밀번호 없이 메일 링크로 ${up?'가입':'로그인'}</button>`:''}
+  ${linkFor()?`<button class="btn" style="margin-top:10px" data-g="${up?'linkup':'link'}">비밀번호 없이 메일 링크로 ${up?'가입':'로그인'}</button>`:linkOn()&&!up?`<div class="glinks" style="margin-top:4px"><button data-g="linkreg">회사 관리자가 미리 등록해 줬어요</button><span></span></div>`:''}
   ${up?`<p class="gsub" style="margin-top:12px">회사 메일이면 인증 후 바로 우리 회사 지도로 들어가요. 회사 메일로 인증 메일이 안 오면 개인 메일로 가입한 뒤 <b>명함 인증</b>이나 <b>동료 초대</b>로 들어올 수 있어요.</p>`:''}`;
 }
 /* 가입·비밀번호 재설정 안내: 회사 메일은 본인 확인용, 비밀번호는 이 사이트 전용 (회사 메일 비밀번호를 넣는 사고 막기) */
@@ -4014,10 +4016,11 @@ gate.addEventListener('click',async e=>{
  if(b.dataset.g==='privacy'){e.preventDefault();return openPage('privacy')}
  if(!cloud||!cloud.auth)return;
  const g=b.dataset.g,{au,auth}=cloud;
- /* 첫 안내 화면의 [로그인]·[가입하기]: 메일 링크 로그인이 켜져 있으면 링크 화면으로 (비밀번호 로그인은 그 화면 아래에서) */
- if((g==='login'||g==='signup')&&gate.classList.contains('intro')&&linkOn()){gateIntro=false;gateLinkUp=g==='signup';gateMail=gateMail||'';
+ /* 첫 안내 화면의 [로그인]·[가입하기]: 미리 등록·초대로 온 사람만 메일 링크 화면으로, 나머지는 비밀번호 화면 */
+ if((g==='login'||g==='signup')&&gate.classList.contains('intro')&&linkFor()){gateIntro=false;gateLinkUp=g==='signup';gateMail=gateMail||'';
   return setGate(store.linkMail&&Date.now()-(store.linkTs||0)<15*60000?'linksent':'link')}
  if(g==='link'||g==='linkup'){gateIntro=false;gateLinkUp=g==='linkup';return setGate('link')}
+ if(g==='linkreg'){gateIntro=false;gateLinkUp=false;return setGate('link')}
  if(g==='linkcancel'){linkQRStop();LINK_PEND='';gateWant=false;gate.hidden=true;if(member())toast('닫았어요');return}
  if(g==='linkqr'){linkQRShow();return}
  if(g==='linkpc'){linkQRStop();if(!store.linkMail){gateMail='';return setGate('linkmail')}setGate('wait');const er=await linkSignIn(store.linkMail);if(er)setGate(er.view,er.msg);return}
@@ -4092,6 +4095,8 @@ const kstDay=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 /* 화면 점검용: 이 기기 localStorage 'lm-linktest'가 '1'이면 설정 확인 없이 링크 화면을 보여 줌(보내기는 Firebase 설정이 없으면 실패하고 비밀번호 화면으로 돌아감) */
 const LINK_TEST=(()=>{try{return localStorage.getItem('lm-linktest')==='1'}catch(e){return false}})();
 function linkOn(){return (linkAvail||LINK_TEST)&&store.linkOff!==kstDay()}
+/* 메일 링크 로그인은 회사 관리자가 미리 등록한 사람(?reg=1 주소로 옴)과 동료 초대로 온 사람만. 일반 가입·로그인은 비밀번호 */
+function linkFor(){return linkOn()&&!!(store.inv||(store.reg&&Date.now()-store.reg<30*86400000))}
 /* 켜져 있는지 메일을 보내지 않고 확인:
  ① 승인된 도메인 목록에 이 사이트가 있는지 (Firebase 로그인 라이브러리가 쓰는 공개 설정)
  ② 승인되지 않은 주소(.invalid)로 링크를 요청해 봄: 꺼져 있으면 OPERATION_NOT_ALLOWED, 켜져 있으면 주소 오류. 어느 쪽이든 메일은 나가지 않음 */
@@ -4164,7 +4169,7 @@ async function linkSignIn(m){
   await au.setPersistence(auth,store.autoLogin===false?au.browserSessionPersistence:au.browserLocalPersistence);
   await au.signInWithEmailLink(auth,m,LINK_PEND);
   const ag=!!store.linkAgree&&store.linkMail===m;
-  LINK_PEND='';delete store.linkMail;delete store.linkTs;delete store.linkAgree;save();
+  LINK_PEND='';delete store.linkMail;delete store.linkTs;delete store.linkAgree;store.viaLink=m;save();
   if(ag)gateAgree=true;
   gateMail='';gatePw='';if(cpOpen)closeCoPick();showMailCo();checkAccess();return null}
  catch(err){
@@ -6272,7 +6277,7 @@ PAGES.settings={title:'설정',
   <div class="srow">자동 로그인<button class="sw ${store.autoLogin===false?'':'on'}" data-sact="autologin" aria-label="자동 로그인"></button></div>
   <div class="srow">지도에 움직이는 장식 (차·기차)<button class="sw ${decoOn()?'on':''}" data-sact="deco" aria-label="지도에 움직이는 장식"></button></div></div>
   <div class="sgrp">${isCoAdmin(cloud.co)?`<button class="srow go" data-page="admin">관리자 화면${cardReqs.length?` <em class="admtag">가입 요청 ${cardReqs.length}</em>`:''}${siteReqList.length?` <em class="admtag">근무지 요청 ${siteReqList.length}</em>`:''}${isSuperMe()&&bugNewN()?` <em class="admtag">오류 신고 ${bugNewN()}</em>`:''}<i>›</i></button>`:''}<button class="srow go" data-page="notiset">알림 설정<i>›</i></button><button class="srow go" data-page="bug">오류·불편 신고<i>›</i></button><button class="srow go" data-page="blocks">차단한 사람${dmBlk.size?` <small style="margin-left:auto;margin-right:8px">${dmBlk.size}명</small>`:''}<i>›</i></button><button class="srow go" data-page="invite">동료 초대하기<i>›</i></button><button class="srow go" data-page="editprofile">프로필 편집<i>›</i></button>${coLocked()?'':'<button class="srow go" data-page="companies">다른 회사 지도 보기<i>›</i></button>'}<button class="srow go" data-page="privacy">개인정보 처리방침<i>›</i></button></div>
-  ${linkOn()&&!isTesterMe()?`<div class="sgrp"><button class="srow go" data-sact="phonelink"><span>폰에서도 로그인하기</span><small style="margin-left:auto;margin-right:8px">QR 코드</small><i>›</i></button></div>`:''}
+  ${linkOn()&&!isTesterMe()&&store.viaLink&&store.viaLink===String(cloud.auth.currentUser&&cloud.auth.currentUser.email||'').toLowerCase()?`<div class="sgrp"><button class="srow go" data-sact="phonelink"><span>폰에서도 로그인하기</span><small style="margin-left:auto;margin-right:8px">QR 코드</small><i>›</i></button></div>`:''}
   <div class="sgrp"><button class="srow" data-sact="pwreset">비밀번호 변경 메일 받기</button><button class="srow" data-sact="logout">로그아웃</button>${admOn()?'':`<button class="srow red" data-sact="withdraw">${delArm==='withdraw'?'한 번 더 누르면 탈퇴 (내 글도 모두 삭제)':'회원 탈퇴'}</button>`}</div></div>`;
  },
  click(e){
@@ -6725,11 +6730,13 @@ function rosterRows(rows){
   seen.add(em);ok.push({em,nm:nm||em.split('@')[0].slice(0,30),team})});
  return{ok,bad};
 }
+const rosterLink=()=>location.origin+location.pathname+'?c='+encodeURIComponent(CO)+'&reg=1';
 function rosterHTML(){
  const tpl='data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF메일,이름,팀\nhong@company.com,홍길동,품질팀\n');
  const joined=new Set([...((adminEmails&&adminEmails.values())||[]),...allAdm.priv.values()].filter(v=>v&&v.co===CO&&v.email).map(v=>String(v.email).toLowerCase()));
- let h=`<div class="pintro">회사 메일·이름·팀이 담긴 엑셀(xlsx)이나 CSV 파일을 올리면, 그 메일로 가입·인증한 사람은 명함 인증 없이 바로 <b>${esc(coInfo(CO).name)}</b> 멤버가 돼요. 가입할 때 이름 칸도 '팀 이름'으로 미리 채워져요.${linkOn()?' 등록된 사람은 로그인 창에 메일 주소만 적고 메일로 온 링크를 누르면 바로 들어와요.':''}<br><small>첫 줄에 <b>메일, 이름, 팀</b> 제목을 넣어 주세요. 한 번에 ${ROSTER_MAX}명까지. <a href="${tpl}" download="멤버등록_양식.csv">양식 내려받기</a></small></div>
- <button class="btn" style="width:100%" data-rfile="1" ${rosterBusy?'disabled':''}>엑셀·CSV 파일 고르기</button>`;
+ let h=`<div class="pintro">회사 메일·이름·팀이 담긴 엑셀(xlsx)이나 CSV 파일을 올리면, 그 메일로 가입·인증한 사람은 명함 인증 없이 바로 <b>${esc(coInfo(CO).name)}</b> 멤버가 돼요. 가입할 때 이름 칸도 '팀 이름'으로 미리 채워져요.<br><small>첫 줄에 <b>메일, 이름, 팀</b> 제목을 넣어 주세요. 한 번에 ${ROSTER_MAX}명까지. <a href="${tpl}" download="멤버등록_양식.csv">양식 내려받기</a></small></div>
+ <button class="btn" style="width:100%" data-rfile="1" ${rosterBusy?'disabled':''}>엑셀·CSV 파일 고르기</button>
+ ${linkOn()?`<div class="field" style="margin-top:14px"><span>등록한 사람에게 보낼 주소</span><div class="jrow"><input readonly value="${esc(rosterLink())}"><button class="btn" data-rlink="1">복사</button></div><small class="gsub">이 주소로 들어와 회사 메일만 적으면, 메일로 온 링크를 눌러 비밀번호 없이 바로 들어와요.</small></div>`:''}`;
  if(rosterPrev){const {ok,bad,name}=rosterPrev;
   h+=`<div class="field" style="margin-top:16px"><span>${esc(name)} · 등록할 사람 ${ok.length}명${bad.length?` · 건너뛸 줄 ${bad.length}개`:''}</span>
   <div class="alist">${ok.slice(0,30).map(r=>`<div class="arow"><div><b>${esc(r.nm)}${r.team?' · '+esc(r.team):''}</b><small>${esc(r.em)}</small></div></div>`).join('')}${ok.length>30?`<div class="arow"><div><small>…그리고 ${ok.length-30}명 더</small></div></div>`:''}
@@ -6742,6 +6749,7 @@ function rosterHTML(){
 }
 function rosterClick(t){
  const {db,fs}=cloud;
+ if(t.closest('[data-rlink]')){copyText(rosterLink()).then(ok=>toast(ok?'주소를 복사했어요. 등록한 사람들에게 메일·메신저로 보내 주세요':'복사하지 못했어요: '+rosterLink()));return true}
  if(t.closest('[data-rfile]')){rosterFile.value='';rosterFile.click();return true}
  if(t.closest('[data-rcancel]')){rosterPrev=null;drawPage(false);return true}
  const d=t.closest('[data-rdel]');if(d){const em=d.dataset.rdel;if(delArm!=='r'+em){delArm='r'+em;drawPage(false);return true}d.disabled=true;
