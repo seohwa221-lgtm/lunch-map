@@ -3627,8 +3627,12 @@ $('#sdown').onclick=()=>{const ae=document.activeElement;if(ae&&($('#sheet').con
 
 
 /* ---------- 동료 공유: Firestore 연결 ---------- */
+/* 처음 열 때 가게 정보가 늦게 도착하면 회사만 크게 보이므로, 사용자가 지도를 아직 안 움직였으면 주변 가게가 다 보이게 한 번 맞춤 */
+let firstFit=false,userMoved=false;
+['dragstart','zoomstart','rotatestart'].forEach(ev=>map.on(ev,e=>{if(e.originalEvent)userMoved=true}));
 function cloudRefresh(){
- gmPaint();buildPlaces();rebuildMarkers();kpoiPaint();places.forEach(p=>{if(gmFar(p))return;want(p,'car');want(p,'walk')});
+ gmPaint();buildPlaces();rebuildMarkers();kpoiPaint();
+ if(!firstFit&&!userMoved&&!selected&&!picking&&!GM&&view==='list'&&places.some(p=>p.id&&hav(HQ,p)<(isDesk()?4:2.5)&&hav(HQ,p)>0.05)){firstFit=true;fitNear(600)}places.forEach(p=>{if(gmFar(p))return;want(p,'car');want(p,'walk')});
  if(view==='list')renderListSoft();
  else if(view==='my')renderMy();
  else if(view==='detail'&&selected){
