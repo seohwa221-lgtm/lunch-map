@@ -5,8 +5,6 @@ const config: CapacitorConfig = {
   appId: 'com.bugangmyeon.app',
   appName: '부강면',
   webDir: 'www',
-  bundledWebRuntime: false,
-  backgroundColor: '#fbf1df',
   ios: {
     contentInset: 'automatic'
   },
