@@ -121,7 +121,18 @@ service cloud.firestore {
     // 메일 인증을 마친 계정인지
     function verified() {
       return request.auth != null && request.auth.token.email is string
-        && request.auth.token.email_verified == true;
+        && (request.auth.token.email_verified == true || linkPass());
+    }
+    // 회사 관리자가 명단(roster)으로 만들어 준 계정(초대 링크·QR, 2026-12-18): 인증 메일 없이 들어옴.
+    // members/{내 계정} 문서가 via 'link'이고, 그 문서의 메일(em)이 지금 로그인한 메일과 같고,
+    // 이미 한 번 들어왔거나(on) 링크 기간(exp)이 남아 있을 때만 '인증된 계정'으로 봄.
+    // members 문서는 isMem()·myCo()가 이미 읽는 문서라 문서 읽기 수가 늘지 않음
+    function linkPass() {
+      return exists(/databases/$(database)/documents/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.via == 'link'
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.get('em', '') == request.auth.token.email.lower()
+        && (get(/databases/$(database)/documents/members/$(request.auth.uid)).data.get('on', false) == true
+          || get(/databases/$(database)/documents/members/$(request.auth.uid)).data.exp > request.time);
     }
     // 내 메일 도메인이 등록된 회사인지
     function hasDom() {
@@ -172,7 +183,8 @@ service cloud.firestore {
     function selfNameOk(d) {
       return d.nm is string && teamNameOk(d)
         && ((exists(rosterRef()) && get(rosterRef()).data.co == d.co)
-          ? (d.nm == get(rosterRef()).data.nm
+          ? ((d.nm == '' || d.nm == get(rosterRef()).data.nm
+              || (get(rosterRef()).data.nm == '' && nmOk(d.nm)))
             && (get(rosterRef()).data.get('team', '') == '' ? deptOk(d.dept) : d.dept == get(rosterRef()).data.team))
           : ((d.nm == '' || nmOk(d.nm)) && deptOk(d.dept)));
     }
@@ -295,6 +307,17 @@ service cloud.firestore {
     match /companies/{co} {
       allow read: if true;
       // 아직 등록 안 된 내 회사 메일 도메인으로 새 회사 만들기 (만든 사람도 일반 이용자, 회사 관리자는 운영자가 지정). domains 문서와 같이 만들어야 함
+      // 운영자: 시험용 회사 만들기 (숨김 회사, 메일 도메인 없음). 초대 링크·멤버 등록을 실제 회사와 섞지 않고 시험하려고 (2026-12-18)
+      allow create: if isSuper()
+        && co.matches('^test-[a-z0-9]{2,20}$')
+        && request.resource.data.keys().hasOnly(['name', 'origin', 'addr', 'lat', 'lng', 'domains', 'admins', 'uid', 'ts', 'hidden'])
+        && str(request.resource.data.name, 1, 30) && str(request.resource.data.origin, 1, 30)
+        && str(request.resource.data.get('addr', ''), 0, 60)
+        && inKorea(request.resource.data)
+        && request.resource.data.domains == [] && request.resource.data.admins == []
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.ts is int
+        && request.resource.data.hidden == true;
       allow create: if verified() && !publicMail(dom())
         && !exists(/databases/$(database)/documents/domains/$(dom()))
         && !isMem()
@@ -311,7 +334,9 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/domains/$(dom())).data.co == co;
       // 회사 관리자: 이름·출발지·위치 고치기, 같은 회사 사람을 관리자로 올리기·본인 그만두기. 숨김(hidden)·색(color)과 다른 관리자 빼기는 운영자만
       allow update: if mod(co)
-        && changed().hasOnly(['name', 'origin', 'addr', 'lat', 'lng', 'admins', 'hidden', 'color', 'hc', 'nocaf'])
+        && changed().hasOnly(['name', 'origin', 'addr', 'lat', 'lng', 'admins', 'hidden', 'color', 'hc', 'nocaf', 'askNm'])
+        // 가입할 때 실명도 받을지(true) 팀만 받을지(없음·false): 회사 관리자가 정함 (2026-12-18)
+        && (!('askNm' in request.resource.data) || request.resource.data.askNm is bool)
         // 기본 근무지에 구내식당 없음 표시: 회사 관리자
         && (!('nocaf' in request.resource.data) || request.resource.data.nocaf is bool)
         // 기본 근무지(회사 위치)의 근무자 수: 회사 관리자. 맛집 등급 가입률 계산용
@@ -366,11 +391,10 @@ service cloud.firestore {
     }
     match /members/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || mod(resource.data.co));
-      allow create: if request.resource.data.keys().hasOnly(['co', 'via', 'by', 'code', 'ts'])
-        && request.resource.data.keys().hasAll(['co', 'via', 'by', 'ts'])
+      allow create: if request.resource.data.keys().hasAll(['co', 'via', 'by', 'ts'])
         && request.resource.data.ts is int
         && exists(/databases/$(database)/documents/companies/$(request.resource.data.co))
-        && (
+        && ((request.resource.data.keys().hasOnly(['co', 'via', 'by', 'code', 'ts']) && (
           // 1) 동료 초대: 본인이, 아직 회사가 없을 때, 살아 있는 초대 코드로. 초대 사용 횟수를 같이 1 늘려야 함
           (verified() && request.auth.uid == uid && !hasDom()
             && request.resource.data.via == 'invite'
@@ -397,18 +421,48 @@ service cloud.firestore {
             && !('code' in request.resource.data)
             && get(/databases/$(database)/documents/roster/$(request.auth.token.email.lower())).data.co == request.resource.data.co
             && get(/databases/$(database)/documents/roster/$(request.auth.token.email.lower())).data.by == request.resource.data.by)
-        );
+        ))
+          // 5) 초대 링크·QR (2026-12-18): 회사 관리자가 명단의 메일로 계정을 방금 만들고, 그 계정의 소속을 같이 만듦.
+          //    같은 묶음 저장에서 명단(roster)에 이 계정 번호가 적히고, 링크 비밀번호 문서(rosterKeys)도 생겨야 함.
+          //    아직 프로필·가입 정보가 없는 새 계정에만 (이미 쓰던 사람의 소속을 바꿀 수 없게)
+          || linkMember(uid));
       // 운영자: 소속 바꾸기
-      allow update: if adminMember();
+      allow update: if adminMember()
+        // 초대 링크: 아직 안 쓴 링크의 기간 늘리기 (회사 관리자, 오늘부터 31일 안)
+        || (resource.data.via == 'link' && resource.data.get('on', false) == false && mod(resource.data.co)
+          && changed().hasOnly(['exp', 'ts']) && request.resource.data.exp is timestamp
+          && request.resource.data.exp > request.time && request.resource.data.exp <= request.time + duration.value(31, 'd')
+          && request.resource.data.ts is int)
+        // 초대 링크: 본인이 처음 들어왔다고 표시 (기간 안에만). 이 뒤로는 기간과 상관없이 계속 들어옴
+        || (resource.data.via == 'link' && request.auth != null && request.auth.uid == uid
+          && resource.data.get('on', false) == false && resource.data.exp > request.time
+          && changed().hasOnly(['on']) && request.resource.data.on == true);
       // 본인이 나가거나, 그 회사 관리자가 내보내기
       allow delete: if request.auth != null && (request.auth.uid == uid || mod(resource.data.co));
     }
+    function linkMember(uid) {
+      return request.auth != null && request.auth.uid != uid && mod(request.resource.data.co)
+        && request.resource.data.keys().hasOnly(['co', 'via', 'by', 'ts', 'em', 'exp', 'on'])
+        && request.resource.data.keys().hasAll(['co', 'via', 'by', 'ts', 'em', 'exp', 'on'])
+        && request.resource.data.via == 'link'
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.on == false
+        && request.resource.data.exp is timestamp
+        && request.resource.data.exp > request.time && request.resource.data.exp <= request.time + duration.value(31, 'd')
+        && request.resource.data.em is string
+        && getAfter(/databases/$(database)/documents/roster/$(request.resource.data.em)).data.co == request.resource.data.co
+        && getAfter(/databases/$(database)/documents/roster/$(request.resource.data.em)).data.get('uid', '') == uid
+        && getAfter(/databases/$(database)/documents/rosterKeys/$(request.resource.data.em)).data.uid == uid
+        && !exists(/databases/$(database)/documents/users/$(uid))
+        && !exists(/databases/$(database)/documents/private/$(uid));
+    }
     // roster/{메일}: 회사 관리자가 엑셀로 미리 등록한 멤버 (문서 이름 = 소문자 메일). 이 메일로 인증하고 가입하면 그 회사로 바로 들어감
     function rosterOk(d, em) {
-      return d.keys().hasOnly(['co', 'nm', 'team', 'by', 'ts'])
+      return d.keys().hasOnly(['co', 'nm', 'team', 'by', 'ts', 'uid'])
         && d.keys().hasAll(['co', 'nm', 'by', 'ts'])
         && em.matches('^[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,190}[.][a-z]{2,24}$')
-        && str(d.nm, 1, 30) && str(d.get('team', ''), 0, 30)
+        && str(d.nm, 0, 30) && str(d.get('team', ''), 0, 30)
+        && str(d.get('uid', ''), 0, 128)
         && d.by == request.auth.uid && d.ts is int
         && exists(/databases/$(database)/documents/companies/$(d.co));
     }
@@ -416,17 +470,35 @@ service cloud.firestore {
       allow get: if (verified() && em == request.auth.token.email.lower()) || mod(resource.data.co);
       allow list: if mod(resource.data.co);
       allow create: if mod(request.resource.data.co) && rosterOk(request.resource.data, em);
-      allow update: if mod(resource.data.co) && request.resource.data.co == resource.data.co && rosterOk(request.resource.data, em);
+      // 초대 링크로 만든 계정 번호(uid)는 한 번 적으면 못 바꿈
+      allow update: if mod(resource.data.co) && request.resource.data.co == resource.data.co && rosterOk(request.resource.data, em)
+        && (resource.data.get('uid', '') == '' || request.resource.data.get('uid', '') == resource.data.uid);
       allow delete: if mod(resource.data.co);
+    }
+    // rosterKeys/{메일}: 초대 링크·QR에 들어가는 그 계정의 처음 비밀번호 (2026-12-18).
+    // 그 회사 관리자·운영자만 읽음(링크·QR을 다시 보여 주려고). 본인이 링크로 처음 들어오면 비밀번호를 바꾸고 이 문서를 지움 → 링크는 한 번만 쓰임
+    match /rosterKeys/{em} {
+      allow get, list: if mod(resource.data.co);
+      allow create: if mod(request.resource.data.co)
+        && request.resource.data.keys().hasOnly(['co', 'uid', 'pw', 'by', 'ts'])
+        && request.resource.data.keys().hasAll(['co', 'uid', 'pw', 'by', 'ts'])
+        && str(request.resource.data.uid, 1, 128) && str(request.resource.data.pw, 20, 100)
+        && request.resource.data.by == request.auth.uid && request.resource.data.ts is int
+        && getAfter(/databases/$(database)/documents/roster/$(em)).data.co == request.resource.data.co
+        && getAfter(/databases/$(database)/documents/roster/$(em)).data.get('uid', '') == request.resource.data.uid
+        && getAfter(/databases/$(database)/documents/members/$(request.resource.data.uid)).data.em == em;
+      allow delete: if request.auth != null && (request.auth.uid == resource.data.uid || mod(resource.data.co));
     }
     // cardReqs/{uid}: 명함 인증 요청 (명함 사진 img는 승인·거절하면 바로 지워짐). 본인과 그 회사 관리자만 봄
     function cardOk(d, uid) {
-      return d.keys().hasOnly(['co', 'img', 'nm', 'email', 'ts', 'st'])
+      return d.keys().hasOnly(['co', 'img', 'nm', 'team', 'email', 'ts', 'st'])
         && d.keys().hasAll(['co', 'img', 'nm', 'email', 'ts', 'st'])
         && verified() && request.auth.uid == uid && !signedIn()
         && exists(/databases/$(database)/documents/companies/$(d.co))
-        && jpeg(d.img, 400000)
-        && str(d.nm, 1, 30)
+        // 명함 사진은 선택(2026-12-18): 없으면 관리자가 메일·이름·팀을 보고 승인
+        && (d.img == '' || jpeg(d.img, 400000))
+        && str(d.nm, 0, 30) && str(d.get('team', ''), 0, 30)
+        && (d.nm != '' || d.get('team', '') != '')
         && d.email == request.auth.token.email
         && d.st == 'wait'
         && d.ts is int;
