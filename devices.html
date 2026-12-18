@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>가상 기기 시험 화면</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:Pretendard,system-ui,-apple-system,"Segoe UI",sans-serif;background:#1c1f26;color:#e8eaf0;display:flex;flex-direction:column}
+  header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;background:#12141a;border-bottom:1px solid #2c303a}
+  header h1{font-size:15px;margin:0 8px 0 0}
+  label{font-size:13px;display:flex;align-items:center;gap:6px}
+  select,button{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid #3a3f4c;background:#262a33;color:#e8eaf0;cursor:pointer}
+  button:hover,select:hover{background:#30353f}
+  #info{font-size:12px;color:#9aa1b2;margin-left:auto}
+  main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+  #scaler{transform-origin:center center;flex:none}
+  #bezel{background:#0b0c0f;padding:14px;position:relative;box-shadow:0 20px 60px #000a,inset 0 0 0 2px #3a3d46}
+  #bezel.ios{border-radius:56px}
+  #bezel.android{border-radius:34px;padding:12px}
+  #bezel.tablet{border-radius:30px;padding:18px}
+  #screen{background:#fff;overflow:hidden;position:relative}
+  .ios #screen{border-radius:42px}
+  .android #screen{border-radius:24px}
+  .tablet #screen{border-radius:14px}
+  iframe{border:0;display:block;background:#fff}
+  /* 아이폰 다이내믹 아일랜드 / 안드로이드 카메라 구멍 */
+  #notch{position:absolute;left:50%;transform:translateX(-50%);background:#000;z-index:5;pointer-events:none;display:none}
+  .ios.portrait #notch{display:block;top:11px;width:110px;height:30px;border-radius:20px}
+  .android.portrait #notch{display:block;top:11px;width:18px;height:18px;border-radius:50%}
+  #note{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:11px;color:#6f7686;pointer-events:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>📱 가상 기기 시험 화면</h1>
+  <label>기종 <select id="dev"></select></label>
+  <button id="rot" type="button">↻ 가로/세로</button>
+  <button id="reload" type="button">새로고침</button>
+  <label>크기 <select id="zoom"><option value="fit">화면에 맞춤</option><option value="1">100%</option><option value="0.75">75%</option><option value="0.5">50%</option></select></label>
+  <span id="info"></span>
+</header>
+<main>
+  <div id="scaler"><div id="bezel"><div id="notch"></div><div id="screen"><iframe id="fr" title="앱 화면" allow="geolocation; clipboard-write"></iframe></div></div></div>
+  <div id="note">진짜 폰이 아니라 화면 크기만 같게 만든 시험용입니다. 사파리·실제 안드로이드 고유 문제는 휴대폰에서 꼭 확인하세요.</div>
+</main>
+<script>
+// 화면 크기(CSS px) 기준. 실제 기종의 브라우저 화면 크기를 기준으로 했습니다.
+var DEVICES=[
+ {n:"iPhone 15 / 16 (393×852)",w:393,h:852,k:"ios"},
+ {n:"iPhone SE (375×667)",w:375,h:667,k:"ios"},
+ {n:"iPhone 15 Pro Max (430×932)",w:430,h:932,k:"ios"},
+ {n:"Galaxy S24 (360×780)",w:360,h:780,k:"android"},
+ {n:"Pixel 8 (412×915)",w:412,h:915,k:"android"},
+ {n:"Galaxy Z Fold 접은 상태 (344×882)",w:344,h:882,k:"android"},
+ {n:"iPad mini (744×1133)",w:744,h:1133,k:"tablet"}
+];
+var $=function(i){return document.getElementById(i)};
+var dev=$("dev"),fr=$("fr"),bezel=$("bezel"),scaler=$("scaler"),screen=$("screen");
+DEVICES.forEach(function(d,i){var o=document.createElement("option");o.value=i;o.textContent=d.n;dev.appendChild(o)});
+var q=new URLSearchParams(location.search);
+var landscape=q.get("rot")==="land";
+if(q.get("dev")!=null&&DEVICES[+q.get("dev")])dev.value=q.get("dev");
+if(q.get("zoom"))$("zoom").value=q.get("zoom");
+// 앱 주소: 같은 사이트의 index.html (주소 뒤 #/... 도 그대로 전달)
+function appUrl(){return "./index.html"+(location.hash||"")}
+function apply(reloadApp){
+  var d=DEVICES[+dev.value],w=landscape?d.h:d.w,h=landscape?d.w:d.h;
+  bezel.className=d.k+(landscape?" landscape":" portrait");
+  screen.style.width=w+"px";screen.style.height=h+"px";
+  fr.style.width=w+"px";fr.style.height=h+"px";
+  if(reloadApp||!fr.getAttribute("src"))fr.src=appUrl();
+  fit();
+  $("info").textContent=w+"×"+h+" · "+(landscape?"가로":"세로");
+}
+function fit(){
+  var z=$("zoom").value,m=document.querySelector("main"),s;
+  scaler.style.transform="none";
+  var bw=scaler.offsetWidth,bh=scaler.offsetHeight;
+  if(z==="fit")s=Math.min(1,(m.clientWidth-20)/bw,(m.clientHeight-30)/bh);else s=+z;
+  scaler.style.transform="scale("+s+")";
+  // 확대/축소해도 자리를 덜 차지하도록 음수 여백으로 보정
+  scaler.style.margin=((bh*s-bh)/2)+"px "+((bw*s-bw)/2)+"px";
+}
+dev.onchange=function(){apply(true)};
+$("zoom").onchange=fit;
+$("rot").onclick=function(){landscape=!landscape;apply(false)};
+$("reload").onclick=function(){fr.src=appUrl()};
+window.addEventListener("resize",fit);
+apply(true);
+</script>
+</body>
+</html>
