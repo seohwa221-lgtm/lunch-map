@@ -872,6 +872,18 @@ textarea,.field input{border:1px solid var(--line)}
 .morebtn{display:block;margin:18px auto;height:40px;padding:0 22px;border-radius:20px;box-shadow:inset 0 0 0 1px #cfd9de;font-weight:700}
 .fend{text-align:center;color:#a0a9b1;font-size:13px;padding:22px 0 30px}
 /* 카드 ⋯ 메뉴 (아래에서 올라오는 시트) */
+
+/* 새로워진 점 안내 */
+.newsov{position:fixed;inset:0;z-index:66;background:rgba(15,20,25,.45);display:flex;align-items:center;justify-content:center;padding:18px;animation:fade .15s}
+.newsbox{width:min(420px,100%);max-height:min(560px,86vh);background:#fff;border-radius:20px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.newsbox h2{font-size:19px;letter-spacing:-.02em;padding:20px 20px 4px}
+.newsbox .nsub{font-size:12.5px;color:var(--pg);padding:0 20px 10px}
+.newsbody{overflow-y:auto;padding:0 20px 8px;-webkit-overflow-scrolling:touch}
+.newsbtns{display:flex;gap:8px;padding:12px 20px calc(16px + env(safe-area-inset-bottom))}
+.newsbtns button{flex:1;height:46px;border-radius:12px;font-size:14.5px;font-weight:700;background:var(--pl)}
+.newsbtns button.go{background:#ff4208;color:#fff}
+.nsec{padding:10px 0 4px}.nsec>b{display:block;font-size:14px;margin-bottom:6px}.nsec>small{color:var(--pg);font-weight:500;margin-left:6px;font-size:12px}
+.nsec ul{margin:0;padding-left:18px}.nsec li{font-size:14px;line-height:1.55;margin:0 0 6px;word-break:keep-all}
 .sheetm{position:fixed;inset:0;z-index:65;background:rgba(15,20,25,.4);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
 @keyframes fade{from{opacity:0}}
 .smbox{width:min(480px,100%);margin:0 8px calc(8px + env(safe-area-inset-bottom));background:#fff;border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
@@ -4506,6 +4518,7 @@ function loginChanged(){
  else if(view==='list')renderListSoft();
  if(lbId)paintLb();
  migrateNames();pageRefresh('login');
+ if(member())setTimeout(newsMaybe,1500);
  if(pg&&PAGES[pg.name].lock&&PAGES[pg.name].on&&canRead())PAGES[pg.name].on();
 }
 /* 보고 있는 회사(CO)의 맛집·후기·신고·사람들을 불러옴. 로그인과 상관없이 (읽기는 공개).
@@ -6335,6 +6348,7 @@ PAGES.settings={title:'설정',
   <div class="sgrp"><div class="srow"><span>로그인 메일</span><small>${esc(u.email||'')}</small></div><div class="srow"><span>소속 회사</span><small>${esc(coInfo(cloud.co).name)} · ${esc(VIA_NAME[cloud.via]||'회사 인증')}</small></div>
   ${isTesterMe()?'':`<button class="srow go" data-sact="site"><span>근무지</span><small style="margin-left:auto;margin-right:8px">${esc((siteOf((cloud.profile&&cloud.profile.site)||cloud.co,cloud.co)||mainSite(cloud.co)).name)}</small><i>›</i></button>`}
   <div class="srow">자동 로그인<button class="sw ${store.autoLogin===false?'':'on'}" data-sact="autologin" aria-label="자동 로그인"></button></div>
+  <button class="srow go" data-page="news"><span>새로워진 점</span><i>›</i></button>
   <div class="srow">지도에 움직이는 장식 (차·기차)<button class="sw ${decoOn()?'on':''}" data-sact="deco" aria-label="지도에 움직이는 장식"></button></div></div>
   <div class="sgrp">${isCoAdmin(cloud.co)?`<button class="srow go" data-page="admin">관리자 화면${cardReqs.length?` <em class="admtag">가입 요청 ${cardReqs.length}</em>`:''}${siteReqList.length?` <em class="admtag">근무지 요청 ${siteReqList.length}</em>`:''}${isSuperMe()&&bugNewN()?` <em class="admtag">오류 신고 ${bugNewN()}</em>`:''}<i>›</i></button>`:''}<button class="srow go" data-page="notiset">알림 설정<i>›</i></button><button class="srow go" data-page="bug">오류·불편 신고<i>›</i></button><button class="srow go" data-page="blocks">차단한 사람${dmBlk.size?` <small style="margin-left:auto;margin-right:8px">${dmBlk.size}명</small>`:''}<i>›</i></button><button class="srow go" data-page="invite">동료 초대하기<i>›</i></button><button class="srow go" data-page="editprofile">프로필 편집<i>›</i></button>${coLocked()?'':'<button class="srow go" data-page="companies">다른 회사 지도 보기<i>›</i></button>'}<button class="srow go" data-page="privacy">개인정보 처리방침<i>›</i></button></div>
   ${linkOn()&&!isTesterMe()&&store.viaLink&&store.viaLink===String(cloud.auth.currentUser&&cloud.auth.currentUser.email||'').toLowerCase()?`<div class="sgrp"><button class="srow go" data-sact="phonelink"><span>폰에서도 로그인하기</span><small style="margin-left:auto;margin-right:8px">QR 코드</small><i>›</i></button></div>`:''}
@@ -7367,6 +7381,45 @@ function bugAdminClick(e){
 {const ac=PAGES.admin.click;PAGES.admin.click=function(e){if(bugAdminClick(e))return true;return ac?ac.call(this,e):undefined}}
 
 /* ---------- 개인정보 처리방침 ---------- */
+/* ---------- 새로워진 점 안내 ----------
+   새 기능을 올릴 때마다 맨 위에 항목을 추가하세요 (d: 날짜, 쉬운 말로 화면 중심으로). 개발 용어는 쓰지 않아요.
+   로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
+const NEWS=[
+ {d:'2026-12-19',t:'가입과 알림이 달라졌어요',i:[
+  '회사 관리자가 회사 메일, 명단 초대 중에서 가입 방식을 고를 수 있어요.',
+  '명단에 미리 등록된 동료는 초대 링크를 열거나 QR을 찍으면 로그인 없이 바로 들어와요.',
+  '가입할 때 실명을 받을지, 팀만 받을지 회사 관리자가 정해요.',
+  '후기 사진이 후기의 공개 범위와 같게 보여요. 우리 회사만 공개한 후기 사진은 다른 회사 사람에게 안 보여요.',
+  '휴대폰 푸시 알림은 없어졌어요. 알림은 앱 안의 알림 탭에서 확인해요.']},
+ {d:'2026-12-18',t:'지도·검색·신고 기능이 좋아졌어요',i:[
+  '휴대폰에서 검색창을 누르면 검색창 아래로 목록이 바로 펼쳐지고, 아래로 쓸어내리면 닫혀요.',
+  '앱이 이상하거나 불편한 점을 바로 신고할 수 있어요.',
+  '좋아요 숫자를 누르면 누가 눌렀는지 볼 수 있어요.',
+  '관리자는 가게의 대표 사진을 정하고, 맛집 공개 여부를 바꾸고, 후기·댓글을 바로 지울 수 있어요.']}
+];
+function newsSec(e){return `<div class="nsec"><b>${esc(e.t)}<small>${esc(e.d.replace(/-/g,'.'))}</small></b><ul>${e.i.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`}
+function newsMaybe(tries){
+ try{
+  if(!member()||isTesterMe()||$('#newsov'))return;
+  const cr=cloud.auth.currentUser&&cloud.auth.currentUser.metadata&&cloud.auth.currentUser.metadata.creationTime;
+  let made='';if(cr){const t=new Date(cr);if(!isNaN(t))made=new Date(t.getTime()+9*3600e3).toISOString().slice(0,10)}
+  const seen=store.newsSeen||(made>'2026-12-17'?made:'2026-12-17');
+  const l=NEWS.filter(e=>e.d>seen).slice(0,3);
+  if(!l.length){if(!store.newsSeen){store.newsSeen=NEWS[0].d;save()}return}
+  /* 로그인 창·다른 화면이 열려 있으면 잠시 뒤 다시 */
+  if((!gate.hidden||pg||$('#sheetm')||$('.rptbox')||$('.copick'))){if((tries|0)<8)setTimeout(()=>newsMaybe((tries|0)+1),2500);return}
+  document.body.insertAdjacentHTML('beforeend',`<div class="newsov" id="newsov"><div class="newsbox" role="dialog" aria-label="새로워진 점"><h2>새로워진 점이 있어요</h2><div class="nsub">앱이 업데이트됐어요</div><div class="newsbody">${l.map(newsSec).join('')}</div><div class="newsbtns"><button data-news="all">지난 소식</button><button class="go" data-news="ok">확인</button></div></div></div>`);
+ }catch(e){console.warn('news',e)}
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-news]'),o=$('#newsov');
+ if(!o||!(b||e.target===o))return;
+ store.newsSeen=NEWS[0].d;save();o.remove();
+ if(b&&b.dataset.news==='all')openPage('news');
+});
+PAGES.news={title:'새로워진 점',
+ render(){return `<div class="doc">${NEWS.map(newsSec).join('')}</div>`}};
+
 PAGES.privacy={title:'개인정보 처리방침',
  render(){return `<div class="doc">
  <p class="pintro">부강면(이하 '서비스')은 회사 동료끼리 맛집 정보를 나누는 비영리 사내 커뮤니티입니다. 서비스는 아래처럼 개인정보를 처리합니다. <small>시행일 2026년 12월 18일 (1:1 메시지·점심 모임·위치 사용 추가)</small></p>
