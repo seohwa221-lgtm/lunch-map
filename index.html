@@ -657,6 +657,8 @@ textarea,.field input{border:1px solid var(--line)}
 .nv em{position:absolute;top:5px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--like);color:#fff;font:700 11px/18px Pretendard,sans-serif;font-style:normal;border:2px solid #fff}
 .nv-plus b{width:46px;height:32px;border-radius:11px;display:grid;place-items:center;color:#fff;background:var(--brandG);box-shadow:-3px 0 0 #ffc23a,3px 0 0 var(--red)}
 .nv-plus span{color:#8b98a5}
+/* 아래 탭 6칸: 좁은 휴대폰(360px 미만)은 + 버튼을 조금 줄여 옆 칸과 붙지 않게 */
+@media(max-width:359px){.nv-plus b{width:40px;height:30px}.nv{font-size:10px}}
 .nv-me .avi{width:28px!important;height:28px!important;font-size:12px!important}
 .nv-me.on .avi{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--pk)}
 @media(max-width:859px){
@@ -4394,6 +4396,8 @@ async function withdraw(){
 ===================================================================== */
 const IC_HEART='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-8-4.9-8-11.1A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 8 2.8c0 6.2-8 11.1-8 11.1z"/></svg>';
 const IC_CMT='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.5L3.5 20.5l1.4-4.5A8.4 8.4 0 1 1 20.5 11.6z"/></svg>';
+/* 공유: 네모에 위 화살표 (종이비행기는 메시지 버튼에 씀) */
+const IC_SHARE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14.5V3.5M7.8 7.6 12 3.4l4.2 4.2"/><path d="M8.5 10.5H6.5a1.5 1.5 0 0 0-1.5 1.5v7a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-2"/></svg>';
 const IC_SEND='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21.5 3.5 10.6 13.4M21.5 3.5l-6.7 17-4.2-7.1-7.1-4.2z"/></svg>';
 const IC_LOCK='<svg class="il" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
 const IC_ME='<svg class="il" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.8 4.2-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg>';
@@ -4407,7 +4411,8 @@ const NAV_IC={
  map:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg>',
  feed:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7V20a.5.5 0 0 1-.5.5h-5v-6H9v6H4a.5.5 0 0 1-.5-.5z"/></svg>',
  plus:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
- notifs:IC_HEART.replace('width="22" height="22"','width="26" height="26"')
+ notifs:IC_HEART.replace('width="22" height="22"','width="26" height="26"'),
+ dms:IC_SEND.replace('width="22" height="22"','width="26" height="26"')
 };
 
 /* ---------- 사람(프로필) ---------- */
@@ -4735,6 +4740,8 @@ function closePage(){if(pg){history.pushState(null,'',location.pathname+location
 function routePage(){
  const m=location.hash.match(/^#\/([a-z]+)(?:\/(.+))?$/);
  if(!m){if(pg){pg=null;pageEl.hidden=true;pageEl.innerHTML='';pageEl.classList.remove('over');document.body.classList.remove('pg-on');cmtOff();dmOff();navPaint();queueDeclutter()}return}
+ /* 예전 주소(알림 화면의 메시지 탭) → 메시지함 */
+ if(m[1]==='notifs'&&m[2]==='dm')return openPage('dms',null,true);
  let arg=null;try{arg=m[2]?decodeURIComponent(m[2]):null}catch(e){}
  const prev=pg;pg={name:m[1],arg,tab:prev&&prev.name===m[1]&&prev.arg===arg?prev.tab:null,n:15};
  if(!PAGES[pg.name]){pg=null;return closePage()}
@@ -4792,7 +4799,7 @@ pageEl.addEventListener('click',e=>{
  if(t.closest('.cars>.car'))return;
  if(t.closest('[data-pg="back"],[data-pg="x"]')&&pg&&pg.name==='compose'&&cmp&&!cmp.busy&&(cmp.t.trim()||cmp.files.length)&&!confirm('쓰던 후기가 있어요. 닫으면 내용이 사라져요. 닫을까요?'))return;
  if(t.closest('[data-pg="x"]')){closePage();return}
- if(t.closest('[data-pg="back"]')){if(pg&&pg.name==='likers'){if(lkBack){lkBack=false;history.back()}else openPage('post',pg.arg,true);return}if(history.length>1&&pg&&pg.fromApp)history.back();else{if(pg&&pg.name==='post'||pg&&pg.name==='profile')openPage('feed',null,true);else if(pg&&pg.name==='dm')openPage('notifs','dm',true);else closePage()}return}
+ if(t.closest('[data-pg="back"]')){if(pg&&pg.name==='likers'){if(lkBack){lkBack=false;history.back()}else openPage('post',pg.arg,true);return}if(history.length>1&&pg&&pg.fromApp)history.back();else{if(pg&&pg.name==='post'||pg&&pg.name==='profile')openPage('feed',null,true);else if(pg&&pg.name==='dm')openPage('dms',null,true);else closePage()}return}
  if(t.closest('[data-login]')){askLogin(null,'');return}
  const P=pg&&PAGES[pg.name];if(P&&P.click&&P.click(e)===true)return;
  const dg=t.closest('[data-dmgo]');if(dg){if(!member())return askLogin(null,'메시지는');return openPage('dm',dg.dataset.dmgo)}
@@ -4847,13 +4854,15 @@ function openCarView(c){
 
 /* ---------- 아래 탭 (휴대폰) / 오른쪽 위 탭 (컴퓨터) ---------- */
 function navPaint(){
- if(!navEl)return;const cur=pg?pg.name:'map',m=member(),un=notifs.filter(n=>!n.read&&n.k!=='dm').length+dmUnread(),me=cloud&&cloud.uid;
+ if(!navEl)return;const cur=pg?pg.name:'map',m=member(),un=notifs.filter(n=>!n.read&&n.k!=='dm').length,du=dmUnread(),me=cloud&&cloud.uid;
+ const bd=n=>n?`<em>${n>99?'99+':n}</em>`:'';
  const it=(k,ic,lab,on,extra='')=>`<button class="nv ${on?'on':''} nv-${k}" data-nav="${k}" aria-label="${lab}">${ic}${extra}<span>${lab}</span></button>`;
  navEl.innerHTML=it('map',NAV_IC.map,'지도',cur==='map')+it('feed',NAV_IC.feed,'피드',cur==='feed')+
   `<button class="nv nv-plus" data-nav="compose" aria-label="후기 쓰기"><b>${NAV_IC.plus}</b><span>후기</span></button>`+
-  it('notifs',NAV_IC.notifs,'알림',cur==='notifs'||cur==='dm',un?`<em>${un>99?'99+':un}</em>`:'')+
+  it('notifs',NAV_IC.notifs,'알림',cur==='notifs',bd(un))+
+  it('dms',NAV_IC.dms,'메시지',cur==='dms'||cur==='dm',bd(du))+
   `<button class="nv nv-me ${cur==='profile'&&pg.arg===me||cur==='settings'?'on':''}" data-nav="me" aria-label="${m?'내 프로필':'로그인'}">${m&&reqCount()?`<em>${reqCount()}</em>`:''}${m?avHTML(me,28):'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'}<span>${m?'프로필':'로그인'}</span></button>`;
- meBtn.hidden=true;appBadge(m?un:0);
+ meBtn.hidden=true;appBadge(m?un+du:0);
  /* 검색창 안내: 로그인한 회사 사람은 동료(이름·팀)도 찾을 수 있음 */
  const qi=$('#q'),ph=canRead()?'식당·동료 이름·팀 검색':'식당 검색 · 새 맛집 등록';if(qi&&qi.placeholder!==ph)qi.placeholder=ph;
 }
@@ -4864,6 +4873,7 @@ navEl.addEventListener('click',e=>{
  if(k==='feed')return openPage('feed');
  if(k==='compose')return openCompose({});
  if(k==='notifs'){if(!member())return askLogin(()=>openPage('notifs'),'알림은');return openPage('notifs')}
+ if(k==='dms'){if(!member())return askLogin(()=>openPage('dms'),'메시지는');return openPage('dms')}
  if(k==='me'){if(!member())return askLogin(null,'');return openPage('profile',cloud.uid)}
 });
 
@@ -4889,7 +4899,7 @@ function cardHTML(r,full){
   ${isMe(r.uid)?`<button class="editpill" data-redit="${esc(r.id)}">고치기</button>`:''}<button class="dots3" data-menu="${esc(r.id)}" aria-label="더 보기">${IC_DOTS}</button></header>
  ${placeChip(r)}
  ${carHTML(r,ph)}
- <div class="acts2"><button class="lk ${liked?'on':''}" data-rlike="${esc(r.id)}" aria-label="좋아요">${IC_HEART}</button>${far?'':`<button data-post="${esc(r.id)}" aria-label="댓글">${IC_CMT}</button>`}${r.vis==='me'?'':`<button data-share="${esc(r.id)}" aria-label="공유">${IC_SEND}</button>`}</div>
+ <div class="acts2"><button class="lk ${liked?'on':''}" data-rlike="${esc(r.id)}" aria-label="좋아요">${IC_HEART}</button>${far?'':`<button data-post="${esc(r.id)}" aria-label="댓글">${IC_CMT}</button>`}${r.vis==='me'?'':`<button data-share="${esc(r.id)}" aria-label="공유">${IC_SHARE}</button>`}</div>
  ${r.lc?`<button class="likes" data-likers="${esc(r.id)}" aria-label="좋아요 누른 사람 보기">좋아요 <b>${r.lc}</b>개</button>`:''}
  <p class="txt ${full?'':'clamp'}">${esc(r.t)}</p>
  ${!full&&r.cc?`<button class="cmore" data-post="${esc(r.id)}">댓글 ${r.cc}개 모두 보기</button>`:''}
@@ -5327,20 +5337,15 @@ PAGES.follows={lock:'팔로우',lockWhat:'팔로우 목록',title:()=>{const [ui
 /* ---------- 알림 ---------- */
 PAGES.notifs={title:'알림',
  on(){
-  if(!member()||pg.tab==='dm')return;const {db,fs}=cloud,un=notifs.filter(n=>!n.read&&n.k!=='dm').slice(0,200);
+  if(!member())return;const {db,fs}=cloud,un=notifs.filter(n=>!n.read&&n.k!=='dm').slice(0,200);
   if(un.length){const b=fs.writeBatch(db);un.forEach(n=>b.update(fs.doc(db,'notifs',n.id),{read:true}));setTimeout(()=>b.commit().catch(console.warn),1500)}
   /* 60일 지난 알림은 정리 */
   const old=notifs.filter(n=>(n.read||n.k==='dm')&&Date.now()-(n.ts||0)>60*864e5).slice(0,100);old.forEach(n=>fs.deleteDoc(fs.doc(db,'notifs',n.id)).catch(()=>{}));
  },
  render(){
   if(!member())return '<div class="pempty"><b>로그인하면 알림을 받아요</b><span>내 후기에 좋아요·댓글이 달리거나 누가 팔로우하면 알려 드려요</span></div>';
-  /* 알림 | 메시지 탭. 처음 열 때: 새 알림은 없고 안 읽은 메시지만 있으면 메시지 탭 */
-  const nn=notifs.filter(n=>n.k!=='dm'),du=dmUnread();
-  if(!pg.tab)pg.tab=pg.arg==='dm'||!nn.some(n=>!n.read)&&du?'dm':'n';
-  const nu=nn.filter(n=>!n.read).length;
-  const tabs=`<div class="ftabs"><button data-tab="n" class="${pg.tab!=='dm'?'on':''}">알림${nu&&pg.tab==='dm'?` <i class="tdot">${nu>99?'99+':nu}</i>`:''}</button><button data-tab="dm" class="${pg.tab==='dm'?'on':''}">메시지${du?` <i class="tdot">${du>99?'99+':du}</i>`:''}</button></div>`;
-  if(pg.tab==='dm')return tabs+dmInboxHTML();
-  return tabs+this.list(nn);
+  /* 메시지 알림은 여기 나오지 않고, 아래 탭 [메시지] 버튼 숫자로만 보임 */
+  return this.list(notifs.filter(n=>n.k!=='dm'));
  },
  list(notifs){
   const setL=`<button class="nset" data-page="notiset">${PUSH.sub&&Notification.permission==='granted'?'휴대폰 알림 켜짐':'휴대폰 알림 받기'} · 알림 설정 <i>›</i></button>`;
@@ -5732,7 +5737,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)dmRead()})
 function dmOff(){if(dmS&&dmS.unsub){try{dmS.unsub()}catch(e){}}dmS=null;dmSheet(null)}
 function dmOn(){
  const peer=pg.arg;if(!member()||!peer)return;
- if(peer===cloud.uid){toast('나에게는 메시지를 보낼 수 없어요');return openPage('notifs','dm',true)}
+ if(peer===cloud.uid){toast('나에게는 메시지를 보낼 수 없어요');return openPage('dms',null,true)}
  if(dmS&&dmS.peer===peer)return;
  dmOff();dmS={peer,cid:dmId(cloud.uid,peer),all:new Map(),live:false,cur:null,more:false,stick:true,busy:false};
  ensureUsers([peer]);
@@ -5895,7 +5900,12 @@ PAGES.dm={lock:'메시지',lockWhat:'메시지',
   if(t.closest('[data-dmunblk]')){dmUnblock(dmS.peer);return true}
   const mb=t.closest('[data-dmmsg]');if(mb&&dmS){const m=dmS.all.get(mb.dataset.dmmsg);if(m)dmSheet({msg:m});return true}
  }};
-/* 받은 메시지함 (알림 화면의 '메시지' 탭) */
+/* 받은 메시지함: 아래 탭(컴퓨터는 오른쪽 탭) [메시지] 버튼으로 엶 */
+PAGES.dms={title:'메시지',
+ render(){
+  if(!member())return '<div class="pempty"><b>로그인하면 메시지를 주고받아요</b><span>같은 회사 동료와 1:1로 이야기할 수 있어요</span></div>';
+  return dmInboxHTML();
+ }};
 function dmInboxHTML(){
  if(!dmLoaded)return '<div class="pempty"><span>불러오는 중…</span></div>';
  const l=dmRooms;
