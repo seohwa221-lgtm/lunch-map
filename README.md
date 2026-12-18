@@ -282,6 +282,7 @@ sequenceDiagram
 |---|---|
 | [docs/HISTORY.md](docs/HISTORY.md) | 같은 PR을 기능별로 모은 목록 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 화면·기능 상세, Firestore 데이터 구조, 보안 규칙, 외부 서비스·무료 한도, 설정값, 배포 순서 |
+| [docs/DEVICES.md](docs/DEVICES.md) | 컴퓨터에서 아이폰·안드로이드 크기로 앱을 시험하는 `devices.html` 사용법과 한계 |
 | [DESIGN.md](DESIGN.md) | 화면 디자인 기준 (참고한 앱, 색·글자·부품) |
 
 ## 바꾸고 배포하는 순서
