@@ -3542,7 +3542,7 @@ function askLogin(then,why,force){
  if(LINK_PEND)gateView=store.linkMail?'wait':'linkmail';
  checkAccess();
 }
-function closeGate(){gateWant=false;pendingAct=null;gate.hidden=true;siteMode='';if(coPickNeed()&&!member()&&!hasAccount())openCoPick()}
+function closeGate(){if(LINK_PEND){linkQRStop();LINK_PEND=''}gateWant=false;pendingAct=null;gate.hidden=true;siteMode='';if(coPickNeed()&&!member()&&!hasAccount())openCoPick()}
 /* 로그인한 메일 계정이 있는지 (인증 전 포함). 이런 사람에게는 손님용 회사 고르기 화면을 띄우지 않음 */
 function hasAccount(){const u=cloud&&cloud.auth&&cloud.auth.currentUser;return !!(u&&!u.isAnonymous&&u.email)}
 /* 회사 메일 계정: 인증 전이라도 그 메일 도메인 회사 지도를 바로 보여 줌 */
