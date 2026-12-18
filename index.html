@@ -3256,8 +3256,9 @@ async function startPickAddr(addr,ll,lla,fb,msg){
  if(ll&&(!a||a===String(lla||'').trim()))return startPick('co',[ll.lng,ll.lat],msg);
  let p=null;if(a){toast('적은 주소를 지도에서 찾는 중…',5000);p=await addrLL(a)}
  if(picking)return;
- startPick('co',p||(ll?[ll.lng,ll.lat]:fb),msg);
- if(a)toast(p?'적은 주소에서 시작해요. 핀을 정확한 위치에 맞춰 주세요':'주소로 위치를 찾지 못했어요. 지도를 움직여 직접 찾아 주세요',3400);
+ /* 안내는 토스트 대신 위쪽 핀 찍기 막대에 (토스트가 막대를 가려서) */
+ $('#toast').classList.remove('show');
+ startPick('co',p||(ll?[ll.lng,ll.lat]:fb),msg||(a?(p?'적은 주소에서 시작했어요. 지도를 움직여 핀을 정확한 위치에 맞추세요':'적은 주소를 지도에서 못 찾았어요. 지도를 움직여 핀을 위치에 맞추세요'):''));
 }
 function endPick(){picking=null;document.body.classList.remove('picking');pickMk.remove();
  if(view==='add'&&draft.lng!=null){tmpMk.setLngLat([draft.lng,draft.lat]).addTo(map);highlightBuilding([draft.lng,draft.lat])}
