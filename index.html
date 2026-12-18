@@ -4885,8 +4885,8 @@ async function notify(to,k,rid,t){
  fs.addDoc(fs.collection(db,'notifs'),data).catch(e=>console.warn('notify',e&&e.code));
 }
 /* ---------- 알림 설정·휴대폰 푸시 ----------
- users.np = {like, comment, follow, push}: false면 꺼짐(없으면 켜짐)
- 휴대폰 푸시: 표준 Web Push. 이 기기를 push/{uid_해시}에 저장 → GitHub Actions가 5분마다 새 알림을 보냄 */
+ users.np = {like, comment, follow, meet, dm}: false면 꺼짐(없으면 켜짐)
+ 휴대폰 푸시 알림은 없앰(2026-12-19): 앱 안 알림 목록만 씀. 예전에 켜 둔 기기의 구독은 로그인할 때 pushSync가 정리 */
 const NOTI_KIND={like:'like',clike:'like',comment:'comment',follow:'follow',meet:'meet',meetx:'meet',dm:'dm'};
 const PUSH={ok:'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window,
  ios:/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
@@ -5016,35 +5016,15 @@ async function pushSub(){
  PUSH.checked=true;return PUSH.sub;
 }
 async function pushDocId(uid,ep){const h=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(ep));return uid+'_'+[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}
-async function pushSave(sub){
- const {db,fs}=cloud,j=sub.toJSON(),uid=cloud.uid;
- await fs.setDoc(fs.doc(db,'push',await pushDocId(uid,j.endpoint)),{uid,ep:j.endpoint,p256:j.keys.p256dh,au:j.keys.auth,ts:Date.now(),ua:navigator.userAgent.slice(0,120)});
-}
-function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
-async function pushOn(){
- /* 권한 묻기는 버튼 누른 바로 그때 해야 아이폰에서 창이 뜸 */
- const perm=await Notification.requestPermission();
- if(perm!=='granted')throw new Error(perm==='denied'?'denied':'dismissed');
- const {db,fs}=cloud;
- const key=await fs.getDoc(fs.doc(db,'pushcfg','pub')).then(d=>d.exists()&&d.data().k).catch(()=>'');
- if(!key)throw new Error('nokey');
- const reg=await navigator.serviceWorker.register('sw.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready);
- let sub=await reg.pushManager.getSubscription();
- if(sub){const k=sub.options&&sub.options.applicationServerKey;if(k&&btoa(String.fromCharCode(...new Uint8Array(k))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')!==key){await sub.unsubscribe().catch(()=>{});sub=null}}
- if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
- await pushSave(sub);PUSH.sub=sub;
- if(myNp().push===false)await saveNp({push:true});
-}
 async function pushOff(){
  const sub=PUSH.sub||await pushSub();if(!sub)return;
  if(cloud&&cloud.uid){const {db,fs}=cloud;await fs.deleteDoc(fs.doc(db,'push',await pushDocId(cloud.uid,sub.endpoint))).catch(e=>console.warn('push del',e&&e.code))}
  await sub.unsubscribe().catch(()=>{});PUSH.sub=null;
 }
-/* 로그인할 때: 이 기기가 이미 푸시를 받고 있으면 지금 계정으로 다시 등록(주소가 바뀌었을 수도 있어서) */
+/* 로그인할 때: 예전에 켜 둔 푸시 구독이 이 기기에 남아 있으면 지움 (이제 푸시를 보내지 않음) */
 async function pushSync(){
  if(!PUSH.ok||!member())return;const sub=await pushSub();
- if(sub&&Notification.permission==='granted')pushSave(sub).catch(e=>console.warn('push sync',e&&e.code));
- pageRefresh('push');
+ if(sub)pushOff().catch(e=>console.warn('push cleanup',e&&e.code));
 }
 async function saveNp(ch){
  const {db,fs}=cloud,np={...myNp(),...ch};
@@ -5786,7 +5766,7 @@ PAGES.notifs={title:'알림',
   return this.list(notifs.filter(n=>n.k!=='dm'));
  },
  list(notifs){
-  const setL=`<button class="nset" data-page="notiset">${PUSH.sub&&Notification.permission==='granted'?'휴대폰 알림 켜짐':'휴대폰 알림 받기'} · 알림 설정 <i>›</i></button>`;
+  const setL=`<button class="nset" data-page="notiset">알림 설정 <i>›</i></button>`;
   if(!notifs.length)return setL+'<div class="pempty"><b>아직 알림이 없어요</b><span>내 후기에 좋아요·댓글이 달리거나 누가 팔로우하면 여기에 보여요</span></div>';
   const txt={follow:'님이 회원님을 팔로우하기 시작했어요',comment:'님이 댓글을 남겼어요: ',like:'님이 회원님의 후기를 좋아해요',clike:'님이 댓글을 좋아해요',meet:'님이 점심 모임에 참여했어요 ',meetx:'님이 점심 모임을 취소했어요 '};
   const ic={follow:'#3a7bf0',comment:'#12a05a',like:'#ff3040',clike:'#ff3040',meet:'#ff8a00',meetx:'#8a8f98'};
@@ -5797,32 +5777,17 @@ PAGES.notifs={title:'알림',
 
 /* ---------- 알림 설정 ---------- */
 PAGES.notiset={title:'알림 설정',
- on(){if(PUSH.ok&&!PUSH.checked)pushSub().then(()=>pageRefresh('push'))},
- still(why){return why!=='push'&&why!=='me'},
+ still(why){return why!=='me'},
  render(){
   if(!member())return '<div class="pempty"><span>로그인이 필요해요</span></div>';
   const np=myNp(),sw=(k,lab,sub)=>`<div class="srow"><span class="sl">${lab}${sub?`<small>${sub}</small>`:''}</span><button class="sw ${np[k]===false?'':'on'}" data-nact="${k}" aria-label="${lab}"></button></div>`;
-  const perm=PUSH.ok?Notification.permission:'',on=!!(PUSH.sub&&perm==='granted');
-  let push;
-  if(PUSH.ios&&!PUSH.app())push=`<div class="srow"><span class="sl">휴대폰 알림<small>아이폰은 홈 화면에 추가해야 받을 수 있어요</small></span></div>
-   <div class="shint">① Safari 아래 <b>공유 버튼</b>(네모에 화살표) → <b>홈 화면에 추가</b><br>② 홈 화면에 생긴 <b>부강면</b> 아이콘으로 열기<br>③ 로그인 → 여기서 <b>휴대폰 알림</b> 켜기<br><small>iOS 16.4 이상에서 돼요.</small></div>`;
-  else if(!PUSH.ok)push=`<div class="srow"><span class="sl">휴대폰 알림<small>이 브라우저는 알림을 지원하지 않아요</small></span></div>
-   <div class="shint">카카오톡·네이버 앱 안에서 열었다면 <b>Chrome</b>(안드로이드)이나 <b>Safari</b>(아이폰)로 열어 주세요.</div>`;
-  else push=`<div class="srow"><span class="sl">휴대폰 알림<small>${on?'이 기기로 알림을 보내요':perm==='denied'?'알림이 차단돼 있어요':'앱을 닫아 둬도 알림이 와요'}</small></span><button class="sw ${on?'on':''}" data-nact="push" aria-label="휴대폰 알림" ${PUSH.busy?'disabled':''}></button></div>
-   ${perm==='denied'?`<div class="shint">브라우저 설정에서 이 사이트의 <b>알림</b>을 <b>허용</b>으로 바꾼 뒤 다시 켜 주세요.${PUSH.ios?'':' (Chrome: 주소창 왼쪽 아이콘 → 권한 → 알림)'}</div>`:''}
-   <div class="shint">알림은 보통 <b>5~15분 안에</b> 와요(무료 방식이라 바로 오지는 않아요). 기기마다 따로 켜야 해요.${!PUSH.ios&&!PUSH.app()?' 휴대폰은 메뉴의 <b>홈 화면에 추가</b>(앱 설치)를 하면 더 잘 와요.':''}</div>`;
   return `<div class="set">
-  <div class="sgrp">${push}</div>
   <h4 class="sgh">이런 알림 받기</h4>
   <div class="sgrp">${sw('like','좋아요','내 후기·댓글을 누가 좋아할 때')}${sw('comment','댓글','내 후기에 댓글이 달릴 때')}${sw('follow','팔로우','누가 나를 팔로우할 때')}${sw('meet','점심 모임','내 모집에 누가 참여하거나, 참여한 모임이 취소될 때')}${sw('dm','메시지','동료가 나에게 메시지를 보낼 때')}</div>
-  <div class="shint" style="border:0;padding:10px 24px">끈 종류는 알림 탭에도, 휴대폰에도 오지 않아요.</div></div>`;
+  <div class="shint" style="border:0;padding:10px 24px">끈 종류는 알림 탭에 나오지 않아요.</div></div>`;
  },
  click(e){
   const b=e.target.closest('[data-nact]');if(!b)return;const k=b.dataset.nact;
-  if(k==='push'){if(PUSH.busy)return true;PUSH.busy=true;const want=!b.classList.contains('on');b.classList.toggle('on',want);
-   (want?pushOn():pushOff()).then(()=>toast(want?'이 기기로 알림을 보내 드려요':'이 기기 알림을 껐어요')).catch(err=>{console.warn(err);
-    const m=err&&err.message;toast(m==='denied'?'알림이 차단돼 있어요. 브라우저 설정에서 허용해 주세요':m==='dismissed'?'알림 허용을 눌러야 켜져요':m==='nokey'?'알림 준비 중이에요. 몇 분 뒤 다시 시도해 주세요':'알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요')})
-    .finally(()=>{PUSH.busy=false;pageRefresh('push')});return true}
   const on=!b.classList.contains('on');b.classList.toggle('on',on);
   saveNp({[k]:on}).catch(err=>{console.warn(err);b.classList.toggle('on',!on);toast('저장하지 못했어요')});return true;
  }};
