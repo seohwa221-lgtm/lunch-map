@@ -112,8 +112,8 @@
 │     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/70">#70</a> 회사별 보기 전용 · 일반 화면  <sub>12/17 15:18</sub>
 │
 ├─ <b>🔔 알림</b>  <sub>1</sub>
-│  └─ 알림·푸시
-│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/61">#61</a> 알림 설정 · 휴대폰 푸시  <sub>12/17 12:59</sub>
+│  └─ 알림
+│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/61">#61</a> 알림 설정 (휴대폰 푸시는 12-19 삭제)  <sub>12/17 12:59</sub>
 │
 ├─ <b>🛡️ 보안·데이터</b>  <sub>6</sub>
 │  ├─ 저장
@@ -156,12 +156,12 @@
 | 📸 후기·피드 | 사진 6장·긴 글 후기, 공개 범위(전체·회사 안·나만 보기), 피드(우리 회사·팔로잉·전체), 댓글·좋아요, 프로필·팔로우, 검색창에서 이름·팀으로 같은 회사 동료 찾기 |
 | 🔐 로그인·회사 | 둘러보기는 로그인 없이, 쓸 때만 로그인. 회사 메일 인증, 명함 인증·동료 초대로 가입, 회사마다 따로 지도 |
 | 🛠️ 관리 | 운영자(전체)·회사 관리자(회사별) 역할, 신고 처리, 가입자 관리, 엑셀로 멤버 미리 등록, 시험 계정으로 일반 화면 보기, 앱 오류·불편 신고 모아 보기와 Claude에게 한 번에 넘기기 |
-| 🔔 알림 | 좋아요·댓글·팔로우 앱 안 알림, 종류별 끄기, 휴대폰 푸시 |
+| 🔔 알림 | 좋아요·댓글·팔로우 앱 안 알림, 종류별 끄기 (휴대폰 푸시는 2026-12-19에 없앰) |
 | 💬 메시지 | 같은 회사 동료와 1:1 메시지(두 사람만 읽음), 차단·신고, 새 메시지 알림 |
 
 ## 🧱 백엔드 구조
 
-서버 프로그램은 따로 없습니다. 화면(`index.html`)이 Firebase에 직접 읽고 쓰고, 서버가 해야 할 일 두 가지(보안 규칙 게시, 휴대폰 푸시 발송)는 GitHub Actions가 대신합니다. 아래 내용은 저장소의 `index.html`, `firestore.rules`, `.github/workflows/`, `scripts/push-notifs.mjs`와 Google Cloud 설정에서 확인한 것만 적었습니다.
+서버 프로그램은 따로 없습니다. 화면(`index.html`)이 Firebase에 직접 읽고 쓰고, 서버가 해야 할 일(보안 규칙 게시)은 GitHub Actions가 대신합니다. 아래 내용은 저장소의 `index.html`, `firestore.rules`, `.github/workflows/`와 Google Cloud 설정에서 확인한 것만 적었습니다.
 
 ### 1. 앱이 직접 연결하는 곳
 
@@ -192,13 +192,9 @@ flowchart LR
   MAIN["🐙 main 브랜치<br/>PR 합치기"]
   MAIN -->|매번| PAGES["GitHub Pages<br/>사이트 배포"]
   MAIN -->|firestore.rules 바뀔 때| A1["Actions<br/>규칙 게시"]
-  CRON["⏰ 5분마다"] --> A2["Actions<br/>휴대폰 알림 보내기"]
   A1 --> WIF["Workload Identity<br/>키 파일 없이 신원 증명"]
-  A2 --> WIF
   WIF --> SA["서비스 계정<br/>github-rules-deploy"]
   SA -->|firebase deploy| RULES{{"Firestore<br/>보안 규칙"}}
-  SA -->|새 알림 조회| FS[("Firestore<br/>notifs · push")]
-  SA -->|Web Push| PS["브라우저<br/>푸시 서버"] --> PHONE["📱 sw.js<br/>알림 표시"]
 ```
 
 ### Firestore 데이터 (컬렉션 24개)
@@ -233,8 +229,6 @@ flowchart LR
   end
   subgraph C5["🔔 알림·관리"]
     notifs["notifs<br/>앱 안 알림"]
-    push["push<br/>푸시 받을 기기"]
-    pushcfg["pushcfg<br/>푸시 키 (개인 키는 앱이 못 읽음)"]
     reports["reports<br/>신고"]
     bugs["bugs · bugImg<br/>앱 오류·불편 신고"]
   end
@@ -242,24 +236,6 @@ flowchart LR
   places --> reviews --> comments
   reviews --> photos --> photoMd & photoData
   users --> follows
-  notifs --> push
-```
-
-### 좋아요 하나가 휴대폰 알림이 되기까지
-
-```mermaid
-sequenceDiagram
-  participant B as 동료 브라우저
-  participant FS as Firestore
-  participant GA as GitHub Actions (5분마다)
-  participant PS as 브라우저 푸시 서버
-  participant A as 내 휴대폰 (sw.js)
-  B->>FS: 후기에 좋아요 + notifs 문서 만들기 (규칙 검사)
-  GA->>FS: 최근 6시간, 아직 안 보낸 알림 조회 (runQuery)
-  GA->>FS: 받는 사람의 기기 목록 (push) 읽기
-  GA->>PS: Web Push 보내기 (VAPID 서명)
-  PS->>A: 알림 표시 → 누르면 앱 열림
-  GA->>FS: notifs에 보냄 표시 (p=true), 사라진 기기는 삭제
 ```
 
 ### 보안을 지키는 장치
@@ -269,7 +245,6 @@ sequenceDiagram
 | 데이터 읽기·쓰기 | `firestore.rules`가 모든 요청을 검사: 인증 메일을 마친 같은 회사 사람만 쓰기, 본인 글만 수정, 글자 수·좌표 범위 검사, 운영자·회사 관리자 권한 구분 |
 | Firebase 웹 키 | 원래 공개되는 키. Google Cloud에서 우리 사이트 주소(github.io, Firebase 인증 주소)와 Firebase 관련 API에서만 쓰이게 제한 |
 | GitHub Actions 인증 | 서비스 계정 키 파일 없이 Workload Identity Federation. 이 저장소의 main에서 실행될 때만 허용 |
-| 푸시 개인 키 | `pushcfg/vapid`에 저장, 규칙상 앱은 읽을 수 없고 Actions의 서비스 계정만 사용 |
 | 비용 | 전부 무료 요금제(Firebase Spark, 공개 저장소 Actions, GitHub Pages). 결제 수단 없음 |
 
 데이터 필드, 규칙 세부, 무료 한도, 카카오 정책 대응은 **[앱 구조 자세히(docs/ARCHITECTURE.md)](docs/ARCHITECTURE.md)** 에 있습니다.
