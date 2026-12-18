@@ -3201,7 +3201,7 @@ body.addEventListener('click',e=>{
   removePlace(p).then(()=>{toast(p.name+' 을(를) 삭제했어요');back()}).catch(e=>{console.error(e);b.disabled=false;toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
  if(act==='rvcancel'){rvEdit=null;rvStar=0;const y=body.scrollTop;renderDetail();body.scrollTop=y;return}
  if(b.dataset.goplace)return select(b.dataset.goplace);
- if(act==='logout'){if(isTesterMe())return testerBack();if(store.admAs){delete store.admAs;save()}if(cloud&&cloud.auth)cloud.au.signOut(cloud.auth).catch(console.error);return}
+ if(act==='logout'){if(isTesterMe())return testerLogout();if(store.admAs){delete store.admAs;save()}if(cloud&&cloud.auth)cloud.au.signOut(cloud.auth).catch(console.error);return}
  if(act==='autologin'){const on=!b.classList.contains('on');setAutoLogin(on).then(()=>{b.classList.toggle('on',on);toast(on?'자동 로그인을 켰어요':'자동 로그인을 껐어요. 브라우저를 닫으면 로그아웃돼요')}).catch(console.error);return}
  if(act==='pwreset'){b.disabled=true;cloud.au.sendPasswordResetEmail(cloud.auth,cloud.auth.currentUser.email).then(()=>toast('비밀번호 변경 메일을 보냈어요')).catch(e=>{console.error(e);toast(authErr(e))}).finally(()=>b.disabled=false);return}
  if(act==='withdraw'){if(!arm('withdraw',b,'한 번 더 누르면 탈퇴 (내 글도 모두 삭제)'))return;b.disabled=true;
@@ -3542,10 +3542,10 @@ const NEED_LOGIN={compose:'후기 쓰기는',post:'리뷰 쓰기는',rvphoto:'�
 function askLogin(then,why,force){
  if(!cloud||!cloud.auth)return;
  if(why&&!force)return toast('로그인이 필요한 서비스입니다');
- if(store.tview&&!hasAccount()&&!testerBusy)return testerRelogin();
  linkProbe();pendingAct=then||null;gateWhy=why||'';gateWant=true;gateIntro=true;gateMsg='';gateOk=false;
  if(gateView!=='signup'&&gateView!=='reset')gateView='login';
  if(LINK_PEND)gateView=store.linkMail?'wait':'linkmail';
+ if(store.tview&&!hasAccount()&&!LINK_PEND){gateView='login';gateIntro=false;testerFill()}
  checkAccess();
 }
 function closeGate(){if(LINK_PEND){linkQRStop();LINK_PEND=''}gateWant=false;pendingAct=null;gate.hidden=true;siteMode='';if(coPickNeed()&&!member()&&!hasAccount())openCoPick()}
@@ -3788,7 +3788,7 @@ gate.addEventListener('click',async e=>{
  gateBusy=true;renderGate();
  try{
   if(/dologin|dosignup/.test(g))await au.setPersistence(auth,store.autoLogin===false?au.browserSessionPersistence:au.browserLocalPersistence);
-  if(g==='dologin'){await au.signInWithEmailAndPassword(auth,mail,pw);gateBusy=false;gatePw='';if(cpOpen)closeCoPick();showMailCo();return checkAccess()}
+  if(g==='dologin'){await au.signInWithEmailAndPassword(auth,mail,pw);gateBusy=false;gatePw='';if(store.tview&&TESTER_RE.test(mail)){history.replaceState(null,'',location.pathname);location.reload();return}if(cpOpen)closeCoPick();showMailCo();return checkAccess()}
   if(g==='dosignup'){
    const cur=auth.currentUser;let cred;
    /* 예전에 익명으로 쓴 글이 있으면 같은 계정 번호를 이어받아 계속 고칠 수 있게 연결 */
@@ -5947,7 +5947,7 @@ PAGES.settings={title:'설정',
     toast('로그인 링크를 '+em+'로 보냈어요. 이 컴퓨터에서 메일의 링크를 열면 폰으로 찍을 QR 코드가 나와요',6000)})
     .catch(err=>{console.error(err);toast(/quota-exceeded/.test((err&&err.code)||'')?'오늘 보낼 수 있는 로그인 링크 메일이 다 나갔어요. 내일 다시 해 주세요':authErr(err))}).finally(()=>b.disabled=false);return true}
   if(a==='pwreset'){b.disabled=true;cloud.au.sendPasswordResetEmail(cloud.auth,cloud.auth.currentUser.email).then(()=>toast('비밀번호 변경 메일을 보냈어요')).catch(err=>toast(authErr(err))).finally(()=>b.disabled=false);return true}
-  if(a==='logout'&&isTesterMe()){testerBack();return true}
+  if(a==='logout'&&isTesterMe()){testerLogout();return true}
   if(a==='logout'){b.disabled=true;if(store.admAs){delete store.admAs;save()}pushOff().catch(()=>{}).finally(()=>cloud.au.signOut(cloud.auth).then(()=>{closePage();toast('로그아웃했어요')}).catch(console.error));return true}
   if(a==='withdraw'){if(delArm!=='withdraw'){delArm='withdraw';drawPage(false);clearTimeout(delT);delT=setTimeout(()=>{delArm=null;if(pg&&pg.name==='settings')drawPage(false)},4000);return true}
    b.disabled=true;withdraw().catch(err=>{console.error(err);b.disabled=false;
@@ -6562,6 +6562,7 @@ let testerMk=false;
 async function ensureTesters(){
  if(testerMk||!isSuperMe())return;testerMk=true;
  try{const m=await loadTesters(true);let n=0;
+  for(const t of m.values())if(companies.has(t.co))await testerFix(cloud.fs0,cloud.db,t.uid,t.co,cloud.uid);
   for(const c of [...companies.values()]){if(m.has(c.id))continue;try{await makeTester(c.id);n++}catch(e){console.warn('tester',c.id,e&&e.code)}}
   if(n)pageRefresh('admin');
  }catch(e){console.warn('testers',e&&e.code);testerMk=false}
@@ -6578,6 +6579,7 @@ async function testerSwitch(co,btn){
  const {au,auth}=cloud;let k=null;toast(coInfo(co).name+' 시험 계정으로 바꾸는 중…');
  try{
   const t=(await loadTesters()).get(co)||await makeTester(co);
+  await testerFix(cloud.fs0,cloud.db,t.uid,co,cloud.uid);
   k=await keepAuth();
   await au.setPersistence(k,store.autoLogin===false?au.browserSessionPersistence:au.browserLocalPersistence);
   await au.updateCurrentUser(k,auth.currentUser);
@@ -6606,22 +6608,30 @@ function testerFs(fs){
  const wb=()=>{const b={set:()=>b,update:()=>b,delete:()=>b,commit:no};return b};
  return {...fs,setDoc:no,updateDoc:no,addDoc:no,deleteDoc:no,runTransaction:no,writeBatch:wb};
 }
-/* 일반 화면 보기 중 로그인이 풀린 경우(로그인 전 화면): [로그인]을 누르면 맡겨 둔 운영자 로그인으로 시험 계정 정보를 읽어 바로 다시 로그인 */
-async function testerRelogin(){
- if(testerBusy)return;testerBusy=true;const co=store.tview;toast(coInfo(co).name+' 시험 계정으로 로그인하는 중…');
- try{
-  const {au,auth,appM}=cloud,fs=cloud.fs0,k=await keepAuth(),a=k.currentUser;
-  if(!a||!SUPER.includes(a.uid))throw Object.assign(new Error('운영자 로그인 없음'),{code:'nokeep'});
-  const s=await fs.getDocs(fs.collection(fs.getFirestore(appM.getApp('lm-keep')),'testers'));
-  const t=s.docs.map(d=>d.data()).filter(x=>x&&x.co===co&&x.email&&x.pw).sort((x,y)=>(x.ts||0)-(y.ts||0))[0];
-  if(!t)throw new Error('시험 계정 없음');
-  await au.signInWithEmailAndPassword(auth,t.email,t.pw);
-  history.replaceState(null,'',location.pathname);location.reload();
- }catch(e){
-  console.error(e);testerBusy=false;delete store.tview;save();testerMode();
-  toast(e&&e.code==='nokeep'?'운영자 로그인도 풀려 있어요. 운영자 계정으로 로그인해 주세요':'시험 계정으로 로그인하지 못했어요. 운영자 계정으로 로그인해 주세요');
-  askLogin(null,'',true);
- }
+/* 일반 화면 보기 중 로그아웃한 경우(로그인 전 화면): 로그인 창에 그 회사 시험 계정 메일·비밀번호를 미리 채워 둠 → [로그인]만 누르면 들어감.
+   비밀번호는 맡겨 둔 운영자 로그인(lm-keep)으로 testers 문서에서 읽음. 소속(members)이 빠져 있으면 다시 채움 */
+async function testerCreds(co){
+ const {appM}=cloud,fs=cloud.fs0,k=await keepAuth(),a=k.currentUser;
+ if(!a||!SUPER.includes(a.uid))throw Object.assign(new Error('운영자 로그인 없음'),{code:'nokeep'});
+ const db=fs.getFirestore(appM.getApp('lm-keep')),s=await fs.getDocs(fs.collection(db,'testers'));
+ const d=s.docs.filter(x=>{const t=x.data();return t&&t.co===co&&t.email&&t.pw}).sort((x,y)=>(x.data().ts||0)-(y.data().ts||0))[0];
+ if(!d)throw new Error('시험 계정 없음');
+ await testerFix(fs,db,d.id,co,a.uid);return d.data();
+}
+/* 시험 계정의 소속(members)이 없으면 운영자 계정으로 다시 만듦 (없으면 회사 정보를 못 읽고 '회사 등록' 화면이 뜸) */
+async function testerFix(fs,db,uid,co,by){
+ try{const m=await fs.getDoc(fs.doc(db,'members',uid));if(!m.exists()||m.data().co!==co)await fs.setDoc(fs.doc(db,'members',uid),{co,via:'admin',by,ts:Date.now()})}catch(e){console.warn('testerFix',e&&e.code)}
+}
+let tfBusy=false;
+async function testerFill(){
+ if(tfBusy)return;tfBusy=true;const co=store.tview;
+ try{const t=await testerCreds(co);gateMail=t.email;gatePw=t.pw;gateView='login';gateMsg='';if(!gate.hidden)renderGate()}
+ catch(e){console.error(e);toast(e&&e.code==='nokeep'?'운영자 로그인도 풀려 있어요. [관리자로 돌아가기]를 눌러 운영자 계정으로 로그인해 주세요':'시험 계정 정보를 불러오지 못했어요')}
+ tfBusy=false;
+}
+/* 일반 화면 보기 중 로그아웃: 시험 계정에서만 나가고(운영자 로그인은 맡겨 둔 그대로) 로그인 전 화면으로 */
+function testerLogout(){
+ const {au,auth}=cloud;au.signOut(auth).then(()=>{closePage();toast('로그아웃했어요. [로그인]을 누르면 시험 계정이 채워져 있어요')}).catch(console.error);
 }
 /* 관리자 화면 보기 중: 관리자 화면에서 하는 일(가입 승인·신고 처리·가입자 정보 등)만 저장되고, 후기·좋아요·내 프로필 같은 저장은 막음
    → 운영자 글이 그 회사 피드에 섞이거나 운영자 소속이 바뀌지 않음 */
@@ -6646,6 +6656,7 @@ function testerMode(){
  let b=$('#tbar');
  if(show&&!b){b=document.createElement('div');b.id='tbar';b.className='tbar';b.innerHTML='<span></span><button type="button"></button>';b.querySelector('button').onclick=()=>$('#tbar').dataset.k==='adm'?adminViewExit():testerBack();document.body.appendChild(b)}
  if(!b)return;b.hidden=!show;if(!show)return;b.dataset.k=adm?'adm':'tst';
+ if(tv&&CO!==store.tview&&companies.has(store.tview))setCompany(store.tview,true);
  b.querySelector('button').textContent=adm?'운영자 화면으로':'관리자로 돌아가기';
  b.querySelector('span').innerHTML=adm?'<b>운영자</b> · '+esc(coInfo(store.admAs).name)+' 관리자로 보는 중'
   :'<b>시험 계정</b> · '+esc(coInfo(on?cloud.testerCo:store.tview).name)+' 일반 화면'+(tv?' · 로그인 전':'');
