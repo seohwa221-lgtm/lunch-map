@@ -1586,6 +1586,8 @@ const SUPER=['eCz6kMRV6XWWYydBk6g5kGGOtR73','1XBuKNV57ZbvqpZhhGcuR338eHQ2'];
 /* 시험 계정: 운영자가 회사마다 하나씩 만든 '보기 전용' 일반 계정 (규칙 testers). 관리자 화면 [전체] 탭에서 이 계정으로 바꿔
    일반 사용자 화면을 확인함. 메일은 받는 사람이 없는 예시 주소(tester-회사-랜덤@example.com), 비밀번호는 운영자만 읽는 testers 문서에 있음 */
 const TESTER_RE=/^tester-[a-z0-9-]+@example\.com$/;
+/* Claude 점검 계정(받을 수 없는 .test 메일): 메일 인증 대신 이 목록으로 인증된 계정처럼 봄. firestore.rules의 QA()·qaPass()와 같아야 함 */
+const QA_UIDS=['UuIxAavt6hhNzHtN2VorQWsezdJ3','kkvXum76ObY5EFlzKQzZZQFeTmI3'],QA_RE=/^qa-[a-z0-9-]{1,20}@lunchmap(-guest)?\.test$/;
 const isTesterMe=()=>!!(cloud&&cloud.tester&&cloud.uid===cloud.tester);
 /* 운영자 계정인지(관리자 화면 보기 중이어도). 관리자 화면 보기 중(admOn)이면 앱 전체가 그 회사 관리자처럼 움직이고 운영자 권한은 숨김 */
 const supReal=()=>!!(cloud&&cloud.uid&&SUPER.includes(cloud.uid));
@@ -7484,7 +7486,8 @@ async function initCloud(){
    }
    /* 초대 링크로 만든 계정(members via 'link', 메일 일치)은 메일 인증 없이도 인증된 계정으로 봄. 규칙 linkPass()와 같은 판단 */
    cloud.lkOk=null;
-   if(u&&!u.isAnonymous&&!u.emailVerified&&!cloud.tester&&u.email){
+   if(u&&!u.isAnonymous&&!u.emailVerified&&QA_UIDS.includes(u.uid)&&QA_RE.test((u.email||'').toLowerCase()))cloud.lkOk=u.uid;
+   else if(u&&!u.isAnonymous&&!u.emailVerified&&!cloud.tester&&u.email){
     try{const m=await fs.getDoc(fs.doc(db,'members',u.uid));if(auth.currentUser!==u)return;const x=m.exists()?m.data():null;if(x&&x.via==='link'&&String(x.em||'')===u.email.toLowerCase())cloud.lkOk=u.uid}catch(e){console.warn('lk',e&&e.code)}
    }
    testerMode();
