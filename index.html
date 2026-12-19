@@ -101,7 +101,9 @@ body.v-detail .dice,body.v-bld .dice,body.v-kclu .dice,body.v-hq .dice,body.v-ad
 .chips.fr{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent)}
 .chips.fl{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px);mask-image:linear-gradient(to right,transparent,#000 40px)}
 .chips.fl.fr{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 56px),transparent)}
-@media(max-width:859px){.lhead{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}}
+@media(max-width:859px){.lhead,.dtop{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}}
+/* 휴대폰 손잡이: 눈에 보이는 막대보다 위쪽으로 14px 더 잡히게 */
+@media(max-width:859px){.grab{position:relative}.grab::before{content:'';position:absolute;left:0;right:0;top:-14px;height:14px}}
 .chips.drag{cursor:grabbing}.chips.drag .chip{pointer-events:none}
 .chip{flex:none;height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.95);font-size:13.5px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.1);display:flex;align-items:center;gap:6px}
 .chip i{width:7px;height:7px;border-radius:50%}
@@ -3746,28 +3748,59 @@ $('#logoBtn').onclick=goHome;
 const _satNoop=e=>{sat=!sat;e.currentTarget.classList.toggle('on',sat);if(map.getLayer('sat'))map.setLayoutProperty('sat','visibility',sat?'visible':'none')};
 
 const order=['mini','mid','full'],grab=$('#grab');
-/* 휴대폰: 시트 손잡이·목록 머리를 끌면 시트가 손가락을 따라 움직이고, 놓으면 가까운 높이(작게·중간·크게)로 붙음.
-   빠르게 튕기면 그 방향으로 한 단계. 끌지 않고 누르기만 하면 예전처럼 (손잡이: 크게↔중간, 머리: 작을 때만 중간으로) */
+/* 휴대폰: 시트 손잡이·목록 머리·가게 화면 맨 위 줄을 끌면 시트가 손가락을 따라 움직임. 목록 내용을 끌어도 됨(중간일 땐 위로 끌면 펼침, 맨 위에서 아래로 끌면 내림).
+   놓을 때: 조금(36px)만 끌어도 끈 방향의 다음 높이로 붙음. 빠르게 튕기면 그 방향으로 한 단계 더.
+   끌지 않고 누르기만 하면 예전처럼 (손잡이: 크게↔중간, 머리: 작을 때만 중간으로) (2026-12-20: 예전엔 높이 차이의 절반 넘게 끌어야 올라가서 잘 안 올라갔음) */
 {const sheetEl=$('#sheet');let d=null;
  const hOf=st=>{const keep=sheetState;sheetState=st;const h=sheetPx();sheetState=keep;return h};
- function start(e,tap){if(document.body.classList.contains('drop'))return;if(isDesk()||e.pointerType==='mouse'&&e.button!==0)return;d={y:e.clientY,t:performance.now(),h0:sheetPx(),moved:false,tap,id:e.pointerId,last:[e.clientY,performance.now()],prev:[e.clientY,performance.now()]}}
- function move(e){if(!d||e.pointerId!==d.id)return;const dy=e.clientY-d.y;
-  if(!d.moved){if(Math.abs(dy)<6)return;d.moved=true;sheetEl.style.transition='none';$('.fabs')&&($('.fabs').style.transition='none');try{e.target.setPointerCapture(e.pointerId)}catch(_){}}
-  const max=hOf('full')+40,h=Math.max(hOf('mini')-6,Math.min(max,d.h0-dy));
-  document.documentElement.style.setProperty('--sheetH',h+'px');d.prev=d.last;d.last=[e.clientY,performance.now()]}
- function end(e){if(!d||e.pointerId!==d.id)return;const o=d;d=null;sheetEl.style.transition='';$('.fabs')&&($('.fabs').style.transition='');
-  if(!o.moved){const st=o.tap();if(st){setSheet(st);peekBack=false}return}
-  const cur=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheetH'))||sheetPx();
-  const v=(o.last[0]-o.prev[0])/Math.max(1,o.last[1]-o.prev[1]); /* px/ms, 아래로 +, 마지막 움직임 기준 */
-  const hs=order.map(hOf);let i=hs.reduce((a,h,k)=>Math.abs(h-cur)<Math.abs(hs[a]-cur)?k:a,0);
-  if(v<-0.45){i=hs.findIndex(h=>h>cur+8);if(i<0)i=2}else if(v>0.45){i=-1;hs.forEach((h,k)=>{if(h<cur-8)i=k});if(i<0)i=0}
+ const freeze=on=>{const v=on?'none':'';sheetEl.style.transition=v;const f=$('.fabs');if(f)f.style.transition=v};
+ const can=()=>!isDesk()&&!document.body.classList.contains('drop');
+ function begin(y,tap,id){const n=performance.now();d={y,h0:sheetPx(),moved:false,tap,id,pts:[[y,n]],cur:sheetPx()}}
+ function follow(y){const dy=y-d.y;
+  if(!d.moved){if(Math.abs(dy)<6)return false;d.moved=true;d.y=y-(dy>0?6:-6);freeze(true)}
+  const max=hOf('full')+40,h=Math.max(hOf('mini')-6,Math.min(max,d.h0-(y-d.y)));d.cur=h;
+  document.documentElement.style.setProperty('--sheetH',h+'px');
+  const n=performance.now();d.pts.push([y,n]);while(d.pts.length>2&&n-d.pts[0][1]>100)d.pts.shift();return true}
+ /* 놓은 높이·방향·속도로 붙을 높이 정하기 */
+ function finish(){const o=d;d=null;freeze(false);
+  if(!o.moved){const st=o.tap&&o.tap();if(st){setSheet(st);peekBack=false}return}
+  const cur=o.cur,hs=order.map(hOf),a=o.pts[0],b=o.pts[o.pts.length-1];
+  const v=performance.now()-b[1]>120?0:(b[0]-a[0])/Math.max(16,b[1]-a[1]); /* px/ms, 아래로 + (최근 0.1초, 멈췄다 놓으면 0) */
+  const moved=cur-o.h0; /* 위로 + */
+  let i=hs.reduce((k,h,j)=>Math.abs(h-cur)<Math.abs(hs[k]-cur)?j:k,0);
+  const up=v<-0.35||v<=0.35&&moved>36,down=v>0.35||v>=-0.35&&moved<-36;
+  if(up){const j=hs.findIndex(h=>h>cur+8);const k=hs.findIndex(h=>h>o.h0+8);i=v<-0.35?(j<0?2:j):Math.max(i,k<0?2:k)}
+  else if(down){let j=-1,k=-1;hs.forEach((h,x)=>{if(h<cur-8)j=x;if(h<o.h0-8)k=x});i=v>0.35?(j<0?0:j):Math.min(i,k<0?0:k)}
   setSheet(order[i]);peekBack=false}
- function cancel(e){if(!d||e.pointerId!==d.id)return;d=null;sheetEl.style.transition='';$('.fabs')&&($('.fabs').style.transition='');setSheet(sheetState)}
+ /* 손가락·펜: 손잡이 등 (터치 스크롤이 없는 곳이라 포인터 이벤트로 충분) */
+ function start(e,tap){if(!can()||d||e.pointerType==='mouse'&&e.button!==0)return;begin(e.clientY,tap,e.pointerId)}
+ addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(follow(e.clientY)&&!d.cap){d.cap=1;try{e.target.setPointerCapture(e.pointerId)}catch(_){}}},{passive:true});
+ addEventListener('pointerup',e=>{if(d&&e.pointerId===d.id)finish()});
+ addEventListener('pointercancel',e=>{if(!d||e.pointerId!==d.id)return;if(d.moved){finish();return}d=null;freeze(false)});
  grab.addEventListener('pointerdown',e=>start(e,()=>sheetState==='mid'?'full':'mid'));
  /* 접힌 한 줄: 누르거나 위로 끌면 펼침 (같이 가요 버튼은 그 화면을 바로 엶) */
  $('#peek').addEventListener('pointerdown',e=>{if(e.target.closest('[data-pk]'))return;start(e,()=>'mid')});
- body.addEventListener('pointerdown',e=>{if(!e.target.closest('.lhead')||e.target.closest('button,a,input,select'))return;start(e,()=>sheetState==='mini'?'mid':null)});
- addEventListener('pointermove',move,{passive:true});addEventListener('pointerup',end);addEventListener('pointercancel',cancel);
+ /* 목록 머리, 가게·출발지 화면 맨 위 줄(← 목록 ×)의 빈 곳도 손잡이처럼 */
+ body.addEventListener('pointerdown',e=>{if(!e.target.closest('.lhead,.dtop')||e.target.closest('button,a,input,select,textarea,.seg'))return;start(e,()=>sheetState==='mini'?'mid':null)});
+ /* 목록 내용 끌기 (터치 이벤트: 스크롤과 나눠 씀)
+    - 중간 높이: 위로 끌면 시트가 먼저 펼쳐짐, 맨 위에서 아래로 끌면 내려감
+    - 크게 펼친 상태: 평소처럼 스크롤, 맨 위에서 아래로 끌 때만 시트가 내려감 */
+ let tc=null;
+ const hScrollIn=el=>{for(;el&&el!==body;el=el.parentElement){if(el.scrollWidth>el.clientWidth+2){const s=getComputedStyle(el).overflowX;if(s==='auto'||s==='scroll')return true}}return false};
+ body.addEventListener('touchstart',e=>{tc=null;if(!can()||d||picking||KB.open||e.touches.length!==1||sheetState==='mini')return;
+  const g=e.target;if(g.closest&&g.closest('.lhead,.dtop,input,textarea,select,[contenteditable="true"],[draggable="true"],.seg')||hScrollIn(g))return;
+  const t=e.touches[0];tc={x:t.clientX,y:t.clientY,st:body.scrollTop}},{passive:true});
+ body.addEventListener('touchmove',e=>{if(!tc)return;const t=e.touches[0];
+  if(e.touches.length!==1){if(d&&d.id==='t')finish();tc=null;return}
+  if(!d){const dx=t.clientX-tc.x,dy=t.clientY-tc.y;if(Math.abs(dx)<6&&Math.abs(dy)<6)return;
+   const vert=Math.abs(dy)>Math.abs(dx)*1.2,top=body.scrollTop<=0&&tc.st<=0;
+   const take=vert&&e.cancelable&&(dy<0?sheetState==='mid':top);
+   if(!take){tc=null;return}
+   begin(tc.y,null,'t')}
+  if(d.id!=='t'){tc=null;return}
+  e.preventDefault();follow(t.clientY)},{passive:false});
+ const tEnd=()=>{if(!tc)return;tc=null;if(d&&d.id==='t')finish()};
+ body.addEventListener('touchend',tEnd);body.addEventListener('touchcancel',tEnd);
 }
 addEventListener('resize',()=>{if(!isDesk()){document.body.classList.add('kbmv');clearTimeout(window.__kbmv);window.__kbmv=setTimeout(()=>document.body.classList.remove('kbmv'),450)}setSheet(sheetState)});
 /* 휴대폰 접힌 한 줄 내용: 지금 화면 제목(예: 16곳 · 차로 가까운 순) + 오늘 점심 모임 + 펼치기 버튼 */
@@ -7512,6 +7545,9 @@ function bugAdminClick(e){
    새 기능을 올릴 때마다 맨 위에 항목을 추가하세요 (d: 날짜, 쉬운 말로 화면 중심으로). 개발 용어는 쓰지 않아요.
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
+ {d:'2026-12-20',t:'아래 창 올리기가 쉬워졌어요',i:[
+  '휴대폰에서 가게를 누르면 뜨는 아래 창을 조금만 위로 쓸어도 크게 펼쳐지고, 조금만 내려도 작아져요. 손잡이뿐 아니라 맨 위 줄이나 내용을 끌어도 돼요.'
+ ]},
  {d:'2026-12-20',t:'피드 안내가 간단해졌어요',i:[
   '로그인 전에 아래 \'피드\'를 누르면 창이 열리지 않고 \'로그인이 필요해요\' 안내만 떠요.'
  ]},
