@@ -1574,6 +1574,58 @@ a.mtp{color:inherit;text-decoration:none}
 .pwck.ok i::after{content:"";width:6px;height:3px;border:solid #fff;border-width:0 0 1.6px 1.6px;transform:translateY(-1px) rotate(-45deg)}
 .gmsg:not(.ok):not(:empty){animation:shake .38s cubic-bezier(.36,.07,.19,.97)}
 @keyframes shake{20%,80%{transform:translateX(-2px)}35%,65%{transform:translateX(4px)}50%{transform:translateX(-4px)}}
+/* ===== 움직임 2차 (2026-12-19 "좀 더 적극적으로") ===== */
+/* 미끄러지는 선택 알약: 우리 회사/전체 지도, 로그인/회원가입 */
+.hasseg{position:relative}
+.hasseg>button{position:relative;z-index:1}
+.hasseg>button.on{background:transparent!important;box-shadow:none!important}
+.segp{position:absolute;left:0;top:0;z-index:0;pointer-events:none;transition:transform .36s cubic-bezier(.3,1.25,.5,1),width .36s cubic-bezier(.3,1.25,.5,1)}
+.gmsw .segp{background:var(--ink);border-radius:99px}
+.gtabs .segp{background:#fff;border-radius:9px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.gmsw button,.gtabs button{transition:color .25s}
+/* 지도 보기 바꿀 때 누른 자리에서 동그랗게 퍼지는 전환 */
+::view-transition-old(root){animation:none}
+::view-transition-new(root){animation:vtReveal .6s cubic-bezier(.4,0,.2,1)}
+@keyframes vtReveal{from{clip-path:circle(0 at var(--vx,50%) var(--vy,50%))}to{clip-path:circle(150% at var(--vx,50%) var(--vy,50%))}}
+/* 가입 단계 표시: 점과 선이 이어져 차오름 */
+.gsteps{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin:4px 0 14px}
+.gsteps .gsl{position:absolute;left:16.66%;right:16.66%;top:13px;height:2px;background:#ebe6de;border-radius:1px}
+.gsteps .gsl b{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:1px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.gsteps span{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:#a49c90}
+.gsteps em{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12.5px;font-weight:800;background:#fff;border:2px solid #ebe6de;color:#a49c90;transition:background .3s .3s,border-color .3s .3s,color .3s .3s,transform .3s .3s}
+.gsteps .done em{background:var(--accent);border-color:var(--accent);color:#fff}
+.gsteps .cur{color:var(--ink)}.gsteps .cur em{border-color:var(--accent);color:var(--accent);transform:scale(1.08);box-shadow:0 0 0 4px rgba(255,66,8,.12)}
+/* 길게 눌러 바로 삭제 + 한 번 눌러 둔 삭제 버튼은 남은 시간이 줄어듦 */
+.hold{position:relative;overflow:hidden;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.hold.holding::before{content:"";position:absolute;inset:0;background:rgba(229,72,77,.22);transform-origin:left;animation:holdFill .7s linear forwards;pointer-events:none}
+.hold.danger.holding::before{background:rgba(255,255,255,.3)}
+@keyframes holdFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.own button.danger,.rvown button.danger,.lb .lbbtns .danger{position:relative;overflow:hidden}
+.own button.danger::after,.rvown button.danger::after,.lb .lbbtns .danger::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.55);transform-origin:left;animation:armDrain 4s linear forwards}
+@keyframes armDrain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+/* 알림: 왼쪽으로 밀어서 지우기 */
+.nsw{position:relative;overflow:hidden}
+.nsw .nbg{position:absolute;inset:0;background:#e5484d;color:#fff;display:flex;align-items:center;justify-content:flex-end;padding-right:22px;font-weight:800;font-size:14px;gap:6px}
+.nsw .nbg svg{transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+.nsw.far .nbg svg{transform:scale(1.25)}
+.nsw .nrow{position:relative;background:#fff;touch-action:pan-y}
+.nsw.gone{transition:height .28s ease .18s,opacity .2s .18s}
+/* 사진 고르면 앞에서부터 하나씩 겹쳐 쌓이듯 들어옴 */
+.cmpph>span.phin{animation:phIn .42s cubic-bezier(.3,1.3,.5,1) both}
+@keyframes phIn{from{opacity:0;transform:translateX(-46px) scale(.6) rotate(-8deg)}}
+.cmpsec label small.bump{display:inline-block;animation:bump .35s}
+@keyframes bump{40%{transform:scale(1.35);color:var(--accent)}}
+/* 위에 덮이는 화면: 끝에서 더 당기면 고무줄처럼 늘었다 돌아옴 */
+.pgbody{overscroll-behavior:none}
+.pghead,.pgfoot{position:relative;z-index:3}
+/* 알림 숫자가 바뀌면 톡 튐 */
+.nv em.bump{animation:bump .4s}
+/* 알림 메시지(토스트)가 위로 튀어 오름 */
+.toast{transform:translate(-50%,-20px) scale(.94);transition:opacity .2s,transform .45s cubic-bezier(.3,1.45,.5,1)}
+.toast.show{transform:translate(-50%,0) scale(1)}
+/* 아래 탭을 바꾸면 새 아이콘이 톡 튐 */
+.nv.jump svg,.nv.jump .avi{animation:navJump .42s cubic-bezier(.3,1.5,.5,1)}
+@keyframes navJump{from{transform:scale(.7)}}
 </style>
 </head>
 <body>
@@ -4382,6 +4434,31 @@ let gateView='login',gateMsg='',gateOk=false,gateBusy=false,gateMail='',gatePw='
 /* 가입 방식: 'co' 회사 메일 인증 / 'pers' 개인 메일 + 관리자 승인. 인증 메일 다시 보내기 대기(verNext), 내 비밀번호 정하기 칸(gateNewPw) */
 let gateWay='',verNext=0,verT=0,gateNewPw='';
 const gate=$('#gate'),gbody=$('#gbody');
+/* 가입 단계 표시(가입 → 메일 인증/승인 요청 → 팀 정하기)와 로그인/회원가입 알약: 가입 창을 다시 그릴 때마다 붙임 */
+let gStepLast=0;
+function gStep(){const v=gateView;if(v==='signup'&&gateWay)return 1;if(v==='verify')return 2;if(v==='join'&&cloud&&cloud.req!==undefined&&!(cloud.req&&cloud.req.st==='wait'))return 2;if(v==='team')return 3;return 0}
+new MutationObserver(()=>{
+ segPill(gbody.querySelector('.gtabs'),'gt');requestAnimationFrame(()=>segPill(gbody.querySelector('.gtabs'),'gt'));
+ const st=gStep();if(!st||gbody.querySelector('.gsteps')){if(!st)gStepLast=0;return}
+ const per=gateView==='join'||gateWay==='pers',L=['가입',per?'승인 요청':gateView==='team'&&!gateWay?'본인 확인':'메일 인증','팀 정하기'];
+ const OK='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
+ const prev=gStepLast&&gStepLast<st?gStepLast:st;gStepLast=st;
+ const el=document.createElement('div');el.className='gsteps';el.setAttribute('aria-label',`${st}단계 / 3단계: ${L[st-1]}`);
+ el.innerHTML=`<i class="gsl"><b style="width:${(prev-1)*50}%"></b></i>`+L.map((l,i)=>`<span class="${i+1<st?'done':i+1===st?'cur':''}"><em>${i+1<st?OK:i+1}</em>${l}</span>`).join('');
+ const after=gbody.querySelector('.wayhd')||gbody.querySelector('.gtabs');if(after)after.after(el);else gbody.prepend(el);
+ if(prev!==st)requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=el.querySelector('.gsl b');if(b)b.style.width=(st-1)*50+'%'}));
+}).observe(gbody,{childList:true});
+/* 미끄러지는 선택 알약: 버튼 묶음(box)에서 .on 버튼 뒤로 알약 하나가 옮겨 다님. 다시 그려도 이전 자리(key로 기억)에서 출발 */
+var segMem={};
+function segPill(box,key){
+ if(!box)return;const on=box.querySelector(':scope>button.on');if(!on||!on.offsetWidth)return;
+ let p=box.querySelector(':scope>.segp');const fresh=!p;
+ if(fresh){p=document.createElement('i');p.className='segp';box.prepend(p);box.classList.add('hasseg')}
+ const x=on.offsetLeft,w=on.offsetWidth,prev=segMem[key];
+ p.style.top=on.offsetTop+'px';p.style.height=on.offsetHeight+'px';
+ if(fresh){p.style.transition='none';p.style.width=(prev?prev.w:w)+'px';p.style.transform=`translateX(${prev?prev.x:x}px)`;void p.offsetWidth;p.style.transition=''}
+ p.style.width=w+'px';p.style.transform=`translateX(${x}px)`;segMem[key]={x,w};
+}
 function authErr(e){
  const c=(e&&e.code)||'';
  if(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c))return '메일 또는 비밀번호가 맞지 않아요';
@@ -5250,8 +5327,14 @@ function gmPaint(){
  sw.hidden=!show;document.body.classList.toggle('hasgm',show);
  if(GM&&show&&gmState==='on'&&!gmFull)gmLoad(true);
  sw.querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.gm==='1')===GM));
+ segPill(sw,'gm');
 }
-document.addEventListener('click',e=>{const b=e.target.closest('#gmSw [data-gm]');if(b)setGM(b.dataset.gm==='1')});
+/* 우리 회사 ↔ 전체 지도: 누른 자리에서 새 지도가 동그랗게 퍼지며 바뀜 (지원하는 브라우저만, 아니면 바로 바뀜) */
+document.addEventListener('click',e=>{const b=e.target.closest('#gmSw [data-gm]');if(!b)return;const on=b.dataset.gm==='1';
+ if(on===GM||!gmOk()&&on||!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches)return setGM(on);
+ const r=b.getBoundingClientRect(),de=document.documentElement;de.style.setProperty('--vx',(r.left+r.width/2)+'px');de.style.setProperty('--vy',(r.top+r.height/2)+'px');
+ try{document.startViewTransition(()=>setGM(on))}catch(err){setGM(on)}});
+addEventListener('resize',()=>{segPill($('#gmSw'),'gm');segPill(document.querySelector('#gbody .gtabs'),'gt')});
 
 /* 공개 범위: all=전체(모든 회사), co=회사 안(같은 회사만), me=나만 보기(쓴 사람만. 운영자·관리자도 못 봄)
  규칙(firestore.rules canSee)이 '쿼리 조건만 보고' 허락하므로, 목록을 불러올 때는 항상
@@ -5789,7 +5872,7 @@ function drawPage(top){
  /* 옆으로 넘겨 보던 사진 위치도 보존 (좋아요·댓글로 다시 그려도 첫 장으로 안 돌아가게) */
  const hs=hsSave(pageEl);
  /* 움직임: 다시 그리기 전 상태 (빈 틀이었는지, 어느 탭이었는지, 어느 화면이었는지) */
- const fx0={sk:!!pageEl.querySelector('.pgbody .skel'),name:pgDrawn,tab:ftabOn(pageEl)};pgDrawn=pg.name;
+ const fx0={sk:!!pageEl.querySelector('.pgbody .skel'),name:pgDrawn,tab:ftabOn(pageEl),ph:new Set([...pageEl.querySelectorAll('.cmpph>span img')].map(i=>i.getAttribute('src')))};pgDrawn=pg.name;
  const title=typeof P.title==='function'?P.title():P.title;
  /* 손님은 피드·후기·프로필 대신 '로그인하면 볼 수 있어요' */
  if(P.lock&&!canRead()){pageEl.innerHTML=`<header class="pghead"><button class="pgback" data-pg="back" aria-label="뒤로">${IC.back}</button><h1>${typeof P.lock==='string'?P.lock:title}</h1><div class="pgacts"></div><button class="xb" data-pg="x" aria-label="닫기">${IC_X}</button></header><div class="pgbody">${lockHTML(P.lockWhat)}</div>`;return}
@@ -5813,6 +5896,9 @@ function pageFx(f,nb){
   t.classList.add('slid');t.append(bar);requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transform=`translateX(${nt.x}px)`}));
   setTimeout(()=>{bar.remove();t.classList.remove('slid')},340);nb.classList.add('skin');
  }else if((same&&f.sk&&!nb.querySelector('.skel'))||(f.name&&!same))nb.classList.add('skin');
+ /* 새로 고른 사진: 하나씩 겹치며 쌓이듯 들어오고, 장수 숫자가 톡 튐 */
+ if(same){let k=0;pageEl.querySelectorAll('.cmpph>span').forEach(sp=>{const im=sp.querySelector('img');if(im&&!f.ph.has(im.getAttribute('src'))){sp.classList.add('phin');sp.style.animationDelay=(k++*70)+'ms'}});
+  if(k){const c=pageEl.querySelector('.cmpsec label small');if(c)c.classList.add('bump')}}
  if(likeFxAt&&Date.now()-likeFxAt.t<350)pageEl.querySelectorAll(`[data-rlike="${CSS.escape(likeFxAt.rid)}"]`).forEach(b=>{b.classList.add('pop');b.style.setProperty('--pd',-(Date.now()-likeFxAt.t)+'ms')});
 }
 /* 좋아요 누를 때 하트 주변으로 퍼지는 작은 조각 (화면을 다시 그려도 끊기지 않게 화면 맨 위에 따로 띄움) */
@@ -5824,6 +5910,48 @@ function likeFx(btn,rid){
  w.innerHTML='<b></b>'+Array.from({length:8},(_,i)=>`<i style="--a:${i*45+22}deg;--c:${C[i%C.length]}"></i>`).join('');
  document.body.append(w);setTimeout(()=>w.remove(),700);
 }
+/* 길게 눌러 바로 삭제: 삭제 버튼을 0.7초 누르고 있으면 버튼이 차오르고 '한 번 더 누르기' 없이 삭제 (짧게 누르면 예전처럼 한 번 더 눌러 확인) */
+const HOLD_SEL='[data-rvdel],[data-act="delplace"],[data-mact="del"],[data-mact="adel"],[data-lb="del"]';
+let holdT=0,holdB=null,holdDone=0;
+function holdSel(b){for(const a of ['rvdel','act','mact','lb'])if(b.dataset[a]!=null)return `[data-${a}="${CSS.escape(b.dataset[a])}"]`;return ''}
+function holdStop(){clearTimeout(holdT);if(holdB)holdB.classList.remove('holding');holdB=null}
+document.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest(HOLD_SEL);if(b)b.classList.add('hold')},{passive:true});
+document.addEventListener('pointerdown',e=>{const b=e.target.closest(HOLD_SEL);if(!b||b.disabled||e.button>0)return;holdStop();b.classList.add('hold');void b.offsetWidth;b.classList.add('holding');holdB=b;
+ holdT=setTimeout(()=>{const sel=holdSel(b);holdStop();holdDone=Date.now();if(navigator.vibrate)try{navigator.vibrate(15)}catch(err){}
+  const armed=!!delArm;b.click();if(armed)return;
+  requestAnimationFrame(()=>{const nb=document.querySelector(sel);if(nb&&!nb.disabled&&delArm)nb.click()})},700)},{passive:true});
+['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,e=>{if(holdB&&(t!=='pointerleave'||e.target===holdB))holdStop()},true));
+document.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-holdDone<600&&e.target.closest&&e.target.closest(HOLD_SEL)){e.stopImmediatePropagation();e.preventDefault()}},true);
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest(HOLD_SEL))e.preventDefault()});
+/* 알림: 왼쪽으로 밀면 빨간 '지우기'가 드러나고, 40% 넘게 밀면 그 알림을 지움 (받은 사람은 지울 수 있음: firestore.rules notifs delete) */
+let nsw=null,nswEat=0;
+pageEl.addEventListener('touchstart',e=>{const w=e.target.closest('.nsw');if(!w||e.target.closest('button')||e.touches.length>1)return;const t=e.touches[0];nsw={w,r:w.querySelector('.nrow'),x:t.clientX,y:t.clientY,dx:0,lock:null}},{passive:true});
+pageEl.addEventListener('touchmove',e=>{if(!nsw)return;const t=e.touches[0],dx=t.clientX-nsw.x,dy=t.clientY-nsw.y;
+ if(nsw.lock===null){if(Math.abs(dx)+Math.abs(dy)<8)return;nsw.lock=Math.abs(dx)>Math.abs(dy)*1.2&&dx<0?'x':'y'}
+ if(nsw.lock!=='x')return;nsw.dx=Math.min(0,dx);nsw.r.style.transition='none';nsw.r.style.transform=`translateX(${nsw.dx}px)`;nsw.w.classList.toggle('far',-nsw.dx>nsw.w.offsetWidth*.4)},{passive:true});
+pageEl.addEventListener('touchend',()=>{if(!nsw)return;const {w,r,dx,lock}=nsw;nsw=null;if(lock!=='x')return;nswEat=Date.now();
+ r.style.transition='transform .3s cubic-bezier(.2,.8,.2,1)';
+ if(-dx>w.offsetWidth*.4){r.style.transform='translateX(-100%)';w.style.height=w.offsetHeight+'px';void w.offsetHeight;w.classList.add('gone');w.style.height='0px';w.style.opacity='0';
+  const id=w.dataset.nid;setTimeout(()=>{notifs=notifs.filter(n=>n.id!==id);navPaint();if(cloud&&member()){const {db,fs}=cloud;fs.deleteDoc(fs.doc(db,'notifs',id)).catch(err=>{console.warn(err);toast('알림을 지우지 못했어요')})}pageRefresh('notifs')},460)}
+ else{r.style.transform='';w.classList.remove('far')}});
+pageEl.addEventListener('click',e=>{if(Date.now()-nswEat<400&&e.target.closest('.nsw')){e.stopImmediatePropagation();e.preventDefault()}},true);
+/* 위에 덮이는 화면 끝에서 더 당기면 고무줄처럼 늘었다가 튕겨 돌아옴 (위·아래 끝 모두) */
+let rub=null;
+pageEl.addEventListener('touchstart',e=>{const sc=e.target.closest('.pgbody');if(!sc||e.touches.length>1||e.target.closest('textarea,input,select,.hsc'))return;rub={sc,y:e.touches[0].clientY,x:e.touches[0].clientX,base:null,d:0,lock:null}},{passive:true});
+pageEl.addEventListener('touchmove',e=>{if(!rub)return;const t=e.touches[0],sc=rub.sc,dy=t.clientY-rub.y;
+ if(rub.lock===null){if(Math.abs(t.clientX-rub.x)+Math.abs(dy)<6)return;rub.lock=Math.abs(dy)>Math.abs(t.clientX-rub.x)?'y':'x'}
+ if(rub.lock!=='y')return;
+ const top=sc.scrollTop<=0,bot=sc.scrollTop+sc.clientHeight>=sc.scrollHeight-1;
+ if(rub.base===null){if((top&&dy>0)||(bot&&dy<0))rub.base=t.clientY;else return}
+ let p=t.clientY-rub.base;if((top&&p<0&&!bot)||(bot&&p>0&&!top)){rub.base=null;p=0}
+ const H=140,d=Math.sign(p)*H*(1-1/(Math.abs(p)*.5/H+1));rub.d=d;sc.style.transition='none';sc.style.transform=d?`translateY(${d}px)`:''},{passive:true});
+pageEl.addEventListener('touchend',()=>{if(!rub)return;const {sc,d}=rub;rub=null;if(!d)return;sc.style.transition='transform .5s cubic-bezier(.25,1.6,.45,1)';sc.style.transform='';setTimeout(()=>{sc.style.transition=''},520)});
+pageEl.addEventListener('touchcancel',()=>{if(rub){rub.sc.style.transform='';rub=null}});
+/* 아래 탭: 다른 칸으로 옮기면 새 아이콘이 톡 튀고, 알림·메시지 숫자가 늘면 숫자가 튐 */
+let navMem=null;
+new MutationObserver(()=>{const on=navEl.querySelector('.nv.on'),k=on&&on.dataset.nav,bd={};navEl.querySelectorAll('.nv').forEach(b=>{const em=b.querySelector('em');bd[b.dataset.nav]=em?parseInt(em.textContent)||99:0});
+ if(navMem){if(on&&k!==navMem.k)on.classList.add('jump');navEl.querySelectorAll('.nv').forEach(b=>{if(bd[b.dataset.nav]>(navMem.bd[b.dataset.nav]||0)){const em=b.querySelector('em');if(em)em.classList.add('bump')}})}
+ navMem={k,bd}}).observe(navEl,{childList:true});
 let prT=0;
 /* 데이터가 바뀌면 열린 화면을 다시 그림 (글 쓰는 중인 화면은 건드리지 않음) */
 function pageRefresh(why){
@@ -5875,7 +6003,7 @@ pageEl.addEventListener('click',e=>{
  pageEl.addEventListener('pointerup',e=>{const c=e.target.closest('.cars>.car');if(!c||!down||e.pointerType==='mouse'&&e.button!==0)return;
   if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>10||Math.abs(c.parentNode.scrollLeft-down.sl)>4){down=null;return}
   down=null;const now=Date.now();
-  if(lastEl===c&&now-lastTap<320){lastTap=0;lastEl=null;clearTimeout(tapT);const id=c.dataset.rid,r=allRev(id);if(r&&!(cloud&&r.likes.includes(cloud.uid)))likeReview(id);const h=document.createElement('i');h.className='burst';h.innerHTML=IC_HEART;c.appendChild(h);setTimeout(()=>h.remove(),900)}
+  if(lastEl===c&&now-lastTap<320){lastTap=0;lastEl=null;clearTimeout(tapT);const id=c.dataset.rid,r=allRev(id);if(r&&!(cloud&&r.likes.includes(cloud.uid)))likeReview(id,pageEl.querySelector(`.acts2 [data-rlike="${CSS.escape(id)}"]`));const h=document.createElement('i');h.className='burst';h.innerHTML=IC_HEART;c.appendChild(h);setTimeout(()=>h.remove(),900)}
   else{lastTap=now;lastEl=c;clearTimeout(tapT);tapT=setTimeout(()=>{lastEl=null;if(c.isConnected)openCarView(c)},320)}});
 }
 function goPlace(pid,co){
@@ -6419,7 +6547,7 @@ PAGES.notifs={title:'알림',
   const ic={follow:'#3a7bf0',comment:'#12a05a',like:'#ff3040',clike:'#ff3040',meet:'#ff8a00',meetx:'#8a8f98'};
   let lastDay='';
   return setL+`<div class="nlist">${notifs.map(n=>{const day=Date.now()-n.ts<864e5?'오늘':Date.now()-n.ts<7*864e5?'이번 주':'이전 활동';const h=day!==lastDay?`<h4>${day}</h4>`:'';lastDay=day;
-   return h+`<div class="nrow ${n.read?'':'unread'}" ${/^meet/.test(n.k)?`data-page="meet" data-arg="${esc(n.rid||'')}"`:n.rid&&n.k!=='follow'?`data-post="${esc(n.rid)}"`:`data-user="${esc(n.from)}"`}><span class="nav2">${avHTML(n.from,44,n.n)}<i style="background:${ic[n.k]||'#999'}"></i></span><p><b>${esc(nameOf(n.from,n.n))}</b>${txt[n.k]||''}${n.k==='comment'||/^meet/.test(n.k)?esc(n.t):''}<small> ${esc(fmtWhen(n.ts))}</small></p>${n.k==='follow'&&n.from!==cloud.uid?`<button class="pill sm ${following.has(n.from)?'ghost':''}" data-follow="${esc(n.from)}">${following.has(n.from)?'팔로잉':'맞팔로우'}</button>`:''}</div>`}).join('')}</div>`;
+   return h+`<div class="nsw" data-nid="${esc(n.id)}"><div class="nbg" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>지우기</div><div class="nrow ${n.read?'':'unread'}" ${/^meet/.test(n.k)?`data-page="meet" data-arg="${esc(n.rid||'')}"`:n.rid&&n.k!=='follow'?`data-post="${esc(n.rid)}"`:`data-user="${esc(n.from)}"`}><span class="nav2">${avHTML(n.from,44,n.n)}<i style="background:${ic[n.k]||'#999'}"></i></span><p><b>${esc(nameOf(n.from,n.n))}</b>${txt[n.k]||''}${n.k==='comment'||/^meet/.test(n.k)?esc(n.t):''}<small> ${esc(fmtWhen(n.ts))}</small></p>${n.k==='follow'&&n.from!==cloud.uid?`<button class="pill sm ${following.has(n.from)?'ghost':''}" data-follow="${esc(n.from)}">${following.has(n.from)?'팔로잉':'맞팔로우'}</button>`:''}</div></div>`}).join('')}</div>`;
  }};
 
 /* ---------- 알림 설정 ---------- */
@@ -8271,6 +8399,7 @@ function bugAdminClick(e){
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
  {d:'2026-12-19',t:'출장 간 근무지 맛집도 볼 수 있어요',i:[
+  '알림은 왼쪽으로 밀면 지울 수 있어요. 후기·사진·가게 삭제 버튼은 길게 누르면 한 번에 지워지고, 가입할 때는 지금 몇 단계인지 위에 보여요. 우리 회사↔전체 지도를 바꾸면 누른 자리에서 새 지도가 동그랗게 퍼져요.',
   '화면이 바뀌고 불러올 때 더 부드러워졌어요. 불러오는 동안 글자 대신 화면 모양이 먼저 보이고, 위 탭 밑줄이 옆으로 미끄러지고, 좋아요를 누르면 하트 주변이 톡 터져요. 가입할 때 메일·비밀번호가 맞으면 바로 초록 체크가 떠요.',
   '점심 같이 가요에서 시간을 직접 고르는 창을 앱 주황색 시계로 바꿨어요. 시를 누르면 분으로 넘어가고, 오늘 지난 시간은 고를 수 없게 막았어요.',
   '화면 곳곳의 버튼·칩·카드 사이를 조금 더 띄웠어요. 붙어 있어 잘못 누르기 쉽던 곳이 한결 편해졌어요.',
