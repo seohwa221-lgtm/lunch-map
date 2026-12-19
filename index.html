@@ -4132,6 +4132,18 @@ function renderGate(){
    <div class="field"><span>증빙 사진 <small>(명함·사원증 등)</small></span><button class="locbtn ${gateCard.img?'set':''}" data-g="cardpick">${gateCard.img?'다른 사진으로 바꾸기':'사진 찍기 · 고르기'}</button>${gateCard.img?`<img class="cardpv" src="${esc(gateCard.img)}" alt="증빙 사진 미리보기">`:''}</div>${msg}
    <button class="btn pri" data-g="docard" ${gateBusy?'disabled':''}>승인 요청</button>${foot}`;return}
  if(gateView==='lkwait'){gbody.innerHTML='<p class="gsub">들어가는 중…</p>';return}
+ if(gateView==='lkpick'){
+  gbody.innerHTML=`<p class="gsub">어디에서 들어갈까요?</p>${msg}
+  <button class="btn pri" data-g="lkgo">이 컴퓨터에서 들어가기</button>
+  <button class="btn" data-g="lkqr">폰으로 들어가기 (QR 코드)</button>
+  <p class="gsub" style="margin-top:12px">폰으로 쓰려면 [폰으로 들어가기]를 누르고 폰 카메라로 QR 코드를 찍어 주세요. 이 링크는 PC와 폰 둘 다에서 쓸 수 있어요.</p>
+  <div class="glinks"><button data-g="lkcancel">취소</button><span></span></div>`;return}
+ if(gateView==='lkqr'){
+  gbody.innerHTML=`<p class="gsub">폰 카메라로 아래 QR 코드를 찍으면 폰에서 바로 들어가요.</p>
+  <div class="lqr">${lkQrSvg||'<small>QR 코드를 만드는 중…</small>'}</div>${msg}
+  <p class="gwarn">이 QR 코드는 내 계정에 들어가는 열쇠예요. 다른 사람에게 보여 주거나 사진으로 보내지 마세요.</p>
+  <button class="btn" data-g="lkgo">이 컴퓨터에서도 들어가기</button>
+  <div class="glinks"><button data-g="lkcancel">닫기</button><span></span></div>`;return}
  if(gateView==='lkconfirm'){
   gbody.innerHTML=`<p class="gsub">지금 <b>${esc(gateMail)}</b> 계정으로 로그인돼 있어요. 이 입장 링크로 들어가면 그 계정은 로그아웃돼요.</p>${msg}
   <button class="btn pri" data-g="lkgo">로그아웃하고 들어가기</button><div class="glinks"><button data-g="lkcancel">취소 (지금 계정 그대로)</button><span></span></div>`;return}
@@ -4268,6 +4280,7 @@ gate.addEventListener('click',async e=>{
  if(g==='wayco'||g==='waypers'){gateWay=g==='wayco'?'co':'pers';return setGate('signup')}
  if(g==='login'||g==='reset'){gateIntro=false;return setGate(g)}
  if(g==='lkgo')return lkEnter();
+ if(g==='lkqr')return lkQrMine();
  if(g==='lkcancel'){LK=null;LK_PEND=false;gateWant=false;gate.hidden=true;return}
  if(g==='logout'){gatePw='';au.signOut(auth).catch(console.error);return}
  /* 소속이 정해진 계정은 초대·명함·회사 등록 화면으로 갈 수 없음 (회사 메일 계정은 그 회사로 고정, 바꾸기는 운영자만) */
@@ -4354,7 +4367,17 @@ async function lkStart(){
  const u=auth.currentUser,em=u&&!u.isAnonymous&&u.email?u.email.toLowerCase():'';
  if(em&&em!==LK.e){gateMail=u.email;return setGate('lkconfirm')}
  if(em&&em===LK.e){LK=null;LK_PEND=false;gateWant=false;gate.hidden=true;checkAccess();return toast('이미 이 계정으로 들어와 있어요')}
+ /* 마우스로 쓰는 컴퓨터: 메일을 PC에서만 보는 사람이 많아, 여기서 들어갈지 폰으로 QR을 찍어 들어갈지 고르게 함 (입장 링크는 여러 번 쓸 수 있음) */
+ if(matchMedia('(pointer:fine)').matches&&!matchMedia('(pointer:coarse)').matches)return setGate('lkpick');
  lkEnter();
+}
+/* 입장 링크 QR (받은 사람 화면): 같은 링크를 폰으로 넘김 */
+let lkQrSvg='';
+async function lkQrMine(){
+ if(!LK)return;lkQrSvg='';setGate('lkqr');
+ try{const qr=(await loadQR())(0,'M');qr.addData(location.origin+location.pathname+'#lk='+lkEnc(LK.e+'\n'+LK.p));qr.make();
+  lkQrSvg=qr.createSvgTag({cellSize:4,margin:3,scalable:true}).replace('<svg ','<svg role="img" aria-label="폰 입장 QR 코드" ');if(gateView==='lkqr')renderGate()}
+ catch(e){console.error(e);if(gateView==='lkqr')setGate('lkqr','QR 코드를 만들지 못했어요. 인터넷 연결을 확인해 주세요')}
 }
 async function lkEnter(){
  const {au,auth,fs,db}=cloud,L=LK;if(!L)return;
@@ -7251,9 +7274,14 @@ async function fbMailMany(list){
  fbBusy='';drawPage(false);
  toast(`로그인 메일 ${ok}통을 보냈어요`+(stop==='quota'?' · 오늘 보낼 수 있는 수를 다 써서 멈췄어요. 내일 이어서 눌러 주세요':stop==='off'?' · 메일 링크 로그인이 꺼져 있어 보내지 못했어요':stop==='many'?' · 너무 빨리 보내서 멈췄어요. 잠시 후 이어서 눌러 주세요':''),6000);
 }
+/* 입장 링크 QR을 PNG 그림으로 (메일에 붙여 넣기·첨부용). 큰 칸·흰 여백 */
+function lkQrPng(url){return loadQR().then(q=>{const qr=q(0,'M');qr.addData(url);qr.make();const n=qr.getModuleCount(),c=8,m=4,sz=(n+m*2)*c;
+ const cv=document.createElement('canvas');cv.width=cv.height=sz;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,sz,sz);x.fillStyle='#000';
+ for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(qr.isDark(r,k))x.fillRect((k+m)*c,(r+m)*c,c,c);
+ return new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error('png')),'image/png'))})}
 /* 입장 링크 안내 메일: 관리자 본인 메일 프로그램으로 보냄(이 사이트는 메일을 보내지 않음). 한 사람은 [메일 쓰기](mailto), 여러 사람은 Word 편지 병합 */
 const LK_MAIL_SUBJ='[점심 맛집 지도] 입장 링크';
-const lkMailBody=url=>`안녕하세요.\n\n우리 회사 점심 맛집 지도에 들어올 수 있는 링크예요. 아래 링크를 열면 로그인 없이 바로 들어와요.\n\n${url}\n\n처음 입장은 받은 날부터 7일 안에 해 주세요. 이 링크는 본인 계정에 들어가는 열쇠라 다른 사람에게 보내지 말아 주세요. 설정에서 비밀번호를 정하면 그다음부터는 메일과 비밀번호로 로그인해요.`;
+const lkMailBody=url=>`안녕하세요.\n\n우리 회사 점심 맛집 지도에 들어올 수 있는 링크예요. 아래 링크를 열면 로그인 없이 바로 들어와요. PC에서 열면 폰으로 찍을 QR 코드도 나와요.\n\n${url}\n\n처음 입장은 받은 날부터 7일 안에 해 주세요. 이 링크는 본인 계정에 들어가는 열쇠라 다른 사람에게 보내지 말아 주세요. 설정에서 비밀번호를 정하면 그다음부터는 메일과 비밀번호로 로그인해요.`;
 function lkCsv(){
  const rows=(rosterList||[]).filter(r=>{const s=lkState(r),k=rkMap&&rkMap.get(r.em);return (s.k==='wait'||s.k==='in')&&k}).map(r=>[r.em,r.team||'',r.nm||'',lkUrl(r.em,rkMap.get(r.em).pw)]);
  if(!rows.length)return toast('쓸 수 있는 링크가 없어요');
@@ -7274,7 +7302,11 @@ function rosterClick(t){
   fbMailMany(fbTargets((rosterList||[]).map(r=>({r,s:lkState(r)})),joined));return true}
  if(t.closest('[data-lkmailtpl]')){copyText(LK_MAIL_SUBJ+'\n\n'+lkMailBody('«입장링크»')).then(ok=>toast(ok?'메일 제목과 본문을 복사했어요. Word에 붙여 넣으세요':'복사하지 못했어요'));return true}
  const lm=t.closest('[data-lkmail]');if(lm){const em=lm.dataset.lkmail,k=rkMap&&rkMap.get(em);if(!k)return toast('링크 정보를 아직 못 불러왔어요'),true;
-  location.href='mailto:'+encodeURIComponent(em).replace(/%40/g,'@')+'?subject='+encodeURIComponent(LK_MAIL_SUBJ)+'&body='+encodeURIComponent(lkMailBody(lkUrl(em,k.pw)));return true}
+  const url=lkUrl(em,k.pw),r=(rosterList||[]).find(x=>x.em===em)||{},png=lkQrPng(url);
+  const done=ok=>toast(ok?'QR 그림을 복사했어요. 열린 메일 본문에서 Ctrl+V로 붙여 넣으세요':'QR 그림을 내려받았어요. 메일에 첨부해 주세요',6000);
+  const dl=()=>png.then(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='입장QR_'+((r.team||'')+(r.nm?'_'+r.nm:'')||em.split('@')[0]).replace(/[\\/:*?"<>|\s]+/g,'_')+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800);done(false)}).catch(()=>toast('QR 그림을 만들지 못했어요'));
+  try{if(navigator.clipboard&&window.ClipboardItem)navigator.clipboard.write([new ClipboardItem({'image/png':png})]).then(()=>done(true),dl);else dl()}catch(e){dl()}
+  setTimeout(()=>{location.href='mailto:'+encodeURIComponent(em).replace(/%40/g,'@')+'?subject='+encodeURIComponent(LK_MAIL_SUBJ)+'&body='+encodeURIComponent(lkMailBody(url))},300);return true}
  const ex=t.closest('[data-lkext]');if(ex){const r=(rosterList||[]).find(x=>x.em===ex.dataset.lkext);if(!r||!r.uid)return true;ex.disabled=true;
   fs.updateDoc(fs.doc(db,'members',r.uid),{exp:fs.Timestamp.fromMillis(Date.now()+7*864e5),ts:Date.now()}).then(()=>{toast('7일 더 쓸 수 있게 했어요');return loadMembers()}).catch(err=>{console.error(err);ex.disabled=false;toast('바꾸지 못했어요')});return true}
  if(t.closest('[data-rlink]')){copyText(rosterLink()).then(ok=>toast(ok?'주소를 복사했어요. 등록한 사람들에게 메일·메신저로 보내 주세요':'복사하지 못했어요: '+rosterLink()));return true}
