@@ -1789,6 +1789,7 @@ function appOpenUrl(u){const x=appUrlOk(u);if(!x)return false;
  if(same){location.replace(x.href);setTimeout(()=>location.reload(),60)}else location.assign(x.href);return true}
 if(NATIVE){
  document.documentElement.classList.add('native');
+ try{sessionStorage.removeItem('retryN')}catch(e){}  /* 연결 끊김 화면(app/www/error.html)의 자동 재시도 횟수 초기화 */
  /* 안드로이드 WebView에는 공유 창(navigator.share)이 없어서 앱의 공유 기능으로 대신함 */
  if(!navigator.share)try{Object.defineProperty(navigator,'share',{configurable:true,value:d=>{const S=capPlug('Share');
   if(!S)return Promise.reject(new Error('share'));d=d||{};
