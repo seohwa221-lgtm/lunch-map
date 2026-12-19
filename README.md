@@ -196,7 +196,7 @@
 │     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/170">#170</a> 사진 원본 공개 범위대로 막기  <sub>12/19 01:24</sub>
 │
 ├─ <b>🤝 모임·메시지</b>  <sub>6</sub>
-│  ├─ 점심 같이 가요
+│  ├─ 같이 먹어요
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/115">#115</a> 점심 같이 먹을 사람 모으기  <sub>12/18 00:34</sub>
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/121">#121</a> 지난 모임 마이페이지로 · 장소 검색  <sub>12/18 01:07</sub>
 │  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/145">#145</a> 모집 글 버튼 아우모비오 색  <sub>12/18 10:26</sub>
