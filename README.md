@@ -205,9 +205,10 @@
 │     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/122">#122</a> 첫 대화방 '불러오는 중' 멈춤 수정  <sub>12/18 01:07</sub>
 │     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/124">#124</a> 이름·팀으로 동료 프로필 찾기  <sub>12/18 01:25</sub>
 │
-├─ <b>📱 안드로이드 앱</b>  <sub>1</sub>
+├─ <b>📱 안드로이드 앱</b>  <sub>2</sub>
 │  └─ 구글 플레이
-│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/217">#217</a> 앱 껍데기·자동 빌드·계정 삭제 안내  <sub>12/19 19:04</sub>
+│     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/217">#217</a> 앱 껍데기·자동 빌드·계정 삭제 안내  <sub>12/19 19:04</sub>
+│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/218">#218</a> 뒤로 버튼·끊김 자동 재연결  <sub>12/19 19:41</sub>
 │
 └─ <b>✨ 화면·문서</b>  <sub>44</sub>
    ├─ 화면 다듬기
