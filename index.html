@@ -2720,7 +2720,7 @@ function setViewSite(id){
  HQ=myHQ()||coHQ();buildPlaces();rebuildMarkers();applyHQ();render();vsPaint();
  if(typeof meetPaint==='function'){meetSig='';meetPaint()}
  fitNear(700);
- const v=viewSite();toast(v?v.name+' 주변 맛집을 보여 줘요':(hereSite()||mainSite()).name+'(으)로 돌아왔어요');
+ /* 바꾼 근무지는 지도 위 근무지 버튼에 바로 보이므로 알림은 띄우지 않음 (2026-12-19 서화님 요청) */
 }
 /* 이미 커서가 있는 검색창을 다시 눌러도 목록이 올라오게 */
 $('#q').addEventListener('click',()=>{if(sheetState==='mini'&&mobList()&&KB.open){document.body.classList.add('kbmv');setSheet('full');setTimeout(()=>document.body.classList.remove('kbmv'),450)}});
