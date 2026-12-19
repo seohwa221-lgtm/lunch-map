@@ -1304,7 +1304,7 @@ body.kb .upd{display:none!important}
 .mtbar:not(.fd){margin-bottom:12px}
 @media(max-width:859px){body.picking .upd{bottom:calc(env(safe-area-inset-bottom) + 12px)}body:has(#page:not([hidden]) .pgfoot) .upd{bottom:calc(var(--tabH) + 80px)}}
 @media(min-width:860px){.upd{bottom:24px}}
-/* 점심 같이 가요 */
+/* 같이 먹어요 (점심 모임) */
 .mtbar,.mtrow{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;margin:8px 0 2px;border-radius:12px;background:var(--soft);color:var(--ink);font-size:13.5px;text-align:left}
 .mtbar span,.mtrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mtbar b,.mtrow b{font-weight:800}
@@ -3088,7 +3088,7 @@ function ksCatPlan(q){
  return null;
 }
 /* 카카오에서 회사 근처 음식점·카페를 이름(또는 업종)으로 찾기. 같은 검색어는 다시 부르지 않음(무료 한도 절약).
- 상단 검색창과 '점심 같이 가요' 장소 검색이 같이 씀. 결과는 메모리에만 둠 (카카오 정책) */
+ 상단 검색창과 '같이 먹어요' 장소 검색이 같이 씀. 결과는 메모리에만 둠 (카카오 정책) */
 const ksWait=new Map();
 function kakaoFind(q){
  const key=q;
@@ -4254,7 +4254,7 @@ const order=['mini','mid','full'],grab=$('#grab');
  addEventListener('pointerup',e=>{if(d&&e.pointerId===d.id)finish()});
  addEventListener('pointercancel',e=>{if(!d||e.pointerId!==d.id)return;if(d.moved){finish();return}d=null;freeze(false)});
  grab.addEventListener('pointerdown',e=>start(e,()=>sheetState==='mid'?'full':'mid'));
- /* 접힌 한 줄: 누르거나 위로 끌면 펼침 (같이 가요 버튼은 그 화면을 바로 엶) */
+ /* 접힌 한 줄: 누르거나 위로 끌면 펼침 (같이 먹어요 버튼은 그 화면을 바로 엶) */
  $('#peek').addEventListener('pointerdown',e=>{if(e.target.closest('[data-pk]'))return;start(e,()=>'mid')});
  /* 목록 머리, 가게·출발지 화면 맨 위 줄(← 목록 ×)의 빈 곳도 손잡이처럼 */
  body.addEventListener('pointerdown',e=>{if(!e.target.closest('.lhead,.dtop')||e.target.closest('button,a,input,select,textarea,.seg'))return;start(e,()=>sheetState==='mini'?'mid':null)});
@@ -4281,14 +4281,14 @@ const order=['mini','mid','full'],grab=$('#grab');
 addEventListener('resize',()=>{if(!isDesk()){document.body.classList.add('kbmv');clearTimeout(window.__kbmv);window.__kbmv=setTimeout(()=>document.body.classList.remove('kbmv'),450)}setSheet(sheetState)});
 /* 휴대폰 접힌 한 줄 내용: 지금 화면 제목(예: 16곳 · 차로 가까운 순) + 오늘 점심 모임.
  검정 [펼치기]/[목록 보기] 버튼은 뺌(2026-12-19 사용자 요청): 손잡이를 끌거나 이 줄을 누르면 펼쳐짐 */
-/* 휴대폰 지도 위 '같이 가요' 버튼: 오늘 모집 중인 점심 모임이 있을 때만 */
+/* 휴대폰 지도 위 '같이 먹어요' 버튼: 오늘 모집 중인 점심 모임이 있을 때만 */
 function paintMtFab(){const b=$('#mtFab');if(!b)return;/* 지금은 안 씀: 모임은 가게 창 맨 위에서 */let n=0;try{if(!GM&&member()&&inCo())n=meetsLive().length}catch(_){}
- b.classList.toggle('show',n>0);b.innerHTML=n?IC_MEET+'같이 가요 '+n:''}
+ b.classList.toggle('show',n>0);b.innerHTML=n?IC_MEET+'같이 먹어요 '+n:''}
 function paintPeek(){paintMtFab();
  const el=$('#peek');if(!el||isDesk())return;
  const h=body.querySelector('h2'),t=(view==='detail'&&selected&&selected.name)||(h&&h.textContent.trim())||'목록';
  let ml=[];try{if(view==='list'&&!GM&&member()&&inCo())ml=meetsLive()}catch(_){}
- el.innerHTML=`<span class="pkt">${esc(t)}</span>${ml.length?`<button type="button" class="pkm" data-pk="meet">${IC_MEET}같이 가요 ${ml.length}</button>`:''}`;
+ el.innerHTML=`<span class="pkt">${esc(t)}</span>${ml.length?`<button type="button" class="pkm" data-pk="meet">${IC_MEET}같이 먹어요 ${ml.length}</button>`:''}`;
 }
 new MutationObserver(()=>{if(sheetState==='mini')paintPeek()}).observe(body,{childList:true});
 $('#peek').addEventListener('click',e=>{if(e.target.closest('[data-pk="meet"]'))return openMeet()});
@@ -6558,7 +6558,7 @@ PAGES.notiset={title:'알림 설정',
   const np=myNp(),sw=(k,lab,sub)=>`<div class="srow"><span class="sl">${lab}${sub?`<small>${sub}</small>`:''}</span><button class="sw ${np[k]===false?'':'on'}" data-nact="${k}" aria-label="${lab}"></button></div>`;
   return `<div class="set">
   <h4 class="sgh">이런 알림 받기</h4>
-  <div class="sgrp">${sw('like','좋아요','내 후기·댓글을 누가 좋아할 때')}${sw('comment','댓글','내 후기에 댓글이 달릴 때')}${sw('follow','팔로우','누가 나를 팔로우할 때')}${sw('meet','점심 모임','내 모집에 누가 참여하거나, 참여한 모임이 취소될 때')}${sw('dm','메시지','동료가 나에게 메시지를 보낼 때')}</div>
+  <div class="sgrp">${sw('like','좋아요','내 후기·댓글을 누가 좋아할 때')}${sw('comment','댓글','내 후기에 댓글이 달릴 때')}${sw('follow','팔로우','누가 나를 팔로우할 때')}${sw('meet','같이 먹어요','내 모집에 누가 참여하거나, 참여한 모임이 취소될 때')}${sw('dm','메시지','동료가 나에게 메시지를 보낼 때')}</div>
   <div class="shint" style="border:0;padding:10px 24px">끈 종류는 알림 탭에 나오지 않아요.</div></div>`;
  },
  click(e){
@@ -6567,7 +6567,7 @@ PAGES.notiset={title:'알림 설정',
   saveNp({[k]:on}).catch(err=>{console.warn(err);b.classList.toggle('on',!on);toast('저장하지 못했어요')});return true;
  }};
 
-/* ---------- 점심 같이 가요 (2026-12-17) ----------
+/* ---------- 같이 먹어요 (2026-12-17, 2026-12-19에 '점심 같이 가요'에서 이름 바꿈) ----------
  같은 회사 사람끼리 "12시 국밥집 2명 더" 같은 모집 글을 올리고 누르면 참여.
  Firestore meets/{자동}: co·site(근무지)·uid(모집한 사람)·n·pid(등록 가게, 이름은 저장 안 함)·pn(직접 적은 곳)·at(모임 시각 ms)·day(그날 YYYY-MM-DD)
   ·max(모집한 사람 포함 인원)·ms{계정: 이름}(참여자, 모집한 사람 포함)·us[계정](ms와 같은 사람들, 마이페이지 이력 조회용)·t(한마디)·cx(취소)·ts
@@ -6705,9 +6705,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){meetWatch
 function meetBarHTML(){
  if(!member()||!inCo()||GM)return '';
  const l=meetsLive();
- if(!l.length)return isDesk()?`<button class="mtbar" data-act="meet">${IC_MEET}<span><b>점심 같이 갈 사람?</b> 모집 글 올리기</span><i>›</i></button>`:'';
+ if(!l.length)return isDesk()?`<button class="mtbar" data-act="meet">${IC_MEET}<span><b>점심 같이 먹을 사람?</b> 모집 글 올리기</span><i>›</i></button>`:'';
  const m=l[0],n=Object.keys(m.ms).length;
- return `<button class="mtbar on" data-act="meet">${IC_MEET}<span><b>점심 같이 가요 ${l.length}</b> ${esc(hhmm(m.at))} ${esc(meetPlace(m).name)} ${n}/${m.max}명${l.length>1?' 외':''}</span><i>›</i></button>`;
+ return `<button class="mtbar on" data-act="meet">${IC_MEET}<span><b>같이 먹어요 ${l.length}</b> ${esc(hhmm(m.at))} ${esc(meetPlace(m).name)} ${n}/${m.max}명${l.length>1?' 외':''}</span><i>›</i></button>`;
 }
 /* 피드 위: 오늘 모집이 있을 때만 한 줄 */
 function meetFeedHTML(){const b=meetsLive().length?meetBarHTML():'';return b.replace('class="mtbar on" data-act="meet"','class="mtbar on fd" data-page="meet"')}
@@ -6793,7 +6793,7 @@ function meetPlaceLine(m,pl){
  }
  return `<span class="mtp"><span>${esc(pl.name)}</span></span>`;
 }
-PAGES.meet={title:'점심 같이 가요',lock:'점심 같이 가요',lockWhat:'점심 모임',
+PAGES.meet={title:'같이 먹어요',lock:'같이 먹어요',lockWhat:'점심 모임',
  still(why){return !!mf&&why!=='places'&&why!=='meets'},
  on(){meetWatch()},
  render(){
@@ -6870,7 +6870,7 @@ PAGES.meethist={title:'지난 점심 모임',lock:'지난 점심 모임',lockWha
   if(!arr.length){
    if(!mh||mh.busy)return SKEL();
    if(mh.err)return `<div class="pempty"><b>${esc(mh.err)}</b><button class="pill ghost" data-mhre="1">다시 불러오기</button></div>`;
-   return '<div class="pempty"><b>아직 지난 점심 모임이 없어요</b><span>모임 시각이 지나면 여기에 남아요</span><button class="pill" data-page="meet">점심 같이 가요</button></div>';
+   return '<div class="pempty"><b>아직 지난 점심 모임이 없어요</b><span>모임 시각이 지나면 여기에 남아요</span><button class="pill" data-page="meet">같이 먹어요</button></div>';
   }
   const done=arr.filter(m=>!m.cx&&Object.keys(m.ms).length>1);
   const mates=new Set(done.flatMap(m=>Object.keys(m.ms)).filter(u=>u!==me));
@@ -8009,7 +8009,7 @@ PAGES.stats={title:'현황 숫자',
   return `<div class="pintro">${esc(fmtWhen(S.ts||0))} 기준 · 매일 오전 6시에 다시 계산해요. 회사별 시험 계정(${N(t.testers)}개)과 숨김 회사는 합계에서 뺐어요.</div>
   <div class="stgrid">${tile('회사',t.companies)}${tile('가입자',t.users,'최근 7일 +'+N(t.users7d))}${tile('맛집',t.places,t.cafes?'구내식당 '+N(t.cafes):'')}${tile('후기',t.reviews,'최근 7일 +'+N(t.reviews7d))}
   ${tile('댓글',t.comments,'최근 7일 +'+N(t.comments7d))}${tile('사진',t.photos)}${tile('좋아요',t.likes)}${tile('팔로우',t.follows,'최근 7일 +'+N(t.follows7d))}
-  ${tile('신고',t.reports)}${tile('메시지 대화',t.dms)}${tile('점심 모임',t.meets)}${tile('오류 신고',t.bugs)}</div>
+  ${tile('신고',t.reports)}${tile('메시지 대화',t.dms)}${tile('같이 먹어요',t.meets)}${tile('오류 신고',t.bugs)}</div>
   <h3 class="sth">가입 경로 · 초대</h3>
   <div class="stgrid">${tile('관리자 승인',t.viaCard,t.cardWait?'대기 '+N(t.cardWait):'')}${tile('동료 초대로 가입',t.viaInvite,'초대 '+N(t.invites)+'개 · 쓸 수 있는 '+N(t.invitesOpen)+'개')}${tile('미리 등록',t.viaRoster,'명단 '+N(t.roster)+'명')}${tile('초대 링크 입장',t.linksUsed,'링크 '+N(t.links)+'개 · 남음 '+N(t.linksOpen))}</div>
   <h3 class="sth">회사별</h3>
@@ -8399,15 +8399,16 @@ function bugAdminClick(e){
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
  {d:'2026-12-19',t:'출장 간 근무지 맛집도 볼 수 있어요',i:[
+  '\'점심 같이 가요\' 이름을 \'같이 먹어요\'로 바꿨어요. 하는 일은 그대로예요.',
   '알림은 왼쪽으로 밀면 지울 수 있어요. 후기·사진·가게 삭제 버튼은 길게 누르면 한 번에 지워지고, 가입할 때는 지금 몇 단계인지 위에 보여요. 우리 회사↔전체 지도를 바꾸면 누른 자리에서 새 지도가 동그랗게 퍼져요.',
   '화면이 바뀌고 불러올 때 더 부드러워졌어요. 불러오는 동안 글자 대신 화면 모양이 먼저 보이고, 위 탭 밑줄이 옆으로 미끄러지고, 좋아요를 누르면 하트 주변이 톡 터져요. 가입할 때 메일·비밀번호가 맞으면 바로 초록 체크가 떠요.',
-  '점심 같이 가요에서 시간을 직접 고르는 창을 앱 주황색 시계로 바꿨어요. 시를 누르면 분으로 넘어가고, 오늘 지난 시간은 고를 수 없게 막았어요.',
+  '같이 먹어요에서 시간을 직접 고르는 창을 앱 주황색 시계로 바꿨어요. 시를 누르면 분으로 넘어가고, 오늘 지난 시간은 고를 수 없게 막았어요.',
   '화면 곳곳의 버튼·칩·카드 사이를 조금 더 띄웠어요. 붙어 있어 잘못 누르기 쉽던 곳이 한결 편해졌어요.',
   '근무지 칩과 구내식당 카드 사이도 띄웠어요. 옆으로 넘기는 줄은 끝이 뚝 잘리지 않고 흐릿하게 사라지다가, 끝까지 넘기면 선명해져요.',
   '입장 링크로 들어온 분은 아래에 비밀번호 정하기 창이 떠요. 정해 두면 링크 없이 메일과 비밀번호로 로그인해요.',
   '근무지가 여러 곳인 회사는 지도 위 근무지 버튼(예: 세종공장 ▾)을 눌러 다른 근무지 주변 맛집을 볼 수 있어요. 같은 회사 사람들이 올린 맛집이고, 내 근무지는 바뀌지 않아요. 앱을 다시 열면 늘 내 근무지로 시작해요.',
   '목록은 지금 보는 근무지 근처 맛집만 보여 주고, 맨 아래 \'다른 근무지 맛집도 보기\'를 누르면 모두 보여요.',
-  '점심 같이 가요 모집도 지금 보는 근무지 것만 보여요.',
+  '같이 먹어요 모집도 지금 보는 근무지 것만 보여요.',
   '회사 관리자는 멤버 명단 파일에 근무지 열을 넣으면, 그 사람이 가입할 때 그 근무지로 바로 정해져요.',
   '회사 관리자는 멤버 등록에서 사람마다 [메일 쓰기]로 입장 링크 메일을 바로 쓸 수 있고, 여러 명은 Word 편지 병합으로 한 번에 보내는 방법을 안내해 드려요.',
   '회사 관리자는 버튼 한 번으로 아직 안 들어온 사람 모두에게 로그인 메일을 보낼 수도 있어요.',
