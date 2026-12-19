@@ -6750,8 +6750,10 @@ function brListHTML(co){
  return brRes.map((x,i)=>{const ll={lat:+x.y,lng:+x.x},dup=L.find(s=>typeof s.lat==='number'&&hav(ll,s)<0.3);
   return `<button type="button" class="britem" data-brpick="${i}" ${dup?'disabled':''}><b>${esc(x.place_name)}</b><small>${esc(x.road_address_name||x.address_name||'')}${dup?` · 이미 있는 근무지(${esc(dup.name)})`:''}</small></button>`}).join('');
 }
+/* 빠른 버튼은 회사 이름 첫 낱말로 (예: '아우모비오 일렉트로닉스' → '아우모비오': 카카오에 '아우모비오코리아 서현사업장'처럼 다른 법인 이름으로 올라간 지점까지 나옴) */
+const brCoQ=co=>{const n=String(coInfo(co).name||'').replace(/\(.*?\)|㈜|주식회사|유한회사/g,' ').trim(),w=n.split(/\s+/)[0]||'';return w.length>=2?w:n};
 function brHTML(co){
- const n=coInfo(co).name||'';
+ const n=brCoQ(co);
  return `<div class="field brbox"><span>회사 이름으로 지점 찾기</span><input id="brQ" maxlength="40" autocomplete="off" enterkeyhint="search" placeholder="예: ${esc(n)}" value="${esc(brQ)}">${!brQ&&n?`<button type="button" class="brgo" data-brgo="1">‘${esc(n)}’ 지점 보기</button>`:''}<div class="brres" id="brRes" data-co="${esc(co)}">${brListHTML(co)}</div><small class="gsub">고르면 아래 이름·주소·위치가 채워져요. 없으면 직접 적고 지도에서 찍어 주세요.</small></div>`;
 }
 function brRun(q){
@@ -6764,7 +6766,7 @@ function brRun(q){
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='brQ'){const b=document.querySelector('[data-brgo]');if(b)b.remove();brRun(e.target.value)}});
 document.addEventListener('click',e=>{
  const go=e.target.closest('[data-brgo]');
- if(go){e.preventDefault();e.stopPropagation();const co=($('#brRes')||{dataset:{}}).dataset.co||CO,n=coInfo(co).name||'';const i=$('#brQ');if(i)i.value=n;go.remove();brRun(n);return}
+ if(go){e.preventDefault();e.stopPropagation();const co=($('#brRes')||{dataset:{}}).dataset.co||CO,n=brCoQ(co);const i=$('#brQ');if(i)i.value=n;go.remove();brRun(n);return}
  const b=e.target.closest('[data-brpick]');if(!b||b.disabled)return;e.preventDefault();e.stopPropagation();
  const x=brRes&&brRes[+b.dataset.brpick];if(!x)return;
  const name=String(x.place_name||'').slice(0,30),addr=String(x.road_address_name||x.address_name||'').slice(0,60),ll={lat:+(+x.y).toFixed(6),lng:+(+x.x).toFixed(6)};
