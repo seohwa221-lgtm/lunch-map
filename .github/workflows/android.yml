@@ -141,6 +141,12 @@ jobs:
             adb shell am start -W -a android.intent.action.VIEW -d "'https://seohwa221-lgtm.github.io/lunch-map/?c=aumovio'" -n com.bugangmyeon.app/.MainActivity >> out/start.txt 2>&1 || true
             sleep 20
             adb exec-out screencap -p > out/screen-3-company.png || true
+            adb shell input swipe 540 2150 540 1000 500 || true
+            sleep 4
+            adb exec-out screencap -p > out/screen-3b-list.png || true
+            adb shell input tap 540 1500 || true
+            sleep 6
+            adb exec-out screencap -p > out/screen-3c-detail.png || true
             adb shell am start -W -a android.intent.action.VIEW -d "'https://seohwa221-lgtm.github.io/lunch-map/?c=aumovio#p=k29460795'" -n com.bugangmyeon.app/.MainActivity >> out/start.txt 2>&1 || true
             sleep 15
             adb exec-out screencap -p > out/screen-4-place.png || true
