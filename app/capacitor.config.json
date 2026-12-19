@@ -20,5 +20,6 @@
       "insetsHandling": "native",
       "initialViewportFitValueHint": "cover"
     }
-  }
+  },
+  "loggingBehavior": "production"
 }
