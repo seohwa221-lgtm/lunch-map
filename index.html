@@ -3728,6 +3728,9 @@ function goHome(){
  /* 종류 필터·전체 지도·주변 식당·차/도보 */
  fsel.clear();gmCo='';ftOpen(false);chipsEl.scrollLeft=0;
  if(GM){GM=false;document.body.classList.remove('gm');buildPlaces();rebuildMarkers();kpoiPaint();gmPaint()}
+ /* 로그인한 회사 사람이 다른 회사 지도를 보다 눌렀으면 내 회사로 (비로그인은 그대로) */
+ const myCo=member()?(cloud.co0||cloud.co):'';let coBack=false;
+ if(myCo&&CO!==myCo){setCompany(myCo,false);coBack=true}
  if(kpoiOn)setKpoi(false);
  if(mode!=='car'){mode='car';places.forEach(paintLabel)}
  /* 열린 가게·묶음·등록 화면 → 목록 */
@@ -3736,7 +3739,7 @@ function goHome(){
  view='list';selected=null;rvEdit=null;rvStar=0;delArm=null;bookOpen=false;dupWarn=null;kq='';kres=[];kmsg='';clearRoute();tmpMk.remove();
  $('#toast').classList.remove('show');
  renderChips();if(!isDesk())setSheet('mini');render();queueDeclutter();
- fitNear(900);
+ if(!coBack)fitNear(900);
 }
 $('#logoBtn').onclick=goHome;
 
@@ -7509,6 +7512,9 @@ function bugAdminClick(e){
    새 기능을 올릴 때마다 맨 위에 항목을 추가하세요 (d: 날짜, 쉬운 말로 화면 중심으로). 개발 용어는 쓰지 않아요.
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
+ {d:'2026-12-20',t:'부강면 버튼',i:[
+  '다른 회사 지도를 보다가 위쪽 \'부강면\'을 누르면 내 회사 지도로 돌아와요.'
+ ]},
  {d:'2026-12-19',t:'가입이 쉬워졌어요',i:[
   '회원가입은 회사 메일 인증, 관리자 승인(명함 등 증빙 사진) 두 가지예요.',
   '회사 관리자가 보낸 입장 링크나 QR을 열면 바로 들어오고 계속 로그인돼 있어요. 휴대폰을 바꾸거나 로그아웃해도 같은 링크로 다시 들어올 수 있어요.',
