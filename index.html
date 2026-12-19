@@ -1335,13 +1335,13 @@ body.kb .upd{display:none!important}
 .tphd>small{display:block;font-size:13px;font-weight:700;opacity:.92;margin-bottom:6px}
 .tprow{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .tpdisp{display:flex;align-items:center;gap:2px;font-variant-numeric:tabular-nums}
-.tpdisp button{font-size:46px;line-height:1;font-weight:800;color:#fff;opacity:.62;padding:6px 10px;border-radius:14px;letter-spacing:-.5px}
+.tpdisp button{min-width:1.45em;text-align:center;font-size:46px;line-height:1;font-weight:800;color:#fff;opacity:.62;padding:6px 10px;border-radius:14px;letter-spacing:-.5px}
 .tpdisp button.on{opacity:1;background:rgba(255,255,255,.2)}
 .tpdisp i{font-style:normal;font-size:40px;font-weight:800;opacity:.85;margin-top:-6px}
 .tpap{display:flex;flex-direction:column;gap:6px}
 .tpap button{width:58px;height:32px;border-radius:10px;font-size:14px;font-weight:700;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
 .tpap button.on{background:#fff;color:var(--accent);box-shadow:none}
-.tpdial{position:relative;width:min(272px,76vw);margin:18px auto 0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.tpdial{position:relative;width:min(272px,76vw,50vh);margin:18px auto 0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
 .tpdial svg{display:block;width:100%;height:auto}
 .tpdial .tpbg{fill:#fff4ee}
 .tpdial .tphand{stroke:var(--accent);stroke-width:2.5;stroke-linecap:round}
@@ -1355,7 +1355,7 @@ body.kb .upd{display:none!important}
 .tpbtns button{flex:1;height:46px;border-radius:23px;font-size:15px;font-weight:800}
 .tpbtns [data-tpx]{background:var(--soft);color:var(--ink)}
 .tpbtns [data-tpok]{background:var(--brandG);color:#fff;box-shadow:0 6px 16px rgba(255,66,8,.25)}
-.tpbtns [data-tpok]:disabled{opacity:.4;box-shadow:none}
+.tpbtns [data-tpok]:disabled{background:#eceef1;color:#a4a6ad;box-shadow:none}
 @media(prefers-reduced-motion:reduce){.tpbox,.tpov{animation:none}}
 .mtstep{display:flex;align-items:center;gap:12px}
 .mtstep button{width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 1px #cfd9de;font-size:22px;font-weight:600;line-height:1}
@@ -6210,7 +6210,10 @@ let tp=null,tpPushed=false;
 const tpStr=()=>String(tp.h).padStart(2,'0')+':'+String(tp.m).padStart(2,'0');
 function tpOpen(tm,done){
  if($('#tpov'))return;
- const ok=/^\d{2}:\d{2}$/.test(tm||'');let [h,m]=(ok?tm:'12:00').split(':').map(Number);
+ /* 처음 보여 줄 시간: 고른 시간 → 12:00 → (점심이 지났으면) 지금부터 10분 뒤를 5분 단위로 올림 */
+ const fut=t=>atOf(t)>=Date.now()-60000;
+ let st=/^\d{2}:\d{2}$/.test(tm||'')&&fut(tm)?tm:fut('12:00')?'12:00':hhmm(Math.ceil((Date.now()+600000)/300000)*300000);
+ let [h,m]=st.split(':').map(Number);
  if(m%5){m=Math.round(m/5)*5;if(m===60){m=0;h=(h+1)%24}}
  tp={h,m,v:'h',done};
  document.body.insertAdjacentHTML('beforeend',`<div class="tpov" id="tpov"><div class="tpbox" role="dialog" aria-modal="true" aria-label="몇 시에 갈까요" tabindex="-1">
