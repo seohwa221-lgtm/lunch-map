@@ -763,6 +763,9 @@ textarea,.field input{border:1px solid var(--line)}
 }
 /* 지도 위에 덮이는 화면 */
 .page[hidden]{display:none!important}
+/* 지도에서 위치를 찍는 동안은 지도 위에 덮인 창(설정 같은 #page, 아래에서 올라오는 창, 새 소식, 회사 고르기)을 잠깐 숨김. 다 찍거나 취소하면 그대로 다시 보임 */
+body.picking .page,body.picking .sheetm,body.picking .newsov,body.picking .copick{display:none!important}
+body.picking.pg-on::after{display:none}
 .page{position:fixed;left:0;right:0;top:0;bottom:var(--tabH);z-index:20;background:#fff;display:flex;flex-direction:column;animation:pgIn .22s cubic-bezier(.2,.8,.2,1)}
 /* 로그인·가입 창(.gate, z30) 위에서 연 화면(개인정보 처리방침 [내용 보기])은 창 위로 */
 .page.over{z-index:35;bottom:0}
