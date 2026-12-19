@@ -2184,6 +2184,8 @@ function setKpoi(on){kpoiOn=on;
  ['kpoi-clu','kpoi-clu-n','kpoi-dot','kpoi-name'].forEach(id=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',on?'visible':'none')});
  const b=$('#kpoiBtn');if(b){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.title=on?'주변 식당 점 숨기기':'카카오에 있는 주변 음식점·카페를 지도에 함께 보여 줘요'}
  if(!on)return;
+ /* 검색 중에 켜면 검색 결과 점이 보이게 맞춤 (검색 결과 점은 멀리 봐도 보임) */
+ if(query){sfQ='';sfSchedule();kpoiSchedule();return}
  if(map.getZoom()<14){map.easeTo({zoom:14.6,duration:600});toast('조금 확대해서 주변 식당을 보여 드려요')}
  else kpoiSchedule();
 }
@@ -2223,6 +2225,25 @@ function kpoiPaint(){
  else{const reg=new Set(places.filter(p=>p.kid).map(p=>String(p.kid)));KP.pois.forEach((p,id)=>{if(!reg.has(id))add(p,id)})}
  src.setData({type:'FeatureCollection',features:f});
  const mz=sh?0:14;['kpoi-clu','kpoi-clu-n','kpoi-dot','kpoi-name'].forEach(id=>{if(map.getLayer(id)&&map.getLayer(id).minzoom!==mz)map.setLayerZoomRange(id,mz,24)});
+}
+/* 검색하면 결과가 지도에 보이게 (검색어마다 한 번, 2026-12-19). 등록 맛집 + 주변 식당을 켰으면 카카오 결과까지.
+ 결과가 이미 화면에 하나라도 있으면 지도를 움직이지 않음. 멀리 흩어진 결과는 가까운 15곳까지만 맞춤 */
+let sfQ='',sfT=0;
+function sfSchedule(){clearTimeout(sfT);sfT=setTimeout(searchFit,600)}
+function searchFit(){
+ if(!query){sfQ='';return}
+ if(picking||view!=='list'||sfQ===query)return;
+ if(kpoiOn&&!GM&&KAKAO_JS_KEY&&ks.q!==query)return; /* 카카오 결과를 기다림 (오면 다시 부름) */
+ sfQ=query;
+ const kr=kpoiOn?(ksShown()||[]):[];
+ const ref=GM?map.getCenter():HQ;
+ const pts=places.filter(p=>marks.has(p.id)&&visible(p)).map(p=>({lng:p.lng,lat:p.lat})).concat(kr.map(r=>({lng:+r.x,lat:+r.y}))).sort((a,b)=>hav(ref,a)-hav(ref,b)).slice(0,15);
+ if(!pts.length)return;
+ const vb=map.getBounds();if(pts.some(p=>vb.contains([p.lng,p.lat])))return;
+ if(!GM)pts.push({lng:HQ.lng,lat:HQ.lat});
+ const b=pts.reduce((b,p)=>b.extend([p.lng,p.lat]),new maplibregl.LngLatBounds([pts[0].lng,pts[0].lat],[pts[0].lng,pts[0].lat]));
+ map.setPadding({top:0,right:0,bottom:0,left:0});
+ map.fitBounds(b,{padding:pad(),maxZoom:16,pitch:map.getPitch(),bearing:map.getBearing(),duration:700});
 }
 /* 카카오 가게 찾기: 지도 점으로 불러온 것 + 검색 결과 */
 const kpGet=id=>{id=String(id);return KP.pois.get(id)||ks.res.find(r=>String(r.id)===id)||null};
@@ -2711,7 +2732,7 @@ function ftPaint(){const b=$('#ftBtn');if(!b)return;const fl=FILTERS.filter(([k]
 function ftOpen(on){const t=$('#tline');if(!t)return;t.classList.toggle('open',on);$('#ftBtn').setAttribute('aria-expanded',on);if(on)setTimeout(()=>{const c=chipsEl.querySelector('.chip.on');if(c)chipsEl.scrollLeft+=c.getBoundingClientRect().left-chipsEl.getBoundingClientRect().left-40;chipFade()},420)}
 $('#ftBtn').addEventListener('click',()=>ftOpen(!$('#tline').classList.contains('open')));
 $('#chips').addEventListener('click',e=>{const g=e.target.closest('[data-gc]');if(g){gmCo=gmCo===g.dataset.gc?'':g.dataset.gc;renderChips();openPanel();if(view==='list')renderList();queueDeclutter();return}const b=e.target.closest('[data-f]');if(!b)return;/* 여러 개 고를 수 있음: 누르면 켜고, 켜진 걸 다시 누르면 끔. '전체'는 모두 끔. 접기는 맨 왼쪽 [종류] 버튼으로만 */const k=b.dataset.f;if(k==='all')fsel.clear();else if(fsel.has(k))fsel.delete(k);else fsel.add(k);const sl=chipsEl.scrollLeft;renderChips();chipsEl.scrollLeft=sl;openPanel();if(view==='list')renderList();else if(view==='bld')renderBld();queueDeclutter()});
-$('#q').addEventListener('input',e=>{query=e.target.value.trim();syncQ();topSearchSchedule();if(!query&&!e.isTrusted&&!isDesk()&&!picking&&sheetState==='full')setSheet(peekBack?'mini':'mid');if(query||e.isTrusted)openPanel();
+$('#q').addEventListener('input',e=>{query=e.target.value.trim();syncQ();topSearchSchedule();sfSchedule();if(!query&&!e.isTrusted&&!isDesk()&&!picking&&sheetState==='full')setSheet(peekBack?'mini':'mid');if(query||e.isTrusted)openPanel();
  /* 휴대폰: 검색 중엔 목록을 끝까지 펴서 키보드에 가려지지 않게 (카카오 결과까지 보이도록) */
  if(query&&!isDesk()&&!picking&&sheetState!=='full')setSheet('full');if(view==='list')renderList();else back();queueDeclutter()});
 /* 검색어 지우기: × 버튼(검색창 안), 지도 위 '검색 중 · 지우기', 목록 위 안내. 검색어는 저장하지 않음 */
@@ -2923,7 +2944,7 @@ async function topSearch(){
  const r=await kakaoFind(q);
  if(seq!==ksSeq)return;
  ks={q,res:r.res,msg:r.msg};
- kpoiPaint();renderListSoft();
+ kpoiPaint();renderListSoft();sfSchedule();
 }
 let softT=0;function renderListSoft(){clearTimeout(softT);softT=setTimeout(()=>{if(view!=='list'&&view!=='bld')return;const y=body.scrollTop;(view==='bld'?renderBld:renderList)();body.scrollTop=y},250)}
 /* 같은 건물(또는 너무 붙어 있어 확대로 못 푸는 곳) 가게 목록. 누르면 그 가게 자세히 */
