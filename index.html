@@ -1369,6 +1369,60 @@ body.kb .upd{display:none!important}
 .nmprv b{display:block;font-size:15px;color:var(--ink);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nmerr{min-height:18px;margin:8px 2px 0;font-size:12.5px;color:var(--mute)}
 .nmerr.bad{color:#e0245e;font-weight:700}
+/* 같이 먹을 사람 초대 (2026-12-20): 주황 그라데이션 모집 버튼 아래 흰 버튼, 폼 위 모집/초대 탭, 받은·보낸 초대 카드 */
+.mtnew.ivnew{margin-top:8px;padding:11px 14px;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px #ffc2a8}
+.mtnew.ivnew .mti{width:22px;height:22px;color:var(--accent)}
+.mtnew.ivnew b{font-size:15px}
+.mtnew.ivnew small{color:var(--pg);opacity:1}
+.mtnew.ivnew>span{flex:1;min-width:0}
+.mtnew.ivnew>i{font-style:normal;color:var(--mute);font-size:20px;line-height:1}
+.mth4 small{font-weight:600;color:#a0a9b1;margin-left:4px}
+.mtmode{display:flex;gap:6px;margin:10px 14px 2px;padding:4px;border-radius:14px;background:var(--soft)}
+.mtmode button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 6px;border-radius:11px;font-weight:800;font-size:14px;color:var(--sub)}
+.mtmode button small{font-weight:600;font-size:11.5px;color:var(--pg)}
+.mtmode button.on{background:#fff;color:var(--accent);box-shadow:0 1px 4px rgba(15,20,25,.1)}
+.ivpk{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:32px;align-items:center}
+.ivchip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 8px 0 4px;border-radius:16px;background:#fff3ec;box-shadow:inset 0 0 0 1px #ffd3bd;font-size:13.5px;font-weight:700;max-width:100%}
+.ivchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ivchip i{font-style:normal;color:var(--mute);font-size:17px;line-height:1;margin-left:2px}
+.ivnone{font-size:13px;color:#a0a9b1}
+.ivpl{max-height:min(320px,46vh);overflow-y:auto}
+.ivpl button{gap:10px;padding:8px 12px;min-height:48px}
+.ivpl button b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.ivpl button mark{background:none;color:var(--accent)}
+.ivpl button.on{background:#fff8f4}
+.ivpl button.on small{color:var(--accent);font-weight:800}
+.ivnote{margin:12px 14px 0;padding:10px 12px;border-radius:12px;background:var(--soft);color:var(--sub);font-size:12.5px;line-height:1.5}
+.mtfb .pill[data-ivsend]{background:var(--brandG);box-shadow:0 6px 16px rgba(255,66,8,.25)}
+.mt.iv .mtm{display:flex;flex-direction:column}
+.ivwho{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-size:13px;color:var(--sub);min-width:0}
+.ivwho>span:first-child{display:flex;flex:none;cursor:pointer}
+.ivwho>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ivwho b{color:var(--ink);font-weight:800}
+.ivact{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:10px}
+.ivact .pill.sm{min-width:84px}
+.ivact .pill[data-ivans="y"]{background:var(--brandG);box-shadow:0 4px 10px rgba(255,66,8,.22)}
+.ivact .pill.ghost{color:var(--pg)}
+.ivact .pill.danger{background:#e5484d;color:#fff;box-shadow:none}
+.ivst{font-size:13px;font-weight:700;color:var(--pg);margin-right:auto}
+.ivst.y{color:#12a05a}
+.ivchg{font-size:12.5px;font-weight:700;color:var(--blue);padding:6px 4px}
+.ivsum{margin:4px 0 0;font-size:12.5px;color:var(--pg)}
+.ivto{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ivto li{display:flex;align-items:center;gap:8px;min-width:0;font-size:13.5px}
+.ivto li>span{display:flex;flex:none;cursor:pointer}
+.ivto li b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.ivs{flex:none;font-style:normal;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--soft);color:var(--pg)}
+.ivs.y{background:#e6f6ee;color:#12a05a}
+.ivs.w{background:#fff3ec;color:var(--accent)}
+.ivs.n,.ivs.cx{background:#f1f3f5;color:#8a8f98}
+.nivb{display:flex;gap:8px;margin-top:8px}
+.nivb .pill.sm{min-width:84px}
+.nivb .pill[data-ivans="y"]{background:var(--brandG);box-shadow:0 4px 10px rgba(255,66,8,.22)}
+.nivp{display:block;margin-top:2px;font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nivs{display:block;margin-top:4px;font-size:12.5px;font-weight:700;color:var(--pg)}
+.nivs.y{color:#12a05a}
+.mtban.iv{box-shadow:0 0 0 1.5px #ffb894,0 8px 22px rgba(255,66,8,.22)}
 .mtstep{display:flex;align-items:center;gap:12px}
 .mtstep button{width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 1px #cfd9de;font-size:22px;font-weight:600;line-height:1}
 .mtstep button:disabled{opacity:.35}
@@ -5469,6 +5523,9 @@ async function withdraw(){
   const mt2=(await get(fs.query(col('meets'),W('co','==',cloud.co),W('uid','==',uid)))).filter(d=>!mt.some(x=>x.id===d.id));
   await Promise.all(mt.concat(mt2).map(d=>{const m=d.data();if(m.uid===uid)return fs.deleteDoc(d.ref).catch(console.warn);
    const ids=Object.keys(m.ms||{}).filter(u=>u!==uid);return fs.updateDoc(d.ref,{['ms.'+uid]:fs.deleteField(),us:ids}).catch(console.warn)}))}
+ /* 점심 초대: 내가 보낸 것·받은 것 모두 지움 (초대한 사람·받은 사람 둘 다 지울 수 있음) */
+ {const a=await get(fs.query(col('ivs'),W('uid','==',uid))),b=await get(fs.query(col('ivs'),W('to','==',uid)));
+  await Promise.all(a.concat(b).map(d=>fs.deleteDoc(d.ref).catch(console.warn)))}
  await fs.deleteDoc(fs.doc(db,'users',uid));
  /* 소속(members)은 프로필을 지운 다음에 (먼저 지우면 회사 사람이 아니게 돼 프로필을 못 지움) */
  await fs.deleteDoc(fs.doc(db,'members',uid)).catch(()=>{});await fs.deleteDoc(fs.doc(db,'cardReqs',uid)).catch(()=>{});
@@ -5581,7 +5638,9 @@ async function notify(to,k,rid,t,cid){
  /* 팔로우 알림은 '보낸 사람→받는 사람'마다 한 장(f_나_상대). 팔로우를 껐다 켜도 이미 있으면 규칙이 막아 다시 안 감 */
  /* 좋아요는 '보낸 사람·후기'마다 한 장(l_나_후기), 댓글은 댓글마다 한 장(c_댓글번호): 규칙이 실제 좋아요·댓글이 있는지 확인함.
     좋아요를 껐다 켜면 이미 있는 알림이라 규칙이 막음(다시 안 감) */
- const fixed=k==='follow'?'f_'+cloud.uid+'_'+to:k==='like'?'l_'+cloud.uid+'_'+rid:k==='comment'&&cid?'c_'+cid:'';
+ /* 점심 초대는 초대마다 종류별로 한 장(i_·iy_·in_·ix_ + 초대 번호): 같이 먹기↔거절을 여러 번 바꿔도 알림은 한 번씩만 */
+ const IVP={inv:'i_',invy:'iy_',invn:'in_',invx:'ix_'};
+ const fixed=k==='follow'?'f_'+cloud.uid+'_'+to:k==='like'?'l_'+cloud.uid+'_'+rid:k==='comment'&&cid?'c_'+cid:IVP[k]&&rid?IVP[k]+rid:'';
  if(k==='comment'&&cid)data.cid=cid;
  if(fixed){fs.setDoc(fs.doc(db,'notifs',fixed),data).catch(e=>{if(!(e&&e.code==='permission-denied'))console.warn('notify',e&&e.code)});return}
  fs.addDoc(fs.collection(db,'notifs'),data).catch(e=>console.warn('notify',e&&e.code));
@@ -5589,7 +5648,7 @@ async function notify(to,k,rid,t,cid){
 /* ---------- 알림 설정·휴대폰 푸시 ----------
  users.np = {like, comment, follow, meet, dm}: false면 꺼짐(없으면 켜짐)
  휴대폰 푸시 알림은 없앰(2026-12-19): 앱 안 알림 목록만 씀. 예전에 켜 둔 기기의 구독은 로그인할 때 pushSync가 정리 */
-const NOTI_KIND={like:'like',clike:'like',comment:'comment',follow:'follow',meet:'meet',meetx:'meet',dm:'dm'};
+const NOTI_KIND={like:'like',clike:'like',comment:'comment',follow:'follow',meet:'meet',meetx:'meet',dm:'dm',inv:'meet',invy:'meet',invn:'meet',invx:'meet'};
 const PUSH={ok:'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window,
  ios:/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
  app:()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
@@ -6044,7 +6103,7 @@ function openCarView(c){
 function navPaint(){
  if(!navEl)return;const cur=pg?pg.name:'map',m=member(),un=notifs.filter(n=>!n.read&&n.k!=='dm').length,me=cloud&&cloud.uid;
  /* 같이 먹어요: 오늘 참여할 수 있는 모임 수 (주황 숫자). 알림 칸 자리에 둠, 메시지 칸은 없앰(2026-12-19 서화님 요청) */
- let mn=0;try{if(!GM&&m&&inCo())mn=meetsLive().length}catch(_){}
+ let mn=0;try{if(!GM&&m&&inCo())mn=meetsLive().length+ivPending().length}catch(_){}
  const bd=n=>n?`<em>${n>99?'99+':n}</em>`:'';
  const it=(k,ic,lab,on,extra='')=>`<button class="nv ${on?'on':''} nv-${k}" data-nav="${k}" aria-label="${lab}">${ic}${extra}<span>${lab}</span></button>`;
  navEl.innerHTML=it('map',NAV_IC.map,'지도',cur==='map')+it('feed',NAV_IC.feed,'피드',cur==='feed')+
@@ -6549,14 +6608,21 @@ PAGES.notifs={title:'알림',
   /* 예전 메시지 알림(k='dm')은 메시지 기능을 없앤 뒤(2026-12-19)로 보이지 않음 */
   return this.list(notifs.filter(n=>n.k!=='dm'));
  },
+ click(e){return ivClick(e.target)},
  list(notifs){
   const setL=`<button class="nset" data-page="notiset">알림 설정 <i>›</i></button>`;
   if(!notifs.length)return setL+'<div class="pempty"><b>아직 알림이 없어요</b><span>내 후기에 좋아요·댓글이 달리거나 누가 팔로우하면 여기에 보여요</span></div>';
-  const txt={follow:'님이 회원님을 팔로우하기 시작했어요',comment:'님이 댓글을 남겼어요: ',like:'님이 회원님의 후기를 좋아해요',clike:'님이 댓글을 좋아해요',meet:'님이 점심 모임에 참여했어요 ',meetx:'님이 점심 모임을 취소했어요 '};
-  const ic={follow:'#3a7bf0',comment:'#12a05a',like:'#ff3040',clike:'#ff3040',meet:'#ff8a00',meetx:'#8a8f98'};
+  const txt={follow:'님이 회원님을 팔로우하기 시작했어요',comment:'님이 댓글을 남겼어요: ',like:'님이 회원님의 후기를 좋아해요',clike:'님이 댓글을 좋아해요',meet:'님이 점심 모임에 참여했어요 ',meetx:'님이 점심 모임을 취소했어요 ',
+   inv:'님이 점심에 초대했어요 ',invy:'님이 점심 초대에 같이 먹기로 했어요 ',invn:'님이 점심 초대를 거절했어요 ',invx:'님이 점심 초대를 취소했어요 '};
+  const ic={follow:'#3a7bf0',comment:'#12a05a',like:'#ff3040',clike:'#ff3040',meet:'#ff8a00',meetx:'#8a8f98',inv:'#ff8a00',invy:'#12a05a',invn:'#8a8f98',invx:'#8a8f98'};
+  /* 받은 초대 알림: 오늘 초대면 알림에서 바로 같이 먹기·거절 */
+  const ivAct=n=>{if(n.k!=='inv')return '';const x=ivs.in.find(i=>i.id===n.rid);if(!x)return '';const st=ivState(x),b=ivBusy.has(x.id)?'disabled':'';
+   const where=`<span class="nivp">${esc(meetPlace(x).name)}${x.t?' · '+esc(x.t):''}</span>`;
+   if(st==='w')return where+`<span class="nivb"><button class="pill sm ghost" data-ivans="n" data-iv="${esc(x.id)}" ${b}>거절하기</button><button class="pill sm" data-ivans="y" data-iv="${esc(x.id)}" ${b}>같이 먹기</button></span>`;
+   return where+`<span class="nivs ${st}">${{y:'같이 먹기로 했어요',n:'거절했어요',cx:'취소된 초대예요',past:'지난 초대예요'}[st]}</span>`};
   let lastDay='';
   return setL+`<div class="nlist">${notifs.map(n=>{const day=Date.now()-n.ts<864e5?'오늘':Date.now()-n.ts<7*864e5?'이번 주':'이전 활동';const h=day!==lastDay?`<h4>${day}</h4>`:'';lastDay=day;
-   return h+`<div class="nsw" data-nid="${esc(n.id)}"><div class="nbg" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>지우기</div><div class="nrow ${n.read?'':'unread'}" ${/^meet/.test(n.k)?`data-page="meet" data-arg="${esc(n.rid||'')}"`:n.rid&&n.k!=='follow'?`data-post="${esc(n.rid)}"`:`data-user="${esc(n.from)}"`}><span class="nav2">${avHTML(n.from,44,n.n)}<i style="background:${ic[n.k]||'#999'}"></i></span><p><b>${esc(nameOf(n.from,n.n))}</b>${txt[n.k]||''}${n.k==='comment'||/^meet/.test(n.k)?esc(n.t):''}<small> ${esc(fmtWhen(n.ts))}</small></p>${n.k==='follow'&&n.from!==cloud.uid?`<button class="pill sm ${following.has(n.from)?'ghost':''}" data-follow="${esc(n.from)}">${following.has(n.from)?'팔로잉':'맞팔로우'}</button>`:''}</div></div>`}).join('')}</div>`;
+   return h+`<div class="nsw" data-nid="${esc(n.id)}"><div class="nbg" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>지우기</div><div class="nrow ${n.read?'':'unread'}" ${/^meet/.test(n.k)?`data-page="meet" data-arg="${esc(n.rid||'')}"`:/^inv/.test(n.k)?`data-page="meet" data-arg="${esc(n.rid?'iv-'+n.rid:'')}"`:n.rid&&n.k!=='follow'?`data-post="${esc(n.rid)}"`:`data-user="${esc(n.from)}"`}><span class="nav2">${avHTML(n.from,44,n.n)}<i style="background:${ic[n.k]||'#999'}"></i></span><p><b>${esc(nameOf(n.from,n.n))}</b>${txt[n.k]||''}${n.k==='comment'||/^(meet|inv)/.test(n.k)?esc(n.t):''}<small> ${esc(fmtWhen(n.ts))}</small>${ivAct(n)}</p>${n.k==='follow'&&n.from!==cloud.uid?`<button class="pill sm ${following.has(n.from)?'ghost':''}" data-follow="${esc(n.from)}">${following.has(n.from)?'팔로잉':'맞팔로우'}</button>`:''}</div></div>`}).join('')}</div>`;
  }};
 
 /* ---------- 알림 설정 ---------- */
@@ -6567,7 +6633,7 @@ PAGES.notiset={title:'알림 설정',
   const np=myNp(),sw=(k,lab,sub)=>`<div class="srow"><span class="sl">${lab}${sub?`<small>${sub}</small>`:''}</span><button class="sw ${np[k]===false?'':'on'}" data-nact="${k}" aria-label="${lab}"></button></div>`;
   return `<div class="set">
   <h4 class="sgh">이런 알림 받기</h4>
-  <div class="sgrp">${sw('like','좋아요','내 후기·댓글을 누가 좋아할 때')}${sw('comment','댓글','내 후기에 댓글이 달릴 때')}${sw('follow','팔로우','누가 나를 팔로우할 때')}${sw('meet','같이 먹어요','내 모집에 누가 참여하거나, 참여한 모임이 취소될 때')}</div>
+  <div class="sgrp">${sw('like','좋아요','내 후기·댓글을 누가 좋아할 때')}${sw('comment','댓글','내 후기에 댓글이 달릴 때')}${sw('follow','팔로우','누가 나를 팔로우할 때')}${sw('meet','같이 먹어요','내 모집에 누가 참여하거나, 참여한 모임이 취소될 때, 점심 초대를 받거나 초대에 답이 올 때')}</div>
   <div class="shint" style="border:0;padding:10px 24px">끈 종류는 알림 탭에 나오지 않아요.</div></div>`;
  },
  click(e){
@@ -6584,6 +6650,8 @@ PAGES.notiset={title:'알림 설정',
  오늘(day) 것만 불러오고, 모임 시각 10분 뒤에는 참여·나가기가 닫힘(규칙도 같음). 기본은 내 근무지 모임만 보여 줌.
  지난 모임은 이 화면에 보여 주지 않고 마이페이지(프로필) > 지난 점심 모임에서 봄 */
 const IC_MEET='<svg class="mti" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 19.5c.8-3.3 3.1-5.2 6-5.2s5.2 1.9 6 5.2M15.2 14.6c.6-.2 1.2-.3 1.8-.3 2.3 0 4 1.5 4.6 4.2"/></svg>';
+/* 콕 집어 초대: 편지 봉투 */
+const IC_INV='<svg class="mti" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m3.8 7 8.2 6 8.2-6"/></svg>';
 let meets=[],meetKey='',meetUnsub=null,meetAll=false,mf=null,meetBusy=new Set();
 const MEET_GRACE=600000,MEET_TIMES=['11:30','11:40','11:50','12:00','12:10','12:20','12:30','13:00'];
 const dayStr=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -6651,6 +6719,7 @@ document.addEventListener('keydown',e=>{if(!tp||!$('#tpov'))return;
  const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();clearTimeout(tp.sw);
  if(tp.v==='h')tp.h=(tp.h+d+24)%24;else tp.m=(tp.m+d*5+60)%60;tpPaint()},true);
 function meetWatch(){
+ ivWatch();
  const want=member()&&cloud.co?cloud.co+'|'+dayStr(Date.now()):'';
  if(want===meetKey)return;meetKey=want;
  if(meetUnsub){try{meetUnsub()}catch(e){}meetUnsub=null}meets=[];
@@ -6722,6 +6791,13 @@ const meetShort=m=>meetWho(m).split(' · ').pop();
 function mtBanX(){try{const o=JSON.parse(localStorage.getItem('mtBanX')||'{}');return o.d===dayStr(Date.now())?o:{d:dayStr(Date.now()),ids:[]}}catch(_){return {d:dayStr(Date.now()),ids:[]}}}
 function paintMtBan(){
  const b=$('#mtBan');if(!b)return;let l=[];
+ /* 나에게 온 점심 초대(아직 답 안 함)가 먼저: '누가 · 몇 시 · 어디서 · 답해 주세요' */
+ let pi=[];try{if(member()&&inCo()&&!GM){const x=mtBanX().ids;pi=ivPending().filter(i=>!x.includes('iv-'+i.id))}}catch(_){}
+ if(pi.length){const i=pi[0];b.dataset.mid='iv-'+i.id;b.hidden=false;b.classList.add('iv');
+  b.setAttribute('role','button');b.tabIndex=0;b.setAttribute('aria-label',`${nameOf(i.uid,i.n)}님이 ${hhmm(i.at)} ${meetPlace(i).name} 점심에 초대했어요`);
+  b.innerHTML=`${avHTML(i.uid,36,i.n)}<span class="mbw"><span class="mbt"><b>${esc(nameOf(i.uid,i.n))}</b>님이 점심에 초대했어요</span><span class="mbs"><b>${esc(hhmm(i.at))}</b> · ${esc(meetPlace(i).name)} · 답해 주세요</span></span>${pi.length>1?`<span class="mbn">+${pi.length-1}</span>`:''}<button type="button" class="mbx" data-mbx="1" aria-label="이 초대 알림 띠 닫기">×</button>`;
+  return}
+ b.classList.remove('iv');
  try{if(member()&&inCo()&&!GM){const x=mtBanX().ids;l=meetsLive().filter(m=>!meetMine(m)&&!x.includes(m.id))}}catch(_){}
  l.sort((a,c)=>(meetIn(a)-meetIn(c))||a.at-c.at);
  const m=l[0];if(!m){b.hidden=true;b.innerHTML='';b.dataset.mid='';return}
@@ -6756,7 +6832,7 @@ function meetPlaceHTML(p){
 function openMeet(o){
  if(!cloud)return toast('공유 연결이 안 돼 있어요');
  if(!member())return askLogin(()=>openMeet(o),'점심 모임은');
- if(o&&o.pid&&!isTesterMe()){const nx=MEET_TIMES.map(atOf).find(t=>t>Date.now()+120000);mf={pid:o.pid,pn:'',q:'',kid:'',kr:null,kq:'',ks:null,tm:nx?hhmm(nx):'',more:1,t:''}}
+ if(o&&o.pid&&!isTesterMe()){const nx=MEET_TIMES.map(atOf).find(t=>t>Date.now()+120000);mf={pid:o.pid,pn:'',q:'',kid:'',kr:null,kq:'',ks:null,tm:nx?hhmm(nx):'',more:1,t:'',mode:'pub',inv:[],pq:''}}
  openPage('meet',o&&o.id||null);
 }
 /* 장소 고르기 목록: 등록된 맛집 먼저, 그 아래 카카오에서 찾은 일반 가게, 맨 아래 '직접 적기' */
@@ -6786,16 +6862,21 @@ function meetFormHTML(){
  const kt=r=>getT({lng:+r.x,lat:+r.y},'walk');
  const kr=mf.kid&&mf.kr;
  const now=Date.now(),slots=MEET_TIMES.filter(t=>atOf(t)>now+120000);
- return `<div class="mtf">
+ const inv=mf.mode==='inv';
+ return `<div class="mtf${inv?' ivf':''}">
+ <div class="mtmode" role="tablist"><button role="tab" data-mmode="pub" class="${inv?'':'on'}" aria-selected="${!inv}">모집 글 올리기<small>회사 사람 누구나</small></button><button role="tab" data-mmode="inv" class="${inv?'on':''}" aria-selected="${inv}">콕 집어 초대<small>고른 사람만</small></button></div>
+ ${inv?`<div class="mtfs"><label>누구를 초대할까요?<small id="ivCnt">${mf.inv.length}/${IV_MAX}명</small></label><div class="ivpk" id="ivPk">${ivPickedHTML()}</div>
+  <input id="ivQ" placeholder="이름·팀으로 동료 찾기" value="${esc(mf.pq)}" maxlength="20" autocomplete="off" enterkeyhint="search"><div class="plist ivpl" id="ivPl">${ivPeopleHTML()}</div></div>`:''}
  <div class="mtfs"><label>어디서 먹을까요?</label>
   ${p?`<div class="ppicked"><i style="background:${CATS[p.cat]}"></i><b>${esc(p.name)}</b><small>${esc(p.cat)}</small><button data-mpclr="1">바꾸기</button></div>`
   :kr?`<div class="ppicked"><i style="background:${CATS[catFromKakao(kr.category_name)]||'#f08a5d'}"></i><b>${esc(kr.place_name)}</b><small>카카오 · 도보 ${fmtMin(kt(kr).min)}</small><button data-mpclr="1">바꾸기</button></div>`
   :mf.pn?`<div class="ppicked"><i style="background:#c3c7cc"></i><b>${esc(mf.pn)}</b><small>직접 적음</small><button data-mpclr="1">바꾸기</button></div>`
   :`<input id="mtQ" placeholder="가게 이름·메뉴로 검색 (맛집 아니어도 돼요)" value="${esc(mf.q)}" maxlength="30" autocomplete="off" enterkeyhint="search"><div class="plist" id="mtPl">${meetListHTML()}</div>`}</div>
  <div class="mtfs"><label>몇 시에 갈까요?${slots.length?'':'<small>점심 시간이 지나서 직접 골라 주세요</small>'}</label><div class="mtchips">${slots.map(t=>`<button data-mtm="${t}" class="${mf.tm===t?'on':''}">${t}</button>`).join('')}${(()=>{const own=mf.tm&&!slots.includes(mf.tm);return `<button class="mtpk${own?' on':''}" data-mtpick="1" aria-label="${own?'고른 시간 '+esc(mf.tm)+', 바꾸기':'시간 직접 고르기'}">${IC_CLOCK}${own?esc(mf.tm):slots.length?'다른 시간':'시간 고르기'}</button>`})()}</div></div>
- <div class="mtfs"><label>몇 명 더 모을까요?</label><div class="mtstep"><button data-mmore="-1" ${mf.more<=1?'disabled':''} aria-label="한 명 적게">−</button><b>${mf.more}명</b><button data-mmore="1" ${mf.more>=8?'disabled':''} aria-label="한 명 더">+</button><small>나까지 ${mf.more+1}명</small></div></div>
+ ${inv?'':`<div class="mtfs"><label>몇 명 더 모을까요?</label><div class="mtstep"><button data-mmore="-1" ${mf.more<=1?'disabled':''} aria-label="한 명 적게">−</button><b>${mf.more}명</b><button data-mmore="1" ${mf.more>=8?'disabled':''} aria-label="한 명 더">+</button><small>나까지 ${mf.more+1}명</small></div></div>`}
  <div class="mtfs"><label>한마디 <small>선택</small></label><input id="mtT" maxlength="40" placeholder="예: 11시 50분 정문에서 만나요" value="${esc(mf.t)}"></div>
- <div class="mtfb"><button class="pill ghost" data-mfx="1">취소</button><button class="pill" data-mpost="1" ${mf.busy?'disabled':''}>${mf.busy?'올리는 중…':'모집 올리기'}</button></div>
+ ${inv?'<p class="ivnote">초대한 사람과 받은 사람만 봐요. 받은 사람끼리는 누가 또 초대됐는지 몰라요. 받은 사람이 같이 먹기·거절을 고르면 알려 드려요.</p>':''}
+ <div class="mtfb"><button class="pill ghost" data-mfx="1">취소</button>${inv?`<button class="pill" data-ivsend="1" ${mf.busy?'disabled':''}>${mf.busy?'보내는 중…':mf.inv.length?`${mf.inv.length}명에게 초대 보내기`:'초대 보내기'}</button>`:`<button class="pill" data-mpost="1" ${mf.busy?'disabled':''}>${mf.busy?'올리는 중…':'모집 올리기'}</button>`}</div>
  </div>`;
 }
 function meetCardHTML(m,hist){hist=hist===true;
@@ -6836,22 +6917,32 @@ PAGES.meet={title:'같이 먹어요',lock:'같이 먹어요',lockWhat:'점심 �
   if(!inCo())return '<div class="pempty"><b>내 회사 지도에서 볼 수 있어요</b><span>점심 모임은 같은 회사 사람끼리만 보여요</span></div>';
   const here=meetsHere(),live=here.filter(m=>meetState(m)==='open'||meetState(m)==='full');
   /* 알림(취소 등)에서 연 모임이 이미 끝났으면 그 모임만 위에 따로 보여 줌. 다른 지난 모임은 마이페이지에서 */
-  const tg=pg&&pg.arg&&!live.some(m=>m.id===pg.arg)?(meets.find(m=>m.id===pg.arg)||meetOne.get(pg.arg)):null;
-  if(pg&&pg.arg&&!tg&&!live.some(m=>m.id===pg.arg))meetFetchOne(pg.arg);
+  /* 초대 화면 번호(iv-·ig-)는 모임이 아님 */
+  const ma=pg&&pg.arg&&!/^i[vg]-/.test(pg.arg)?pg.arg:null;
+  const tg=ma&&!live.some(m=>m.id===ma)?(meets.find(m=>m.id===ma)||meetOne.get(ma)):null;
+  if(ma&&!tg&&!live.some(m=>m.id===ma))meetFetchOne(ma);
   const other=meetAll?0:meets.length-here.length;
-  const head=mf?meetFormHTML():`<button class="mtnew" data-mnew="1">${IC_MEET}<span><b>같이 먹을 사람 모으기</b><small>시간·가게만 고르면 돼요 · 우리 회사 사람만 봐요</small></span></button>`;
+  const head=mf?meetFormHTML():`<button class="mtnew" data-mnew="1">${IC_MEET}<span><b>같이 먹을 사람 모으기</b><small>시간·가게만 고르면 돼요 · 우리 회사 사람만 봐요</small></span></button>`
+   +`<button class="mtnew ivnew" data-mnew="inv">${IC_INV}<span><b>콕 집어 초대하기</b><small>동료를 골라 초대해요 · 받은 사람만 봐요</small></span><i>›</i></button>`;
+  const ivh=ivSectionsHTML();
   const sw=meetSitesN()?`<div class="mtsw"><button data-mall="0" class="${meetAll?'':'on'}">${esc(originName())}</button><button data-mall="1" class="${meetAll?'on':''}">모든 근무지</button>${other?`<small>다른 근무지 ${other}개</small>`:''}</div>`:'';
   const list=live.length?live.map(m=>meetCardHTML(m)).join(''):`<div class="mtempty">오늘 올라온 모집이 아직 없어요.<br>먼저 올려 보세요.</div>`;
-  return head+(tg?`<h4 class="mth4">알림에서 연 모임</h4><div class="mtlist">${meetCardHTML(tg)}</div>`:'')+sw+`<div class="mtlist">${list}</div>`+`<div class="mtfoot">오늘 모임만 보여요. 모임 시각 10분 뒤에 마감돼요.<button data-page="meethist">지난 모임은 마이페이지에서 볼 수 있어요 ›</button></div>`;
+  return head+ivh+(tg?`<h4 class="mth4">알림에서 연 모임</h4><div class="mtlist">${meetCardHTML(tg)}</div>`:'')+(ivh?'<h4 class="mth4">공개 모집 <small>우리 회사 사람 누구나 봐요</small></h4>':'')+sw+`<div class="mtlist">${list}</div>`+`<div class="mtfoot">오늘 모임만 보여요. 모임 시각 10분 뒤에 마감돼요.<button data-page="meethist">지난 모임은 마이페이지에서 볼 수 있어요 ›</button></div>`;
  },
  after(){
   const q=$('#mtQ');if(q)q.oninput=()=>{mf.q=q.value;clearTimeout(q._t);q._t=setTimeout(meetListPaint,120);meetKSearch()};
   const t=$('#mtT');if(t)t.oninput=()=>{mf.t=t.value};
+  const pq=$('#ivQ');if(pq)pq.oninput=()=>{mf.pq=pq.value;clearTimeout(pq._t);pq._t=setTimeout(ivFormPaint,100)};
   if(pg&&pg.arg&&!pg.hlDone){const el=document.getElementById('mt-'+pg.arg);if(el){pg.hlDone=true;el.scrollIntoView({block:'center'})}}
  },
  click(e){
   const t=e.target;
-  if(t.closest('[data-mnew]')){if(isTesterMe()){toast('시험 계정은 모집 글은 못 올려요. 참여·나가기만 돼요');return true}const nx=MEET_TIMES.map(atOf).find(x=>x>Date.now()+120000);mf={pid:null,pn:'',q:'',kid:'',kr:null,kq:'',ks:null,tm:nx?hhmm(nx):'',more:1,t:''};drawPage(true);setTimeout(()=>{const q=$('#mtQ');if(q&&isDesk())q.focus()},50);return true}
+  const nw=t.closest('[data-mnew]');if(nw){const inv=nw.dataset.mnew==='inv';if(isTesterMe()){toast(inv?'시험 계정은 초대를 보낼 수 없어요':'시험 계정은 모집 글은 못 올려요. 참여·나가기만 돼요');return true}const nx=MEET_TIMES.map(atOf).find(x=>x>Date.now()+120000);mf={pid:null,pn:'',q:'',kid:'',kr:null,kq:'',ks:null,tm:nx?hhmm(nx):'',more:1,t:'',mode:inv?'inv':'pub',inv:[],pq:''};drawPage(true);setTimeout(()=>{const q=$(inv?'#ivQ':'#mtQ');if(q&&isDesk())q.focus()},50);return true}
+  if(ivClick(t))return true;
+  const md=t.closest('[data-mmode]');if(md&&mf){if(md.dataset.mmode==='inv'&&isTesterMe()){toast('시험 계정은 초대를 보낼 수 없어요');return true}const tt=$('#mtT');if(tt)mf.t=tt.value;mf.mode=md.dataset.mmode;drawPage(false);return true}
+  const ip=t.closest('[data-ivpick]');if(ip&&mf){const u=ip.dataset.ivpick,i=mf.inv.indexOf(u);if(i>=0)mf.inv.splice(i,1);else if(mf.inv.length>=IV_MAX){toast(`한 번에 ${IV_MAX}명까지 초대할 수 있어요`);return true}else mf.inv.push(u);ivFormPaint();return true}
+  const ir=t.closest('[data-ivrm]');if(ir&&mf){mf.inv=mf.inv.filter(u=>u!==ir.dataset.ivrm);ivFormPaint();return true}
+  if(t.closest('[data-ivsend]')){ivSend();return true}
   if(t.closest('[data-mfx]')){mf=null;drawPage(false);return true}
   const mp=t.closest('[data-mpick]');if(mp){mf.pid=mp.dataset.mpick;mf.pn='';mf.kid='';mf.kr=null;mf.q='';drawPage(false);return true}
   const mk=t.closest('[data-mpk]');if(mk){const r=mf.ks&&mf.ks.res.find(x=>String(x.id)===mk.dataset.mpk);if(r){mf.kid=String(r.id);mf.kr=r;mf.kq=mf.q.trim().slice(0,30);mf.pid=null;mf.pn='';mf.q=''}drawPage(false);return true}
@@ -6925,7 +7016,7 @@ PAGES.meethist={title:'지난 점심 모임',lock:'지난 점심 모임',lockWha
 /* 같이 먹어요는 실제로 만나는 기능이라 이름이 꼭 있어야 함 (2026-12-19 서화님 요청).
    이름을 비워 둔 사람이 참여·모집을 누르면 이름 받는 창 → 프로필 이름으로 저장(후기·댓글 이름도 '팀 · 이름'으로 바뀜) → 하던 일을 이어서 함 */
 const meetNeedNm=()=>!!(member()&&!isTesterMe()&&cloud.profile&&!cloud.profile.nm&&cloud.profile.dept);
-let nmAskBusy=false;
+let nmAskBusy=false;const NM_OK={post:'이름 넣고 모집 올리기',join:'이름 넣고 참여하기',inv:'이름 넣고 초대 보내기'};
 function nmAsk(what,done){
  if($('#nmov'))return;const P=cloud.profile,dept=P.dept,L=rosterLock();
  const prevName=v=>dispName(dept,v||'이름');
@@ -6936,7 +7027,7 @@ function nmAsk(what,done){
    <div class="nmerr" id="nmErr">만나서 서로 알아볼 수 있게 참여자 목록에 이름이 보여요</div>
    <div class="nmprv">${avHTML(cloud.uid,36)}<span><b id="nmPv">${esc(prevName(''))}</b>후기·댓글·같이 먹어요에 이렇게 보여요. 프로필 편집에서 언제든 바꿀 수 있어요</span></div>
   </div>
-  <div class="tpbtns"><button type="button" data-nmx="1">취소</button><button type="button" data-nmok="1" disabled>${what==='post'?'이름 넣고 모집 올리기':'이름 넣고 참여하기'}</button></div>
+  <div class="tpbtns"><button type="button" data-nmx="1">취소</button><button type="button" data-nmok="1" disabled>${NM_OK[what]||NM_OK.join}</button></div>
  </div></div>`);
  const ov=$('#nmov'),inp=$('#nmIn'),ok=ov.querySelector('[data-nmok]'),er=$('#nmErr'),pv=$('#nmPv');
  const val=()=>squish(inp.value);
@@ -6945,7 +7036,7 @@ function nmAsk(what,done){
  const close=()=>{ov.remove();document.removeEventListener('keydown',key,true)};
  const go=async()=>{const v=val();if(!NM_RE.test(v)||nmAskBusy)return;nmAskBusy=true;ok.disabled=true;ok.textContent='저장하는 중…';
   try{await saveProfile({nm:v,team:dispName(dept,v)});close();toast('이름을 넣었어요');done()}
-  catch(e){console.error(e);er.textContent='저장하지 못했어요. 잠시 후 다시 시도해 주세요';er.classList.add('bad');ok.textContent=what==='post'?'이름 넣고 모집 올리기':'이름 넣고 참여하기'}
+  catch(e){console.error(e);er.textContent='저장하지 못했어요. 잠시 후 다시 시도해 주세요';er.classList.add('bad');ok.textContent=NM_OK[what]||NM_OK.join}
   finally{nmAskBusy=false;if($('#nmov'))check()}};
  const key=e=>{if(!$('#nmov'))return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}else if(e.key==='Enter'&&e.target===inp){e.preventDefault();go()}};
  document.addEventListener('keydown',key,true);
@@ -7001,6 +7092,154 @@ async function meetCancel(id){
   toast('모집을 취소했어요'+(Object.keys(m.ms).length>1?'. 참여한 사람에게 알려 드려요':''));
  }catch(e){console.error(e);toast('취소하지 못했어요. 잠시 후 다시 시도해 주세요')}
  finally{meetBusy.delete(id);pageRefresh('meets')}
+}
+/* ---------- 같이 먹을 사람 초대 (2026-12-20 서화님 요청) ----------
+ 공개 모집과 따로, 같은 회사 동료를 골라 콕 집어 초대. 받은 사람은 알림·같이 먹어요 화면·지도 위 띠에서 [같이 먹기]·[거절하기].
+ Firestore ivs/{자동}: 한 사람에 한 장. co·site·uid(초대한 사람)·n·to(받은 사람)·tn(받은 사람 이름)·g(한 번에 보낸 묶음 번호)
+  ·pid·pn·kid·kq(장소, meets와 같은 규칙)·at·day·t(한마디)·st(w 기다림/y 같이 먹기/n 거절)·cx(취소)·ts·rts(답한 시각)
+ 초대한 사람과 받은 사람 둘만 읽음(규칙). 받은 사람끼리는 누가 또 초대됐는지 모름. 관리자·운영자도 못 봄.
+ 시험 계정(보기 전용)은 보내지도 받지도 못함. 오늘 것만 불러옴(모임과 같음). 모임 시각 10분 뒤에는 답하기가 닫힘 */
+let ivs={out:[],in:[]},ivKey='',ivUnsub=[],ivSig='';const ivBusy=new Set(),IV_MAX=10;
+function ivWatch(){
+ const want=member()&&cloud.co&&!isTesterMe()?cloud.uid+'|'+cloud.co+'|'+dayStr(Date.now()):'';
+ if(want===ivKey)return;ivKey=want;
+ ivUnsub.forEach(f=>{try{f()}catch(e){}});ivUnsub=[];ivs={out:[],in:[]};
+ if(!want){ivPaint();return}
+ const {db,fs}=cloud,uid=cloud.uid,co=cloud.co,day=dayStr(Date.now());
+ const sub=(f,k)=>fs.onSnapshot(fs.query(fs.collection(db,'ivs'),fs.where(f,'==',uid),fs.where('day','==',day)),s=>{
+  if(ivKey!==want)return;
+  ivs[k]=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>typeof x.at==='number'&&x.co===co).sort((a,b)=>a.at-b.at||a.ts-b.ts);
+  ensureUsers(ivs[k].map(x=>k==='out'?x.to:x.uid));ivPaint();
+ },e=>console.warn('ivs',k,e&&e.code));
+ ivUnsub=[sub('uid','out'),sub('to','in')];
+}
+function ivState(x){if(x.cx)return 'cx';if(Date.now()>x.at+MEET_GRACE)return 'past';return x.st==='y'?'y':x.st==='n'?'n':'w'}
+const ivPending=()=>ivs.in.filter(x=>ivState(x)==='w');
+/* 보낸 초대: 같이 보낸 묶음(g)마다 한 장 */
+function ivGroups(){const m=new Map();ivs.out.forEach(x=>{const k=x.g||x.id;if(!m.has(k))m.set(k,{g:k,list:[]});m.get(k).list.push(x)});return [...m.values()].sort((a,b)=>a.list[0].at-b.list[0].at)}
+function ivPaint(){
+ const sig=ivs.in.map(x=>x.id+ivState(x)).join(',')+'|'+ivs.out.map(x=>x.id+ivState(x)).join(',');
+ if(sig===ivSig)return;ivSig=sig;
+ try{navPaint()}catch(_){}try{paintMtBan()}catch(_){}
+ if(pg&&pg.name==="notifs")drawPage(false);else pageRefresh("ivs");
+}
+const ivShort=(u,fb)=>nameOf(u,fb).split(' · ').pop();
+/* 초대 고르기: 같은 회사 동료(나·시험 계정 빼고). 팔로우한 사람 → 같은 근무지 → 나머지, 검색하면 이름·팀으로 */
+function ivCands(q){
+ const me=cloud&&cloud.uid,ok=u=>u&&u.uid&&u.uid!==me&&u.team&&u.co===cloud.co&&!isTestUser(u);
+ if(q&&q.trim())return pplMatches(q.trim()).filter(ok);
+ const s=meetSite(),rank=u=>(following.has(u.uid)?0:2)+((u.site||u.co)===s?0:1);
+ return coUsers.filter(ok).sort((a,b)=>rank(a)-rank(b)||a.team.localeCompare(b.team,'ko'));
+}
+function ivPeopleHTML(){
+ const q=(mf.pq||'').trim(),l=ivCands(q),N=q?12:6,show=l.slice(0,N);
+ /* 오늘 이미 초대한 사람(취소·거절·지난 것 빼고) 표시: 같은 사람에게 두 번 보내지 않게 */
+ const sent=new Set(ivs.out.filter(i=>{const st=ivState(i);return st==='w'||st==='y'}).map(i=>i.to));
+ if(!coUsers.length)return '<div class="cnone">동료 목록을 불러오는 중…</div>';
+ if(!l.length)return `<div class="cnone">${q?'그 이름·팀의 동료가 없어요':'초대할 수 있는 동료가 아직 없어요'}</div>`;
+ return show.map(u=>{const on=mf.inv.includes(u.uid),st=sites.size>0?siteOf(u.site,u.co):null;
+  return `<button data-ivpick="${esc(u.uid)}" class="${on?'on':''}" aria-pressed="${on}">${avHTML(u.uid,28)}<b>${q?pplMark(u.team,q):esc(u.team)}</b><small>${on?'✓ 골랐어요':sent.has(u.uid)?'오늘 초대함':following.has(u.uid)?'팔로잉':st&&st.name?esc(st.name):''}</small></button>`}).join('')
+  +(l.length>show.length?`<div class="cnone">${q?`${l.length-show.length}명 더 있어요. 더 자세히 찾아 주세요`:'이름·팀으로 찾으면 더 나와요'}</div>`:'');
+}
+function ivPickedHTML(){
+ return mf.inv.length?mf.inv.map(u=>`<button class="ivchip" data-ivrm="${esc(u)}" aria-label="${esc(nameOf(u))} 빼기">${avHTML(u,22)}<span>${esc(ivShort(u))}</span><i>×</i></button>`).join('')
+  :'<span class="ivnone">아직 고른 사람이 없어요</span>';
+}
+function ivFormPaint(){
+ if(!mf)return;const a=$('#ivPk'),b=$('#ivPl'),c=$('#ivCnt'),d=document.querySelector('[data-ivsend]');
+ if(a)a.innerHTML=ivPickedHTML();if(b)b.innerHTML=ivPeopleHTML();if(c)c.textContent=`${mf.inv.length}/${IV_MAX}명`;
+ if(d)d.textContent=mf.busy?'보내는 중…':mf.inv.length?`${mf.inv.length}명에게 초대 보내기`:'초대 보내기';
+}
+/* 받은 초대 카드 */
+function ivInHTML(x){
+ const st=ivState(x),pl=meetPlace(x),busy=ivBusy.has(x.id),id='iv-'+x.id;
+ const lab={w:'초대 받음',y:'같이 먹기',n:'거절',cx:'취소됨',past:'지난 초대'}[st];
+ let act='';
+ if(st==='w')act=`<button class="pill sm ghost" data-ivans="n" data-iv="${esc(x.id)}" ${busy?'disabled':''}>거절하기</button><button class="pill sm" data-ivans="y" data-iv="${esc(x.id)}" ${busy?'disabled':''}>같이 먹기</button>`;
+ else if(st==='y')act=`<span class="ivst y">같이 먹기로 했어요</span><button class="ivchg" data-ivans="n" data-iv="${esc(x.id)}" ${busy?'disabled':''}>못 가게 됐어요</button>`;
+ else if(st==='n')act=`<span class="ivst">거절했어요</span><button class="ivchg" data-ivans="y" data-iv="${esc(x.id)}" ${busy?'disabled':''}>다시 같이 먹기</button>`;
+ else act=`<span class="ivst">${st==='cx'?'초대가 취소됐어요':'답할 수 있는 시간이 지났어요'}</span>`;
+ return `<div class="mt iv ${st==='w'?'open':st}${st==='y'?' in':''}${pg&&pg.arg===id?' hl':''}" id="mt-${esc(id)}">
+ <div class="mtt"><b>${esc(hhmm(x.at))}</b><small>${lab}</small></div>
+ <div class="mtm"><p class="ivwho"><span data-user="${esc(x.uid)}">${avHTML(x.uid,22,x.n)}</span><span><b>${esc(nameOf(x.uid,x.n))}</b>님이 초대했어요</span></p>${meetPlaceLine(x,pl)}${x.t?`<p class="mtn">${esc(x.t)}</p>`:''}
+ <div class="ivact">${act}</div></div></div>`;
+}
+/* 보낸 초대 카드 (같이 보낸 사람들 한 장) */
+function ivOutHTML(gr){
+ const x=gr.list[0],pl=meetPlace(x),id='ig-'+gr.g,live=gr.list.filter(i=>!i.cx),past=Date.now()>x.at+MEET_GRACE,cx=!live.length;
+ const yes=live.filter(i=>i.st==='y').length,no=live.filter(i=>i.st==='n').length,wait=live.length-yes-no;
+ const lab=cx?'취소됨':past?'지난 초대':yes?`${yes+1}명 같이`:'답 기다림';
+ const hl=pg&&(pg.arg===id||gr.list.some(i=>pg.arg==='iv-'+i.id));
+ const chip=i=>{const s=i.cx?['cx','취소됨']:i.st==='y'?['y','같이 먹기']:i.st==='n'?['n','거절']:past?['n','답 없음']:['w','기다리는 중'];
+  return `<li><span data-user="${esc(i.to)}">${avHTML(i.to,24,i.tn)}</span><b>${esc(ivShort(i.to,i.tn))}</b><em class="ivs ${s[0]}">${s[1]}</em></li>`};
+ const arm=delArm==='ig'+gr.g;
+ return `<div class="mt iv out ${cx?'cx':past?'past':'open'}${hl?' hl':''}" id="mt-${esc(id)}">
+ <div class="mtt"><b>${esc(hhmm(x.at))}</b><small>${lab}</small></div>
+ <div class="mtm">${meetPlaceLine(x,pl)}${x.t?`<p class="mtn">${esc(x.t)}</p>`:''}
+ <p class="ivsum">${cx?`${gr.list.length}명에게 보낸 초대를 취소했어요`:`${gr.list.length}명 초대 · 같이 먹기 ${yes} · 거절 ${no}${wait&&!past?` · 기다리는 중 ${wait}`:''}`}</p>
+ <ul class="ivto">${gr.list.map(chip).join('')}</ul>
+ ${!cx&&!past?`<div class="ivact"><button class="pill sm ghost${arm?' danger':''}" data-ivcx="${esc(gr.g)}" ${ivBusy.has(gr.g)?'disabled':''}>${arm?'한 번 더 누르면 취소':'초대 취소'}</button></div>`:''}</div></div>`;
+}
+function ivSectionsHTML(){
+ if(isTesterMe())return '';
+ const rin=ivs.in.slice().sort((a,b)=>(ivState(a)==='w'?0:1)-(ivState(b)==='w'?0:1)||a.at-b.at),gs=ivGroups();
+ return (rin.length?`<h4 class="mth4">받은 초대 <small>나와 초대한 사람만 봐요</small></h4><div class="mtlist">${rin.map(ivInHTML).join('')}</div>`:'')
+  +(gs.length?`<h4 class="mth4">보낸 초대 <small>나와 받은 사람만 봐요</small></h4><div class="mtlist">${gs.map(ivOutHTML).join('')}</div>`:'');
+}
+const ivGid=()=>{const c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';let s='';const r=crypto.getRandomValues(new Uint8Array(12));r.forEach(v=>s+=c[v%c.length]);return s};
+async function ivSend(){
+ const f=mf;if(!f||f.busy)return;const tt=$('#mtT');if(tt)f.t=tt.value;
+ if(isTesterMe())return toast('시험 계정은 초대를 보낼 수 없어요');
+ if(!f.inv.length)return toast('초대할 사람을 골라 주세요');
+ if(!f.pid&&!f.pn&&!f.kid){const q=(f.q||'').trim();if(q){f.pn=q.slice(0,30)}else return toast('어디서 먹을지 골라 주세요')}
+ if(!/^\d{2}:\d{2}$/.test(f.tm||''))return toast('몇 시에 갈지 골라 주세요');
+ const at=atOf(f.tm);if(at<Date.now()-60000)return toast('이미 지난 시간이에요. 다른 시간을 골라 주세요');
+ const p=f.pid&&places.find(x=>x.id===f.pid);if(f.pid&&(!p||p.local))return toast('가게를 다시 골라 주세요');
+ if(!f.pid&&f.kid&&!(f.kq||'').trim())return toast('가게를 다시 검색해서 골라 주세요');
+ if(meetNeedNm())return nmAsk('inv',()=>ivSend());
+ f.busy=true;ivFormPaint();const b0=document.querySelector('[data-ivsend]');if(b0)b0.disabled=true;
+ const {db,fs}=cloud,me=author(),g=ivGid(),to=f.inv.slice(0,IV_MAX),refs=[];
+ try{
+  const bt=fs.writeBatch(db);
+  to.forEach(u=>{const d={co:cloud.co,site:meetSite(),uid:cloud.uid,n:me,to:u,tn:nameOf(u,'').slice(0,60),g,pid:f.pid||'',pn:f.pid||f.kid?'':f.pn.trim().slice(0,30),at,day:dayStr(at),t:(f.t||'').trim().slice(0,40),st:'w',cx:false,ts:Date.now()};
+   if(!f.pid&&f.kid){d.kid=f.kid;d.kq=f.kq||''}
+   const r=fs.doc(fs.collection(db,'ivs'));refs.push([r.id,u]);bt.set(r,d)});
+  if(!f.pid&&f.kid&&f.kr)kInfo.set(f.kid,f.kr);
+  await bt.commit();
+ }catch(e){console.error(e);f.busy=false;drawPage(false);return toast('초대를 보내지 못했어요. 잠시 후 다시 시도해 주세요')}
+ refs.forEach(([id,u])=>notify(u,'inv',id,hhmm(at)));
+ mf=null;toast(`${to.length}명에게 초대를 보냈어요. 답하면 알려 드려요`);
+ if(pg&&pg.name==='meet'){pg.arg='ig-'+g;pg.hlDone=false;try{history.replaceState(history.state,'',location.pathname+location.search+'#/meet/ig-'+g)}catch(e){}}
+ drawPage(true);
+}
+async function ivAnswer(id,ans){
+ const x=ivs.in.find(i=>i.id===id);if(!x||ivBusy.has(id))return;
+ const st=ivState(x);if(st==='cx')return toast('취소된 초대예요');if(st==='past')return toast('답할 수 있는 시간이 지났어요');
+ if(x.st===ans)return;
+ ivBusy.add(id);ivSig='';ivPaint();const {db,fs}=cloud;
+ try{
+  await fs.updateDoc(fs.doc(db,'ivs',id),{st:ans,rts:Date.now()});
+  notify(x.uid,ans==='y'?'invy':'invn',id,hhmm(x.at));
+  toast(ans==='y'?`${hhmm(x.at)}에 같이 먹기로 했어요. ${ivShort(x.uid,x.n)}님에게 알려 드려요`:`거절했어요. ${ivShort(x.uid,x.n)}님에게 알려 드려요`);
+ }catch(e){console.error(e);toast('답하지 못했어요. 초대가 취소됐거나 시간이 지났을 수 있어요')}
+ finally{ivBusy.delete(id);ivSig='';ivPaint()}
+}
+async function ivCancel(g){
+ const l=ivs.out.filter(i=>(i.g||i.id)===g&&!i.cx);if(!l.length||ivBusy.has(g))return;
+ ivBusy.add(g);ivSig='';ivPaint();const {db,fs}=cloud;
+ try{
+  const bt=fs.writeBatch(db);l.forEach(i=>bt.update(fs.doc(db,'ivs',i.id),{cx:true}));await bt.commit();
+  /* 거절한 사람에게는 알리지 않음 */
+  l.filter(i=>i.st!=='n').forEach(i=>notify(i.to,'invx',i.id,hhmm(i.at)));
+  toast('초대를 취소했어요'+(l.some(i=>i.st!=='n')?'. 받은 사람에게 알려 드려요':''));
+ }catch(e){console.error(e);toast('취소하지 못했어요. 잠시 후 다시 시도해 주세요')}
+ finally{ivBusy.delete(g);ivSig='';ivPaint()}
+}
+/* 같이 먹어요·알림 화면 둘 다에서 쓰는 누름 처리. 처리했으면 true */
+function ivClick(t){
+ const a=t.closest('[data-ivans]');if(a){ivAnswer(a.dataset.iv,a.dataset.ivans);return true}
+ const c=t.closest('[data-ivcx]');if(c){if(arm('ig'+c.dataset.ivcx,c,'한 번 더 누르면 취소'))ivCancel(c.dataset.ivcx);else setTimeout(()=>{ivSig='';ivPaint()},4100);return true}
+ return false;
 }
 /* ---------- 설정 ---------- */
 PAGES.settings={title:'설정',
@@ -8238,6 +8477,11 @@ function bugAdminClick(e){
    새 기능을 올릴 때마다 맨 위에 항목을 추가하세요 (d: 날짜, 쉬운 말로 화면 중심으로). 개발 용어는 쓰지 않아요.
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
+ {d:'2026-12-20',t:'같이 먹을 사람을 콕 집어 초대해요',i:[
+  '같이 먹어요에서 [콕 집어 초대하기]를 누르면 우리 회사 동료를 골라 점심에 초대할 수 있어요. 한 번에 10명까지예요.',
+  '초대받은 사람은 알림과 지도 위 띠로 알게 되고, 알림이나 같이 먹어요 화면에서 [같이 먹기]·[거절하기]를 바로 눌러요. 마음이 바뀌면 모임 시각 10분 뒤까지 바꿀 수 있어요.',
+  '초대는 공개 모집과 달리 초대한 사람과 받은 사람만 봐요. 같이 초대받은 사람끼리도 서로 모르고, 누가 수락·거절했는지는 초대한 사람만 봐요.'
+ ]},
  {d:'2026-12-19',t:'아래 탭이 바뀌었어요',i:[
   '1:1 메시지 기능을 없앴어요. 아래 탭(컴퓨터는 오른쪽 탭)에서 메시지 칸이 빠졌어요.',
   '알림은 메시지가 있던 자리로 옮겼고, 알림이 있던 자리에는 같이 먹어요 버튼이 생겼어요. 누르면 오늘 점심 모임을 바로 보고 모집 글도 올릴 수 있어요.',
@@ -8355,11 +8599,12 @@ PAGES.privacy={title:'개인정보 처리방침',
  <tr><td>1:1 메시지: 같은 회사 동료와 주고받은 메시지 내용, 보낸 시각, 안 읽은 수, 차단 기록</td><td>대화 상대와 메시지 주고받기. 대화방은 두 사람만 볼 수 있고 회사 관리자와 운영자도 앱에서는 볼 수 없음. 다만 저장소(Firebase)를 관리하는 운영자 계정으로는 기술적으로 열어볼 수 있음</td></tr>
  <tr><td>메시지 신고: 신고할 때 '이 메시지 내용을 관리자에게 보여 주기'를 고르면 그 메시지 한 개</td><td>회사 관리자가 신고를 확인할 때 봄</td></tr>
  <tr><td>점심 모임: 모은 사람·참여한 사람의 표시 이름(팀, 이름을 넣었으면 팀 · 이름), 모임 시각, 가게, 인원</td><td>같은 회사 사람에게 모임을 보여 주고 참여 받기. 지난 모임 기록 보기</td></tr>
+ <tr><td>점심 초대: 초대한 사람·받은 사람의 표시 이름, 모임 시각, 가게, 한마디, 같이 먹기·거절 답</td><td>고른 동료에게 점심 초대를 보내고 답 받기. 초대한 사람과 받은 사람 둘만 볼 수 있고 회사 관리자와 운영자도 앱에서는 볼 수 없음</td></tr>
  <tr><td>위치(GPS): 근무지 추천, 회사 찾기에서 '내 위치'를 누른 경우에만 한 번</td><td>가까운 근무지·회사 순서로 보여 주기. 내 기기 안에서만 쓰고 서버에 보내거나 저장하지 않음</td></tr>
  <tr><td>오류·불편 신고를 보낸 경우: 쓴 내용, 붙인 화면 사진, 메일·이름·회사, 기기·브라우저 종류와 화면 크기, 앱 버전, 지도 상태, 신고 직전의 오류 기록과 누른 버튼 순서</td><td>운영자가 문제를 찾아 고치는 데만 씀. 운영자와 보낸 사람만 볼 수 있고, 신고 화면의 '같이 보내는 정보 보기'에서 보내기 전에 확인할 수 있음</td></tr>
  <tr><td>브라우저에 저장되는 설정(자동 로그인, 출발 위치, 길찾기 결과)</td><td>내 기기에서만 쓰고 서버로 보내지 않음</td></tr></table>
  <p>위치(GPS)는 위 표의 경우에만 브라우저가 묻고 내가 허용할 때 한 번 쓰며, 저장하지 않습니다. 이동 시간은 회사 출발지와 가게 위치로만 계산합니다.</p>
- <h3>2. 보관 기간</h3><p>회원 탈퇴 때까지 보관하고, 탈퇴하면 프로필·후기·사진·댓글·팔로우·알림·차단·신고 기록·오류 신고와 계정을 바로 지웁니다. 내가 모은 점심 모임은 지우고, 다른 사람이 모은 모임에서는 내 이름을 뺍니다. 다른 사람이 나를 팔로우한 기록, 내가 남긴 좋아요 표시는 남을 수 있으나 탈퇴한 계정으로는 이름이 보이지 않습니다. <b>내가 보낸 1:1 메시지는 상대방의 대화 기록이기도 해서 상대 대화방에 남고, 보낸 사람은 '알 수 없는 사용자'로 보입니다.</b> 알림은 60일이 지나면 지워집니다.</p>
+ <h3>2. 보관 기간</h3><p>회원 탈퇴 때까지 보관하고, 탈퇴하면 프로필·후기·사진·댓글·팔로우·알림·차단·신고 기록·오류 신고와 계정을 바로 지웁니다. 내가 모은 점심 모임은 지우고, 다른 사람이 모은 모임에서는 내 이름을 뺍니다. 내가 보내거나 받은 점심 초대도 지웁니다. 다른 사람이 나를 팔로우한 기록, 내가 남긴 좋아요 표시는 남을 수 있으나 탈퇴한 계정으로는 이름이 보이지 않습니다. <b>내가 보낸 1:1 메시지는 상대방의 대화 기록이기도 해서 상대 대화방에 남고, 보낸 사람은 '알 수 없는 사용자'로 보입니다.</b> 알림은 60일이 지나면 지워집니다.</p>
  <h3>3. 맡기는 곳(처리 위탁)과 국외 이전</h3><p>계정과 글은 Google LLC의 Firebase(Authentication, Cloud Firestore)에 저장됩니다. 이 과정에서 정보가 Google의 해외 서버에 저장될 수 있습니다. 지도·가게 정보는 카카오맵 오픈 API와 OpenFreeMap을 쓰며, 이 서비스들에는 메일·이름 같은 개인정보를 보내지 않습니다.</p>
  <h3>4. 공개 범위</h3><p>프로필(이름·사진·소개·회사)과 '전체 공개' 후기는 로그인하지 않은 사람과 다른 회사 사람도 볼 수 있습니다. '우리 회사만'으로 쓴 후기와 그 사진·댓글은 같은 회사로 인증(회사 메일·명함·동료 초대)한 사람만 볼 수 있습니다. 다만 부적절한 글을 관리하기 위해 서비스 운영자는 모든 회사의 글을 볼 수 있습니다. 메일 주소는 회사 관리자와 운영자만 볼 수 있습니다. 후기에 누른 좋아요는 그 후기를 볼 수 있는 같은 회사 사람에게 이름·사진으로 보이고, 다른 회사 사람에게는 이름 없이 숫자로만 보입니다.</p>
  <h3>5. 내 권리</h3><p>프로필 편집에서 언제든 정보를 고치고, 내 글을 지우고, 설정 > 회원 탈퇴로 모든 정보를 지울 수 있습니다. 동의하지 않으면 가입할 수 없지만, 로그인 없이 지도와 공개 후기를 둘러볼 수는 있습니다.</p>
@@ -8378,7 +8623,7 @@ PAGES.delete={title:'계정·데이터 삭제',
  <h3>2. 로그인할 수 없을 때 (요청해서 지우기)</h3>
  <p>구글 플레이 '부강면' 페이지 아래 <b>개발자 연락처</b>의 메일로 '계정 삭제 요청'과 가입한 메일 주소를 보내 주세요. 그 메일 주소의 주인인지 확인한 뒤 <b>7일 안에</b> 아래 데이터를 모두 지우고 답장드립니다. 소속 회사 관리자에게 사내 메일·메신저로 요청해도 됩니다.</p>
  <h3>3. 지워지는 데이터</h3>
- <p>계정(메일·비밀번호), 프로필(팀·이름·사진·소개), 내가 쓴 후기·사진·댓글, 내가 등록한 가게, 팔로우·알림·차단·신고 기록, 내가 모은 점심 모임, 오류 신고. 다른 사람이 모은 점심 모임에서는 내 이름을 뺍니다.</p>
+ <p>계정(메일·비밀번호), 프로필(팀·이름·사진·소개), 내가 쓴 후기·사진·댓글, 내가 등록한 가게, 팔로우·알림·차단·신고 기록, 내가 모은 점심 모임, 내가 보내거나 받은 점심 초대, 오류 신고. 다른 사람이 모은 점심 모임에서는 내 이름을 뺍니다.</p>
  <h3>4. 남을 수 있는 것과 기간</h3>
  <p>1:1 메시지로 주고받은 내용은 상대방 대화방에 남고, 상대에게는 '알 수 없는 사용자'로 보여요. 다른 사람이 나를 팔로우한 기록·좋아요 숫자처럼 다른 사람 화면에 붙은 표시도 남을 수 있어요. 운영자가 장애에 대비해 직접 만든 백업 파일(운영자만 열 수 있음)에는 탈퇴 전 데이터가 남아 있을 수 있어요. 유료 구독은 없어서 따로 해지할 것은 없습니다. 자세한 내용은 <a href="#/privacy">개인정보 처리방침</a>을 봐 주세요.</p>
  </div>`}};
