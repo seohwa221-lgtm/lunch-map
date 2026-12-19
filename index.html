@@ -809,6 +809,13 @@ body.picking.pg-on::after{display:none}
 .copick .cpb1{background:#ff4208;color:#fff}.copick .cpb2{background:#fff;color:#231d17;border:1.5px solid #e6d9c6}
 .copick .cplook{margin:16px auto 0;padding:8px 10px;color:#6b5f52;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .copick .cpl{margin:0 0 18px;color:#6b5f52;font-size:14.5px;line-height:1.55}
+/* 처음 화면 가운데 그림: 지도와 맛집 핀. 남는 세로 공간을 채우고, 짧은 화면에선 작아짐 */
+.copick .cpart{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:0;margin:4px 0 0}
+.copick .cpart svg{display:block;width:100%;max-width:380px;height:auto;max-height:clamp(120px,calc(100vh - 525px),330px);max-height:clamp(120px,calc(100dvh - 525px),330px);filter:drop-shadow(0 16px 30px rgba(255,66,8,.14)) drop-shadow(0 2px 4px rgba(60,40,20,.06))}
+.copick .cpw1 .cpbtns{padding-top:24px}.copick .cpw1 .cpe{align-self:flex-start}
+.copick .cpbob{animation:cpbob 2.8s ease-in-out infinite}
+@keyframes cpbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.copick .cpbob{animation:none}}
 .copick .cps{display:flex;gap:8px;margin-bottom:12px}
 .copick .cps input{flex:1;min-width:0;height:48px;border-radius:14px;border:1px solid #eadfce;background:#fff;padding:0 14px;font:inherit;font-size:16px;color:#231d17}
 .copick .cps button{flex:none;height:48px;padding:0 14px;border-radius:14px;background:#231d17;color:#fff;font-weight:800;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
@@ -6996,12 +7003,15 @@ PAGES.companies={title:'회사 지도',
  고른 회사는 이 기기에 기억(store.co) → 다음부터 바로 그 회사 지도. 로그인하면 내 회사 지도로 */
 let cpQ='',cpNear=null,cpMsg='',cpOpen=false,cpBack=false,cpSkip=false;const cpCnt=new Map();
 const coPickNeed=()=>!cpSkip&&!urlCo&&!store.co&&!store.inv&&!/^#(p=|\/post\/|\/privacy|\/delete)/.test(location.hash);
+/* 처음 화면 가운데 그림 (글자 없이 지도·맛집 핀만) */
+function cpArt(){return `<svg viewBox="0 0 340 260" aria-hidden="true"><defs><clipPath id="cpclip"><rect x="10" y="10" width="320" height="240" rx="30"/></clipPath></defs><rect x="10" y="10" width="320" height="240" rx="30" fill="#fff"/><g clip-path="url(#cpclip)"><rect x="10" y="10" width="320" height="240" fill="#f6ebdc"/><rect x="136" y="166" width="98" height="70" rx="16" fill="#e6efd5"/><path d="M0 104C70 92 126 122 190 112S292 88 340 99" fill="none" stroke="#d3e8f3" stroke-width="16" stroke-linecap="round"/><g fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"><path d="M0 150H340M120 0V260M250 0V260M0 66H120M250 204H340"/></g><path d="M86 222H120V150H210" fill="none" stroke="#ff4208" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 8"/><g transform="translate(55 207)"><rect width="31" height="31" rx="10" fill="#231d17"/><path d="M8 23V13.5l5 3v-3l5 3V9h5v14z" fill="#fff"/></g><ellipse cx="98" cy="184" rx="11.7" ry="3.9" fill="rgba(35,29,23,.13)"/><g transform="translate(75.9 123.5) scale(1.3)"><path d="M17 46.5C17 46.5 3.5 35.5 3.5 25.5A13.5 13.5 0 0 1 30.5 25.5C30.5 35.5 17 46.5 17 46.5Z" fill="#ffb400" stroke="#fff" stroke-width="2.8" paint-order="stroke"/><circle cx="17" cy="25.5" r="5" fill="#fff"/></g><ellipse cx="170" cy="74" rx="9.0" ry="3.0" fill="rgba(35,29,23,.13)"/><g transform="translate(153.0 27.5) scale(1.0)"><path d="M17 46.5C17 46.5 3.5 35.5 3.5 25.5A13.5 13.5 0 0 1 30.5 25.5C30.5 35.5 17 46.5 17 46.5Z" fill="#ff7a3d" stroke="#fff" stroke-width="3.64" paint-order="stroke"/><circle cx="17" cy="25.5" r="5" fill="#fff"/></g><ellipse cx="292" cy="208" rx="10.3" ry="3.4" fill="rgba(35,29,23,.13)"/><g transform="translate(272.4 154.5) scale(1.15)"><path d="M17 46.5C17 46.5 3.5 35.5 3.5 25.5A13.5 13.5 0 0 1 30.5 25.5C30.5 35.5 17 46.5 17 46.5Z" fill="#fc860b" stroke="#fff" stroke-width="3.17" paint-order="stroke"/><circle cx="17" cy="25.5" r="5" fill="#fff"/></g><ellipse cx="222" cy="150" rx="17" ry="5" fill="rgba(35,29,23,.16)"/><g class="cpbob"><g transform="translate(184.6 47.7) scale(2.2)"><path d="M17 46.5C17 46.5 3.5 35.5 3.5 25.5A13.5 13.5 0 0 1 30.5 25.5C30.5 35.5 17 46.5 17 46.5Z" fill="#ff4208" stroke="#fff" stroke-width="1.65" paint-order="stroke"/><path d="M9.5 22.5H24.5C24.5 27.7 21.3 30.5 17 30.5S9.5 27.7 9.5 22.5Z" fill="#fff"/><rect x="14.5" y="30" width="5" height="2" rx="1" fill="#fff"/></g></g></g><rect x="10.5" y="10.5" width="319" height="239" rx="29.5" fill="none" stroke="rgba(35,29,23,.06)"/></svg>`}
 function openCoPick(back){
  const el=$('#coPick');cpOpen=true;cpBack=!!back;el.hidden=false;
  if(!cpBack){/* 처음 온 사람: 회사 목록 없이 로그인·가입, 둘러보기는 전체 지도 */
   el.innerHTML=`<div class="cpw cpw1"><div class="gi-badge">${LOGO_SVG}</div><span class="cpe">${IC.pin}회사 사람끼리 만드는 맛집 지도</span>
   <h1>우리 회사 사람들이<br><em>진짜 가는 맛집</em></h1>
   <p class="cpl">회사 메일로 가입하면 우리 회사 지도가 바로 열려요</p>
+  <div class="cpart">${cpArt()}</div>
   <div class="cpbtns"><button class="cpb1" data-cplogin="login">로그인</button><button class="cpb2" data-cplogin="signup">회원가입</button></div>
   <button class="cplook" data-cplook="1">로그인 없이 둘러보기</button></div>`;return}
  el.innerHTML=`${cpBack?`<button class="xb cpxt" data-cpclose="1" aria-label="닫기">${IC_X}</button>`:''}<div class="cpw"><div class="gi-badge">${LOGO_SVG}</div><span class="cpe">${IC.pin}회사 사람끼리 만드는 맛집 지도</span>
