@@ -908,7 +908,7 @@ body.picking.pg-on::after{display:none}
 .acts2 button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--pk)}
 .acts2 button:hover{background:#f2f3f5}
 .lk.on{color:var(--like)}.lk.on svg path{fill:var(--like);stroke:var(--like)}
-.lk.pop svg{animation:pop .35s}
+.lk.pop svg{animation:pop .35s;animation-delay:var(--pd,0s)}
 @keyframes pop{40%{transform:scale(1.35)}}
 .likes{display:block;padding:2px 16px 0;font-size:14px;text-align:left;color:inherit;cursor:pointer;position:relative}
 .likes::after{content:'';position:absolute;inset:0 -6px -10px}
@@ -1515,6 +1515,65 @@ a.mtp{color:inherit;text-decoration:none}
 .pwnag input{margin-top:6px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:16px}
 .pwnb{display:flex;gap:8px;margin-top:4px}.pwnb button{flex:1;border:0;border-radius:12px;padding:11px;font:inherit;font-weight:800;background:#f1efe9;color:var(--ink);cursor:pointer}.pwnb .go{background:var(--ink);color:#fff}.pwnb button:disabled{opacity:.5}
 @keyframes pwup{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+/* ===== 움직임 다듬기 (2026-12-19, 릴스 'It moves cheap' 참고): 디자인은 그대로, 누르고 바뀔 때의 느낌만 ===== */
+/* 누를 때 살짝 눌리는 느낌 */
+.pill,.btn,.wayc,.acts2 button,.rvbar .lk,.gtabs button{transition:transform .14s cubic-bezier(.2,.8,.2,1),background-color .15s,color .15s,opacity .15s}
+.pill:not(:disabled):active,.btn:not(:disabled):active,.wayc:active,.gtabs button:active{transform:scale(.97)}
+.acts2 button:active,.rvbar .lk:active{transform:scale(.88)}
+.nv svg,.nv .avi,.nv-plus b{transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+.nv:active svg,.nv:active .avi{transform:scale(.86)}
+.nv-plus:active b{transform:scale(.92)}
+.item:active{background:var(--soft)}
+/* 불러오는 동안: 글자 대신 화면 모양 그대로의 빈 틀(반짝임) */
+.skel{padding:8px 16px 16px}
+.skel i{display:block;border-radius:8px;background:linear-gradient(100deg,#f0f1f3 40%,#f8f9fa 50%,#f0f1f3 60%);background-size:200% 100%;animation:phsk 1.3s linear infinite}
+.skr{display:flex;align-items:center;gap:12px;padding:12px 0}
+.skr .ska{width:44px;height:44px;border-radius:50%;flex:none}
+.skr .skt{flex:1;display:flex;flex-direction:column;gap:8px}
+.skr .skt i:first-child{height:13px;width:46%}.skr .skt i:last-child{height:11px;width:72%}
+.skel.place .skr .ska{width:56px;height:56px;border-radius:14px}
+.skel.place{padding:4px 0}
+.skf{padding:12px 0 24px}
+.skf .skr{padding:0 0 12px}
+.skf .skimg{width:100%;aspect-ratio:4/3;border-radius:14px}
+.skf .skl{height:12px;margin-top:12px;width:88%}.skf .skl.s{width:54%}
+.skel>*:nth-child(2) i{animation-delay:.08s}.skel>*:nth-child(3) i{animation-delay:.16s}.skel>*:nth-child(4) i{animation-delay:.24s}
+/* 빈 틀 → 내용, 화면 전환: 부드럽게 나타나기 */
+.skin{animation:skin .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes skin{from{opacity:0;transform:translateY(6px)}}
+#body.vfw>*{animation:vfw .26s cubic-bezier(.2,.8,.2,1)}
+#body.vbk>*{animation:vbk .26s cubic-bezier(.2,.8,.2,1)}
+#body.skin{animation:none}#body.skin>*{animation:skin .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes vfw{from{opacity:0;transform:translateX(14px)}}
+@keyframes vbk{from{opacity:0;transform:translateX(-14px)}}
+/* 위 탭 밑줄이 옆 탭으로 미끄러져 감 */
+.ftbar{position:absolute;bottom:0;height:4px;border-radius:2px;background:var(--pk);pointer-events:none;transition:transform .3s cubic-bezier(.2,.8,.2,1),width .3s cubic-bezier(.2,.8,.2,1);left:0}
+.ftabs.slid button.on::after{opacity:0}
+/* 빈 화면: 아이콘이 톡 떠오르고 글이 차례로 */
+.pempty:has(>b)::before{content:"";width:64px;height:64px;border-radius:50%;margin-bottom:10px;background:#fff2ec url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff4208' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1.5-3 4-3 7v3h3'/%3E%3C/svg%3E") center/28px no-repeat;animation:emIn .5s cubic-bezier(.2,.9,.3,1.35) both}
+.pempty:has(>b)>*{animation:emUp .4s cubic-bezier(.2,.8,.2,1) both}
+.pempty:has(>b)>b{animation-delay:.08s}.pempty:has(>b)>span{animation-delay:.14s}.pempty:has(>b)>.pill,.pempty:has(>b)>button{animation-delay:.2s}
+.empty{animation:emUp .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes emIn{from{opacity:0;transform:scale(.6)}}
+@keyframes emUp{from{opacity:0;transform:translateY(8px)}}
+/* 좋아요: 하트 주변으로 작은 조각이 퍼짐 */
+.lkfx{position:fixed;width:0;height:0;z-index:80;pointer-events:none}
+.lkfx b{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;border:2px solid var(--like);animation:lkring .45s ease-out forwards}
+.lkfx i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--c);animation:lkdot .6s cubic-bezier(.15,.7,.3,1) forwards;transform:rotate(var(--a)) translateY(0)}
+@keyframes lkring{from{transform:scale(.3);opacity:.9}to{transform:scale(1.25);opacity:0;border-width:0}}
+@keyframes lkdot{0%{transform:rotate(var(--a)) translateY(-6px) scale(1);opacity:1}100%{transform:rotate(var(--a)) translateY(-26px) scale(.2);opacity:0}}
+/* 입력 즉시 확인: 메일 형식·비밀번호 길이 */
+.field.ok input{border-color:var(--walk)}
+.field{position:relative}
+.field .fck{position:absolute;right:12px;bottom:13px;width:20px;height:20px;border-radius:50%;background:var(--walk);display:grid;place-items:center;opacity:0;transform:scale(.4);transition:opacity .2s,transform .25s cubic-bezier(.2,.9,.3,1.4);pointer-events:none}
+.field.ok .fck{opacity:1;transform:none}
+.field.ok input{padding-right:40px}
+.pwck{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--mute);transition:color .2s}
+.pwck i{width:14px;height:14px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;transition:background .2s,border-color .2s}
+.pwck.ok{color:var(--walk)}.pwck.ok i{background:var(--walk);border-color:var(--walk)}
+.pwck.ok i::after{content:"";width:6px;height:3px;border:solid #fff;border-width:0 0 1.6px 1.6px;transform:translateY(-1px) rotate(-45deg)}
+.gmsg:not(.ok):not(:empty){animation:shake .38s cubic-bezier(.36,.07,.19,.97)}
+@keyframes shake{20%,80%{transform:translateX(-2px)}35%,65%{transform:translateX(4px)}50%{transform:translateX(-4px)}}
 </style>
 </head>
 <body>
@@ -1552,7 +1611,7 @@ a.mtp{color:inherit;text-decoration:none}
   <div class="grab" id="grab"><i></i></div>
   <button class="sdown" id="sdown" type="button" aria-label="목록 내리기" title="목록 내리기"><svg class="icdn" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><svg class="icx" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <div class="peek" id="peek" role="button" tabindex="0" aria-label="목록 펼치기"></div>
-  <div class="body" id="body"><div class="empty">지도를 불러오는 중…</div></div>
+  <div class="body" id="body"><div class="skel place" role="status" aria-label="지도를 불러오는 중"><div class="skr"><i class="ska"></i><div class="skt"><i></i><i></i></div></div><div class="skr"><i class="ska"></i><div class="skt"><i></i><i></i></div></div><div class="skr"><i class="ska"></i><div class="skt"><i></i><i></i></div></div></div></div>
 </section>
 <div class="toast" id="toast"></div>
 <div class="lb" id="lb" hidden></div>
@@ -2779,6 +2838,15 @@ function confirmPick(){pickSync();
 }
 /* ---------- UI ---------- */
 const body=$('#body');
+/* 불러오는 동안 보여 줄 빈 틀 (글자 '불러오는 중…' 대신 화면 모양 그대로). k: row(사람·목록) / place(가게) / feed(후기 카드) */
+function SKEL(n=4,k='row'){const r='<div class="skr"><i class="ska"></i><div class="skt"><i></i><i></i></div></div>';
+ return `<div class="skel ${k}" role="status" aria-label="불러오는 중">${Array.from({length:n},()=>k==='feed'?`<div class="skf">${r}<i class="skimg"></i><i class="skl"></i><i class="skl s"></i></div>`:r).join('')}</div>`}
+/* 아래 시트 화면이 바뀔 때(목록↔가게 정보 등) 살짝 밀려 들어오게, 빈 틀이 내용으로 바뀔 때는 부드럽게 나타나게 */
+const VDEPTH={list:0,bld:1,kclu:1,hq:2,detail:2,kpoi:2,add:3};
+let vLast=null,vSk=true,vT=0;
+new MutationObserver(()=>{const sk=!!body.querySelector('.skel');let c='';
+ if(vLast!==null&&view!==vLast)c=(VDEPTH[view]??2)<(VDEPTH[vLast]??2)?'vbk':'vfw';else if(vSk&&!sk)c='skin';
+ vLast=view;vSk=sk;if(!c)return;body.classList.remove('vfw','vbk','skin');void body.offsetWidth;body.classList.add(c);clearTimeout(vT);vT=setTimeout(()=>body.classList.remove(c),400)}).observe(body,{childList:true});
 body.addEventListener('wheel',e=>{const st=e.target.closest('.phstrip');if(!st||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
  const max=st.scrollWidth-st.clientWidth;if(max<2)return;if((e.deltaY>0&&st.scrollLeft>=max-1)||(e.deltaY<0&&st.scrollLeft<=0))return;
  st.scrollLeft+=e.deltaY;e.preventDefault()},{passive:false});
@@ -2896,7 +2964,7 @@ function renderList(){
  const fc=$('#foldCnt');if(fc)fc.textContent=arr.length+'곳';
  const allReal=arr.every(p=>getT(p,mode).real);
  if(GM)body.innerHTML=`<div class="lhead"><div class="from"><i></i>${canRead()?'<span class="fromt">전체 지도 · 모든 회사</span>':'<button class="fromt cosw" data-act="cosw" title="회사 지도 보기">전체 지도 · 회사 고르기<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>'}${gmState==='load'?'<span class="cloud"><i></i>불러오는 중</span>':gmState==='error'?'<span class="cloud off"><i></i>불러오기 실패</span>':''}</div><div><h2>${arr.length}곳 · ${gmCo?esc(coShort(gmCo))+' · ':''}등급 높은 순</h2></div></div>${canRead()?'<div class="gnote">다른 회사 맛집은 <b>전체 공개</b> 후기만 보여요. 등록·후기 쓰기는 ‘우리 회사’ 지도에서 할 수 있어요.</div>':'<div class="gnote">여러 회사 사람들이 등록한 맛집이에요. <b>후기·사진은 로그인하면</b> 볼 수 있어요.</div>'}`+pplHTML()+
- (arr.length?arr.map(itemHTML).join(''):`<div class="empty">${gmState==='load'||!gmAt?'전체 지도를 불러오는 중…':'조건에 맞는 식당이 없어요.'}</div>`);
+ (arr.length?arr.map(itemHTML).join(''):(gmState==='load'||!gmAt?SKEL(4,'place'):'<div class="empty">조건에 맞는 식당이 없어요.</div>'));
  else body.innerHTML=`<div class="lhead"><div class="from"><i></i>${coLocked()?`<span class="fromt">${esc(coInfo().name)}에서 출발</span>`:`<button class="fromt cosw" data-act="cosw" title="다른 회사 지도 보기">${esc(coInfo().name)}에서 출발<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`}${cloudState==='error'?'<span class="cloud off"><i></i>공유 연결 안 됨</span>':''}</div><div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div>${siteBarHTML()}<div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 검색해서 등록</button></div>${meetBarHTML()}`+cafHintHTML()+pplHTML()+
  (query&&arr.length?`<div class="qbar"><span><b>‘${esc(query)}’</b> 검색 결과 ${arr.length}곳만 보는 중</span><button data-act="qclr">전체 보기</button></div>`:'')+
  (arr.length?arr.map(itemHTML).join('')
@@ -4355,7 +4423,7 @@ function renderGate(){
  gate.classList.toggle('intro',showIntro);
  if(showIntro){$('#gintro').innerHTML=introHTML();return}
  const msg=`<div class="gmsg ${gateOk?'ok':''}">${esc(gateMsg)}</div>`;
- const mailF=`<label class="field"><span>메일</span><input id="gMail" type="email" autocomplete="username" inputmode="email" placeholder="회사 메일 또는 개인 메일" value="${esc(gateMail)}"></label>`;
+ const mailF=`<label class="field ${mailOkFmt(gateMail)?'ok':''}"><span>메일</span><input id="gMail" type="email" autocomplete="username" inputmode="email" placeholder="회사 메일 또는 개인 메일" value="${esc(gateMail)}">${fck()}</label>`;
  const u=cloud&&cloud.auth&&cloud.auth.currentUser;
  if(gateView==='wait'){gbody.innerHTML='<p class="gsub">로그인 상태를 확인하는 중…</p>';return}
  if(gateView==='verify'){
@@ -4466,8 +4534,8 @@ function renderGate(){
   <button class="wayc" data-g="waypers"><span class="wk">관리자 승인</span><span class="wd">명함 등 증빙 사진을 보내고 승인받아요</span></button>${msg}
   <div class="glinks"><button data-g="close">둘러보기</button><span></span></div>`;return}
  gbody.innerHTML=`${tabs}${up?`<div class="wayhd"><b>${coW?'회사 메일 인증':'관리자 승인'}</b><button type="button" class="lnk" data-g="way">바꾸기</button></div>`:''}
-  <label class="field"><span>${up&&coW?'회사 메일':'메일'}</span><input id="gMail" type="email" autocomplete="username" inputmode="email" value="${esc(gateMail)}"></label>
-  <label class="field"><span>${up?'새 비밀번호':'비밀번호'}</span><input id="gPw" type="password" autocomplete="${up?'new-password':'current-password'}" placeholder="${up?'6자 이상 · 회사 메일 비밀번호 말고':''}" value="${esc(gatePw)}"></label>
+  <label class="field ${mailOkFmt(gateMail)?'ok':''}"><span>${up&&coW?'회사 메일':'메일'}</span><input id="gMail" type="email" autocomplete="username" inputmode="email" value="${esc(gateMail)}">${fck()}</label>
+  <label class="field"><span>${up?'새 비밀번호':'비밀번호'}</span><input id="gPw" type="password" autocomplete="${up?'new-password':'current-password'}" placeholder="${up?'6자 이상 · 회사 메일 비밀번호 말고':''}" value="${esc(gatePw)}"></label>${up?`<div class="pwck ${(gatePw||'').length>=6?'ok':''}" id="gPwck"><i></i>6자 이상</div>`:''}
   ${up?'':`<label class="gchk"><input type="checkbox" id="gAuto" ${store.autoLogin===false?'':'checked'}>자동 로그인</label>`}${msg}
   <button class="btn pri" data-g="${up?'dosignup':'dologin'}" ${gateBusy?'disabled':''}>${up?'동의하고 가입하기':'로그인'}</button>
   <div class="glinks"><button data-g="${up?'privacy':'reset'}">${up?'개인정보 처리방침':'비밀번호를 잊었어요'}</button><button data-g="close">둘러보기</button></div>
@@ -4499,7 +4567,10 @@ function mailHint(m){
 let gateLinkUp=false,gateTeam='',gateNmKeep='',gateAgree=false,gateInv='',gateCard={co:'',nm:'',team:'',img:''},invInfo=null;
 const VIA_NAME={mail:'회사 메일 인증',card:'관리자 승인',invite:'동료 초대',roster:'미리 등록',link:'입장 링크',admin:'운영자 지정'};
 /* 화면을 다시 그려도(로그인 중·오류 표시) 입력한 값이 지워지지 않게 따로 기억 */
-gate.addEventListener('input',e=>{const id=e.target.id,v=e.target.value;if(id==='gMail'){gateMail=v;const h=$('#gHint');if(h)h.innerHTML=mailHint(v)}if(id==='gPw')gatePw=v;if(id==='gDept'||id==='gNm'){const gm=gate.querySelector('.gmsg:not(.ok)');if(gm&&gateView==='team'){gm.remove();gateMsg=''}}if(id==='gDept'||id==='gNm')gateTeam={dept:(($('#gDept')||{}).value)||'',nm:$('#gNm')?$('#gNm').value||'':gateNmKeep};if(id==='gInv')gateInv=v;if(id==='gCardNm')gateCard.nm=v;if(id==='gCardTeam')gateCard.team=v;if(id==='gNewPw')gateNewPw=v;
+/* 입력하는 동안 바로 확인 표시: 메일 형식이 맞으면 초록 체크, 새 비밀번호가 6자를 넘으면 '6자 이상'이 초록으로 */
+function fck(){return '<i class="fck" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></i>'}
+function mailOkFmt(m){return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(m||'').trim())}
+gate.addEventListener('input',e=>{const id=e.target.id,v=e.target.value;if(id==='gMail'){gateMail=v;const h=$('#gHint');if(h)h.innerHTML=mailHint(v);const f=e.target.closest('.field');if(f)f.classList.toggle('ok',mailOkFmt(v))}if(id==='gPw'){gatePw=v;const c=$('#gPwck');if(c)c.classList.toggle('ok',v.length>=6)}if(id==='gDept'||id==='gNm'){const gm=gate.querySelector('.gmsg:not(.ok)');if(gm&&gateView==='team'){gm.remove();gateMsg=''}}if(id==='gDept'||id==='gNm')gateTeam={dept:(($('#gDept')||{}).value)||'',nm:$('#gNm')?$('#gNm').value||'':gateNmKeep};if(id==='gInv')gateInv=v;if(id==='gCardNm')gateCard.nm=v;if(id==='gCardTeam')gateCard.team=v;if(id==='gNewPw')gateNewPw=v;
  if(id==='gCoName')gateCo.name=v;if(id==='gCoOrigin')gateCo.origin=v;if(id==='gCoAddr')gateCo.addr=v;
  if(id==='gSrName')siteReqF.name=v;if(id==='gSrAddr')siteReqF.addr=v;
  if(id==='gSiteQ'){siteQ=v;const L=$('#gSiteList');if(L)L.innerHTML=siteRowsHTML()}});
@@ -5633,8 +5704,8 @@ async function likeReview(rid,btn){
  if(!member())return askLogin(()=>likeReview(rid),'좋아요는');
  const r=allRev(rid);if(!r)return;const uid=cloud.uid,on=r.likes.includes(uid);
  r.likes=on?r.likes.filter(u=>u!==uid):r.likes.concat(uid);r.lc=r.likes.length;
- if(!on&&btn)btn.classList.add('pop');
- pageRefresh('like');if(view==='detail'){const y=body.scrollTop;renderDetail();body.scrollTop=y}
+ if(!on&&btn){btn.classList.add('pop');likeFx(btn,rid)}
+ pageRefresh('like');if(view==='detail'){const y=body.scrollTop;renderDetail();body.scrollTop=y;if(!on)body.querySelectorAll(`[data-rlike="${CSS.escape(rid)}"]`).forEach(b=>b.classList.add('pop'))}
  const {db,fs}=cloud;
  try{await fs.updateDoc(fs.doc(db,'reviews',rid),{likes:r.likes,lc:r.lc});if(!on)notify(r.uid,'like',rid,r.t)}
  catch(e){console.error(e);toast('좋아요를 저장하지 못했어요');r.likes=on?r.likes.concat(uid):r.likes.filter(u=>u!==uid);r.lc=r.likes.length;pageRefresh('like')}
@@ -5717,6 +5788,8 @@ function drawPage(top){
  const keep={};pageEl.querySelectorAll('input[id],textarea[id]').forEach(i=>{keep[i.id]={v:i.value,f:document.activeElement===i,s:i.selectionStart}});
  /* 옆으로 넘겨 보던 사진 위치도 보존 (좋아요·댓글로 다시 그려도 첫 장으로 안 돌아가게) */
  const hs=hsSave(pageEl);
+ /* 움직임: 다시 그리기 전 상태 (빈 틀이었는지, 어느 탭이었는지, 어느 화면이었는지) */
+ const fx0={sk:!!pageEl.querySelector('.pgbody .skel'),name:pgDrawn,tab:ftabOn(pageEl)};pgDrawn=pg.name;
  const title=typeof P.title==='function'?P.title():P.title;
  /* 손님은 피드·후기·프로필 대신 '로그인하면 볼 수 있어요' */
  if(P.lock&&!canRead()){pageEl.innerHTML=`<header class="pghead"><button class="pgback" data-pg="back" aria-label="뒤로">${IC.back}</button><h1>${typeof P.lock==='string'?P.lock:title}</h1><div class="pgacts"></div><button class="xb" data-pg="x" aria-label="닫기">${IC_X}</button></header><div class="pgbody">${lockHTML(P.lockWhat)}</div>`;return}
@@ -5727,7 +5800,29 @@ function drawPage(top){
  /* 관리자 탭이 화면보다 길면 지금 탭이 보이게 가로로 맞춤 */
  const at=pageEl.querySelector('.ftabs.adm'),ao=at&&at.querySelector('.on');if(ao)at.scrollLeft=Math.max(0,ao.offsetLeft-(at.clientWidth-ao.offsetWidth)/2);
  watchMd(pageEl);
+ pageFx(fx0,nb);
  if(P.after)P.after();
+}
+/* 움직임 다듬기: 빈 틀→내용은 부드럽게 나타나고, 위 탭을 바꾸면 밑줄이 옆으로 미끄러져 감, 방금 누른 좋아요 하트는 다시 그려도 튀는 동작을 이어 감 */
+let pgDrawn='';
+function ftabOn(root){const t=root.querySelector('.ftabs:not(.adm)'),o=t&&t.querySelector('button.on');if(!o)return null;const bs=[...t.querySelectorAll('button')];return {i:bs.indexOf(o),x:o.offsetLeft+o.offsetWidth/2-24-t.scrollLeft}}
+function pageFx(f,nb){
+ if(!nb)return;const nt=ftabOn(pageEl),same=f.name===pgDrawn;
+ if(same&&f.tab&&nt&&f.tab.i!==nt.i){
+  const t=pageEl.querySelector('.ftabs:not(.adm)'),bar=document.createElement('i');bar.className='ftbar';bar.style.width='48px';bar.style.transform=`translateX(${f.tab.x}px)`;
+  t.classList.add('slid');t.append(bar);requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transform=`translateX(${nt.x}px)`}));
+  setTimeout(()=>{bar.remove();t.classList.remove('slid')},340);nb.classList.add('skin');
+ }else if((same&&f.sk&&!nb.querySelector('.skel'))||(f.name&&!same))nb.classList.add('skin');
+ if(likeFxAt&&Date.now()-likeFxAt.t<350)pageEl.querySelectorAll(`[data-rlike="${CSS.escape(likeFxAt.rid)}"]`).forEach(b=>{b.classList.add('pop');b.style.setProperty('--pd',-(Date.now()-likeFxAt.t)+'ms')});
+}
+/* 좋아요 누를 때 하트 주변으로 퍼지는 작은 조각 (화면을 다시 그려도 끊기지 않게 화면 맨 위에 따로 띄움) */
+let likeFxAt=null;
+function likeFx(btn,rid){
+ likeFxAt={rid,t:Date.now()};if(!btn||!btn.isConnected||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const r=btn.getBoundingClientRect(),w=document.createElement('div');w.className='lkfx';w.style.left=(r.left+r.width/2)+'px';w.style.top=(r.top+r.height/2)+'px';
+ const C=['#ff3040','#ff8a00','#ffb400','#ff3d5a','#ff4208','#ff6fa0'];
+ w.innerHTML='<b></b>'+Array.from({length:8},(_,i)=>`<i style="--a:${i*45+22}deg;--c:${C[i%C.length]}"></i>`).join('');
+ document.body.append(w);setTimeout(()=>w.remove(),700);
 }
 let prT=0;
 /* 데이터가 바뀌면 열린 화면을 다시 그림 (글 쓰는 중인 화면은 건드리지 않음) */
@@ -6013,7 +6108,7 @@ PAGES.feed={title:()=>'<span class="brand">피드</span>',lock:'피드',lockWhat
   const tabs=tabs0+(t==='all'?(isSuperMe()?supBar():'<div class="cofnote">모든 회사의 전체 공개 후기 · 다른 회사 글엔 좋아요만 돼요</div>'):'');
   const cta=(t==='co'?meetFeedHTML():'')+`<button class="fcta" data-nav2="compose"><span>${avHTML(cloud&&cloud.uid,36)}</span><span class="ph">${member()?'오늘 점심 어땠나요?':'로그인하고 후기를 남겨 보세요'}</span><b>후기 쓰기</b></button>`;
   if(t==='follow'&&!member())return tabs+`<div class="pempty"><b>팔로우한 사람의 후기를 모아 봐요</b><span>로그인하면 마음에 드는 동료를 팔로우할 수 있어요</span><button class="pill" data-login="1">로그인</button></div>`;
-  if(!l)return tabs+cta+'<div class="pempty"><span>불러오는 중…</span></div>';
+  if(!l)return tabs+cta+SKEL(2,'feed');
   if(t==='all'&&isSuperMe()&&supFeed.err&&!l.length)return tabs+cta+'<div class="pempty"><b>후기를 불러오지 못했어요</b><span>잠시 뒤 다시 시도해 주세요</span><button class="pill" data-supre="1">다시 불러오기</button></div>';
   if(!l.length)return tabs+cta+`<div class="pempty"><b>${t==='follow'?(following.size?'팔로우한 사람의 후기가 아직 없어요':'아직 팔로우한 사람이 없어요'):t==='all'?'아직 전체 공개 후기가 없어요':'아직 후기가 없어요'}</b><span>${t==='follow'?(coLocked()?'우리 회사 탭에서 마음에 드는 동료를 찾아 팔로우해 보세요':'전체 회사 탭에서 마음에 드는 사람을 찾아 팔로우해 보세요'):'지도에서 가게를 골라 첫 후기를 남겨 주세요'}</span></div>`;
   const shown=l.slice(0,pg.n);
@@ -6046,7 +6141,7 @@ PAGES.post={title:'후기',lock:true,lockWhat:'후기',
  render(){
   const r=allRev(pg.arg);
   if(r&&coBlocked(r.co)&&r.vis!=='all')return '<div class="pempty"><b>다른 회사 후기는 볼 수 없어요</b><span>회사 메일로 소속이 정해진 계정은 내 회사 지도와 후기만 볼 수 있어요</span></div>';
-  if(!r)return pg.gone?'<div class="pempty"><b>후기를 찾을 수 없어요</b><span>삭제됐거나 볼 수 없는 후기예요</span></div>':'<div class="pempty"><span>불러오는 중…</span></div>';
+  if(!r)return pg.gone?'<div class="pempty"><b>후기를 찾을 수 없어요</b><span>삭제됐거나 볼 수 없는 후기예요</span></div>':SKEL();
   const me=cloud&&cloud.uid,far=coBlocked(r.co);
   return cardHTML(r,true)+`<div class="cmts"><h3>댓글 ${cmts.length}</h3>${cmts.length?cmts.map(c=>rptHidden('comment',c.id)?`<div class="cm hidc">신고가 쌓여 가려진 댓글이에요</div>`:`<div class="cm ${c.hid?'ishid':''}">${far?`<span class="avbtn">${avHTML(c.uid,32,c.n)}</span>`:`<button class="avbtn" data-user="${esc(c.uid)}">${avHTML(c.uid,32,c.n)}</button>`}<div><div class="cmh">${far?`<span class="nm">${esc(nameOf(c.uid,c.n))}</span>`:`<button class="nm" data-user="${esc(c.uid)}">${esc(nameOf(c.uid,c.n))}</button>`}${badgeHTML(c.uid)}<small>${esc(fmtWhen(c.ts))}</small></div><p>${esc(c.t)}</p>
    <div class="cma">${c.uid===me||r.uid===me||isCoAdmin(r.co)?`<button data-cdel="${esc(c.id)}">${delArm==='c'+c.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}${member()&&c.uid!==me?`<button data-crpt="${esc(c.id)}">${rptMine('comment',c.id)?'신고 취소':'신고'}</button>`:''}${isCoAdmin(r.co)?`<button data-chide="${esc(c.id)}">${c.hid?'보이기':'숨기기'}</button>`:''}</div></div></div>`).join(''):'<div class="cnone">첫 댓글을 남겨 보세요</div>'}</div>`;
@@ -6223,7 +6318,7 @@ PAGES.profile={title:()=>{const u=users.get(pg.arg);return u?esc(u.team):'프로
  render(){
   const uid=pg.arg,u=users.get(uid),me=cloud&&cloud.uid;
   if(u&&coBlocked(u.co))return '<div class="pempty"><b>다른 회사 사람 프로필은 볼 수 없어요</b><span>회사 메일로 소속이 정해진 계정은 내 회사 사람들만 볼 수 있어요</span></div>';
-  if(!u)return pg.gone?'<div class="pempty"><b>사용자를 찾을 수 없어요</b><span>탈퇴했거나 없는 계정이에요</span></div>':'<div class="pempty"><span>불러오는 중…</span></div>';
+  if(!u)return pg.gone?'<div class="pempty"><b>사용자를 찾을 수 없어요</b><span>탈퇴했거나 없는 계정이에요</span></div>':SKEL();
   const posts=postsOf(uid),cnt=profCount.get(uid),c=coInfo(u.co),t=pg.tab||'grid';
   if(posts)loadRvPhotos(posts);
   const ph=posts?posts.reduce((n,r)=>n+photosOfRev(r).length,0):0;
@@ -6238,7 +6333,7 @@ PAGES.profile={title:()=>{const u=users.get(pg.arg);return u?esc(u.team):'프로
   ${isCoAdmin(u.co)&&uid!==me?`<div class="padm">관리자에게만 보이는 정보 · 이 사람의 가게 ${places.filter(p=>p.uid===uid).length} · 후기 ${posts?posts.length:'-'} · 사진 ${ph}</div>`:''}
   </section>
   <div class="ptabs"><button data-tab="grid" class="${t==='grid'?'on':''}" aria-label="격자">${IC_GRID}</button><button data-tab="list" class="${t==='list'?'on':''}" aria-label="목록">${IC_LIST}</button></div>
-  ${!posts?'<div class="pempty"><span>불러오는 중…</span></div>':!posts.length?`<div class="pempty"><b>아직 후기가 없어요</b>${uid===me?'<span>가게를 골라 첫 후기를 남겨 보세요</span>':''}</div>`
+  ${!posts?SKEL():!posts.length?`<div class="pempty"><b>아직 후기가 없어요</b>${uid===me?'<span>가게를 골라 첫 후기를 남겨 보세요</span>':''}</div>`
    :t==='grid'?`<div class="pgrid">${posts.map(r=>{const f=photosOfRev(r)[0];return `<button data-post="${esc(r.id)}" class="${f?'':'txtile'}">${f?`<img src="${esc(f.th)}" alt="" loading="lazy">${photosOfRev(r).length>1?'<i class="multi"></i>':''}`:`<span class="ts">${'★'.repeat(r.s)}</span><span class="tt">${esc(r.t.slice(0,60))}</span>`}${r.vis==='co'?`<em>${IC_LOCK}</em>`:r.vis==='me'?`<em>${IC_ME}</em>`:''}</button>`}).join('')}</div>`
    :`<div class="feed">${posts.map(r=>cardHTML(r,false)).join('')}</div>`}`;
  },
@@ -6286,10 +6381,10 @@ PAGES.likers={title:'좋아요',lock:'좋아요',lockWhat:'좋아요 누른 사�
  render(){
   const r=allRev(pg.arg);
   if(r&&coBlocked(r.co)&&r.vis!=='all')return '<div class="pempty"><b>다른 회사 후기는 볼 수 없어요</b><span>회사 메일로 소속이 정해진 계정은 내 회사 지도와 후기만 볼 수 있어요</span></div>';
-  if(!r)return pg.gone?'<div class="pempty"><b>후기를 찾을 수 없어요</b><span>삭제됐거나 볼 수 없는 후기예요</span></div>':'<div class="pempty"><span>불러오는 중…</span></div>';
+  if(!r)return pg.gone?'<div class="pempty"><b>후기를 찾을 수 없어요</b><span>삭제됐거나 볼 수 없는 후기예요</span></div>':SKEL();
   const ids=r.likes.slice().reverse(),sup=isSuperMe(),me=cloud&&cloud.uid;
   if(!ids.length)return '<div class="pempty"><b>아직 좋아요가 없어요</b><span>후기 사진을 두 번 누르거나 하트를 누르면 좋아요가 돼요</span></div>';
-  if(sup?!pg.ready:!coUsers.length)return '<div class="pempty"><span>불러오는 중…</span></div>';
+  if(sup?!pg.ready:!coUsers.length)return SKEL();
   const show=[],rest=[];ids.forEach(uid=>{const u=users.get(uid);(u&&(sup||cloud&&cloud.co&&u.co===cloud.co)?show:rest).push(uid)});
   const row=uid=>{const u=users.get(uid);return `<div class="urow" data-user="${esc(uid)}">${avHTML(uid,44)}<div><b>${esc(u.team)}${uid===me?' (나)':''}${badgeHTML(uid,u.co)}</b><small>${esc(coInfo(u.co).name)}${u.bio?' · '+esc(u.bio.slice(0,30)):''}</small></div>${member()&&uid!==me?`<button class="pill sm ${following.has(uid)?'ghost':''}" data-follow="${esc(uid)}">${following.has(uid)?'팔로잉':'팔로우'}</button>`:''}</div>`};
   const note=rest.length?`<div class="lkrest"><i>+${rest.length}</i><span>${sup?`탈퇴했거나 프로필이 없는 계정 ${rest.length}명`:`그 밖에 ${rest.length}명 · 다른 회사 사람이거나 탈퇴한 계정이라 이름은 보이지 않아요`}</span></div>`:'';
@@ -6299,7 +6394,7 @@ PAGES.follows={lock:'팔로우',lockWhat:'팔로우 목록',title:()=>{const [ui
  on(){const [uid,k]=(pg.arg||'').split('|');if(!cloud||!uid)return;const {db,fs}=cloud;pg.list=null;
   fs.getDocs(fs.query(fs.collection(db,'follows'),fs.where(k==='fr'?'b':'a','==',uid))).then(s=>{pg.list=s.docs.map(d=>d.data()[k==='fr'?'a':'b']);ensureUsers(pg.list);drawPage(false)}).catch(e=>{console.warn(e);pg.list=[];drawPage(false)})},
  render(){
-  if(!pg.list)return '<div class="pempty"><span>불러오는 중…</span></div>';
+  if(!pg.list)return SKEL();
   const l=pg.list.filter(u=>users.has(u));if(!l.length)return '<div class="pempty"><span>아직 없어요</span></div>';
   return `<div class="ulist">${l.map(uid=>{const u=users.get(uid);return `<div class="urow" data-user="${esc(uid)}">${avHTML(uid,44)}<div><b>${esc(u.team)}${badgeHTML(uid,u.co)}</b><small>${esc(coInfo(u.co).name)}${u.bio?' · '+esc(u.bio.slice(0,30)):''}</small></div>${member()&&uid!==cloud.uid?`<button class="pill sm ${following.has(uid)?'ghost':''}" data-follow="${esc(uid)}">${following.has(uid)?'팔로잉':'팔로우'}</button>`:''}</div>`}).join('')}</div>`;
  }};
@@ -6645,7 +6740,7 @@ PAGES.meethist={title:'지난 점심 모임',lock:'지난 점심 모임',lockWha
   (mh&&mh.list||[]).concat(meets,[...meetOne.values()]).forEach(m=>{if(m.co===cloud.co&&(me in m.ms||m.uid===me))all.set(m.id,m)});
   const arr=[...all.values()].filter(m=>{const st=meetState(m);return st==='past'||st==='cx'}).sort((a,b)=>b.at-a.at);
   if(!arr.length){
-   if(!mh||mh.busy)return '<div class="pempty"><span>불러오는 중…</span></div>';
+   if(!mh||mh.busy)return SKEL();
    if(mh.err)return `<div class="pempty"><b>${esc(mh.err)}</b><button class="pill ghost" data-mhre="1">다시 불러오기</button></div>`;
    return '<div class="pempty"><b>아직 지난 점심 모임이 없어요</b><span>모임 시각이 지나면 여기에 남아요</span><button class="pill" data-page="meet">점심 같이 가요</button></div>';
   }
@@ -6781,14 +6876,14 @@ function dmClock(ms){const d=new Date(ms),h=d.getHours();return `${h<12?'오전'
 /* 상대에게 보낼 수 있나: 같은 회사 사람이고 차단하지 않았을 때 */
 function dmCan(peer){const u=users.get(peer);return !!(member()&&u&&u.co&&u.co===cloud.co&&!dmBlk.has(peer)&&!isTesterMe())}
 function dmBodyHTML(){
- if(!dmS)return '<div class="pempty"><span>불러오는 중…</span></div>';
+ if(!dmS)return SKEL();
  const peer=dmS.peer,u=users.get(peer),me=cloud.uid,room=dmRooms.find(r=>r.id===dmS.cid);
  if(dmS.gone&&!room)return '<div class="pempty"><b>사용자를 찾을 수 없어요</b><span>탈퇴했거나 없는 계정이에요</span></div>';
  if((dmS.other||u&&u.co!==cloud.co)&&!room)return '<div class="pempty"><b>다른 회사 사람에게는 메시지를 보낼 수 없어요</b><span>메시지는 같은 회사 동료끼리만 주고받아요</span></div>';
  const list=[...dmS.all.values()].sort((a,b)=>a.ts-b.ts||(a.id<b.id?-1:1));
  const intro=`<div class="dmintro">${avHTML(peer,64)}<b>${esc(nameOf(peer,''))}</b><span>${esc(u?coInfo(u.co).name:'')}</span><p>메시지는 두 사람만 볼 수 있어요. 회사 관리자도 볼 수 없어요.</p><button class="pill sm ghost" data-user="${esc(peer)}">프로필 보기</button></div>`;
- if(!room)return dmLoaded?intro:'<div class="pempty"><span>불러오는 중…</span></div>';
- if(!dmS.live)return dmS.err?'<div class="pempty"><b>메시지를 불러오지 못했어요</b><span>잠시 후 다시 열어 주세요</span></div>':'<div class="pempty"><span>불러오는 중…</span></div>';
+ if(!room)return dmLoaded?intro:SKEL();
+ if(!dmS.live)return dmS.err?'<div class="pempty"><b>메시지를 불러오지 못했어요</b><span>잠시 후 다시 열어 주세요</span></div>':SKEL();
  let html=dmS.more?`<button class="dmold" data-dmold="1" ${dmS.loading?'disabled':''}>${dmS.loading?'불러오는 중…':'이전 메시지 보기'}</button>`:intro,lastDay='';
  const lastMine=[...list].reverse().find(m=>m.uid===me);
  list.forEach((m,i)=>{
@@ -6924,7 +7019,7 @@ PAGES.dms={title:'메시지',
   return dmInboxHTML();
  }};
 function dmInboxHTML(){
- if(!dmLoaded)return '<div class="pempty"><span>불러오는 중…</span></div>';
+ if(!dmLoaded)return SKEL();
  const l=dmRooms;
  if(!l.length)return '<div class="pempty"><b>아직 메시지가 없어요</b><span>동료 프로필에서 <b>메시지</b>를 눌러 대화를 시작해 보세요. 같은 회사 사람끼리만, 두 사람만 볼 수 있어요.</span></div>';
  return `<div class="dmin">${l.map(r=>{const p=dmPeer(r),n=dmMyN(r),blk=dmBlk.has(p);
@@ -7541,7 +7636,7 @@ function rosterHTML(){
   <div class="alist">${need.map(row).join('')}${rest.slice(0,30).map(row).join('')}${rest.length>30?`<div class="arow"><div><small>…그리고 ${rest.length-30}명 더</small></div></div>`:''}
   ${bad.slice(0,10).map(b=>`<div class="arow"><div><small>${b.line}번째 줄 · ${esc(b.why)}: ${esc(b.v)}</small></div></div>`).join('')}</div>
   <div class="abtns" style="margin-top:8px"><button data-rsave="1" ${rosterBusy||!ok.length?'disabled':''}>${rosterBusy?'등록하는 중…':ok.length+'명 등록하기'}</button><button data-rcancel="1" ${rosterBusy?'disabled':''}>취소</button></div></div>`}
- if(rosterList===null)return h+'<div class="pempty"><b>불러오는 중…</b></div>';
+ if(rosterList===null)return h+SKEL();
  const st=rosterList.map(r=>({r,s:lkState(r)})),noLk=st.filter(x=>x.s.k==='none'&&!joined.has(x.r.em)),pend=st.filter(x=>(x.s.k==='wait'||x.s.k==='in')&&rkMap&&rkMap.has(x.r.em));
  const fbT=fbTargets(st,joined);
  h+=`<div class="field" style="margin-top:22px"><span>등록된 사람 ${rosterList.length}명${rosterList.length?` · 가입함 ${rosterList.filter(r=>joined.has(r.em)).length}명 · 링크로 입장 ${st.filter(x=>x.s.k==='in').length}명`:''}</span>`;
@@ -7716,7 +7811,7 @@ PAGES.uedit={title:'가입자 정보 바꾸기',
  },
  render(){
   if(!isSuperMe()&&!isCoAdmin(CO))return '<div class="pempty"><b>관리자만 쓸 수 있어요</b></div>';
-  if(!ued||!ued.loaded)return '<div class="pempty"><span>불러오는 중…</span></div>';
+  if(!ued||!ued.loaded)return SKEL();
   const u=ued.u||{},m=ued.m,p=ued.p,co=(m&&m.co)||u.co||'',gs=u.nm!=null?{dept:u.dept||'',nm:u.nm||''}:guessName(u.team||'');
   const nmF=`<div class="nmrow"><label class="field"><span>팀 (부서)</span><input id="ueDept" maxlength="30" value="${esc(gs.dept)}"></label><label class="field"><span>이름 <small>(선택)</small></span><input id="ueNm" maxlength="30" placeholder="비워 둬도 돼요" value="${esc(gs.nm)}"></label></div>
   <p class="nmprev">지금 보이는 이름 <b>${esc(u.team||'-')}</b> → <b id="uePrev">${esc(dispName(gs.dept||'팀',gs.nm))}</b>${ued.ros?'<br><small>미리 등록한 멤버 명단의 이름·팀도 같이 바뀌어요</small>':''}</p>`;
@@ -7778,7 +7873,7 @@ PAGES.stats={title:'현황 숫자',
  },
  render(){
   if(!isSuperMe())return '<div class="pempty"><b>운영자만 볼 수 있어요</b></div>';
-  const S=pg.st;if(!S)return '<div class="pempty"><span>불러오는 중…</span></div>';
+  const S=pg.st;if(!S)return SKEL();
   if(S.err||!S.total)return '<div class="pempty"><b>아직 계산된 숫자가 없어요</b><span>매일 오전 6시에 자동으로 계산돼요</span></div>';
   const t=S.total,N=v=>(v|0).toLocaleString('ko-KR');
   const tile=(l,v,sub)=>`<div class="sttile"><small>${l}</small><b>${N(v)}</b>${sub?`<i>${sub}</i>`:''}</div>`;
@@ -7805,7 +7900,7 @@ PAGES.invite={title:'동료 초대',
   const live=x=>x.exp&&x.exp.toMillis()>now&&(x.used|0)<(x.max|0);
   return `<div class="pintro">같은 회사 동료에게 초대 링크를 보내면, 회사 메일 인증이 안 되는 동료도 개인 메일로 가입해서 바로 <b>${esc(coInfo(cloud.co).name)}</b> 지도에 들어와요.<br><small>링크 하나는 ${INV_DAYS}일 동안 ${INV_MAX}명까지 쓸 수 있어요. 누가 누구를 초대했는지 회사 관리자가 볼 수 있으니, 꼭 우리 회사 사람에게만 보내 주세요.</small></div>
   <div style="padding:0 16px 12px"><button class="submit" data-invnew="1">새 초대 링크 만들기</button></div>
-  ${!l?'<div class="pempty"><span>불러오는 중…</span></div>':!l.length?'<div class="pempty"><b>아직 만든 초대가 없어요</b></div>':l.map(x=>{const on=live(x),left=x.exp?Math.max(0,Math.ceil((x.exp.toMillis()-now)/864e5)):0;
+  ${!l?SKEL():!l.length?'<div class="pempty"><b>아직 만든 초대가 없어요</b></div>':l.map(x=>{const on=live(x),left=x.exp?Math.max(0,Math.ceil((x.exp.toMillis()-now)/864e5)):0;
    return `<div class="invrow"><b>${esc(invLink(x.code))}</b><small>${on?`${left}일 남음 · ${x.used|0}/${x.max|0}명 사용`:(x.used|0)>=(x.max|0)?`인원 다 참 · ${x.used|0}/${x.max|0}명`:'기간 끝남'} · ${esc(fmtWhen(x.ts||0))} 만듦</small>
    <div class="abtns">${on?`<button data-invcopy="${esc(x.code)}">링크 복사</button>${navigator.share?`<button data-invshare="${esc(x.code)}">보내기</button>`:''}`:''}<button class="red" data-invdel="${esc(x.code)}">${on?'초대 취소':'지우기'}</button></div></div>`}).join('')}`;
  },
@@ -7978,7 +8073,7 @@ function superBar(){
  return `<div class="supbar"><span>운영자 · 관리할 회사</span><select data-asw="">${list.map(c=>`<option value="${esc(c.id)}" ${c.id===CO?'selected':''}>${esc(c.name)}${c.hidden?' (숨김)':''}</option>`).join('')}</select></div>`;
 }
 function superAllHTML(){
- if(!allAdm.at)return '<div class="pempty"><span>모든 회사 정보를 불러오는 중…</span></div>';
+ if(!allAdm.at)return SKEL();
  const tu=testerUids(),byCo=new Map();allAdm.users.forEach(u=>{if(tu.has(u.uid))return;const k=u.co||'';(byCo.get(k)||byCo.set(k,[]).get(k)).push(u)});
  const rp=new Map();allAdm.reports.forEach(r=>{const k=r.co||'aumovio';rp.set(k,(rp.get(k)||0)+1)});
  const cos=[...companies.values()].sort((a,b)=>(byCo.get(b.id)||[]).length-(byCo.get(a.id)||[]).length);
@@ -8104,7 +8199,7 @@ async function bugSend(){
 /* 운영자 [오류 신고] 탭 */
 function bugFilter(){const f=(pg&&pg.bf)||'open',l=bugList||[];return f==='all'?l:f==='open'?l.filter(b=>b.st!=='fixed'):l.filter(b=>b.st===f)}
 function bugAdminHTML(){
- if(!bugList)return '<div class="pempty"><span>오류 신고를 불러오는 중…</span></div>';
+ if(!bugList)return SKEL();
  const f=(pg&&pg.bf)||'open',l=bugFilter(),cnt=k=>k==='all'?bugList.length:k==='open'?bugList.filter(b=>b.st!=='fixed').length:bugList.filter(b=>b.st===k).length;
  const vis=new Set(l.map(b=>b.id));[...bugSel].forEach(id=>{if(!vis.has(id))bugSel.delete(id)});
  const n=bugSel.size,allOn=l.length&&l.every(b=>bugSel.has(b.id));
@@ -8176,6 +8271,7 @@ function bugAdminClick(e){
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
  {d:'2026-12-19',t:'출장 간 근무지 맛집도 볼 수 있어요',i:[
+  '화면이 바뀌고 불러올 때 더 부드러워졌어요. 불러오는 동안 글자 대신 화면 모양이 먼저 보이고, 위 탭 밑줄이 옆으로 미끄러지고, 좋아요를 누르면 하트 주변이 톡 터져요. 가입할 때 메일·비밀번호가 맞으면 바로 초록 체크가 떠요.',
   '점심 같이 가요에서 시간을 직접 고르는 창을 앱 주황색 시계로 바꿨어요. 시를 누르면 분으로 넘어가고, 오늘 지난 시간은 고를 수 없게 막았어요.',
   '화면 곳곳의 버튼·칩·카드 사이를 조금 더 띄웠어요. 붙어 있어 잘못 누르기 쉽던 곳이 한결 편해졌어요.',
   '근무지 칩과 구내식당 카드 사이도 띄웠어요. 옆으로 넘기는 줄은 끝이 뚝 잘리지 않고 흐릿하게 사라지다가, 끝까지 넘기면 선명해져요.',
