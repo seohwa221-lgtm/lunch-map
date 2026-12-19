@@ -106,7 +106,7 @@
 │     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/62">#62</a> 나만 보기 공개 범위  <sub>12/17 13:01</sub>
 │     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/63">#63</a> 내 후기 고치기 버튼  <sub>12/17 13:19</sub>
 │
-├─ <b>🔐 로그인·가입</b>  <sub>28</sub>
+├─ <b>🔐 로그인·가입</b>  <sub>29</sub>
 │  ├─ 회사 메일 로그인
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/15">#15</a> 회사 메일로만 로그인  <sub>12/16 08:56</sub>
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/16">#16</a> 자동 로그인 · 마이페이지  <sub>12/16 09:17</sub>
@@ -140,7 +140,8 @@
 │  └─ 첫 입장 흐름
 │     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/181">#181</a> 로그인·가입 한 화면, 관리자 승인·초대  <sub>12/19 12:59</sub>
 │     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/182">#182</a> 가입 두 가지 · 입장 링크로 바로 로그인  <sub>12/19 13:27</sub>
-│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/183">#183</a> 입장 링크 여러 번 · 카톡은 기본 브라우저로  <sub>12/19 13:52</sub>
+│     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/183">#183</a> 입장 링크 여러 번 · 카톡은 기본 브라우저로  <sub>12/19 13:52</sub>
+│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/201">#201</a> 입장 링크로 들어오면 비밀번호 정하기 팝업  <sub>12/19 17:04</sub>
 │
 ├─ <b>🛠️ 운영·관리</b>  <sub>24</sub>
 │  ├─ 운영자
