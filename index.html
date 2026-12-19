@@ -1259,7 +1259,6 @@ body.tester .toast{margin-top:36px}
  .peek .pkt{flex:1;min-width:0;font-size:15.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .peek .pkm{flex:none;display:flex;align-items:center;gap:5px;height:32px;padding:0 10px;border-radius:16px;background:var(--soft);color:var(--ink);font-size:12.5px;font-weight:700;white-space:nowrap}
  .peek .pkm svg{width:16px;height:16px}
- .peek .pko{flex:none;display:flex;align-items:center;gap:3px;height:34px;padding:0 12px 0 14px;border-radius:17px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:700;white-space:nowrap}
  body.v-list .sdown{display:grid}
  .sdown{place-items:center;position:absolute;right:8px;top:0;z-index:2;width:44px;height:30px;padding:0;color:var(--sub);background:none;border:0}
  .sdown:active{color:var(--ink)}
@@ -4085,7 +4084,8 @@ const order=['mini','mid','full'],grab=$('#grab');
  body.addEventListener('touchend',tEnd);body.addEventListener('touchcancel',tEnd);
 }
 addEventListener('resize',()=>{if(!isDesk()){document.body.classList.add('kbmv');clearTimeout(window.__kbmv);window.__kbmv=setTimeout(()=>document.body.classList.remove('kbmv'),450)}setSheet(sheetState)});
-/* 휴대폰 접힌 한 줄 내용: 지금 화면 제목(예: 16곳 · 차로 가까운 순) + 오늘 점심 모임 + 펼치기 버튼 */
+/* 휴대폰 접힌 한 줄 내용: 지금 화면 제목(예: 16곳 · 차로 가까운 순) + 오늘 점심 모임.
+ 검정 [펼치기]/[목록 보기] 버튼은 뺌(2026-12-19 사용자 요청): 손잡이를 끌거나 이 줄을 누르면 펼쳐짐 */
 /* 휴대폰 지도 위 '같이 가요' 버튼: 오늘 모집 중인 점심 모임이 있을 때만 */
 function paintMtFab(){const b=$('#mtFab');if(!b)return;/* 지금은 안 씀: 모임은 가게 창 맨 위에서 */let n=0;try{if(!GM&&member()&&inCo())n=meetsLive().length}catch(_){}
  b.classList.toggle('show',n>0);b.innerHTML=n?IC_MEET+'같이 가요 '+n:''}
@@ -4093,7 +4093,7 @@ function paintPeek(){paintMtFab();
  const el=$('#peek');if(!el||isDesk())return;
  const h=body.querySelector('h2'),t=(view==='detail'&&selected&&selected.name)||(h&&h.textContent.trim())||'목록';
  let ml=[];try{if(view==='list'&&!GM&&member()&&inCo())ml=meetsLive()}catch(_){}
- el.innerHTML=`<span class="pkt">${esc(t)}</span>${ml.length?`<button type="button" class="pkm" data-pk="meet">${IC_MEET}같이 가요 ${ml.length}</button>`:''}<span class="pko">${view==='list'?'목록 보기':'펼치기'}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></span>`;
+ el.innerHTML=`<span class="pkt">${esc(t)}</span>${ml.length?`<button type="button" class="pkm" data-pk="meet">${IC_MEET}같이 가요 ${ml.length}</button>`:''}`;
 }
 new MutationObserver(()=>{if(sheetState==='mini')paintPeek()}).observe(body,{childList:true});
 $('#peek').addEventListener('click',e=>{if(e.target.closest('[data-pk="meet"]'))return openMeet()});
