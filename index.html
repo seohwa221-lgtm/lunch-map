@@ -1152,6 +1152,12 @@ body.picking.pg-on::after{display:none}
 .vsbar button small{font-size:11.5px;font-weight:700;color:#8a857b}
 .vsbar button.on{background:var(--ink);color:#fff}.vsbar button.on small{color:rgba(255,255,255,.72)}
 .vsbar .vsme{flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+/* 근무지 칩이 넘치면 양쪽 끝에 화살표: 누르면 옆으로 넘어감. 끝에 닿은 쪽은 숨김 (흐림 표시 fl·fr 클래스를 그대로 씀) */
+.vsw{position:relative}
+.vsar{display:none;position:absolute;top:8px;z-index:2;width:32px;height:32px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.12);place-items:center;cursor:pointer}
+.vsar.l{left:0}.vsar.r{right:0}
+.vsar:active{transform:scale(.92)}
+.vsbar.fl~.vsar.l,.vsbar.fr~.vsar.r{display:grid}
 .vsmore{display:block;width:100%;height:44px;margin:10px 0 2px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .brbox input{margin-bottom:6px}
 .brbox .gsub{display:block;margin-top:2px}
@@ -2924,7 +2930,7 @@ function siteBarHTML(){
  if(!siteMulti())return '';
  const cur=curSiteId(),my=(mySite()||mainSite()).id,mine=!!(cloud&&cloud.co===CO&&member()),L=siteList(CO);
  const cnt={};places.forEach(p=>{if(p.caf||p.local)return;const n=nearSite(p);if(n)cnt[n.id]=(cnt[n.id]||0)+1});
- return `<div class="vsbar" role="group" aria-label="근무지 바꿔 보기">${L.map(x=>`<button type="button" data-vsite="${esc(x.id)}" class="${x.id===cur?'on':''}" aria-pressed="${x.id===cur}">${x.id===my&&mine?'<i class="vsme" title="내 근무지"></i>':''}${esc(x.name)}<small>${cnt[x.id]||0}</small></button>`).join('')}</div>`+
+ return `<div class="vsw"><div class="vsbar" role="group" aria-label="근무지 바꿔 보기">${L.map(x=>`<button type="button" data-vsite="${esc(x.id)}" class="${x.id===cur?'on':''}" aria-pressed="${x.id===cur}">${x.id===my&&mine?'<i class="vsme" title="내 근무지"></i>':''}${esc(x.name)}<small>${cnt[x.id]||0}</small></button>`).join('')}</div><button type="button" class="vsar l" data-vsar="-1" aria-label="앞 근무지 보기"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="vsar r" data-vsar="1" aria-label="옆 근무지 더 보기"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`+
   (siteAll?`<div class="qbar"><span><b>모든 근무지</b> 맛집을 ${esc((hereSite()||mainSite()).name)}에서 가까운 순으로 보는 중</span><button data-vsite="*">이 근무지만</button></div>`:'');
 }
 /* 목록 끝: 다른 근무지 맛집도 같이 보기 */
@@ -2978,7 +2984,12 @@ $('#q').addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.value){e.pr
 /* 옆으로 넘기는 다른 줄들도 같은 흐림 (근무지 칩, 회사 칩, 사진 줄 등) */
 {const HS='.vsbar,.cofbar,.rvpics,.phstrip,.cmpph,.bugbar .bfs,.ftabs.adm';
  const fade=c=>{const max=c.scrollWidth-c.clientWidth;c.classList.toggle('fl',c.scrollLeft>2);c.classList.toggle('fr',max>2&&c.scrollLeft<max-2)};
- let q=0;const all=()=>{q=0;document.querySelectorAll(HS).forEach(fade)};
+ /* 근무지 칩 줄을 새로 그리면 고른 칩이 화면 안에 보이게 (가려진 쪽은 화살표 자리만큼 비켜서) */
+ const vsShow=c=>{if(c.dataset.sc)return;c.dataset.sc='1';const o=c.querySelector('.on');if(!o||c.scrollWidth<=c.clientWidth)return;const l=o.offsetLeft-c.offsetLeft,r=l+o.offsetWidth;
+  if(r>c.scrollLeft+c.clientWidth-40)c.scrollLeft=r-c.clientWidth+44;else if(l<c.scrollLeft+40)c.scrollLeft=Math.max(0,l-44)};
+ let q=0;const all=()=>{q=0;document.querySelectorAll('.vsbar').forEach(vsShow);document.querySelectorAll(HS).forEach(fade)};
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-vsar]');if(!b)return;e.preventDefault();e.stopPropagation();
+  const c=b.parentElement.querySelector('.vsbar');if(c)c.scrollBy({left:(+b.dataset.vsar)*Math.max(120,c.clientWidth*0.7),behavior:'smooth'})},true);
  const later=()=>{if(!q)q=requestAnimationFrame(all)};
  document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.matches&&t.matches(HS))fade(t)},{capture:true,passive:true});
  new MutationObserver(later).observe(document.body,{childList:true,subtree:true});
