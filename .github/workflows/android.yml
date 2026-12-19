@@ -126,12 +126,22 @@ jobs:
             adb shell am start -W -n com.bugangmyeon.app/.MainActivity > out/start.txt 2>&1 || true
             sleep 40
             adb exec-out screencap -p > out/screen-1-first.png || true
-            adb shell am start -W -a android.intent.action.VIEW -d "'https://seohwa221-lgtm.github.io/lunch-map/#/delete'" -n com.bugangmyeon.app/.MainActivity >> out/start.txt 2>&1 || true
+            # 스토어용 화면: 로그인 없이 둘러보기 → 회사 지도 → 가게 정보 → 계정 삭제 안내 → 뒤로
+            adb shell input tap 540 2214 || true
             sleep 15
-            adb exec-out screencap -p > out/screen-2-link.png || true
+            adb exec-out screencap -p > out/screen-2-browse.png || true
+            adb shell am start -W -a android.intent.action.VIEW -d "'https://seohwa221-lgtm.github.io/lunch-map/?c=aumovio'" -n com.bugangmyeon.app/.MainActivity >> out/start.txt 2>&1 || true
+            sleep 20
+            adb exec-out screencap -p > out/screen-3-company.png || true
+            adb shell am start -W -a android.intent.action.VIEW -d "'https://seohwa221-lgtm.github.io/lunch-map/?c=aumovio#p=k29460795'" -n com.bugangmyeon.app/.MainActivity >> out/start.txt 2>&1 || true
+            sleep 15
+            adb exec-out screencap -p > out/screen-4-place.png || true
+            adb shell am start -W -a android.intent.action.VIEW -d "'https://seohwa221-lgtm.github.io/lunch-map/#/delete'" -n com.bugangmyeon.app/.MainActivity >> out/start.txt 2>&1 || true
+            sleep 12
+            adb exec-out screencap -p > out/screen-5-delete.png || true
             adb shell input keyevent KEYCODE_BACK || true
             sleep 4
-            adb exec-out screencap -p > out/screen-3-back.png || true
+            adb exec-out screencap -p > out/screen-6-back.png || true
             adb shell dumpsys package com.bugangmyeon.app > out/package-dump.txt 2>&1 || true
             adb logcat -d > out/logcat.txt 2>&1 || true
             adb shell pidof com.bugangmyeon.app > out/pid.txt || (echo "앱이 꺼졌어요" && exit 1)
