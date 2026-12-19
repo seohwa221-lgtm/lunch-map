@@ -3829,6 +3829,16 @@ $('#homeBtn').onclick=()=>map.flyTo({center:[HQ.lng,HQ.lat],zoom:15.5,pitch:is3D
 /* '부강면' 로고: 누르면 처음 화면으로. 검색어·종류 필터·'전체 지도'·주변 식당 점·차/도보·열린 가게·지도 위 화면·지도 위치를 처음처럼 되돌림.
    로그인과 저장된 설정(출발 위치·근무지·목록 접기)은 그대로. 등록·수정 중이거나 쓰던 글(10자 이상)이 있으면 한 번 더 눌러야 함 */
 let homeArm=0;
+/* '부강면' 로고가 돌아갈 회사: 지금 로그인해 보고 있는 계정의 회사.
+   운영자가 '관리자 화면 보기' 중이면 그 회사(store.admAs), 시험 계정으로 들어가 있으면 시험 계정 회사, '일반 화면 보기' 중 로그인 전이면 그 회사(store.tview).
+   cloud.co0(운영자 본인 소속)를 쓰면 보기 중에 운영자 회사로 튀어 나감 (2026-12-19 고침) */
+function homeCo(){
+ if(!cloud)return '';
+ if(admOn())return store.admAs;
+ if(member())return cloud.co||'';
+ if(store.tview&&companies.has(store.tview))return store.tview;
+ return '';
+}
 function goHome(){
  if(picking)return toast('위치를 먼저 정하거나 취소해 주세요');
  if(spinning)return;
@@ -3841,9 +3851,11 @@ function goHome(){
  /* 종류 필터·전체 지도·주변 식당·차/도보 */
  fsel.clear();gmCo='';ftOpen(false);chipsEl.scrollLeft=0;
  if(GM){GM=false;document.body.classList.remove('gm');buildPlaces();rebuildMarkers();kpoiPaint();gmPaint()}
- /* 로그인한 회사 사람이 다른 회사 지도를 보다 눌렀으면 내 회사로 (비로그인은 그대로) */
- const myCo=member()?(cloud.co0||cloud.co):'';let coBack=false;
+ /* 지금 보고 있는 계정의 회사 지도로 (homeCo). 근무지를 바꿔 보던 중이면 그 계정의 기본 근무지로 되돌림. 비로그인은 그대로 */
+ const myCo=homeCo();let coBack=false;siteAll=false;
+ const vsOn=!!(myCo&&store.vsite[myCo]);if(vsOn){delete store.vsite[myCo];save()}
  if(myCo&&CO!==myCo){setCompany(myCo,false);coBack=true}
+ else if(vsOn&&CO===myCo){HQ=myHQ()||coHQ();buildPlaces();rebuildMarkers();applyHQ();vsPaint();if(typeof meetPaint==='function'){meetSig='';meetPaint()}}
  if(kpoiOn)setKpoi(false);
  if(mode!=='car'){mode='car';places.forEach(paintLabel)}
  /* 열린 가게·묶음·등록 화면 → 목록 */
