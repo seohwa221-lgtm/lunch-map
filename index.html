@@ -1388,10 +1388,23 @@ body.kb .upd{display:none!important}
 .tpnote.bad{color:#e0245e;font-weight:700}
 .tpbtns{display:flex;gap:8px;padding:14px 16px 16px}
 .tpbtns button{flex:1;height:46px;border-radius:23px;font-size:15px;font-weight:800}
-.tpbtns [data-tpx]{background:var(--soft);color:var(--ink)}
-.tpbtns [data-tpok]{background:var(--brandG);color:#fff;box-shadow:0 6px 16px rgba(255,66,8,.25)}
-.tpbtns [data-tpok]:disabled{background:#eceef1;color:#a4a6ad;box-shadow:none}
+.tpbtns [data-tpx],.tpbtns [data-nmx]{background:var(--soft);color:var(--ink)}
+.tpbtns [data-tpok],.tpbtns [data-nmok]{background:var(--brandG);color:#fff;box-shadow:0 6px 16px rgba(255,66,8,.25)}
+.tpbtns [data-tpok]:disabled,.tpbtns [data-nmok]:disabled{background:#eceef1;color:#a4a6ad;box-shadow:none}
+.tpbtns [data-nmok]{flex:1.6}
 @media(prefers-reduced-motion:reduce){.tpbox,.tpov{animation:none}}
+/* 같이 먹어요 이름 받기 창 (2026-12-19): 시간 고르기 창과 같은 모양. 키보드에 가리지 않게 휴대폰도 가운데 */
+.nmov{align-items:center;padding:16px}
+.nmov .tpbox{border-radius:24px;padding-bottom:0;box-shadow:0 24px 60px rgba(15,20,25,.25)}
+.nmov .tphd b{display:block;font-size:20px;font-weight:800;letter-spacing:-.3px;line-height:1.35}
+.nmbd{padding:4px 18px 0}
+.nmbd .field{margin-top:14px}
+.nmprv{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:14px;background:#fff8f4;box-shadow:inset 0 0 0 1px #ffe0d1}
+.nmprv .avi{flex:none}
+.nmprv span{min-width:0;font-size:13px;color:var(--sub);line-height:1.45}
+.nmprv b{display:block;font-size:15px;color:var(--ink);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nmerr{min-height:18px;margin:8px 2px 0;font-size:12.5px;color:var(--mute)}
+.nmerr.bad{color:#e0245e;font-weight:700}
 .mtstep{display:flex;align-items:center;gap:12px}
 .mtstep button{width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 1px #cfd9de;font-size:22px;font-weight:600;line-height:1}
 .mtstep button:disabled{opacity:.35}
@@ -2636,7 +2649,7 @@ function declutter(){
  raf=0;const z=map.getZoom(),placed=[];
  const hp=map.project([HQ.lng,HQ.lat]),hl=hqEl.firstChild,hw=42+6+20+textW(hqLabel());
  /* 고른 가게와 '오늘 뭐 먹지?'로 도는 가게는 늘 자기 핀으로 보여 줌 */
- const own=p=>p.caf||p===selected||(marks.get(p.id)&&marks.get(p.id).el.classList.contains('spin'));  /* 구내식당도 늘 자기 핀 */
+ const own=p=>p.caf||p===selected||(marks.get(p.id)&&(marks.get(p.id).el.classList.contains('spin')||marks.get(p.id).wrap.classList.contains('hasmt')));  /* 구내식당·오늘 같이 먹어요 가게도 늘 자기 핀 (숫자 동그라미에 묻히지 않게) */
  const vis=places.filter(p=>marks.has(p.id)&&visible(p));
  const groups=bldGroups(vis);
  const free=groups.filter(g=>!(g.ps.length===1&&own(g.ps[0]))).map(g=>({g,pt:map.project([g.lng,g.lat])}));
@@ -6731,7 +6744,7 @@ const meetsLive=()=>meetsHere().filter(m=>{const st=meetState(m);return st==='op
 let meetSig='';
 function meetPaint(){
  const sig=meetsLive().map(m=>m.id+Object.keys(m.ms).length+meetState(m)).join(',')+'|'+meets.length;
- if(sig!==meetSig){meetSig=sig;paintMtFab();paintMtBan();try{marks.forEach(x=>paintLabel(x.p))}catch(_){}if(view==='list')renderListSoft();else if(view==='detail'&&selected){const y=body.scrollTop;renderDetail();body.scrollTop=y}}
+ if(sig!==meetSig){meetSig=sig;paintMtFab();paintMtBan();try{marks.forEach(x=>paintLabel(x.p));declutter()}catch(_){}if(view==='list')renderListSoft();else if(view==='detail'&&selected){const y=body.scrollTop;renderDetail();body.scrollTop=y}}
  pageRefresh('meets');
 }
 /* 날짜가 바뀌거나 모임 시각이 지나면 다시 그림 */
@@ -6949,6 +6962,37 @@ PAGES.meethist={title:'지난 점심 모임',lock:'지난 점심 모임',lockWha
   const go=t.closest('[data-mgo]');if(go){goPlace(go.dataset.mgo,cloud.co);return true}
   const kp=t.closest('[data-mkp]');if(kp){const r=kInfo.get(kp.dataset.mkp);if(r){closePage();if(view==='add'||picking)window.open(kakaoUrl(kp.dataset.mkp),'_blank','noopener');else openKpoi(r)}return true}
  }};
+/* 같이 먹어요는 실제로 만나는 기능이라 이름이 꼭 있어야 함 (2026-12-19 서화님 요청).
+   이름을 비워 둔 사람이 참여·모집을 누르면 이름 받는 창 → 프로필 이름으로 저장(후기·댓글 이름도 '팀 · 이름'으로 바뀜) → 하던 일을 이어서 함 */
+const meetNeedNm=()=>!!(member()&&!isTesterMe()&&cloud.profile&&!cloud.profile.nm&&cloud.profile.dept);
+let nmAskBusy=false;
+function nmAsk(what,done){
+ if($('#nmov'))return;const P=cloud.profile,dept=P.dept,L=rosterLock();
+ const prevName=v=>dispName(dept,v||'이름');
+ document.body.insertAdjacentHTML('beforeend',`<div class="tpov nmov" id="nmov"><div class="tpbox" role="dialog" aria-modal="true" aria-labelledby="nmT" tabindex="-1">
+  <div class="tphd"><small>같이 먹어요</small><b id="nmT">이름을 알려 주세요</b></div>
+  <div class="nmbd">
+   <label class="field"><span>이름</span><input id="nmIn" maxlength="20" placeholder="예: 홍길동" autocomplete="name" enterkeyhint="done">${fck()}</label>
+   <div class="nmerr" id="nmErr">만나서 서로 알아볼 수 있게 참여자 목록에 이름이 보여요</div>
+   <div class="nmprv">${avHTML(cloud.uid,36)}<span><b id="nmPv">${esc(prevName(''))}</b>후기·댓글·같이 먹어요에 이렇게 보여요. 프로필 편집에서 언제든 바꿀 수 있어요</span></div>
+  </div>
+  <div class="tpbtns"><button type="button" data-nmx="1">취소</button><button type="button" data-nmok="1" disabled>${what==='post'?'이름 넣고 모집 올리기':'이름 넣고 참여하기'}</button></div>
+ </div></div>`);
+ const ov=$('#nmov'),inp=$('#nmIn'),ok=ov.querySelector('[data-nmok]'),er=$('#nmErr'),pv=$('#nmPv');
+ const val=()=>squish(inp.value);
+ const check=()=>{const v=val(),good=NM_RE.test(v);inp.closest('.field').classList.toggle('ok',good);ok.disabled=!good||nmAskBusy;pv.textContent=prevName(v);
+  if(v&&!good&&v.length>=2){er.textContent='이름은 한글 2~6자나 영문으로 적어 주세요';er.classList.add('bad')}else{er.textContent='만나서 서로 알아볼 수 있게 참여자 목록에 이름이 보여요';er.classList.remove('bad')}};
+ const close=()=>{ov.remove();document.removeEventListener('keydown',key,true)};
+ const go=async()=>{const v=val();if(!NM_RE.test(v)||nmAskBusy)return;nmAskBusy=true;ok.disabled=true;ok.textContent='저장하는 중…';
+  try{await saveProfile({nm:v,team:dispName(dept,v)});close();toast('이름을 넣었어요');done()}
+  catch(e){console.error(e);er.textContent='저장하지 못했어요. 잠시 후 다시 시도해 주세요';er.classList.add('bad');ok.textContent=what==='post'?'이름 넣고 모집 올리기':'이름 넣고 참여하기'}
+  finally{nmAskBusy=false;if($('#nmov'))check()}};
+ const key=e=>{if(!$('#nmov'))return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}else if(e.key==='Enter'&&e.target===inp){e.preventDefault();go()}};
+ document.addEventListener('keydown',key,true);
+ inp.addEventListener('input',check);
+ ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-nmx]'))return close();if(e.target.closest('[data-nmok]'))go()});
+ setTimeout(()=>inp.focus(),60);
+}
 async function meetPost(){
  const f=mf;if(!f||f.busy)return;const tt=$('#mtT');if(tt)f.t=tt.value;
  if(isTesterMe())return toast('시험 계정은 모집 글은 못 올려요. 참여·나가기만 돼요');
@@ -6957,6 +7001,7 @@ async function meetPost(){
  const at=atOf(f.tm);if(at<Date.now()-60000)return toast('이미 지난 시간이에요. 다른 시간을 골라 주세요');
  const p=f.pid&&places.find(x=>x.id===f.pid);if(f.pid&&(!p||p.local))return toast('가게를 다시 골라 주세요');
  if(!f.pid&&f.kid&&!(f.kq||'').trim())return toast('가게를 다시 검색해서 골라 주세요');
+ if(meetNeedNm())return nmAsk('post',()=>meetPost());
  f.busy=true;drawPage(false);
  const {db,fs}=cloud,me=author();
  let ref;
@@ -6974,6 +7019,7 @@ async function meetJoin(id,join){
  const m=meets.find(x=>x.id===id);if(!m||meetBusy.has(id))return;
  /* 시험 계정도 참여·나가기는 됨(2026-12-19 서화님 요청). 다른 저장은 계속 막혀 있어서 저장 막기 없는 fs0로 씀 (규칙도 이것만 허용) */
  if(join&&meetState(m)!=='open')return toast(meetState(m)==='full'?'자리가 다 찼어요':'참여할 수 없는 모임이에요');
+ if(join&&meetNeedNm())return nmAsk('join',()=>meetJoin(id,true));
  meetBusy.add(id);pageRefresh('meets');
  const {db}=cloud,fs=isTesterMe()?cloud.fs0:cloud.fs;
  try{
@@ -8462,6 +8508,7 @@ function bugAdminClick(e){
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
  {d:'2026-12-19',t:'출장 간 근무지 맛집도 볼 수 있어요',i:[
+  '같이 먹어요는 만나서 서로 알아볼 수 있게 이름이 있어야 해요. 이름을 비워 둔 분은 참여하거나 모집 글을 올릴 때 이름을 넣는 창이 떠요.',
   '회사 사람이 같이 먹어요 모집 글을 올리면 지도 위에 누가 · 몇 시 · 어디서 모이는지 띠로 보여요. 그 가게 핀에도 \'12:00 같이 먹어요\' 표시가 붙어요. 띠를 누르면 바로 참여할 수 있고, ×로 닫을 수 있어요.',
   '\'점심 같이 가요\' 이름을 \'같이 먹어요\'로 바꿨어요. 하는 일은 그대로예요.',
   '알림은 왼쪽으로 밀면 지울 수 있어요. 후기·사진·가게 삭제 버튼은 길게 누르면 한 번에 지워지고, 가입할 때는 지금 몇 단계인지 위에 보여요. 우리 회사↔전체 지도를 바꾸면 누른 자리에서 새 지도가 동그랗게 퍼져요.',
