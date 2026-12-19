@@ -5854,7 +5854,8 @@ function routePage(ev){
  pgDepth=st.lmd;prevRt=st.rt?1:0;
  const sv=st.sv&&st.sv.nm===m[1]&&st.sv.arg===arg?st.sv:null;
  pg={name:m[1],arg,tab:sv?sv.tab:prev&&prev.name===m[1]&&prev.arg===arg?prev.tab:null,n:sv&&sv.n||15};if(sv&&sv.cof)pg.cof=sv.cof;
- if(!PAGES[pg.name]){pg=null;return closePage()}
+ /* 없는 화면 주소(예: 없앤 메시지함 #/dms, 대화방 #/dm/…): 주소를 지도로 바꾸고 열린 화면을 닫음 (전에는 pg를 먼저 비워서 닫히지 않고 예전 화면이 남았음) */
+ if(!PAGES[pg.name]){pg=prev||pg;try{history.replaceState({...st,lmd:0},'',location.pathname+location.search)}catch(e){}return routePage()}
  if(picking)endPick();
  cmtOff();pageEl.hidden=false;document.body.classList.add('pg-on');
  {const g=document.getElementById('gate');pageEl.classList.toggle('over',(pg.name==='privacy'||pg.name==='delete')&&!!g&&!g.hidden)}
