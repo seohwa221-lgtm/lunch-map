@@ -1772,6 +1772,7 @@ function mySite(){
 store.vsite=store.vsite&&typeof store.vsite==='object'?store.vsite:{};
 const vsDay=()=>new Date().toDateString();
 function viewSite(){
+ if(!member())return null;   /* 로그아웃(손님)은 근무지가 없으니 바꿔 보기도 없음 (2026-12-19 서화님 요청) */
  const v=store.vsite[CO];if(!v||v.day!==vsDay())return null;
  const s=siteOf(v.id);if(!s)return null;
  return s.id===(mySite()||mainSite()).id?null:s;
@@ -1798,7 +1799,8 @@ const curSiteId=()=>(hereSite()||mainSite()).id;
 /* 가게마다 가장 가까운 그 회사 근무지 (저장하지 않고 계산: 예전 가게·새 근무지에도 바로 맞음) */
 function nearSite(p){const L=siteList(p.co||CO);if(L.length<2)return L[0]||null;let b=null,bd=1e9;for(const x of L){if(typeof x.lat!=='number')continue;const d=hav(p,x);if(d<bd){bd=d;b=x}}return b}
 let siteAll=false;   /* 목록에서 [모든 근무지]를 켰는지 (화면에만) */
-const siteMulti=()=>!GM&&siteList(CO).length>1;
+/* 근무지 버튼·칩은 로그인한 회사 사람에게만 (손님 화면에는 어떤 경우에도 안 보임) */
+const siteMulti=()=>!GM&&member()&&siteList(CO).length>1;
 /* 목록·'오늘 뭐 먹지?'에서 지금 근무지 가게만 (근무지 1곳인 회사·전체 지도·구내식당·내 브라우저에만 있는 가게는 그대로) */
 function inHere(p){if(!siteMulti()||siteAll||p.caf||p.local)return true;const n=nearSite(p);return !n||n.id===curSiteId()}
 const cafsHere=()=>[...cafMap.values()].filter(c=>c.co===CO&&c.site===curSiteId());
@@ -2709,7 +2711,7 @@ document.addEventListener('click',e=>{const m=e.target.closest('#vssm');if(!m)re
  const b=e.target.closest('[data-vsite]');if(b){vsMenu(false);return setViewSite(b.dataset.vsite)}
  if(e.target.closest('[data-vsx]')||e.target.id==='vssm')vsMenu(false)});
 function setViewSite(id){
- if(GM)return;
+ if(GM||!member())return;
  const my=(mySite()||mainSite()).id;
  if(id&&!siteOf(id))return;
  if(!id||id===my)delete store.vsite[CO];else store.vsite[CO]={id,day:vsDay()};
@@ -5005,7 +5007,7 @@ async function startProfile(){
  if(co&&cloud.tester!==uid)cloud.unsitereq=fs.onSnapshot(fs.doc(db,'siteReqs',uid),d=>{if(cloud.uid!==uid)return;cloud.siteReq=d.exists()?d.data():null;siteReqApply();if(!gate.hidden&&/^site/.test(gateView))renderGate()},e=>{console.warn('siteReqs',e&&e.code);cloud.siteReq=null});
  socialOn();reqWatch();pushSync();
 }
-function stopProfile(){if(cloud.unprof){try{cloud.unprof()}catch(e){}cloud.unprof=null}if(cloud.unsitereq){try{cloud.unsitereq()}catch(e){}cloud.unsitereq=null}cloud.siteReq=null;gateSite=null;siteMode='';siteLoadedCo='';siteGeo={st:'',pos:null};cloud.profile=undefined;joinOff();socialOff()}
+function stopProfile(){setTimeout(()=>{try{vsMenu(false);syncHQ();if(view==='list')renderList()}catch(e){}},0);if(cloud.unprof){try{cloud.unprof()}catch(e){}cloud.unprof=null}if(cloud.unsitereq){try{cloud.unsitereq()}catch(e){}cloud.unsitereq=null}cloud.siteReq=null;gateSite=null;siteMode='';siteLoadedCo='';siteGeo={st:'',pos:null};cloud.profile=undefined;joinOff();socialOff()}
 /* 마이페이지(예전) 버튼은 아래 탭의 프로필로 바뀜 */
 const meBtn=$('#meBtn');
 meBtn.onclick=()=>{if(picking)return;if(!member())return askLogin(null,'');openPage('profile',cloud.uid)};
