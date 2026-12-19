@@ -68,3 +68,16 @@ export async function listAll(collectionId, fields) {
     last = docs[docs.length - 1].name;
   }
 }
+
+// 한 칸 조건(같음·배열 포함)으로 찾은 문서들 (필요한 칸만)
+export async function listWhere(collectionId, field, op, value, fields = []) {
+  const q = {
+    from: [{ collectionId }],
+    where: { fieldFilter: { field: { fieldPath: field }, op, value: typeof value === 'string' ? { stringValue: value } : value } },
+    select: { fields: (fields.length ? fields : ['__name__']).map(fieldPath => ({ fieldPath })) },
+    limit: 1000,
+  };
+  const r = await api('POST', BASE + ':runQuery', { structuredQuery: q });
+  return (r || []).filter(x => x.document).map(x => ({ id: x.document.name.split('/').pop(), ...obj(x.document.fields) }));
+}
+export const delDoc = path => api('DELETE', '/' + path);
