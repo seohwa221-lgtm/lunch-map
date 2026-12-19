@@ -2230,7 +2230,9 @@ function kpoiPaint(){
  const mz=sh?0:14;['kpoi-clu','kpoi-clu-n','kpoi-dot','kpoi-name'].forEach(id=>{if(map.getLayer(id)&&map.getLayer(id).minzoom!==mz)map.setLayerZoomRange(id,mz,24)});
 }
 /* 검색하면 결과가 지도에 보이게 (검색어마다 한 번, 2026-12-19). 등록 맛집 + 주변 식당을 켰으면 카카오 결과까지.
- 결과가 이미 화면에 하나라도 있으면 지도를 움직이지 않음. 멀리 흩어진 결과는 가까운 15곳까지만 맞춤 */
+ 결과가 이미 화면에 하나라도 있으면 지도를 움직이지 않음. 멀리 흩어진 결과는 가까운 8곳까지만 맞춤(너무 멀리 축소되지 않게).
+ 휴대폰은 검색하는 동안 목록이 화면을 덮고 있다가 내려가므로, 목록이 중간 높이일 때를 기준으로 맞추고
+ 위쪽은 검색창·'검색 결과만 보는 중'·근무지 칩 밑에서부터 씀 */
 let sfQ='',sfT=0;
 function sfSchedule(){clearTimeout(sfT);sfT=setTimeout(searchFit,600)}
 function searchFit(){
@@ -2240,13 +2242,19 @@ function searchFit(){
  sfQ=query;
  const kr=kpoiOn?(ksShown()||[]):[];
  const ref=GM?map.getCenter():HQ;
- const pts=places.filter(p=>marks.has(p.id)&&visible(p)).map(p=>({lng:p.lng,lat:p.lat})).concat(kr.map(r=>({lng:+r.x,lat:+r.y}))).sort((a,b)=>hav(ref,a)-hav(ref,b)).slice(0,15);
+ const pts=places.filter(p=>marks.has(p.id)&&visible(p)).map(p=>({lng:p.lng,lat:p.lat})).concat(kr.map(r=>({lng:+r.x,lat:+r.y}))).sort((a,b)=>hav(ref,a)-hav(ref,b)).slice(0,8);
  if(!pts.length)return;
  const vb=map.getBounds();if(pts.some(p=>vb.contains([p.lng,p.lat])))return;
  if(!GM)pts.push({lng:HQ.lng,lat:HQ.lat});
  const b=pts.reduce((b,p)=>b.extend([p.lng,p.lat]),new maplibregl.LngLatBounds([pts[0].lng,pts[0].lat],[pts[0].lng,pts[0].lat]));
  map.setPadding({top:0,right:0,bottom:0,left:0});
- map.fitBounds(b,{padding:pad(),maxZoom:16,pitch:map.getPitch(),bearing:map.getBearing(),duration:700});
+ let pd=pad();
+ if(!isDesk()){
+  const top=Math.max(140,...['.top','#qflt','#vsflt'].map(s=>{const e=$(s);if(!e||e.hidden)return 0;const r=e.getBoundingClientRect();return r.height?r.bottom:0}))+24;
+  const H=innerHeight-tabPx(),mid=Math.min(H*(innerHeight<=760?0.5:0.42),360);
+  pd={top,bottom:Math.min(mid,innerHeight-top-160)+30+tabPx(),left:40,right:70};
+ }
+ map.fitBounds(b,{padding:pd,maxZoom:16,pitch:map.getPitch(),bearing:map.getBearing(),duration:700});
 }
 /* 카카오 가게 찾기: 지도 점으로 불러온 것 + 검색 결과 */
 const kpGet=id=>{id=String(id);return KP.pois.get(id)||ks.res.find(r=>String(r.id)===id)||null};
