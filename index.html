@@ -5366,7 +5366,7 @@ navEl.addEventListener('click',e=>{
  const b=e.target.closest('[data-nav]');if(!b)return;const k=b.dataset.nav;
  if(picking)return toast('위치를 먼저 정하거나 취소해 주세요');
  if(k==='map')return pageCloseAll();
- if(k==='feed')return openPage('feed');
+ if(k==='feed'){if(!canRead())return askLogin(()=>openPage('feed'),'피드는');return openPage('feed')}
  if(k==='compose')return openCompose({});
  if(k==='notifs'){if(!member())return askLogin(()=>openPage('notifs'),'알림은');return openPage('notifs')}
  if(k==='dms'){if(!member())return askLogin(()=>openPage('dms'),'메시지는');return openPage('dms')}
@@ -7512,6 +7512,9 @@ function bugAdminClick(e){
    새 기능을 올릴 때마다 맨 위에 항목을 추가하세요 (d: 날짜, 쉬운 말로 화면 중심으로). 개발 용어는 쓰지 않아요.
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
+ {d:'2026-12-20',t:'피드 안내가 간단해졌어요',i:[
+  '로그인 전에 아래 \'피드\'를 누르면 창이 열리지 않고 \'로그인이 필요해요\' 안내만 떠요.'
+ ]},
  {d:'2026-12-20',t:'부강면 버튼',i:[
   '다른 회사 지도를 보다가 위쪽 \'부강면\'을 누르면 내 회사 지도로 돌아와요.'
  ]},
