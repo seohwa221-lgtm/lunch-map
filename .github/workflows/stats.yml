@@ -1,0 +1,55 @@
+# 현황 숫자(회사별 가입자·글·댓글·좋아요·신고·초대 사용 수)를 매일 계산해 Firestore stats/summary 문서에 저장합니다.
+# 숫자만 저장하고, 운영자와 현황 보기 전용 계정만 읽을 수 있습니다(firestore.rules의 STATS()).
+# 같이 하는 일: Claude 점검용 숨김 회사(test-qa)와 도메인(lunchmap.test) 유지 (scripts/qa-setup.mjs)
+# 인증: 규칙 게시와 같은 Workload Identity Federation + 서비스 계정 github-rules-deploy('Cloud Datastore 사용자' 역할)
+# 공개 저장소라 실행 기록이 누구에게나 보이므로, 스크립트는 숫자를 기록에 찍지 않습니다.
+# 주의: 저장소에 60일 동안 활동이 없으면 GitHub이 예약 실행을 멈춥니다 → Actions 탭에서 다시 켜기.
+name: 현황 숫자 계산
+
+on:
+  schedule:
+    - cron: '0 21 * * *'   # 매일 오전 6시(한국 시간)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/stats.mjs
+      - scripts/qa-setup.mjs
+      - scripts/fs-admin.mjs
+      - .github/workflows/stats.yml
+
+concurrency:
+  group: stats
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      - name: Google 인증
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: bugangmatjip
+          workload_identity_provider: projects/1017253836864/locations/global/workloadIdentityPools/github/providers/lunch-map
+          service_account: github-rules-deploy@bugangmatjip.iam.gserviceaccount.com
+
+      - name: 점검용 회사 유지 + 현황 숫자 계산
+        working-directory: scripts
+        run: |
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund google-auth-library@11
+          node qa-setup.mjs
+          node stats.mjs
