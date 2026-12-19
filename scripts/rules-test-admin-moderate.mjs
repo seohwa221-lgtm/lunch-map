@@ -24,7 +24,7 @@ const ctx=(uid,email)=>env.authenticatedContext(uid,{email,email_verified:true})
 const AD=ctx('adm_a','boss@aumovio.com'),BD=ctx('adm_b','boss@ahnlab.com'),A=ctx('u_a','kim@aumovio.com'),A2=ctx('u_a2','park@aumovio.com'),SU=ctx(SUPER,'seohwa@gmail.com');
 let fail=0;const T=async(name,p,ok)=>{try{await (ok?assertSucceeds(p):assertFails(p));console.log('PASS',name)}catch(e){fail++;console.log('FAIL',name,String(e).slice(0,160))}};
 const hide=(db,id,v)=>updateDoc(doc(db,'places',id),{hid:v});
-const delCmt=db=>{const b=writeBatch(db);b.delete(doc(db,'comments/m1'));b.update(doc(db,'reviews/r1'),{cc:increment(-1)});return b.commit()};
+const delCmt=db=>{const b=writeBatch(db);b.delete(doc(db,'comments/m1'));b.update(doc(db,'reviews/r1'),{cc:increment(-1),lcm:'m1'});return b.commit()};
 
 await reset();
 // 맛집 공개·비공개
