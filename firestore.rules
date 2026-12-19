@@ -513,8 +513,8 @@ service cloud.firestore {
         && (resource.data.get('uid', '') == '' || request.resource.data.get('uid', '') == resource.data.uid);
       allow delete: if mod(resource.data.co);
     }
-    // rosterKeys/{메일}: 초대 링크·QR에 들어가는 그 계정의 처음 비밀번호 (2026-12-18).
-    // 그 회사 관리자·운영자만 읽음(링크·QR을 다시 보여 주려고). 본인이 링크로 처음 들어오면 비밀번호를 바꾸고 이 문서를 지움 → 링크는 한 번만 쓰임
+    // rosterKeys/{메일}: 입장 링크·QR에 들어가는 그 계정의 링크 비밀번호 (2026-12-18).
+    // 그 회사 관리자·운영자만 읽음(링크·QR을 다시 보여 주려고). 링크는 여러 번 쓰고, 본인이 비밀번호를 정하면 본인이 이 문서를 지움 → 링크 막힘 (2026-12-19)
     match /rosterKeys/{em} {
       allow get, list: if mod(resource.data.co);
       allow create: if mod(request.resource.data.co)
@@ -525,6 +525,10 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/roster/$(em)).data.co == request.resource.data.co
         && getAfter(/databases/$(database)/documents/roster/$(em)).data.get('uid', '') == request.resource.data.uid
         && getAfter(/databases/$(database)/documents/members/$(request.resource.data.uid)).data.em == em;
+      // 새 링크 (2026-12-19): 그 회사 관리자가 링크 비밀번호만 새 값으로 바꿈 (예전 링크 막기)
+      allow update: if mod(resource.data.co)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pw', 'ts'])
+        && str(request.resource.data.pw, 20, 100) && request.resource.data.ts is int;
       allow delete: if request.auth != null && (request.auth.uid == resource.data.uid || mod(resource.data.co));
     }
     // cardReqs/{uid}: 명함 인증 요청 (명함 사진 img는 승인·거절하면 바로 지워짐). 본인과 그 회사 관리자만 봄

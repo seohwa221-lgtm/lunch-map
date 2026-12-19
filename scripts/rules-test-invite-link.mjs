@@ -48,6 +48,12 @@ await T('roster without name (team only)',setDoc(doc(ADM,'roster/team@gmail.com'
 await T('admin reads key',getDoc(doc(ADM,'rosterKeys/new1@gmail.com')),true);
 await T('other admin reads key ✗',getDoc(doc(ADMB,'rosterKeys/new1@gmail.com')),false);
 await T('plain user reads key ✗',getDoc(doc(USER,'rosterKeys/new1@gmail.com')),false);
+// 새 링크 (2026-12-19): 관리자가 링크 비밀번호만 바꿈
+await T('admin renews key pw',updateDoc(doc(ADM,'rosterKeys/new1@gmail.com'),{pw:'Z'.repeat(28),ts:Date.now()}),true);
+await T('admin changes key uid ✗',updateDoc(doc(ADM,'rosterKeys/new1@gmail.com'),{uid:'u_other'}),false);
+await T('admin short key pw ✗',updateDoc(doc(ADM,'rosterKeys/new1@gmail.com'),{pw:'short',ts:Date.now()}),false);
+await T('other admin renews key ✗',updateDoc(doc(ADMB,'rosterKeys/new1@gmail.com'),{pw:'Y'.repeat(28),ts:Date.now()}),false);
+await T('plain user renews key ✗',updateDoc(doc(USER,'rosterKeys/new1@gmail.com'),{pw:'Y'.repeat(28),ts:Date.now()}),false);
 await T('admin lists keys',getDocs(query(collection(ADM,'rosterKeys'),where('co','==','aumovio'))),true);
 // 링크로 들어온 사람 (메일 인증 없음)
 const L1=ctx('u_new1','new1@gmail.com',false);
