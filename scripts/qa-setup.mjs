@@ -32,7 +32,7 @@ console.log('점검용 도메인 확인');
 // ---------- 점검용 회사 시험 데이터 비우기 ----------
 let n = 0;
 const del = async path => { await delDoc(path); n++; };
-for (const c of ['places', 'cafes', 'reviews', 'comments', 'reports', 'meets', 'invites', 'roster', 'rosterKeys', 'cardReqs', 'siteReqs'])
+for (const c of ['places', 'cafes', 'reviews', 'comments', 'reports', 'meets', 'ivs', 'invites', 'roster', 'rosterKeys', 'cardReqs', 'siteReqs'])
   for (const d of await listWhere(c, 'co', 'EQUAL', CO)) await del(`${c}/${d.id}`);
 for (const d of await listWhere('photos', 'co', 'EQUAL', CO)) { await del(`photoData/${d.id}`); await del(`photoMd/${d.id}`); await del(`photos/${d.id}`); }
 for (const d of await listWhere('sites', 'co', 'EQUAL', CO)) await del(`sites/${d.id}`);
