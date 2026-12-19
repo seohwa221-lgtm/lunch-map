@@ -204,7 +204,7 @@
 │     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/122">#122</a> 첫 대화방 '불러오는 중' 멈춤 수정  <sub>12/18 01:07</sub>
 │     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/124">#124</a> 이름·팀으로 동료 프로필 찾기  <sub>12/18 01:25</sub>
 │
-└─ <b>✨ 화면·문서</b>  <sub>42</sub>
+└─ <b>✨ 화면·문서</b>  <sub>43</sub>
    ├─ 화면 다듬기
    │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/7">#7</a> 목록 패널 · 필터 흐림  <sub>12/16 00:31</sub>
    │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/8">#8</a> 목록 끌 때 글자 선택 막기  <sub>12/16 00:34</sub>
@@ -219,7 +219,8 @@
    │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/173">#173</a> PC 목록 모임 버튼 간격  <sub>12/19 02:08</sub>
    │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/174">#174</a> 업데이트 뒤 '새로워진 점' 안내  <sub>12/19 02:10</sub>
    │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/175">#175</a> PC 모임 버튼 아래 간격  <sub>12/19 02:12</sub>
-   │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/176">#176</a> PC 모임 버튼 아래 간격(구내식당 줄)  <sub>12/19 02:15</sub>
+   │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/176">#176</a> PC 모임 버튼 아래 간격(구내식당 줄)  <sub>12/19 02:15</sub>
+   │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/194">#194</a> 버튼·칩·카드 여백 8·16 규칙으로 정리  <sub>12/19 16:45</sub>
    ├─ 로고·색
    │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/91">#91</a> 앱 아이콘을 '부강면' 로고로  <sub>12/17 20:22</sub>
    │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/101">#101</a> 검색창 로고를 핀 심볼로  <sub>12/17 22:30</sub>
