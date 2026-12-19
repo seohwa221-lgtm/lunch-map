@@ -572,6 +572,9 @@ textarea,.field input{border:1px solid var(--line)}
  body.folded .fold{left:14px;top:12px;width:110px;border-radius:16px;border:0;box-shadow:var(--shadow);color:var(--ink)}
  body.folded .fold .flbl{display:inline}
  body.folded .fold svg{transform:rotate(180deg)}
+ /* 위치 찍는 동안: 왼쪽 목록창·접기 버튼을 숨기고 검색창·위치 막대를 왼쪽 끝으로. 다 찍거나 취소하면 원래대로(접힘 상태도 그대로) */
+ body.picking .sheet,body.picking .fold{display:none}
+ body.picking .top{left:0}
 }
 /* 손가락(폰·태블릿)으로 쓸 때 접힌 왼쪽 목록을 펴는 손잡이. 왼쪽 가장자리 가운데에 붙어 있고, 누르거나 오른쪽으로 끌면 펴짐 */
 .lhand{display:none}
@@ -2094,7 +2097,7 @@ function setSheet(s){const prev=sheetState;sheetState=s;dropSync();if(s==='mini'
 const folded=()=>document.body.classList.contains('folded');
 const gmH=()=>document.body.classList.contains('hasgm')?44:0;
 /* PC 위쪽 여백: 검색창·칩 줄 아래로 핀 머리(40px)까지 보이게 */
-const pad=()=>isDesk()?{top:150,bottom:60,left:folded()?60:400,right:190}:{top:140,bottom:Math.min(sheetPx(),innerHeight*0.5)+40+tabPx(),left:50,right:90};
+const pad=()=>isDesk()?{top:150,bottom:60,left:folded()||picking?60:400,right:190}:{top:140,bottom:Math.min(sheetPx(),innerHeight*0.5)+40+tabPx(),left:50,right:90};
 
 const map=new maplibregl.Map({
  container:'map',style:'https://tiles.openfreemap.org/styles/liberty',
