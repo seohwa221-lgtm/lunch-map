@@ -810,8 +810,8 @@ body.picking.pg-on::after{display:none}
 .copick .cplook{margin:16px auto 0;padding:8px 10px;color:#6b5f52;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .copick .cpl{margin:0 0 18px;color:#6b5f52;font-size:14.5px;line-height:1.55}
 /* 처음 화면 가운데 그림: 지도와 맛집 핀. 남는 세로 공간을 채우고, 짧은 화면에선 작아짐 */
-.copick .cpart{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:150px;margin:4px 0 0}
-.copick .cpart svg{display:block;width:100%;max-width:380px;height:auto;max-height:min(330px,40vh);filter:drop-shadow(0 16px 30px rgba(255,66,8,.14)) drop-shadow(0 2px 4px rgba(60,40,20,.06))}
+.copick .cpart{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:0;margin:4px 0 0}
+.copick .cpart svg{display:block;width:100%;max-width:380px;height:auto;max-height:clamp(120px,calc(100vh - 540px),330px);max-height:clamp(120px,calc(100dvh - 540px),330px);filter:drop-shadow(0 16px 30px rgba(255,66,8,.14)) drop-shadow(0 2px 4px rgba(60,40,20,.06))}
 .copick .cpw1 .cpbtns{padding-top:24px}.copick .cpw1 .cpe{align-self:flex-start}
 .copick .cpbob{animation:cpbob 2.8s ease-in-out infinite}
 @keyframes cpbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
