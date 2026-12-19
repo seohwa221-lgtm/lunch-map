@@ -1,0 +1,31 @@
+// 명단 근무지 보안 시험 (2026-12-19): CSV '근무지' 열로 roster/{메일}.site 를 정할 때 그 회사 근무지만 되는지 검사
+// 실행: npx firebase emulators:exec --only firestore --project demo-rs 'node scripts/rules-test-roster-site.mjs'
+import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
+import {readFileSync} from 'fs';
+import {doc,setDoc,updateDoc,getDoc} from 'firebase/firestore';
+const env=await initializeTestEnvironment({projectId:'demo-rs',firestore:{rules:readFileSync(new URL('../firestore.rules',import.meta.url),'utf8'),host:'127.0.0.1',port:8080}});
+await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();const S=(p,v)=>setDoc(doc(d,p),v);
+ await S('domains/aumovio.com',{co:'aumovio'});await S('domains/ahnlab.com',{co:'ahnlab-com'});
+ await S('companies/aumovio',{name:'A',origin:'세종공장',lat:36.5,lng:127.3,domains:['aumovio.com'],uid:'x',ts:1,admins:['adm_a']});
+ await S('companies/ahnlab-com',{name:'B',origin:'판교',lat:37.4,lng:127.1,domains:['ahnlab.com'],uid:'x',ts:1,admins:['adm_b']});
+ await S('sites/aumovio--jeongja',{co:'aumovio',name:'정자',addr:'성남',lat:37.36,lng:127.11,uid:'adm_a',ts:1});
+ await S('sites/ahnlab-com--x1y2',{co:'ahnlab-com',name:'B2',addr:'',lat:37.3,lng:127.0,uid:'adm_b',ts:1});
+});
+const ctx=(uid,email)=>env.authenticatedContext(uid,{email,email_verified:true}).firestore();
+const AD=ctx('adm_a','boss@aumovio.com'),BD=ctx('adm_b','boss@ahnlab.com'),NEW=ctx('u_new','new@aumovio.com');
+let fail=0;const T=async(name,p,ok)=>{try{await (ok?assertSucceeds(p):assertFails(p));console.log('PASS',name)}catch(e){fail++;console.log('FAIL',name,String(e).slice(0,120))}};
+const R=(x={})=>({co:'aumovio',nm:'홍길동',team:'품질팀',by:'adm_a',ts:Date.now(),...x});
+await T('admin A roster without site (old CSV)',setDoc(doc(AD,'roster/a1@aumovio.com'),R()),true);
+await T('admin A roster with own site',setDoc(doc(AD,'roster/a2@aumovio.com'),R({site:'aumovio--jeongja'})),true);
+await T('admin A roster with main site (co id)',setDoc(doc(AD,'roster/a3@aumovio.com'),R({site:'aumovio'})),true);
+await T('admin A roster with empty site',setDoc(doc(AD,'roster/a4@aumovio.com'),R({site:''})),true);
+await T('admin A roster other co site ✗',setDoc(doc(AD,'roster/a5@aumovio.com'),R({site:'ahnlab-com--x1y2'})),false);
+await T('admin A roster missing site ✗',setDoc(doc(AD,'roster/a6@aumovio.com'),R({site:'aumovio--nope99'})),false);
+await T('admin A roster site not string ✗',setDoc(doc(AD,'roster/a7@aumovio.com'),R({site:5})),false);
+await T('admin A roster other co id as site ✗',setDoc(doc(AD,'roster/a8@aumovio.com'),R({site:'ahnlab-com'})),false);
+await T('admin A re-upload sets site (merge)',setDoc(doc(AD,'roster/a1@aumovio.com'),R({site:'aumovio--jeongja'}),{merge:true}),true);
+await T('admin A change site to other co ✗',updateDoc(doc(AD,'roster/a1@aumovio.com'),{site:'ahnlab-com--x1y2',by:'adm_a',ts:Date.now()}),false);
+await T('admin B write A roster ✗',setDoc(doc(BD,'roster/b1@aumovio.com'),R({by:'adm_b',site:'aumovio--jeongja'})),false);
+await T('new person reads own roster (site included)',getDoc(doc(NEW,'roster/new@aumovio.com')),true);
+await env.cleanup();
+console.log(fail?`${fail} FAIL`:'ALL PASS');process.exit(fail?1:0);

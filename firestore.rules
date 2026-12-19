@@ -496,8 +496,10 @@ service cloud.firestore {
     }
     // roster/{메일}: 회사 관리자가 엑셀로 미리 등록한 멤버 (문서 이름 = 소문자 메일). 이 메일로 인증하고 가입하면 그 회사로 바로 들어감
     function rosterOk(d, em) {
-      return d.keys().hasOnly(['co', 'nm', 'team', 'by', 'ts', 'uid'])
+      // site(2026-12-19): CSV 근무지 열로 미리 정한 근무지. 비우거나 회사 번호(기본 근무지) 또는 그 회사의 근무지 문서만
+      return d.keys().hasOnly(['co', 'nm', 'team', 'by', 'ts', 'uid', 'site'])
         && d.keys().hasAll(['co', 'nm', 'by', 'ts'])
+        && siteOk(d)
         && em.matches('^[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,190}[.][a-z]{2,24}$')
         && str(d.nm, 0, 30) && str(d.get('team', ''), 0, 30)
         && str(d.get('uid', ''), 0, 128)

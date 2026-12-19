@@ -1116,6 +1116,30 @@ textarea,.field input{border:1px solid var(--line)}
 .qflt[hidden],body.picking .qflt{display:none}
 .qflt .qt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qflt em{flex:none;display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:13px;background:rgba(255,255,255,.18);font-style:normal;font-weight:700}
+/* 근무지 바꿔 보기 (2026-12-19): 목록 위 근무지 칩 + 지도 위 '○○ 주변 보는 중' */
+.vsbar{display:flex;gap:6px;overflow-x:auto;padding:9px 0 3px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.vsbar::-webkit-scrollbar{display:none}
+.vsbar button{flex:none;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border:0;border-radius:16px;background:var(--soft);color:#3b3832;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.vsbar button small{font-size:11.5px;font-weight:700;color:#8a857b}
+.vsbar button.on{background:var(--ink);color:#fff}.vsbar button.on small{color:rgba(255,255,255,.72)}
+.vsbar .vsme{flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.vsmore{display:block;width:100%;height:44px;margin:10px 0 2px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.qflt.vsflt{display:inline-flex;gap:6px;padding:0 12px 0 11px;background:rgba(255,255,255,.97);color:var(--ink);font-weight:800}
+.qflt.vsflt[hidden],body.picking .qflt.vsflt{display:none}
+.qflt.vsflt svg{flex:none}.qflt.vsflt .chev{opacity:.6}
+.qflt.vsflt.other{background:var(--accent);color:#fff}.qflt.vsflt.other .chev{opacity:.85}
+.vsbox .vshd{display:flex;flex-direction:column;gap:3px;padding:16px 18px 12px;border-bottom:1px solid var(--pl)}
+.vsbox .vshd b{font-size:16px}.vsbox .vshd small{font-size:12.5px;color:var(--pg);line-height:1.45}
+.vsbox button[data-vsite]{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 18px;text-align:left}
+.vsbox button[data-vsite] small{font-size:12.5px;color:var(--pg);font-weight:600}
+.vsbox button[data-vsite].on{color:var(--accent)}
+.vsbox button[data-vsite] em{margin-left:6px;padding:2px 7px;border-radius:9px;background:var(--soft);color:#6b665c;font-size:11px;font-style:normal;font-weight:700;vertical-align:1px}
+.vsbox .vsback{justify-content:center!important;color:var(--accent);font-weight:800}
+.arow.rneed{box-shadow:inset 3px 0 0 #e0245e;background:#fff5f7}
+.rwarn{font-style:normal;color:#e0245e;font-weight:700}
+select.rsite{height:34px;max-width:150px;padding:0 8px;border-radius:9px;border:1px solid #cfd9de;background:#fff;font:inherit;font-size:13px}
+.row .lnk[data-vsite]{border:0;background:none;padding:0 0 0 6px;font:inherit;font-size:13px;font-weight:700;color:var(--accent);cursor:pointer}
+.sub .vsn{flex:none;padding:0 6px;height:18px;line-height:18px;border-radius:9px;background:var(--soft);color:#6b665c;font-size:11px;font-weight:700}
 .qbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:13px;color:var(--sub)}
 .qbar b{color:var(--ink)}
 .qbar button,.empty .qclr{flex:none;height:32px;padding:0 12px;border-radius:10px;background:var(--ink);color:#fff;font-size:13px;font-weight:700}
@@ -1440,6 +1464,7 @@ a.mtp{color:inherit;text-decoration:none}
     </div>
   </div>
   <button type="button" class="qflt" id="qflt" hidden aria-label="검색어 지우기"></button>
+  <button type="button" class="qflt vsflt" id="vsflt" hidden aria-label="내 근무지로 돌아가기"></button>
   <div class="pickbar"><span id="pickMsg">핀을 가게 위치에 맞추세요</span><span class="pbtns"><button id="pickCancel">취소</button><button id="pickOk" class="ok">여기로 정하기</button></span></div>
 </header>
 <div class="cross" id="cross" aria-hidden="true"><svg width="40" height="52" viewBox="0 0 40 52"><path d="M20 50C20 50 4 31 4 19a16 16 0 0 1 32 0c0 12-16 31-16 31z" fill="#f26b3a" stroke="#2a2722" stroke-width="2.5"/><circle cx="20" cy="19" r="6" fill="#fff" stroke="#2a2722" stroke-width="2"/></svg><i></i></div>
@@ -1716,14 +1741,28 @@ function mySite(){
  const id=cloud.profile.site;if(!id||id===CO)return null;
  return siteOf(id)||null;
 }
-const originName=()=>{const s=mySite();return s?s.name:coInfo().origin};
-const coHQ=()=>{const s=mySite();if(s)return{lng:s.lng,lat:s.lat};const c=coInfo();return{lng:c.lng,lat:c.lat}};
+/* ---------- 근무지 바꿔 보기 (2026-12-19) ----------
+ 같은 회사 근무지가 여러 곳이면(예: 세종공장·서현·정자) 지도 하나를 같이 쓰고, 출장 갈 때 목록 위 근무지 칩으로 그 근무지 주변을 봄.
+ 내 근무지(users.site)는 그대로이고, 보는 근무지는 이 브라우저에만 '오늘 하루' 기억함(store.vsite[회사] = {id, day}). 다음 날 열면 내 근무지로 돌아옴.
+ 출발지·이동 시간·구내식당·점심 모임·목록(그 근무지에 가장 가까운 가게)이 모두 보는 근무지를 따름 */
+store.vsite=store.vsite&&typeof store.vsite==='object'?store.vsite:{};
+const vsDay=()=>new Date().toDateString();
+function viewSite(){
+ const v=store.vsite[CO];if(!v||v.day!==vsDay())return null;
+ const s=siteOf(v.id);if(!s)return null;
+ return s.id===(mySite()||mainSite()).id?null:s;
+}
+/* 지금 지도가 기준으로 삼는 근무지 (보는 근무지 → 내 근무지 → 없으면 null = 기본 근무지) */
+const hereSite=()=>viewSite()||mySite();
+const originName=()=>{const s=hereSite();return s?s.name:coInfo().origin};
+const coHQ=()=>{const s=hereSite();if(s)return{lng:s.lng,lat:s.lat};const c=coInfo();return{lng:c.lng,lat:c.lat}};
 /* 위도·경도 1도가 몇 m인지 (걸어서 5·10분 반경 링 그릴 때 씀) */
 const mLat=111320;let mLng=111320*Math.cos(DEF_CO.lat*Math.PI/180);
 if(store.hq&&!store.hq.v2)store.hq=null;
 /* 직접 바꾼 출발 위치는 회사마다 따로 기억 (store.hqs[회사번호]). 예전 값(store.hq)은 아우모비오 것 */
 store.hqs=store.hqs||{};if(store.hq){store.hqs.aumovio=store.hqs.aumovio||store.hq;store.hq=null}
-const myHQ=()=>store.hqs[CO]||null;
+/* 다른 근무지를 보는 동안에는 내가 직접 옮긴 출발 위치를 쓰지 않음 (그 근무지 위치가 출발지) */
+const myHQ=()=>viewSite()?null:(store.hqs[CO]||null);
 let HQ=myHQ()||coHQ();
 
 
@@ -1731,7 +1770,13 @@ let places=[];
 /* 내 브라우저에만 저장된 리뷰에도 수정·삭제용 번호를 붙여 둠 */
 Object.values(store.reviews).forEach(a=>a.forEach(r=>{if(!r.id)r.id='r'+Math.random().toString(36).slice(2,10)}));
 /* 지금 보고 있는 근무지(출발지)의 구내식당 */
-const curSiteId=()=>(mySite()||mainSite()).id;
+const curSiteId=()=>(hereSite()||mainSite()).id;
+/* 가게마다 가장 가까운 그 회사 근무지 (저장하지 않고 계산: 예전 가게·새 근무지에도 바로 맞음) */
+function nearSite(p){const L=siteList(p.co||CO);if(L.length<2)return L[0]||null;let b=null,bd=1e9;for(const x of L){if(typeof x.lat!=='number')continue;const d=hav(p,x);if(d<bd){bd=d;b=x}}return b}
+let siteAll=false;   /* 목록에서 [모든 근무지]를 켰는지 (화면에만) */
+const siteMulti=()=>!GM&&siteList(CO).length>1;
+/* 목록·'오늘 뭐 먹지?'에서 지금 근무지 가게만 (근무지 1곳인 회사·전체 지도·구내식당·내 브라우저에만 있는 가게는 그대로) */
+function inHere(p){if(!siteMulti()||siteAll||p.caf||p.local)return true;const n=nearSite(p);return !n||n.id===curSiteId()}
 const cafsHere=()=>[...cafMap.values()].filter(c=>c.co===CO&&c.site===curSiteId());
 function buildPlaces(){
  if(GM){places=gmPlaces.map(p=>({...p,shared:true,reviews:gmReviews[p.id]||[]}))}
@@ -2559,7 +2604,8 @@ map.on('click',e=>{
 let coPickDone=null;
 /* 회사·근무지·내 프로필이 바뀌었을 때 출발지를 다시 맞춤 (내가 직접 옮긴 출발 위치가 있으면 그대로) */
 function syncHQ(){
- if(!myHQ()){const h=coHQ();if(h.lat!==HQ.lat||h.lng!==HQ.lng){HQ=h;applyHQ();if(!selected&&!picking)fitNear(600)}}
+ {const h=myHQ()||coHQ();if(h.lat!==HQ.lat||h.lng!==HQ.lng){HQ=h;applyHQ();if(!selected&&!picking)fitNear(600)}}
+ vsPaint();if(view==='list'&&!picking&&siteMulti()&&!$('.vsbar'))renderList();
  hqEl.querySelector('b').textContent=hqLabel();
  /* 근무지가 바뀌거나 늦게 오면 그 근무지의 구내식당으로 다시 맞춤 */
  if(!GM&&cafMap.size){const want=cafsHere().map(c=>c.id).join(),have=places.filter(p=>p.caf).map(p=>p.id).join();if(want!==have)cloudRefresh()}
@@ -2598,6 +2644,58 @@ function clearQuery(keepFocus){const q=$('#q');if(!q.value&&!query)return;q.valu
 $('#qx').addEventListener('pointerdown',e=>e.preventDefault());/* 눌러도 키보드가 내려가지 않게 */
 $('#qx').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();clearQuery(document.activeElement===$('#q'))});
 $('#qflt').addEventListener('click',()=>clearQuery(false));
+/* ---------- 근무지 바꿔 보기 (2026-12-19) ---------- */
+/* 목록 위 근무지 칩: 누르면 그 근무지 주변으로 (내 근무지는 안 바뀜). 오른쪽 [모든 근무지]는 다른 근무지 가게까지 목록에 같이 */
+function siteBarHTML(){
+ if(!siteMulti())return '';
+ const cur=curSiteId(),my=(mySite()||mainSite()).id,mine=!!(cloud&&cloud.co===CO&&member()),L=siteList(CO);
+ const cnt={};places.forEach(p=>{if(p.caf||p.local)return;const n=nearSite(p);if(n)cnt[n.id]=(cnt[n.id]||0)+1});
+ return `<div class="vsbar" role="group" aria-label="근무지 바꿔 보기">${L.map(x=>`<button type="button" data-vsite="${esc(x.id)}" class="${x.id===cur?'on':''}" aria-pressed="${x.id===cur}">${x.id===my&&mine?'<i class="vsme" title="내 근무지"></i>':''}${esc(x.name)}<small>${cnt[x.id]||0}</small></button>`).join('')}</div>`+
+  (siteAll?`<div class="qbar"><span><b>모든 근무지</b> 맛집을 ${esc((hereSite()||mainSite()).name)}에서 가까운 순으로 보는 중</span><button data-vsite="*">이 근무지만</button></div>`:'');
+}
+/* 목록 끝: 다른 근무지 맛집도 같이 보기 */
+function siteMoreHTML(){
+ if(!siteMulti()||siteAll||query)return '';
+ const n=places.filter(p=>!p.caf&&!p.local&&visible(p)&&!inHere(p)).length;
+ return n?`<button class="vsmore" data-vsite="*">다른 근무지 맛집 ${n}곳도 보기</button>`:'';
+}
+/* 지도 위 근무지 버튼: 근무지가 여러 곳인 회사 지도에서 늘 보임 (휴대폰은 목록을 내려 두는 때가 많아서).
+ 내 근무지를 볼 때는 흰 알약 '세종공장 ▾', 다른 근무지를 볼 때는 주황 알약 '정자 주변 보는 중 ▾'. 누르면 근무지 고르기 */
+const IC_VSPIN='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+function vsPaint(){
+ const f=$('#vsflt');if(!f)return;const on=!GM&&siteMulti(),v=on?viewSite():null;f.hidden=!on;f.classList.toggle('other',!!v);document.body.classList.toggle('vsother',!!v);
+ if(!on){vsMenu(false);return}
+ const s=hereSite()||mainSite();
+ f.innerHTML=`${IC_VSPIN}<span class="qt">${esc(s.name)}${v?' 주변 보는 중':''}</span><svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
+ f.setAttribute('aria-label',(v?s.name+' 주변 보는 중. ':'')+'근무지 바꿔 보기');
+ if($('#vssm'))vsMenu(true);
+}
+/* 근무지 고르기 (아래에서 올라오는 메뉴) */
+function vsMenu(open){
+ let m=$('#vssm');if(m)m.remove();if(!open)return;
+ const cur=curSiteId(),my=(mySite()||mainSite()).id,mine=!!(cloud&&cloud.co===CO&&member()),v=viewSite();
+ const cnt={};places.forEach(p=>{if(p.caf||p.local)return;const n=nearSite(p);if(n)cnt[n.id]=(cnt[n.id]||0)+1});
+ document.body.insertAdjacentHTML('beforeend',`<div class="sheetm" id="vssm"><div class="smbox vsbox"><div class="vshd"><b>어느 근무지 주변을 볼까요?</b><small>${mine?'같은 회사 사람들이 올린 맛집이에요. 내 근무지는 바뀌지 않아요.':'근무지마다 주변 맛집을 볼 수 있어요.'}</small></div>
+  ${siteList(CO).map(x=>`<button data-vsite="${esc(x.id)}" class="${x.id===cur?'on':''}"><span>${esc(x.name)}${x.id===my&&mine?'<em>내 근무지</em>':''}</span><small>맛집 ${cnt[x.id]||0}곳</small></button>`).join('')}
+  ${v?`<button data-vsite="" class="vsback">${mine?'내 근무지로 돌아가기':esc(mainSite().name)+'(으)로 돌아가기'}</button>`:''}
+  <button data-vsx="1" class="cancel">닫기</button></div></div>`);
+}
+$('#vsflt').addEventListener('click',()=>vsMenu(true));
+document.addEventListener('click',e=>{const m=e.target.closest('#vssm');if(!m)return;
+ const b=e.target.closest('[data-vsite]');if(b){vsMenu(false);return setViewSite(b.dataset.vsite)}
+ if(e.target.closest('[data-vsx]')||e.target.id==='vssm')vsMenu(false)});
+function setViewSite(id){
+ if(GM)return;
+ const my=(mySite()||mainSite()).id;
+ if(id&&!siteOf(id))return;
+ if(!id||id===my)delete store.vsite[CO];else store.vsite[CO]={id,day:vsDay()};
+ save();siteAll=false;
+ if(view!=='list'){highlightBuilding(null);selected=null;clearRoute();tmpMk.remove();photosOff();view='list'}
+ HQ=myHQ()||coHQ();buildPlaces();rebuildMarkers();applyHQ();render();vsPaint();
+ if(typeof meetPaint==='function'){meetSig='';meetPaint()}
+ fitNear(700);
+ const v=viewSite();toast(v?v.name+' 주변 맛집을 보여 줘요':(hereSite()||mainSite()).name+'(으)로 돌아왔어요');
+}
 /* 이미 커서가 있는 검색창을 다시 눌러도 목록이 올라오게 */
 $('#q').addEventListener('click',()=>{if(sheetState==='mini'&&mobList()&&KB.open){document.body.classList.add('kbmv');setSheet('full');setTimeout(()=>document.body.classList.remove('kbmv'),450)}});
 /* 휴대폰: 검색창을 누르는 즉시 목록이 검색창 아래로 펼쳐짐 (키보드를 기다리지 않음. 위에 붙어 있어 키보드가 올라와도 아래 끝만 줄어듦) */
@@ -2614,10 +2712,10 @@ chipsEl.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&c
  addEventListener('pointerup',()=>{sx=null;setTimeout(()=>chipsEl.classList.remove('drag'),0)});}
 
 const segHTML=()=>`<div class="seg"><button data-mode="car" class="${mode==='car'?'on':''}">${IC.car}차</button><button data-mode="walk" class="${mode==='walk'?'on':''}">${IC.walk}도보</button></div>`;
-function itemHTML(p){const t=getT(p,mode),a=avg(p),far=mode==='walk'&&t.min>40;
+function itemHTML(p){const t=getT(p,mode),a=avg(p),far=mode==='walk'&&t.min>40,ns=siteMulti()&&siteAll&&!p.caf?nearSite(p):null;
   if(p.caf)return cafItemHTML(p,a);
   return `<div class="item${p.hid?' phid':''}" data-id="${esc(p.id)}">${p.cover?`<div class="thumb ph"><img src="${esc(p.cover)}" alt="" loading="lazy"></div>`:`<div class="thumb" style="--c:${CATS[p.cat]}">${ico(p.cat,CATS[p.cat])}</div>`}
-  <div class="info"><div class="nm">${grBadge(grOf(p))}${esc(p.name)}${p.hid?'<em class="phtag">비공개</em>':''}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${pubRevs(p).length})</span><span>· ${esc(p.cat)}</span>`:canRead()||p.local?`<span>리뷰 없음</span><span>· ${esc(p.cat)}</span>`:`<span>${esc(p.cat)}</span>${p.price?`<span>· ${esc(p.price)}</span>`:''}`}${p.reserve?'<span class="badge">예약 가능</span>':''}</div></div>
+  <div class="info"><div class="nm">${grBadge(grOf(p))}${esc(p.name)}${p.hid?'<em class="phtag">비공개</em>':''}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${pubRevs(p).length})</span><span>· ${esc(p.cat)}</span>`:canRead()||p.local?`<span>리뷰 없음</span><span>· ${esc(p.cat)}</span>`:`<span>${esc(p.cat)}</span>${p.price?`<span>· ${esc(p.price)}</span>`:''}`}${p.reserve?'<span class="badge">예약 가능</span>':''}${ns?`<span class="vsn">${esc(ns.name)}</span>`:''}</div></div>
   ${GM&&p.co?`<div class="gcb" style="--g:${coColor(p.co)}"><i></i>${esc(coShort(p.co))}</div></div>`:`<div class="time ${far?'far':''} ${t.real?'':'est'}"><b>${far?'도보 비추천':fmtMin(t.min)}</b><small>${mode==='car'?'차':'도보'} · ${fmtKm(t.km)}</small></div></div>`}`}
 /* 구내식당 줄: 목록 맨 위, 초록 테두리. 이동 시간 대신 근무지 이름 */
 function cafItemHTML(p,a){const st=siteOf(p.site,p.co);
@@ -2630,17 +2728,18 @@ function noCaf(id){return id===CO?(companies.get(CO)||{}).nocaf===true:!!(sites.
 function cafHintHTML(){if(GM||query||!cloud||!isCoAdmin(CO)||!canSeeCo(CO)||cafsHere().length||noCaf(curSiteId()))return '';
   return `<div class="cafhint"><button class="cfgo" data-act="cafadd"><span class="ci" style="--c:${CATS[CAF]}">${ico(CAF,CATS[CAF])}</span><span><b>구내식당 등록하기</b><small>${esc((mySite()||mainSite()).name)} 구내식당을 등록하면 목록 맨 위에 보이고, 우리 회사 사람끼리 후기를 남길 수 있어요. 없으면 ‘구내식당이 없어요’를 눌러 주세요</small></span></button><button class="cfno" data-act="cafnone">구내식당이 없어요</button></div>`}
 function renderList(){
+ vsPaint();
  const grS=p=>{const x=grOf(p);return x?(x.g==='N'?-1000:0)+x.score:-2000};
- const arr=places.filter(visible).sort(GM?(a,b)=>grS(b)-grS(a)||pubRevs(b).length-pubRevs(a).length||a.name.localeCompare(b.name,'ko'):(a,b)=>(b.caf?1:0)-(a.caf?1:0)||getT(a,mode).min-getT(b,mode).min);
+ const arr=places.filter(p=>visible(p)&&inHere(p)).sort(GM?(a,b)=>grS(b)-grS(a)||pubRevs(b).length-pubRevs(a).length||a.name.localeCompare(b.name,'ko'):(a,b)=>(b.caf?1:0)-(a.caf?1:0)||getT(a,mode).min-getT(b,mode).min);
  const fc=$('#foldCnt');if(fc)fc.textContent=arr.length+'곳';
  const allReal=arr.every(p=>getT(p,mode).real);
  if(GM)body.innerHTML=`<div class="lhead"><div class="from"><i></i>${canRead()?'<span class="fromt">전체 지도 · 모든 회사</span>':'<button class="fromt cosw" data-act="cosw" title="회사 지도 보기">전체 지도 · 회사 고르기<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>'}${gmState==='load'?'<span class="cloud"><i></i>불러오는 중</span>':gmState==='error'?'<span class="cloud off"><i></i>불러오기 실패</span>':''}</div><div><h2>${arr.length}곳 · ${gmCo?esc(coShort(gmCo))+' · ':''}등급 높은 순</h2></div></div>${canRead()?'<div class="gnote">다른 회사 맛집은 <b>전체 공개</b> 후기만 보여요. 등록·후기 쓰기는 ‘우리 회사’ 지도에서 할 수 있어요.</div>':'<div class="gnote">여러 회사 사람들이 등록한 맛집이에요. <b>후기·사진은 로그인하면</b> 볼 수 있어요.</div>'}`+pplHTML()+
  (arr.length?arr.map(itemHTML).join(''):`<div class="empty">${gmState==='load'||!gmAt?'전체 지도를 불러오는 중…':'조건에 맞는 식당이 없어요.'}</div>`);
- else body.innerHTML=`<div class="lhead"><div class="from"><i></i>${coLocked()?`<span class="fromt">${esc(coInfo().name)}에서 출발</span>`:`<button class="fromt cosw" data-act="cosw" title="다른 회사 지도 보기">${esc(coInfo().name)}에서 출발<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`}${cloudState==='error'?'<span class="cloud off"><i></i>공유 연결 안 됨</span>':''}</div><div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 검색해서 등록</button></div>${meetBarHTML()}`+cafHintHTML()+pplHTML()+
+ else body.innerHTML=`<div class="lhead"><div class="from"><i></i>${coLocked()?`<span class="fromt">${esc(coInfo().name)}에서 출발</span>`:`<button class="fromt cosw" data-act="cosw" title="다른 회사 지도 보기">${esc(coInfo().name)}에서 출발<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`}${cloudState==='error'?'<span class="cloud off"><i></i>공유 연결 안 됨</span>':''}</div><div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div>${siteBarHTML()}<div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 검색해서 등록</button></div>${meetBarHTML()}`+cafHintHTML()+pplHTML()+
  (query&&arr.length?`<div class="qbar"><span><b>‘${esc(query)}’</b> 검색 결과 ${arr.length}곳만 보는 중</span><button data-act="qclr">전체 보기</button></div>`:'')+
  (arr.length?arr.map(itemHTML).join('')
- :`<div class="empty">${query?`‘${esc(query)}’ 검색 결과, 등록된 가게 중에는 없어요.<br><button class="qclr" data-act="qclr">검색어 지우고 전체 보기</button>`:places.length?'조건에 맞는 식당이 없어요.':'아직 등록된 맛집이 없어요. 위 검색창에서 가게 이름을 찾아 등록해 주세요'}</div>`)+
- (query?ksHTML():'')+
+ :`<div class="empty">${query?`‘${esc(query)}’ 검색 결과, 등록된 가게 중에는 없어요.<br><button class="qclr" data-act="qclr">검색어 지우고 전체 보기</button>`:siteMulti()&&!siteAll&&!fsel.size&&places.some(p=>!p.caf&&!p.local)?esc((hereSite()||mainSite()).name)+' 근처에 등록된 맛집이 아직 없어요. 위 검색창에서 가게를 찾아 등록해 주세요':places.length?'조건에 맞는 식당이 없어요.':'아직 등록된 맛집이 없어요. 위 검색창에서 가게 이름을 찾아 등록해 주세요'}</div>`)+
+ siteMoreHTML()+(query?ksHTML():'')+
  `<div class="note">${allReal?'이동 시간은 OpenStreetMap 도로망 길찾기(OSRM) 결과이고, 차는 주차 2분을 더했습니다.':'일부 시간은 아직 길찾기 결과를 받는 중이라 직선거리로 추정한 값(~)입니다.'} 실제 교통 상황은 반영되지 않습니다.
 </div>`;
 }
@@ -2772,7 +2871,7 @@ function renderDetail(){
  const kinfo=p.kurl&&/^https?:\/\/place\.map\.kakao\.com\//.test(p.kurl)?p.kurl:null;
  const hsm=body.dataset.pid===p.id?hsSave(body):{};body.dataset.pid=p.id;
  body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span><button class="xb" data-act="closepanel" aria-label="닫고 지도 보기">${IC_X}</button></div>
- ${p.caf?`<div class="catl"><i style="background:${CATS[CAF]}"></i>구내식당 · ${esc((siteOf(p.site,p.co)||{}).name||'')} · ${IC_LOCK}우리 회사만</div>`:`<div class="catl"><i style="background:${CATS[p.cat]}"></i>${esc(p.cat)} · ${esc(p.price||'가격 정보 없음')}${p.by&&canRead()&&!far?` · ${esc(p.by)} 등록`:''}</div>`}
+ ${p.caf?`<div class="catl"><i style="background:${CATS[CAF]}"></i>구내식당 · ${esc((siteOf(p.site,p.co)||{}).name||'')} · ${IC_LOCK}우리 회사만</div>`:`<div class="catl"><i style="background:${CATS[p.cat]}"></i>${esc(p.cat)} · ${esc(p.price||'가격 정보 없음')}${siteMulti()&&!p.local&&nearSite(p)?` · ${esc(nearSite(p).name)} 근처`:''}${p.by&&canRead()&&!far?` · ${esc(p.by)} 등록`:''}</div>`}
  ${GM&&p.co?`<div class="gcrow"><span class="gcb" style="--g:${coColor(p.co)}"><i></i>${esc((companies.get(p.co)||{}).name||p.co)}</span><small>${far?'다른 회사가 등록한 맛집 · 전체 공개 후기만 보여요':'우리 회사가 등록한 맛집 · 전체 공개 후기만 보여요'}</small></div>`:''}
  <h2>${esc(p.name)}</h2>
  ${p.hid&&!p.local?`<div class="hidbar">${IC_LOCK}<span><b>비공개 맛집이에요</b>회사 사람들의 지도·목록·피드에는 안 보이고 관리자에게만 보여요</span></div>`:''}
@@ -2912,11 +3011,11 @@ function renderHQ(){
  body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>출발지</span><button class="xb" data-act="closepanel" aria-label="닫고 지도 보기">${IC_X}</button></div>
  <div class="catl"><i style="background:var(--car)"></i>회사</div>
  <h2>${esc(c.name)}</h2>
- ${(()=>{const st=mySite()||mainSite(),many=siteList().length>1||!!mySite();return `<div class="rows"><div class="row"><span>${many?'근무지':'출발지'}</span><span>${esc(st.name)}</span></div>
+ ${(()=>{const st=hereSite()||mainSite(),many=siteList().length>1||!!mySite(),vs=viewSite();return `<div class="rows"><div class="row"><span>${vs?'보는 근무지':many?'근무지':'출발지'}</span><span>${esc(st.name)}${vs?` <button class="lnk" data-vsite="">내 근무지로</button>`:''}</span></div>
  ${st.addr?`<div class="row"><span>주소</span><span>${esc(st.addr)}</span></div>`:''}
  <div class="row"><span>좌표</span><span>${HQ.lat.toFixed(5)}, ${HQ.lng.toFixed(5)}${myHQ()?' (내가 직접 지정)':many?' (근무지 출발지)':' (회사 출발지)'}</span></div></div>`})()}
  <div class="note">모든 이동 시간은 이 출발지 기준입니다. 다른 문(후문 등)에서 출발하는 게 더 정확하면 아래 버튼으로 내 화면에서만 바꿀 수 있어요.${admin?' 회사 관리자는 관리자 화면에서 회사 출발지 자체를 바꿀 수 있어요.':''}</div>
- <button class="submit" data-act="pickhq" style="background:var(--car)">내 출발 위치 바꾸기</button>
+ ${viewSite()?'':'<button class="submit" data-act="pickhq" style="background:var(--car)">내 출발 위치 바꾸기</button>'}
  ${myHQ()?'<button class="btn" style="width:100%;margin-top:8px" data-act="resethq">근무지 출발지로 되돌리기</button>':''}
  ${member()&&cloud.co===CO&&!isTesterMe()?'<button class="btn" style="width:100%;margin-top:8px" data-act="sitesw">근무지 바꾸기</button>':''}
  ${coLocked()?'':'<button class="btn" style="width:100%;margin-top:8px" data-act="cosw">다른 회사 지도 보기</button>'}`;
@@ -3442,7 +3541,8 @@ $('#pickCancel').onclick=endPick;$('#pickOk').onclick=confirmPick;
 /* 사람 검색 결과 줄: 키보드 Enter·Space로도 열기 */
 body.addEventListener('keydown',e=>{const r=(e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('.pitem[data-user]');if(r){e.preventDefault();openPage('profile',r.dataset.user)}});
 body.addEventListener('click',e=>{
- if(e.target.closest('[data-redit]'))return;/* 내 후기 고치기 버튼은 아래 document 처리에서 */
+ if(e.target.closest('[data-redit]'))return;
+ const vsb=e.target.closest('[data-vsite]');if(vsb){const v=vsb.dataset.vsite;if(v==='*'){siteAll=!siteAll;const y=body.scrollTop;renderList();body.scrollTop=y;queueDeclutter();return}return setViewSite(v)}/* 내 후기 고치기 버튼은 아래 document 처리에서 */
  if(e.target.closest('[data-login]'))return askLogin(null,'');
  if(e.target.closest('[data-pmore]')){pplMore=true;const y=body.scrollTop;renderList();body.scrollTop=y;return}
  /* 좋아요 숫자 → 누른 사람 목록 */
@@ -3624,7 +3724,7 @@ body.addEventListener('input',e=>{const id=e.target.id;if(id==='nick'){store.nic
 
 let spinning=false;
 $('#diceBtn').onclick=()=>{
- if(spinning)return;const c=places.filter(p=>visible(p)&&!p.hid);if(!c.length)return toast('조건에 맞는 식당이 없어요');
+ if(spinning)return;const c=places.filter(p=>visible(p)&&inHere(p)&&!p.hid);if(!c.length)return toast('조건에 맞는 식당이 없어요');
  spinning=true;const order=c.slice().sort(()=>Math.random()-.5);const steps=10+Math.floor(Math.random()*order.length);let i=0;
  const go=()=>{marks.forEach(m=>m.el.classList.remove('spin'));const p=order[i%order.length];marks.get(p.id).el.classList.add('spin');queueDeclutter();i++;
   toast('고르는 중… '+p.name);if(i<steps)setTimeout(go,60+i*i*0.9);else setTimeout(()=>{marks.get(p.id).el.classList.remove('spin');spinning=false;queueDeclutter();select(p.id);toast('오늘 점심은 '+p.name+' 어때요?')},450)};
@@ -4377,6 +4477,8 @@ async function registerCompany(name,origin,addr,ll){
  목록에 없으면 근무지 추가 요청(siteReqs/{내 계정}) → 회사 관리자·운영자가 관리자 화면 [근무지]에서 승인하면 sites 문서가 생기고 내 근무지로 바뀜 */
 let siteReady='';const siteOne=()=>!!(cloud&&cloud.co&&siteReady===cloud.co&&siteList(cloud.co).length<=1&&!(cloud.siteReq&&cloud.siteReq.st==='wait'));
 let gateSite=null,siteMode='',siteGeo={st:'',pos:null},siteCnt=null,siteQ='',siteSel='',siteReqF={name:'',addr:'',ll:null,here:false},siteLoadedCo='';
+/* 명단(roster)에 관리자가 정해 둔 근무지 (내 회사 근무지일 때만, 근무지 목록을 아직 못 받았으면 빈칸) */
+function rosterSite(){const r=cloud&&cloud.roster,co=cloud&&cloud.co;if(!r||!co||r.co!==co||typeof r.site!=='string'||!r.site)return '';if(r.site===co)return co;const x=sites.get(r.site);return x&&x.co===co?r.site:''}
 const siteDone=()=>gateSite!==null||!!(cloud&&cloud.profile&&(cloud.profile.team||cloud.profile.site));
 function siteStart(force){
  const co=cloud&&cloud.co;if(!co)return;
@@ -4387,7 +4489,7 @@ function loadSiteData(co){
  const {db,fs}=cloud,again=()=>{if(!gate.hidden&&/^site/.test(gateView))renderGate()};
  fs.getDocs(fs.query(fs.collection(db,'sites'),fs.where('co','==',co))).then(s=>{
   s.docs.forEach(d=>{const x=d.data();if(x&&typeof x.lat==='number'&&typeof x.lng==='number')sites.set(d.id,{id:d.id,co:x.co,name:x.name||'근무지',addr:x.addr||'',lat:x.lat,lng:x.lng,hc:x.hc|0,nocaf:x.nocaf===true})});siteReady=co;
-  if(siteMode==='join'&&!gate.hidden&&gateView==='site'&&siteOne())return checkAccess();again()}).catch(e=>console.warn('sites',e&&e.code));
+  if(siteMode==='join'&&!gate.hidden&&gateView==='site'&&(siteOne()||(gateSite===null&&rosterSite())))return checkAccess();again()}).catch(e=>console.warn('sites',e&&e.code));
  /* 근무지마다 가입한 동료 수 (위치 권한이 없을 때 추천 순서) */
  fs.getDocs(fs.query(fs.collection(db,'users'),fs.where('co','==',co))).then(s=>{const m={};
   s.docs.forEach(d=>{if(cloud.uid&&d.id===cloud.uid)return;const x=d.data()||{},k=x.site&&x.site!==co&&sites.has(x.site)?x.site:co;m[k]=(m[k]||0)+1});siteCnt=m;again()}).catch(e=>{console.warn('site users',e&&e.code);siteCnt={};again()});
@@ -4580,7 +4682,10 @@ function checkAccess(msg,ok){
   /* 처음 가입: 이름 정하기 전에 근무지 고르기 (메일 도메인 회사 안에서만) */
   if(!isTesterMe()&&(!siteDone()||(siteMode==='join'&&/^site/.test(gateView)))){siteMode='join';siteStart();
    /* 근무지가 한 곳뿐이면 고를 게 없으니 건너뜀 (2026-12-19) */
-   if(!siteDone()&&siteOne()){gateSite=siteList(cloud.co)[0].id;siteMode=''}
+   /* 회사 관리자가 명단(CSV 근무지 열)에서 근무지를 정해 뒀으면 그 근무지로 (이름 정하는 화면에서 바꿀 수 있음, 2026-12-19) */
+   const rs=siteDone()?'':rosterSite();
+   if(rs){gateSite=rs;siteMode=''}
+   else if(!siteDone()&&siteOne()){gateSite=siteList(cloud.co)[0].id;siteMode=''}
    else return /^site/.test(gateView)?renderGate():setGate('site')}
   /* 팀·이름을 이미 알고(관리자 명단·승인 요청) 가입 때 동의했으면 마지막 화면 없이 바로 시작 */
   if(!(cloud.profile&&cloud.profile.team)&&preAgreed()&&!gateBusy&&autoTry!==cloud.uid){const n=autoName();if(n){autoTry=cloud.uid;gateBusy=true;setGate('wait');
@@ -5930,7 +6035,8 @@ function meetWatch(){
  },e=>console.warn('meets',e&&e.code));
 }
 /* 내 근무지 번호 (기본 근무지 = 회사 번호) */
-function meetSite(){const s=cloud&&cloud.profile&&cloud.profile.site;return s&&s!==cloud.co&&sites.has(s)&&sites.get(s).co===cloud.co?s:cloud.co}
+/* 내 근무지 번호 (기본 근무지 = 회사 번호). 내 회사 지도에서 다른 근무지를 보는 중이면(출장) 그 근무지 모임을 보고 그 근무지로 모집 (2026-12-19) */
+function meetSite(){const v=cloud&&CO===cloud.co?viewSite():null;if(v)return v.id;const s=cloud&&cloud.profile&&cloud.profile.site;return s&&s!==cloud.co&&sites.has(s)&&sites.get(s).co===cloud.co?s:cloud.co}
 const meetSitesN=()=>!!cloud&&[...sites.values()].some(s=>s.co===cloud.co);
 function meetState(m){if(m.cx)return 'cx';if(Date.now()>m.at+MEET_GRACE)return 'past';if(Object.keys(m.ms).length>=m.max)return 'full';return 'open'}
 const meetIn=m=>!!(cloud&&cloud.uid&&m.ms&&cloud.uid in m.ms);
@@ -6924,23 +7030,34 @@ async function readSheet(file){
  let txt=new TextDecoder('utf-8').decode(buf);if(txt.includes('\uFFFD'))try{txt=new TextDecoder('euc-kr').decode(buf)}catch(e){}
  return parseCSV(txt);
 }
-/* 줄·칸 → [{em,nm,team}] : 첫 몇 줄에서 '메일·이름·팀' 제목을 찾고, 없으면 @가 있는 칸을 메일로 봄 */
+/* 근무지 이름 맞추기 (2026-12-19): 띄어쓰기·대소문자·괄호를 무시하고 같은 회사 근무지 이름과 비교. 정확히 같은 게 없으면 한쪽이 다른 쪽을 포함하는 근무지가 하나뿐일 때만 */
+const siteKey=t=>String(t||'').toLowerCase().replace(/[\s·.\-_()（）\[\]]/g,'');
+function siteMatch(v,co=CO){
+ const k=siteKey(v);if(!k)return {id:'',st:'none'};
+ const L=siteList(co).map(x=>({x,k:siteKey(x.name)})).filter(o=>o.k);
+ let hit=L.filter(o=>o.k===k);if(!hit.length)hit=L.filter(o=>o.k.includes(k)||k.includes(o.k));
+ return hit.length===1?{id:hit[0].x.id,st:'ok'}:{id:'',st:hit.length?'many':'bad'};
+}
+/* 줄·칸 → [{em,nm,team,sv,site,sst}] : 첫 몇 줄에서 '메일·이름·팀·근무지' 제목을 찾고, 없으면 @가 있는 칸을 메일로 봄 */
 function rosterRows(rows){
  const clean=v=>String(v==null?'':v).replace(/\s+/g,' ').trim();
- let hi=-1,ce=-1,cn=-1,ct=-1;
+ let hi=-1,ce=-1,cn=-1,ct=-1,cs=-1;
  for(let i=0;i<Math.min(5,rows.length);i++){const r=(rows[i]||[]).map(x=>clean(x).toLowerCase());
   const e=r.findIndex(x=>/메일|이메일|e-?mail|^mail/.test(x));if(e<0)continue;
-  hi=i;ce=e;cn=r.findIndex(x=>/이름|성명|^name|성함/.test(x));ct=r.findIndex(x=>/팀|부서|소속|team|dept|department/.test(x));break}
+  hi=i;ce=e;cn=r.findIndex(x=>/이름|성명|^name|성함/.test(x));
+  cs=r.findIndex((x,j)=>j!==ce&&j!==cn&&/근무지|근무\s?장소|근무처|사업장|^site|office|location|workplace/.test(x));
+  ct=r.findIndex((x,j)=>j!==cs&&/팀|부서|소속|team|dept|department/.test(x));break}
  if(hi<0){const r=rows.find(r=>(r||[]).some(x=>clean(x).includes('@')))||[];ce=r.findIndex(x=>clean(x).includes('@'));if(ce<0)return{ok:[],bad:[]};cn=ce+1;ct=ce+2}
  const ok=[],bad=[],seen=new Set();
  rows.slice(hi+1).forEach((r,i)=>{r=r||[];if(!r.some(x=>clean(x)))return;
   const em=clean(r[ce]).toLowerCase().replace(/^mailto:/,''),nm=cn>=0?clean(r[cn]).slice(0,30):'',team=ct>=0?clean(r[ct]).slice(0,30):'';
+  const sv=cs>=0?clean(r[cs]).slice(0,40):'',sm=siteMatch(sv);
   const line=hi+2+i;
   if(!EMAIL_RE.test(em))return bad.push({line,why:'메일 주소가 이상해요',v:em||'(빈칸)'});
   if(isDisposable(em))return bad.push({line,why:'일회용 메일',v:em});
   if(seen.has(em))return bad.push({line,why:'파일 안에서 중복',v:em});
-  seen.add(em);ok.push({em,nm,team})});
- return{ok,bad};
+  seen.add(em);ok.push({em,nm,team,sv,site:sm.id,sst:sm.st})});
+ return{ok,bad,hasSite:cs>=0};
 }
 const rosterLink=()=>location.origin+location.pathname+'?c='+encodeURIComponent(CO)+'&reg=1';
 const lkEnc=t=>btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -6953,15 +7070,22 @@ function lkState(r){
  return ms>Date.now()?{k:'wait',left}:{k:'late'};
 }
 function rosterHTML(){
- const tpl='data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF메일,팀,이름\nhong@company.com,품질팀,홍길동\nkim@company.com,생산팀,\n');
+ const L0=siteList(CO),sn0=L0[0]?L0[0].name:'세종공장',sn1=L0[1]?L0[1].name:sn0;
+ const tpl='data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF메일,팀,이름,근무지\nhong@company.com,품질팀,홍길동,'+sn0+'\nkim@company.com,생산팀,,'+sn1+'\n');
  const joined=new Set([...((adminEmails&&adminEmails.values())||[]),...allAdm.priv.values()].filter(v=>v&&v.co===CO&&v.email).map(v=>String(v.email).toLowerCase()));
  const askN=!!coInfo(CO).askNm;
- let h=`<div class="pintro">엑셀(xlsx)이나 CSV 파일로 멤버를 한꺼번에 등록해요. 첫 줄에 <b>메일, 팀, 이름</b> 제목을 넣어 주세요. <b>이름 칸은 비워도 돼요</b>(지금 이 회사는 ${askN?'가입할 때 이름도 받는 설정이에요':'팀만 받는 설정이에요'}. 회사 탭에서 바꿀 수 있어요). 한 번에 ${ROSTER_MAX}명까지. <a href="${tpl}" download="멤버등록_양식.csv">양식 내려받기</a><br><small>등록한 뒤 사람마다 <b>입장 링크·QR</b>을 만들어 보내 주세요. 받은 사람은 링크를 열거나 QR을 찍으면 로그인 없이 바로 들어와요. 처음 입장은 7일 안에 해야 하고, 그 뒤로는 본인이 비밀번호를 정하기 전까지 다른 기기에서도 같은 링크로 들어올 수 있어요. 링크가 다른 사람에게 넘어갔다면 [새 링크]를 눌러 주세요. 예전 링크는 바로 막혀요.</small></div>
+ let h=`<div class="pintro">엑셀(xlsx)이나 CSV 파일로 멤버를 한꺼번에 등록해요. 첫 줄에 <b>메일, 팀, 이름</b> 제목을 넣어 주세요. <b>이름 칸은 비워도 돼요</b>(지금 이 회사는 ${askN?'가입할 때 이름도 받는 설정이에요':'팀만 받는 설정이에요'}. 회사 탭에서 바꿀 수 있어요). ${L0.length>1?`<b>근무지</b> 열도 넣으면 가입할 때 그 근무지로 바로 정해져요(근무지: ${L0.map(x=>esc(x.name)).join(', ')}). `:''}한 번에 ${ROSTER_MAX}명까지. <a href="${tpl}" download="멤버등록_양식.csv">양식 내려받기</a><br><small>등록한 뒤 사람마다 <b>입장 링크·QR</b>을 만들어 보내 주세요. 받은 사람은 링크를 열거나 QR을 찍으면 로그인 없이 바로 들어와요. 처음 입장은 7일 안에 해야 하고, 그 뒤로는 본인이 비밀번호를 정하기 전까지 다른 기기에서도 같은 링크로 들어올 수 있어요. 링크가 다른 사람에게 넘어갔다면 [새 링크]를 눌러 주세요. 예전 링크는 바로 막혀요.</small></div>
  <button class="btn" style="width:100%" data-rfile="1" ${rosterBusy||lkBusy?'disabled':''}>엑셀·CSV 파일 고르기</button>
 `;
  if(rosterPrev){const {ok,bad,name}=rosterPrev;
-  h+=`<div class="field" style="margin-top:16px"><span>${esc(name)} · 등록할 사람 ${ok.length}명${bad.length?` · 건너뛸 줄 ${bad.length}개`:''}</span>
-  <div class="alist">${ok.slice(0,30).map(r=>`<div class="arow"><div><b>${esc(r.team||'(팀 없음)')}${r.nm?' · '+esc(r.nm):''}</b><small>${esc(r.em)}</small></div></div>`).join('')}${ok.length>30?`<div class="arow"><div><small>…그리고 ${ok.length-30}명 더</small></div></div>`:''}
+  /* 근무지 열 (2026-12-19): 이름이 맞으면 바로 배정, 안 맞는 줄은 맨 위에 모아 관리자가 고름 */
+  const SL=siteList(CO),multi=!!rosterPrev.hasSite&&SL.length>1,ask=r=>r.sst==='bad'||r.sst==='many'||r.sst==='pick';
+  const need=multi?ok.filter(ask):[],left=need.filter(r=>r.sst!=='pick').length,rest=multi?ok.filter(r=>!ask(r)):ok;
+  const sName=id=>(siteOf(id)||{}).name||'';
+  const row=r=>`<div class="arow${multi&&ask(r)&&r.sst!=='pick'?' rneed':''}"><div><b>${esc(r.team||'(팀 없음)')}${r.nm?' · '+esc(r.nm):''}</b><small>${esc(r.em)}${multi&&r.site&&!ask(r)?' · '+esc(sName(r.site)):''}${multi&&!r.sv?' · 근무지 비어 있음':''}${multi&&ask(r)&&r.sst!=='pick'?` · ‘${esc(r.sv)}’ ${r.sst==='many'?'근무지가 여러 곳과 비슷해요':'근무지를 못 찾았어요'}`:''}</small></div>${multi&&ask(r)?`<div class="abtns"><select class="rsite" data-rsite="${esc(r.em)}" aria-label="${esc(r.em)} 근무지"><option value="">${r.sst==='pick'?'정하지 않음':'근무지 고르기'}</option>${SL.map(x=>`<option value="${esc(x.id)}" ${x.id===r.site?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`:''}</div>`;
+  h+=`<div class="field" style="margin-top:16px"><span>${esc(name)} · 등록할 사람 ${ok.length}명${bad.length?` · 건너뛸 줄 ${bad.length}개`:''}${multi?` · 근무지 배정 ${ok.filter(r=>r.site).length}명${left?` · <em class="rwarn">근무지 확인 필요 ${left}줄</em>`:''}`:''}</span>
+  ${left?'<small class="gsub">아래 빨간 줄은 근무지 이름이 관리자 화면 [근무지] 탭의 이름과 달라요. 근무지를 골라 주세요. 고르지 않으면 근무지 없이 등록되고, 그 사람이 가입할 때 직접 골라요.</small>':''}
+  <div class="alist">${need.map(row).join('')}${rest.slice(0,30).map(row).join('')}${rest.length>30?`<div class="arow"><div><small>…그리고 ${rest.length-30}명 더</small></div></div>`:''}
   ${bad.slice(0,10).map(b=>`<div class="arow"><div><small>${b.line}번째 줄 · ${esc(b.why)}: ${esc(b.v)}</small></div></div>`).join('')}</div>
   <div class="abtns" style="margin-top:8px"><button data-rsave="1" ${rosterBusy||!ok.length?'disabled':''}>${rosterBusy?'등록하는 중…':ok.length+'명 등록하기'}</button><button data-rcancel="1" ${rosterBusy?'disabled':''}>취소</button></div></div>`}
  if(rosterList===null)return h+'<div class="pempty"><b>불러오는 중…</b></div>';
@@ -6975,7 +7099,7 @@ function rosterHTML(){
   const btn=s.k==='none'&&!joined.has(r.em)?`<button data-lkmk="${esc(r.em)}" ${lkBusy?'disabled':''}>바로 입장 링크 만들기</button>`
    :(s.k==='wait'||s.k==='in')&&live?`<button data-lkcp="${esc(r.em)}">링크 복사</button><button data-lkqr="${esc(r.em)}">QR</button><button data-lknew="${esc(r.em)}" ${lkBusy?'disabled':''}>${delArm==='n'+r.em?'한 번 더 누르면 새 링크':'새 링크'}</button>`
    :s.k==='late'?`<button data-lkext="${esc(r.em)}">7일 더 쓰게 하기</button>`:'';
-  return `<div class="arow"><div><b>${esc(r.team||'(팀 없음)')}${r.nm?' · '+esc(r.nm):''}${chip}</b><small>${esc(r.em)} · ${esc(fmtWhen(r.ts||0))} 등록</small></div><div class="abtns">${btn}<button class="red" data-rdel="${esc(r.em)}">${delArm==='r'+r.em?'한 번 더 누르면 삭제':'삭제'}</button></div></div>`}).join('')}</div></div>`;
+  return `<div class="arow"><div><b>${esc(r.team||'(팀 없음)')}${r.nm?' · '+esc(r.nm):''}${chip}</b><small>${esc(r.em)}${r.site&&siteList(CO).length>1?' · '+esc((siteOf(r.site)||{}).name||'근무지 없음'):''} · ${esc(fmtWhen(r.ts||0))} 등록</small></div><div class="abtns">${btn}<button class="red" data-rdel="${esc(r.em)}">${delArm==='r'+r.em?'한 번 더 누르면 삭제':'삭제'}</button></div></div>`}).join('')}</div></div>`;
 }
 /* 한 사람의 초대 링크 만들기: 보조 Firebase 앱(저장 안 함)에서 그 메일로 새 계정을 만들고,
  관리자 계정으로 명단(uid)·소속(members via link)·링크 비밀번호(rosterKeys)를 한 묶음으로 저장 (규칙이 셋이 함께 생겼는지 검사) */
@@ -7053,13 +7177,15 @@ function rosterClick(t){
  if(t.closest('[data-rsave]')){if(!rosterPrev||rosterBusy)return true;const list=rosterPrev.ok,co=CO,by=cloud.uid;rosterBusy=true;drawPage(false);
   (async()=>{let ok=0,fail=[];const q=list.slice();
    const work=async()=>{while(q.length){const r=q.shift();
-    try{await fs.setDoc(fs.doc(db,'roster',r.em),{co,nm:r.nm,...(r.team?{team:r.team}:{}),by,ts:Date.now()},{merge:true});ok++}catch(e){fail.push(r.em)}}};
+    try{await fs.setDoc(fs.doc(db,'roster',r.em),{co,nm:r.nm,...(r.team?{team:r.team}:{}),...(r.site?{site:r.site}:{}),by,ts:Date.now()},{merge:true});ok++}catch(e){fail.push(r.em)}}};
    await Promise.all(Array.from({length:8},work));
    rosterBusy=false;rosterPrev=fail.length?{name:'등록 못 한 메일',ok:[],bad:fail.map((v,i)=>({line:i+1,why:'다른 회사 명단에 이미 있음',v}))}:null;
    toast(ok+'명을 등록했어요'+(fail.length?` · ${fail.length}명은 등록하지 못했어요`:''));loadRoster();drawPage(false)})();
   return true}
  return false;
 }
+document.addEventListener('change',e=>{const sel=e.target.closest&&e.target.closest('select[data-rsite]');if(!sel||!rosterPrev)return;
+ const r=rosterPrev.ok.find(x=>x.em===sel.dataset.rsite);if(!r)return;r.site=sel.value;r.sst='pick';drawPage(false)});
 rosterFile.onchange=async()=>{const f=rosterFile.files&&rosterFile.files[0];if(!f)return;
  if(f.size>5e6){toast('파일이 너무 커요 (5MB까지)');return}
  try{const rows=await readSheet(f);const r=rosterRows(rows);
@@ -7545,6 +7671,12 @@ function bugAdminClick(e){
    새 기능을 올릴 때마다 맨 위에 항목을 추가하세요 (d: 날짜, 쉬운 말로 화면 중심으로). 개발 용어는 쓰지 않아요.
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
+ {d:'2026-12-20',t:'출장 간 근무지 맛집도 볼 수 있어요',i:[
+  '근무지가 여러 곳인 회사는 지도 위 근무지 버튼(예: 세종공장 ▾)을 눌러 다른 근무지 주변 맛집을 볼 수 있어요. 같은 회사 사람들이 올린 맛집이고, 내 근무지는 바뀌지 않아요. 다음 날 열면 내 근무지로 돌아와요.',
+  '목록은 지금 보는 근무지 근처 맛집만 보여 주고, 맨 아래 \'다른 근무지 맛집도 보기\'를 누르면 모두 보여요.',
+  '점심 같이 가요 모집도 지금 보는 근무지 것만 보여요.',
+  '회사 관리자는 멤버 명단 파일에 근무지 열을 넣으면, 그 사람이 가입할 때 그 근무지로 바로 정해져요.'
+ ]},
  {d:'2026-12-20',t:'아래 창 올리기가 쉬워졌어요',i:[
   '휴대폰에서 가게를 누르면 뜨는 아래 창을 조금만 위로 쓸어도 크게 펼쳐지고, 조금만 내려도 작아져요. 손잡이뿐 아니라 맨 위 줄이나 내용을 끌어도 돼요.'
  ]},
