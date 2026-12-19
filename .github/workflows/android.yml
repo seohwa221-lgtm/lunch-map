@@ -119,20 +119,21 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
+          # 줄마다 따로 실행됨. 확인용 명령이 실패해도 멈추지 않게 '|| true', 마지막 줄에서 앱이 살아 있는지만 판정
           script: |
             adb install -r "$(ls out/*.apk | head -1)"
-            adb logcat -c
-            adb shell am start -W -n com.bugangmyeon.app/.MainActivity
+            adb logcat -c || true
+            adb shell am start -W -n com.bugangmyeon.app/.MainActivity > out/start.txt 2>&1 || true
             sleep 40
-            adb exec-out screencap -p > out/screen-1-first.png
-            adb shell am start -W -a android.intent.action.VIEW -d "https://seohwa221-lgtm.github.io/lunch-map/#/privacy" com.bugangmyeon.app
+            adb exec-out screencap -p > out/screen-1-first.png || true
+            adb shell am start -W -a android.intent.action.VIEW -d "'https://seohwa221-lgtm.github.io/lunch-map/#/delete'" -n com.bugangmyeon.app/.MainActivity >> out/start.txt 2>&1 || true
             sleep 15
-            adb exec-out screencap -p > out/screen-2-link.png
-            adb shell input keyevent KEYCODE_BACK
+            adb exec-out screencap -p > out/screen-2-link.png || true
+            adb shell input keyevent KEYCODE_BACK || true
             sleep 4
-            adb exec-out screencap -p > out/screen-3-back.png
-            adb shell dumpsys package com.bugangmyeon.app | grep -E "versionCode|targetSdk" | head -3 > out/package-info.txt
-            adb logcat -d -s Capacitor:* Capacitor/Console:* chromium:* AndroidRuntime:E > out/logcat.txt || true
+            adb exec-out screencap -p > out/screen-3-back.png || true
+            adb shell dumpsys package com.bugangmyeon.app > out/package-dump.txt 2>&1 || true
+            adb logcat -d > out/logcat.txt 2>&1 || true
             adb shell pidof com.bugangmyeon.app > out/pid.txt || (echo "앱이 꺼졌어요" && exit 1)
 
       - uses: actions/upload-artifact@v7

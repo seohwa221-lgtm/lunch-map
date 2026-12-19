@@ -18,6 +18,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- 부강면 사이트 주소(입장 링크 등)를 이 앱으로도 열 수 있게. 주소 주인 확인(assetlinks)이 없어서
+                 안드로이드 12 이상은 설정 > 앱 > 부강면 > '지원되는 링크 열기'를 켠 경우에만 앱으로 바로 열림 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="seohwa221-lgtm.github.io" android:pathPrefix="/lunch-map" />
+            </intent-filter>
         </activity>
 
         <provider
