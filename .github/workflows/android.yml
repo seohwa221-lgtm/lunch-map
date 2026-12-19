@@ -131,6 +131,13 @@ jobs:
             adb shell input tap 540 2214 || true
             sleep 15
             adb exec-out screencap -p > out/screen-2-browse.png || true
+            # 휴대폰 뒤로 버튼 확인: 아래 '피드' 탭을 열고 뒤로 → 지도로 돌아와야 함
+            adb shell input tap 268 2262 || true
+            sleep 6
+            adb exec-out screencap -p > out/back-1-feed.png || true
+            adb shell input keyevent KEYCODE_BACK || true
+            sleep 4
+            adb exec-out screencap -p > out/back-2-after.png || true
             adb shell am start -W -a android.intent.action.VIEW -d "'https://seohwa221-lgtm.github.io/lunch-map/?c=aumovio'" -n com.bugangmyeon.app/.MainActivity >> out/start.txt 2>&1 || true
             sleep 20
             adb exec-out screencap -p > out/screen-3-company.png || true

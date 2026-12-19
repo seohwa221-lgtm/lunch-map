@@ -1786,7 +1786,7 @@ function appUrlOk(u){try{const x=new URL(String(u||'').trim());if(x.protocol!=='
 /* 받은 링크(입장 링크 #lk=…, 메일 로그인 링크 등)를 앱 안에서 열기: 주소가 바뀌면 처음부터 다시 읽어야 링크를 처리함 */
 function appOpenUrl(u){const x=appUrlOk(u);if(!x)return false;
  const same=x.origin+x.pathname+x.search===location.origin+location.pathname+location.search;
- location.replace(x.href);if(same)setTimeout(()=>location.reload(),60);return true}
+ if(same){location.replace(x.href);setTimeout(()=>location.reload(),60)}else location.assign(x.href);return true}
 if(NATIVE){
  document.documentElement.classList.add('native');
  /* 안드로이드 WebView에는 공유 창(navigator.share)이 없어서 앱의 공유 기능으로 대신함 */
