@@ -205,6 +205,10 @@
 │     ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/122">#122</a> 첫 대화방 '불러오는 중' 멈춤 수정  <sub>12/18 01:07</sub>
 │     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/124">#124</a> 이름·팀으로 동료 프로필 찾기  <sub>12/18 01:25</sub>
 │
+├─ <b>📱 안드로이드 앱</b>  <sub>1</sub>
+│  └─ 구글 플레이
+│     └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/217">#217</a> 앱 껍데기·자동 빌드·계정 삭제 안내  <sub>12/19 19:04</sub>
+│
 └─ <b>✨ 화면·문서</b>  <sub>44</sub>
    ├─ 화면 다듬기
    │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/7">#7</a> 목록 패널 · 필터 흐림  <sub>12/16 00:31</sub>
@@ -369,6 +373,7 @@ flowchart LR
 | [docs/HISTORY.md](docs/HISTORY.md) | 같은 PR을 기능별로 모은 목록 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 화면·기능 상세, Firestore 데이터 구조, 보안 규칙, 외부 서비스·무료 한도, 설정값, 배포 순서 |
 | [docs/DEVICES.md](docs/DEVICES.md) | 컴퓨터에서 아이폰·안드로이드 크기로 앱을 시험하는 `devices.html` 사용법과 한계 |
+| [docs/ANDROID.md](docs/ANDROID.md) | 안드로이드 앱(구글 플레이) 구조, 자동 빌드·서명 열쇠, 앱에서만 달라지는 기능 |
 | [DESIGN.md](DESIGN.md) | 화면 디자인 기준 (참고한 앱, 색·글자·부품) |
 
 ## 바꾸고 배포하는 순서
