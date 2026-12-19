@@ -5,8 +5,9 @@
 import { api, listAll, fieldsOf } from './fs-admin.mjs';
 
 const now = Date.now(), D7 = now - 7 * 86400000;
-const [companies, users, members, invites, roster, rosterKeys, cardReqs, places, cafes, reviews, comments, photos, follows, reports, meets, dms, bugs] = await Promise.all([
+const [companies, testers, users, members, invites, roster, rosterKeys, cardReqs, places, cafes, reviews, comments, photos, follows, reports, meets, dms, bugs] = await Promise.all([
   listAll('companies', ['name', 'hidden']),
+  listAll('testers', ['co']), // 운영자가 회사마다 만든 '일반 화면 보기' 시험 계정 → 가입자 수에서 뺌
   listAll('users', ['co', 'ts']),
   listAll('members', ['co', 'via', 'on', 'exp', 'ts']),
   listAll('invites', ['co', 'used', 'max', 'exp']),
@@ -26,7 +27,7 @@ const [companies, users, members, invites, roster, rosterKeys, cardReqs, places,
 ]);
 
 const blank = () => ({
-  users: 0, users7d: 0, places: 0, cafes: 0,
+  users: 0, users7d: 0, testers: 0, places: 0, cafes: 0,
   reviews: 0, reviews7d: 0, reviewsAll: 0, reviewsCo: 0, reviewsMe: 0, reviewsHidden: 0,
   comments: 0, comments7d: 0, photos: 0, likes: 0, reports: 0, meets: 0,
   members: 0, viaCard: 0, viaInvite: 0, viaRoster: 0, viaAdmin: 0, viaLink: 0,
@@ -40,7 +41,9 @@ const NONE = '_none'; // 회사가 없는(예전) 가입자
 cos[NONE] = { name: '(회사 없음)', hidden: false, ...blank() };
 const C = co => cos[co && cos[co] ? co : NONE];
 
-for (const u of users) { const s = C(u.co); s.users++; if ((u.ts || 0) >= D7) s.users7d++; }
+const testerIds = new Set(testers.map(t => t.id));
+for (const t of testers) C(t.co).testers++;
+for (const u of users) { if (testerIds.has(u.id)) continue; const s = C(u.co); s.users++; if ((u.ts || 0) >= D7) s.users7d++; }
 for (const p of places) C(p.co).places++;
 for (const p of cafes) C(p.co).cafes++;
 for (const r of reviews) {
@@ -54,6 +57,7 @@ for (const p of photos) { const s = C(p.co); s.photos++; s.likes += p.lc || 0; }
 for (const r of reports) C(r.co).reports++;
 for (const m of meets) C(m.co).meets++;
 for (const m of members) {
+  if (testerIds.has(m.id)) continue; // 시험 계정의 소속 문서
   const s = C(m.co); s.members++;
   const k = { card: 'viaCard', invite: 'viaInvite', roster: 'viaRoster', admin: 'viaAdmin', link: 'viaLink' }[m.via];
   if (k) s[k]++;
