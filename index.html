@@ -3008,9 +3008,11 @@ $('#q').addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.value){e.pr
 {const HS='.vsbar,.cofbar,.rvpics,.phstrip,.cmpph,.bugbar .bfs,.ftabs.adm';
  const fade=c=>{const max=c.scrollWidth-c.clientWidth;c.classList.toggle('fl',c.scrollLeft>2);c.classList.toggle('fr',max>2&&c.scrollLeft<max-2)};
  /* 근무지 칩 줄을 새로 그리면 고른 칩이 화면 안에 보이게 (가려진 쪽은 화살표 자리만큼 비켜서) */
- const vsShow=c=>{if(c.dataset.sc)return;c.dataset.sc='1';const o=c.querySelector('.on');if(!o||c.scrollWidth<=c.clientWidth)return;const l=o.offsetLeft-c.offsetLeft,r=l+o.offsetWidth;
+ const vsShow=c=>{if(c.dataset.sc||!c.clientWidth)return;c.dataset.sc='1';const o=c.querySelector('.on');if(!o||c.scrollWidth<=c.clientWidth)return;const l=o.offsetLeft-c.offsetLeft,r=l+o.offsetWidth;
   if(r>c.scrollLeft+c.clientWidth-40)c.scrollLeft=r-c.clientWidth+44;else if(l<c.scrollLeft+40)c.scrollLeft=Math.max(0,l-44)};
- let q=0;const all=()=>{q=0;document.querySelectorAll('.vsbar').forEach(vsShow);document.querySelectorAll(HS).forEach(fade)};
+ /* 숨겨져 있던 줄(폰에서 접힌 목록 등)이 나중에 보일 때도 흐림·화살표를 다시 맞춤 */
+ const ro=typeof ResizeObserver==='function'?new ResizeObserver(es=>es.forEach(e=>{const c=e.target;if(c.classList.contains('vsbar'))vsShow(c);fade(c)})):null;
+ let q=0;const all=()=>{q=0;document.querySelectorAll('.vsbar').forEach(vsShow);document.querySelectorAll(HS).forEach(c=>{if(ro&&!c.dataset.ro){c.dataset.ro='1';ro.observe(c)}fade(c)})};
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-vsar]');if(!b)return;e.preventDefault();e.stopPropagation();
   const c=b.parentElement.querySelector('.vsbar');if(c)c.scrollBy({left:(+b.dataset.vsar)*Math.max(120,c.clientWidth*0.7),behavior:'smooth'})},true);
  const later=()=>{if(!q)q=requestAnimationFrame(all)};
