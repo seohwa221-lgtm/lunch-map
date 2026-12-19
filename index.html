@@ -1786,9 +1786,10 @@ function appUrlOk(u){try{const x=new URL(String(u||'').trim());if(x.protocol!=='
 /* 받은 링크(입장 링크 #lk=…, 메일 로그인 링크 등)를 앱 안에서 열기: 주소가 바뀌면 처음부터 다시 읽어야 링크를 처리함 */
 function appOpenUrl(u){const x=appUrlOk(u);if(!x)return false;
  const same=x.origin+x.pathname+x.search===location.origin+location.pathname+location.search;
- location.replace(x.href);if(same)setTimeout(()=>location.reload(),60);return true}
+ if(same){location.replace(x.href);setTimeout(()=>location.reload(),60)}else location.assign(x.href);return true}
 if(NATIVE){
  document.documentElement.classList.add('native');
+ try{sessionStorage.removeItem('retryN')}catch(e){}  /* 연결 끊김 화면(app/www/error.html)의 자동 재시도 횟수 초기화 */
  /* 안드로이드 WebView에는 공유 창(navigator.share)이 없어서 앱의 공유 기능으로 대신함 */
  if(!navigator.share)try{Object.defineProperty(navigator,'share',{configurable:true,value:d=>{const S=capPlug('Share');
   if(!S)return Promise.reject(new Error('share'));d=d||{};
@@ -1796,7 +1797,16 @@ if(NATIVE){
  /* 링크를 눌러 앱이 열린 경우(지원되는 링크로 앱을 고른 휴대폰): 그 주소로 이동. 같은 주소를 두 번 처리하지 않게 기억 */
  const go=u=>{if(!u)return;try{if(sessionStorage.getItem('appUrl')===u)return;sessionStorage.setItem('appUrl',u)}catch(e){}appOpenUrl(u)};
  const hook=(n)=>{const A=capPlug('App');if(!A){if(n<20)setTimeout(()=>hook(n+1),150);return}
-  try{A.addListener('appUrlOpen',e=>go(e&&e.url));A.getLaunchUrl().then(r=>go(r&&r.url)).catch(()=>{})}catch(e){}};
+  try{A.addListener('appUrlOpen',e=>go(e&&e.url));A.getLaunchUrl().then(r=>go(r&&r.url)).catch(()=>{})}catch(e){}
+  /* 휴대폰 뒤로 버튼: 로그인 창 닫기 → 앞 화면(브라우저 뒤로와 같음) → 열린 화면 닫기 → 지도에서는 두 번 눌러야 앱 닫힘 */
+  let lastBack=0;
+  try{A.addListener('backButton',e=>{
+   const g=document.getElementById('gate');
+   if(g&&!g.hidden&&typeof closeGate==='function'){closeGate();return}
+   if(e&&e.canGoBack){history.back();return}
+   if(typeof pg!=='undefined'&&pg&&typeof pageBack==='function'){pageBack();return}
+   if(Date.now()-lastBack<2000){A.exitApp();return}
+   lastBack=Date.now();if(typeof toast==='function')toast('한 번 더 누르면 앱을 닫아요',2000)})}catch(e){}};
  hook(0);
  /* WebView는 파일 내려받기(a[download])를 못 함 → 안내 */
  document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[download]');if(!a)return;e.preventDefault();e.stopPropagation();
