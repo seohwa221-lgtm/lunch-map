@@ -990,6 +990,11 @@ textarea,.field input{border:1px solid var(--line)}
 .abtns .red{color:#e0245e}
 /* 설정 */
 .set{padding:8px 0 30px;background:#f7f8f9;min-height:100%}
+.stgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px}.sttile{background:var(--soft,#f4f5f7);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;min-width:0}
+.sttile small{color:var(--pg);font-size:12.5px}.sttile b{font-size:22px;font-weight:800;letter-spacing:-.3px}.sttile i{font-style:normal;color:var(--pg);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sth{margin:18px 16px 0;font-size:15px}.sttbl{margin:10px 12px 16px;background:#fff;border:1px solid var(--pl);border-radius:14px;overflow-x:auto}.sttbl table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+.sttbl th,.sttbl td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--pl)}.sttbl th:first-child,.sttbl td:first-child{text-align:left;max-width:130px;overflow:hidden;text-overflow:ellipsis}.sttbl th{color:var(--pg);font-weight:600}.sttbl tr.h td{color:var(--pg)}.sttbl em{font-style:normal;font-size:11px}
+@media(min-width:700px){.stgrid{grid-template-columns:repeat(4,1fr)}}
 .sgrp{margin:12px 12px 0;background:#fff;border-radius:16px;overflow:hidden}
 .srow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 16px;border-bottom:1px solid var(--pl);font-size:15px;text-align:left}
 /* 1:1 메시지 */
@@ -3485,8 +3490,7 @@ body.addEventListener('click',e=>{
  if(act==='autologin'){const on=!b.classList.contains('on');setAutoLogin(on).then(()=>{b.classList.toggle('on',on);toast(on?'자동 로그인을 켰어요':'자동 로그인을 껐어요. 브라우저를 닫으면 로그아웃돼요')}).catch(console.error);return}
  if(act==='pwreset'){b.disabled=true;cloud.au.sendPasswordResetEmail(cloud.auth,cloud.auth.currentUser.email).then(()=>toast('비밀번호 변경 메일을 보냈어요. 새 비밀번호는 회사 메일 비밀번호와 다르게 정해 주세요',5000)).catch(e=>{console.error(e);toast(authErr(e))}).finally(()=>b.disabled=false);return}
  if(act==='withdraw'){if(!arm('withdraw',b,'한 번 더 누르면 탈퇴 (내 글도 모두 삭제)'))return;b.disabled=true;
-  withdraw().catch(e=>{console.error(e);b.disabled=false;
-   if(e&&/requires-recent-login/.test(e.code||'')){toast('보안을 위해 다시 로그인한 뒤 탈퇴해 주세요');cloud.au.signOut(cloud.auth)}else toast('탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
+  withdraw().catch(e=>{b.disabled=false;withdrawFail(e)});return}
  if(act==='meet')return openMeet();
  if(act==='meetp')return b.dataset.mid?openMeet({id:b.dataset.mid}):openMeet({pid:selected&&selected.id});
  if(act==='dice')return $('#diceBtn').click();
@@ -4624,6 +4628,8 @@ function coColors(){
  coColKey=key;coColMap=out;return out;
 }
 const coColor=id=>coColors().get(id)||'#8a8478';
+/* 숨김 회사(시험·점검용)의 글은 그 회사 사람·운영자가 아니면 전체 지도·전체 피드에 안 보이게 */
+const coHid=id=>{const c=companies.get(id);return !!(c&&c.hidden)&&id!==(cloud&&cloud.co)&&!isSuperMe()};
 const coShort=id=>{const n=(companies.get(id)||{}).name||id||'';return n.split('(')[0].trim().split(' ')[0].slice(0,8)};
 async function gmLoad(force){
  if(!cloud||!cloud.ok||!canRead())return;
@@ -4633,10 +4639,10 @@ async function gmLoad(force){
   const [pq,rq]=await Promise.all([
    fs.getDocs(fs.query(fs.collection(db,'places'),fs.limit(600))),
    fs.getDocs(fs.query(fs.collection(db,'reviews'),fs.where('vis','==','all'),fs.limit(1000)))]);
-  const gpAll=pq.docs.map(placeOfDoc).filter(p=>typeof p.lng==='number'&&typeof p.lat==='number'&&p.co);
+  const gpAll=pq.docs.map(placeOfDoc).filter(p=>typeof p.lng==='number'&&typeof p.lat==='number'&&p.co&&!coHid(p.co));
   gpAll.forEach(p=>{if(p.hid)hidPl.set(p.id,{co:p.co,kid:p.kid?String(p.kid):''})});
   gmPlaces=gpAll.filter(p=>!p.hid||isCoAdmin(p.co));
-  const m={};rq.docs.map(d=>revOf({...d.data(),id:d.id})).filter(r=>r.vis==='all'&&(!r.hid||isCoAdmin(r.co))).sort((a,b)=>b.ts-a.ts).forEach(r=>(m[r.pid]=m[r.pid]||[]).push(r));
+  const m={};rq.docs.map(d=>revOf({...d.data(),id:d.id})).filter(r=>r.vis==='all'&&!coHid(r.co)&&(!r.hid||isCoAdmin(r.co))).sort((a,b)=>b.ts-a.ts).forEach(r=>(m[r.pid]=m[r.pid]||[]).push(r));
   gmReviews=m;gmAt=Date.now();gmState='on';
  }catch(e){console.error(e);gmState='error';if(GM)toast('전체 지도를 불러오지 못했어요. 잠시 후 다시 시도해 주세요')}
  if(GM){cloudRefresh();renderChips()}
@@ -4753,10 +4759,16 @@ async function setAutoLogin(on){
  if(cloud&&cloud.auth)await cloud.au.setPersistence(cloud.auth,on?cloud.au.browserLocalPersistence:cloud.au.browserSessionPersistence);
 }
 /* 탈퇴: 내 후기·사진·댓글·가게·팔로우·알림·오류 신고·프로필을 지우고 계정 삭제 */
+/* 탈퇴 전 본인 확인: Firebase는 로그인한 지 오래되면 계정 삭제를 막음. 예전엔 로그아웃시켰는데, 초대 링크로 들어와
+ 비밀번호를 정하지 않은 사람은 다시 들어올 수 없었음 → 로그아웃하지 않고 설정 화면에서 비밀번호로 본인 확인 (2026-12-19) */
+let reauthAsk=false,reauthAt=0;
+function withdrawFail(err){console.error(err);
+ if(err&&/requires-recent-login/.test(err.code||'')){reauthAsk=true;if(pg&&pg.name==='settings')drawPage(false);else openPage('settings');toast('탈퇴하려면 비밀번호로 본인 확인을 한 번 더 해 주세요',4000)}
+ else toast('탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요')}
 async function withdraw(){
  const {db,fs,au,auth}=cloud,uid=await cloudUid(),W=fs.where,col=n=>fs.collection(db,n);
  /* Firebase는 로그인한 지 오래되면 계정 삭제를 막으므로, 글을 지우기 전에 먼저 확인 */
- if(Date.now()-new Date(auth.currentUser.metadata.lastSignInTime).getTime()>4*60*1000)throw Object.assign(new Error('re-login'),{code:'auth/requires-recent-login'});
+ if(Date.now()-reauthAt>4*60*1000&&Date.now()-new Date(auth.currentUser.metadata.lastSignInTime).getTime()>4*60*1000)throw Object.assign(new Error('re-login'),{code:'auth/requires-recent-login'});
  const get=q=>fs.getDocs(q).then(s=>s.docs).catch(e=>{console.warn(e);return []});
  const pw=[W('co','==',cloud.co),W('vis','in',VIS_PUB)];
  const [rv1,rv2,ph1,ph2,cm1,cm2,cm3,fo,nt]=await Promise.all([get(fs.query(col('reviews'),W('uid','==',uid),...pw)),get(fs.query(col('reviews'),...meW(fs))),
@@ -5386,7 +5398,7 @@ async function loadExplore(force){
  const {db,fs}=cloud;let docs;
  try{docs=(await fs.getDocs(fs.query(fs.collection(db,'reviews'),fs.where('vis','==','all'),fs.orderBy('ts','desc'),fs.limit(60)))).docs}
  catch(e){/* 색인(index)이 아직 없으면: 정렬 없이 불러와 화면에서 정렬 */console.warn('explore',e&&e.code);docs=(await fs.getDocs(fs.query(fs.collection(db,'reviews'),fs.where('vis','==','all'),fs.limit(300))).catch(()=>({docs:[]}))).docs}
- exploreList=docs.map(d=>revOf({...d.data(),id:d.id})).filter(r=>!r.hid&&(r.co!=='qa'||CO==='qa'||(cloud.co==='qa'))).sort((a,b)=>b.ts-a.ts);
+ exploreList=docs.map(d=>revOf({...d.data(),id:d.id})).filter(r=>!r.hid&&!coHid(r.co)).sort((a,b)=>b.ts-a.ts);
  exploreList.forEach(r=>{if(!coReviews.some(x=>x.id===r.id))revCache.set(r.id,r)});
  ensureUsers(exploreList.map(r=>r.uid));pageRefresh('explore');
 }
@@ -5420,7 +5432,7 @@ async function loadFollowFeed(force){
  const {db,fs}=cloud,ids=[...following],out=[];
  for(let i=0;i<ids.length;i+=30){const part=ids.slice(i,i+30);
   const s=await fs.getDocs(fs.query(fs.collection(db,'reviews'),fs.where('uid','in',part),fs.where('vis','==','all'))).catch(()=>({docs:[]}));
-  s.docs.forEach(d=>out.push(revOf({...d.data(),id:d.id})))}
+  s.docs.forEach(d=>{const r=revOf({...d.data(),id:d.id});if(!coHid(r.co))out.push(r)})}
  /* 같은 회사 사람의 '우리 회사만' 글은 이미 불러온 회사 후기에서 */
  coReviews.forEach(r=>{if(following.has(r.uid)&&!out.some(x=>x.id===r.id))out.push(r)});
  followList=out.filter(r=>!r.hid).sort((a,b)=>b.ts-a.ts);
@@ -6353,8 +6365,11 @@ PAGES.settings={title:'설정',
   <div class="srow">자동 로그인<button class="sw ${store.autoLogin===false?'':'on'}" data-sact="autologin" aria-label="자동 로그인"></button></div>
   <button class="srow go" data-page="news"><span>새로워진 점</span><i>›</i></button>
   <div class="srow">지도에 움직이는 장식 (차·기차)<button class="sw ${decoOn()?'on':''}" data-sact="deco" aria-label="지도에 움직이는 장식"></button></div></div>
-  <div class="sgrp">${isCoAdmin(cloud.co)?`<button class="srow go" data-page="admin">관리자 화면${cardReqs.length?` <em class="admtag">가입 요청 ${cardReqs.length}</em>`:''}${siteReqList.length?` <em class="admtag">근무지 요청 ${siteReqList.length}</em>`:''}${isSuperMe()&&bugNewN()?` <em class="admtag">오류 신고 ${bugNewN()}</em>`:''}<i>›</i></button>`:''}<button class="srow go" data-page="notiset">알림 설정<i>›</i></button><button class="srow go" data-page="bug">오류·불편 신고<i>›</i></button><button class="srow go" data-page="blocks">차단한 사람${dmBlk.size?` <small style="margin-left:auto;margin-right:8px">${dmBlk.size}명</small>`:''}<i>›</i></button><button class="srow go" data-page="invite">동료 초대하기<i>›</i></button><button class="srow go" data-page="editprofile">프로필 편집<i>›</i></button>${coLocked()?'':'<button class="srow go" data-page="companies">다른 회사 지도 보기<i>›</i></button>'}<button class="srow go" data-page="privacy">개인정보 처리방침<i>›</i></button></div>
+  <div class="sgrp">${isCoAdmin(cloud.co)?`<button class="srow go" data-page="admin">관리자 화면${cardReqs.length?` <em class="admtag">가입 요청 ${cardReqs.length}</em>`:''}${siteReqList.length?` <em class="admtag">근무지 요청 ${siteReqList.length}</em>`:''}${isSuperMe()&&bugNewN()?` <em class="admtag">오류 신고 ${bugNewN()}</em>`:''}<i>›</i></button>`:''}${isSuperMe()?'<button class="srow go" data-page="stats">현황 숫자<i>›</i></button>':''}<button class="srow go" data-page="notiset">알림 설정<i>›</i></button><button class="srow go" data-page="bug">오류·불편 신고<i>›</i></button><button class="srow go" data-page="blocks">차단한 사람${dmBlk.size?` <small style="margin-left:auto;margin-right:8px">${dmBlk.size}명</small>`:''}<i>›</i></button><button class="srow go" data-page="invite">동료 초대하기<i>›</i></button><button class="srow go" data-page="editprofile">프로필 편집<i>›</i></button>${coLocked()?'':'<button class="srow go" data-page="companies">다른 회사 지도 보기<i>›</i></button>'}<button class="srow go" data-page="privacy">개인정보 처리방침<i>›</i></button></div>
   ${linkOn()&&!isTesterMe()&&store.viaLink&&store.viaLink===String(cloud.auth.currentUser&&cloud.auth.currentUser.email||'').toLowerCase()?`<div class="sgrp"><button class="srow go" data-sact="phonelink"><span>폰에서도 로그인하기</span><small style="margin-left:auto;margin-right:8px">QR 코드</small><i>›</i></button></div>`:''}
+  ${reauthAsk?`<div class="sgrp reauth"><div class="srow" style="display:block"><b>탈퇴 전 본인 확인</b><small style="display:block;margin-top:4px">보안을 위해 로그인 비밀번호를 한 번 더 적어 주세요. 초대 링크로 들어와 비밀번호를 정하지 않았다면 아래 [비밀번호 변경 메일 받기]로 먼저 비밀번호를 정해 주세요.</small>
+   <input id="reauthPw" type="password" autocomplete="current-password" placeholder="비밀번호" style="width:100%;margin-top:10px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font:inherit"></div>
+   <button class="srow red" data-sact="reauth">확인하고 탈퇴 (내 글도 모두 삭제)</button><button class="srow" data-sact="reauthno">탈퇴 그만두기</button></div>`:''}
   <div class="sgrp"><button class="srow" data-sact="pwreset">비밀번호 변경 메일 받기</button><button class="srow" data-sact="logout">로그아웃</button>${admOn()?'':`<button class="srow red" data-sact="withdraw">${delArm==='withdraw'?'한 번 더 누르면 탈퇴 (내 글도 모두 삭제)':'회원 탈퇴'}</button>`}</div></div>`;
  },
  click(e){
@@ -6370,8 +6385,12 @@ PAGES.settings={title:'설정',
   if(a==='logout'&&isTesterMe()){testerLogout();return true}
   if(a==='logout'){b.disabled=true;if(store.admAs){delete store.admAs;save()}pushOff().catch(()=>{}).finally(()=>cloud.au.signOut(cloud.auth).then(()=>{closePage();toast('로그아웃했어요')}).catch(console.error));return true}
   if(a==='withdraw'){if(delArm!=='withdraw'){delArm='withdraw';drawPage(false);clearTimeout(delT);delT=setTimeout(()=>{delArm=null;if(pg&&pg.name==='settings')drawPage(false)},4000);return true}
-   b.disabled=true;withdraw().catch(err=>{console.error(err);b.disabled=false;
-    if(err&&/requires-recent-login/.test(err.code||'')){toast('보안을 위해 다시 로그인한 뒤 탈퇴해 주세요');cloud.au.signOut(cloud.auth)}else toast('탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요')});return true}
+   b.disabled=true;withdraw().catch(err=>{b.disabled=false;withdrawFail(err)});return true}
+  if(a==='reauth'){const pw=($('#reauthPw')||{}).value||'';if(!pw){toast('비밀번호를 적어 주세요');return true}b.disabled=true;
+   const {au,auth}=cloud;au.reauthenticateWithCredential(auth.currentUser,au.EmailAuthProvider.credential(auth.currentUser.email,pw))
+    .then(()=>{reauthAt=Date.now();reauthAsk=false;return withdraw()})
+    .catch(err=>{b.disabled=false;if(err&&/requires-recent-login/.test(err.code||''))return withdrawFail(err);console.error(err);toast(/wrong-password|invalid-credential|invalid-login/.test((err&&err.code)||'')?'비밀번호가 맞지 않아요. 모르면 아래 [비밀번호 변경 메일 받기]로 새로 정해 주세요':authErr(err),4500)});return true}
+  if(a==='reauthno'){reauthAsk=false;drawPage(false);return true}
  }};
 
 /* ---------- 회사 고르기 ---------- */
@@ -7007,6 +7026,32 @@ PAGES.uedit={title:'가입자 정보 바꾸기',
   if(t.closest('[data-uewipe]')){if(!arm('uewipe'))return true;
    Promise.all(['members','cardReqs','private','users'].map(n=>fs.deleteDoc(fs.doc(db,n,uid)).catch(e=>console.warn(n,e&&e.code)))).then(()=>{users.delete(uid);allAdm.at=0;loadMembers();toast('가입 정보를 지웠어요 (로그인 계정은 Firebase 콘솔에서 지울 수 있어요)');history.back()});return true}
  }};
+/* ---------- 현황 숫자 (운영자, 2026-12-19) ----------
+ GitHub Actions(scripts/stats.mjs)가 매일 오전 6시에 계산해 stats/summary에 숫자만 저장. 운영자만 읽음(규칙 stats).
+ 운영자가 만든 회사별 시험 계정과 숨김·시험 회사는 합계에서 빠짐 */
+PAGES.stats={title:'현황 숫자',
+ on(){
+  if(!isSuperMe())return;const {db,fs}=cloud;pg.st=null;
+  fs.getDoc(fs.doc(db,'stats','summary')).then(d=>{if(!pg||pg.name!=='stats')return;pg.st=d.exists()?d.data():{};drawPage(false)}).catch(e=>{console.warn(e);if(pg&&pg.name==='stats'){pg.st={err:1};drawPage(false)}});
+ },
+ render(){
+  if(!isSuperMe())return '<div class="pempty"><b>운영자만 볼 수 있어요</b></div>';
+  const S=pg.st;if(!S)return '<div class="pempty"><span>불러오는 중…</span></div>';
+  if(S.err||!S.total)return '<div class="pempty"><b>아직 계산된 숫자가 없어요</b><span>매일 오전 6시에 자동으로 계산돼요</span></div>';
+  const t=S.total,N=v=>(v|0).toLocaleString('ko-KR');
+  const tile=(l,v,sub)=>`<div class="sttile"><small>${l}</small><b>${N(v)}</b>${sub?`<i>${sub}</i>`:''}</div>`;
+  const cos=Object.entries(S.cos||{}).filter(([id,c])=>id!=='_none'||c.users).sort((a,b)=>!!a[1].hidden-!!b[1].hidden||(b[1].users|0)-(a[1].users|0));
+  return `<div class="pintro">${esc(fmtWhen(S.ts||0))} 기준 · 매일 오전 6시에 다시 계산해요. 회사별 시험 계정(${N(t.testers)}개)과 숨김 회사는 합계에서 뺐어요.</div>
+  <div class="stgrid">${tile('회사',t.companies)}${tile('가입자',t.users,'최근 7일 +'+N(t.users7d))}${tile('맛집',t.places,t.cafes?'구내식당 '+N(t.cafes):'')}${tile('후기',t.reviews,'최근 7일 +'+N(t.reviews7d))}
+  ${tile('댓글',t.comments,'최근 7일 +'+N(t.comments7d))}${tile('사진',t.photos)}${tile('좋아요',t.likes)}${tile('팔로우',t.follows,'최근 7일 +'+N(t.follows7d))}
+  ${tile('신고',t.reports)}${tile('메시지 대화',t.dms)}${tile('점심 모임',t.meets)}${tile('오류 신고',t.bugs)}</div>
+  <h3 class="sth">가입 경로 · 초대</h3>
+  <div class="stgrid">${tile('관리자 승인',t.viaCard,t.cardWait?'대기 '+N(t.cardWait):'')}${tile('동료 초대로 가입',t.viaInvite,'초대 '+N(t.invites)+'개 · 쓸 수 있는 '+N(t.invitesOpen)+'개')}${tile('미리 등록',t.viaRoster,'명단 '+N(t.roster)+'명')}${tile('초대 링크 입장',t.linksUsed,'링크 '+N(t.links)+'개 · 남음 '+N(t.linksOpen))}</div>
+  <h3 class="sth">회사별</h3>
+  <div class="sttbl"><table><thead><tr><th>회사</th><th>가입</th><th>7일</th><th>맛집</th><th>후기</th><th>댓글</th><th>좋아요</th><th>신고</th></tr></thead><tbody>
+  ${cos.map(([id,c])=>`<tr class="${c.hidden?'h':''}"><td>${esc(c.name||id)}${c.hidden?' <em>숨김</em>':''}</td><td>${N(c.users)}</td><td>${N(c.users7d)}</td><td>${N(c.places)}</td><td>${N(c.reviews)}</td><td>${N(c.comments)}</td><td>${N(c.likes)}</td><td>${N(c.reports)}</td></tr>`).join('')}
+  </tbody></table></div>`;
+ }};
 PAGES.invite={title:'동료 초대',
  on(){
   if(!member())return;const {db,fs}=cloud;pg.list=null;
@@ -7393,7 +7438,8 @@ const NEWS=[
   '명단에 미리 등록된 동료는 초대 링크를 열거나 QR을 찍으면 로그인 없이 바로 들어와요.',
   '가입할 때 실명을 받을지, 팀만 받을지 회사 관리자가 정해요.',
   '후기 사진이 후기의 공개 범위와 같게 보여요. 우리 회사만 공개한 후기 사진은 다른 회사 사람에게 안 보여요.',
-  '휴대폰 푸시 알림은 없어졌어요. 알림은 앱 안의 알림 탭에서 확인해요.']},
+  '휴대폰 푸시 알림은 없어졌어요. 알림은 앱 안의 알림 탭에서 확인해요.',
+  '탈퇴할 때 로그아웃되지 않고, 비밀번호를 한 번 더 적어 본인 확인을 한 뒤 탈퇴해요.']},
  {d:'2026-12-18',t:'지도·검색·신고 기능이 좋아졌어요',i:[
   '휴대폰에서 검색창을 누르면 검색창 아래로 목록이 바로 펼쳐지고, 아래로 쓸어내리면 닫혀요.',
   '앱이 이상하거나 불편한 점을 바로 신고할 수 있어요.',
