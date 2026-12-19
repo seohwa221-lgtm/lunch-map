@@ -135,5 +135,24 @@ await T('host meetx to non-joiner ✗',addDoc(collection(A,'notifs'),nt('u_a','u
 await T('A3 meetx (not host) ✗',addDoc(collection(A3,'notifs'),nt('u_a3','u_a','meetx','m9')),false);
 // 알림 설정에 '점심 모임' 칸
 await T('A sets np.meet',updateDoc(doc(A,'users/u_a'),{np:{meet:false}}),true);
+// 시험 계정 (2026-12-19): 모임 참여·나가기·참여 알림만 됨, 모집 글·다른 저장은 안 됨
+await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();const S=(p,v)=>setDoc(doc(d,p),v);
+ await S('members/tst_a',{co:'aumovio',via:'admin',by:SUPER,ts:1});
+ await S('testers/tst_a',{co:'aumovio',email:'tester-aumovio-ab12cd@example.com',pw:'x'.repeat(20),by:SUPER,ts:1});
+ await S('users/tst_a',{team:'시험 계정',co:'aumovio',agree:1,ts:1});
+ await S('meets/tm',{co:'aumovio',site:'aumovio',uid:'u_a',n:U.u_a,pid:'',pn:'국밥집',at:NOW+3600e3,day:DAY,max:4,ms:{u_a:U.u_a},us:['u_a'],t:'',cx:false,ts:1});
+});
+const TS=env.authenticatedContext('tst_a',{email:'tester-aumovio-ab12cd@example.com',email_verified:false}).firestore();
+const TNT=(x={})=>({to:'u_a',from:'tst_a',n:'시험 계정',k:'meet',rid:'tm',t:'12:00',ts:NOW,read:false,...x});
+await T('tester meet notif before joining ✗',addDoc(collection(TS,'notifs'),TNT()),false);
+await T('tester join',updateDoc(doc(TS,'meets/tm'),{'ms.tst_a':'시험 계정',us:['u_a','tst_a']}),true);
+await T('tester meet notif to host',addDoc(collection(TS,'notifs'),TNT()),true);
+await T('tester follow notif ✗',addDoc(collection(TS,'notifs'),TNT({k:'follow',rid:''})),false);
+await T('tester leave',updateDoc(doc(TS,'meets/tm'),{'ms.tst_a':deleteField(),us:['u_a']}),true);
+await T('tester join with fake name ✗',updateDoc(doc(TS,'meets/tm'),{'ms.tst_a':'가짜',us:['u_a','tst_a']}),false);
+await T('tester create meet ✗',setDoc(doc(TS,'meets/tx'),mt({uid:'tst_a',n:'시험 계정',ms:{tst_a:'시험 계정'},us:['tst_a']})),false);
+await T('tester cancel others meet ✗',updateDoc(doc(TS,'meets/tm'),{cx:true}),false);
+await T('tester join other co ✗',updateDoc(doc(TS,'meets/bco'),{'ms.tst_a':'시험 계정'}),false);
+await T('tester edit own profile ✗',updateDoc(doc(TS,'users/tst_a'),{bio:'x'}),false);
 await env.cleanup();
 console.log(fail?`${fail} FAILED`:'ALL PASS');process.exit(fail?1:0);

@@ -36,6 +36,7 @@ rules_version = '2';
 // [시험 계정 2026-12-17]
 // - 운영자가 회사마다 하나씩 만드는 '보기 전용' 일반 계정. testers/{uid} 문서는 운영자만 만들 수 있고, 메일 인증이 없어도
 //   그 회사 사람처럼 읽을 수만 있음(viewer). 쓰기 규칙은 모두 signedIn()(메일 인증 필수)이라 시험 계정은 아무것도 못 씀
+//   예외(2026-12-19 서화님 요청): 같이 먹어요(meets) 모임 참여·나가기와 그 참여 알림(notifs k=meet)만 됨. 모집 글은 못 올림
 // [운영자 2026-12-17]
 // - 운영자는 명함 승인 때 들어갈 회사를 고를 수 있고, 가입한 사람의 소속(members via 'admin')·이름·소개·사진을 바꿀 수 있음
 // [근무지 2026-12-17]
@@ -1030,7 +1031,7 @@ service cloud.firestore {
     }
     function meetOpen() {
       return resource.data.cx == false && request.time.toMillis() < resource.data.at + 600000
-        && signedIn() && resource.data.co == myCo();
+        && (signedIn() || isTester()) && resource.data.co == myCo();
     }
     function meetMs() {
       return changed().hasOnly(['ms', 'us']) && request.resource.data.ms is map
@@ -1080,7 +1081,7 @@ service cloud.firestore {
           && request.resource.data.ms[request.auth.uid] == myTeam()
           && request.resource.data.ms.size() <= resource.data.max)
         // 나가기: 내 계정 하나만 빼기 (모집한 사람은 나가기 대신 취소). 탈퇴할 때 지난 모임에서도 빠질 수 있게 마감 뒤에도 허용
-        || (signedIn() && resource.data.co == myCo() && meetMs() && resource.data.uid != request.auth.uid
+        || ((signedIn() || isTester()) && resource.data.co == myCo() && meetMs() && resource.data.uid != request.auth.uid
           && request.auth.uid in resource.data.ms
           && !(request.auth.uid in request.resource.data.ms))
         // 모집 취소: 모집한 사람만
@@ -1110,7 +1111,8 @@ service cloud.firestore {
     }
     match /notifs/{nid} {
       allow read: if request.auth != null && resource.data.to == request.auth.uid;
-      allow create: if signedIn()
+      // 시험 계정은 모임 참여 알림(meet)만 (아래 meet 조건: 그 모임에 실제로 들어가 있을 때만)
+      allow create: if (signedIn() || (isTester() && request.resource.data.k == 'meet'))
         && request.resource.data.keys().hasOnly(['to','from','n','k','rid','cid','t','ts','read'])
         && request.resource.data.from == request.auth.uid
         && request.resource.data.to != request.auth.uid
