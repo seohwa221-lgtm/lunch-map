@@ -1,0 +1,170 @@
+# 안드로이드 앱(구글 플레이용) 자동 빌드 + 에뮬레이터 실행 확인
+# - 앱은 app/ 폴더의 Capacitor 껍데기이고, 화면은 실사이트(github.io/lunch-map)를 그대로 불러옵니다.
+#   그래서 사이트만 고치면 앱을 다시 올리지 않아도 바뀝니다. 이 빌드는 app/ 이 바뀔 때만 필요합니다.
+# - 결과물은 저장소의 [Releases]에 올라갑니다 (로그인 없이 휴대폰에서 받을 수 있음).
+#     main: android-v{번호} 태그 = 구글 플레이에 올릴 AAB + 바로 설치해 볼 APK + 에뮬레이터 화면
+#     PR·수동 실행(main 아닌 곳): android-test 태그(매번 덮어씀)
+# - 서명: GitHub 비밀값 ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD
+#   가 있으면 업로드 키로 서명합니다. 없으면 시험용(디버그 키) APK만 만듭니다. 열쇠 파일은 저장소에 넣지 않습니다.
+name: 안드로이드 앱 빌드
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - app/**
+      - .github/workflows/android.yml
+  pull_request:
+    paths:
+      - app/**
+      - .github/workflows/android.yml
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_VERSION_CODE: ${{ github.run_number }}
+      APP_VERSION_NAME: 1.0.${{ github.run_number }}
+    outputs:
+      signed: ${{ steps.key.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Capacitor 설치·동기화
+        working-directory: app
+        run: |
+          npm ci --no-audit --no-fund
+          npx cap sync android
+
+      - name: 업로드 키 준비 (비밀값이 있을 때만)
+        id: key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "signed=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::업로드 키 비밀값이 없어 시험용(디버그) APK만 만듭니다"
+            echo "signed=0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 빌드
+        working-directory: app/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          chmod +x gradlew
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          if [ "${{ steps.key.outputs.signed }}" = "1" ]; then
+            ./gradlew --no-daemon bundleRelease assembleRelease
+            cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/out/bugangmyeon-$APP_VERSION_NAME.aab"
+            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/bugangmyeon-$APP_VERSION_NAME.apk"
+          else
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/out/bugangmyeon-$APP_VERSION_NAME-test.apk"
+          fi
+          ls -la "$GITHUB_WORKSPACE/out"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: out/
+          retention-days: 7
+
+  # 에뮬레이터(안드로이드 15)에 설치해 실제로 열어 보고 화면을 찍음
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: android
+          path: out
+
+      - name: KVM 켜기
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: 설치하고 열어 보기
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r "$(ls out/*.apk | head -1)"
+            adb logcat -c
+            adb shell am start -W -n com.bugangmyeon.app/.MainActivity
+            sleep 40
+            adb exec-out screencap -p > out/screen-1-first.png
+            adb shell am start -W -a android.intent.action.VIEW -d "https://seohwa221-lgtm.github.io/lunch-map/#/privacy" com.bugangmyeon.app
+            sleep 15
+            adb exec-out screencap -p > out/screen-2-link.png
+            adb shell input keyevent KEYCODE_BACK
+            sleep 4
+            adb exec-out screencap -p > out/screen-3-back.png
+            adb shell dumpsys package com.bugangmyeon.app | grep -E "versionCode|targetSdk" | head -3 > out/package-info.txt
+            adb logcat -d -s Capacitor:* Capacitor/Console:* chromium:* AndroidRuntime:E > out/logcat.txt || true
+            adb shell pidof com.bugangmyeon.app > out/pid.txt || (echo "앱이 꺼졌어요" && exit 1)
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: emulator
+          path: out/
+          retention-days: 7
+
+  release:
+    needs: [build, emulator]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dl
+          merge-multiple: true
+
+      - name: Releases에 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EMU: ${{ needs.emulator.result }}
+          SIGNED: ${{ needs.build.outputs.signed }}
+        run: |
+          ls -la dl
+          if [ "${{ github.ref }}" = "refs/heads/main" ] && [ "$SIGNED" = "1" ]; then
+            TAG="android-v${{ github.run_number }}"; TITLE="안드로이드 1.0.${{ github.run_number }}"; PRE=""
+            NOTE="구글 플레이에 올릴 파일: .aab · 휴대폰에 바로 설치해 볼 파일: .apk · 에뮬레이터 확인: $EMU"
+          else
+            TAG="android-test"; TITLE="안드로이드 시험 빌드 (${{ github.ref_name }})"; PRE="--prerelease"
+            gh release delete "$TAG" --cleanup-tag -y -R "${{ github.repository }}" || true
+            NOTE="시험용 빌드 (${{ github.ref_name }}, 실행 ${{ github.run_number }}, 서명=$SIGNED). 구글 플레이에는 올리지 마세요. 에뮬레이터 확인: $EMU"
+          fi
+          gh release create "$TAG" dl/* -R "${{ github.repository }}" --target "${{ github.sha }}" --title "$TITLE" --notes "$NOTE" $PRE --latest=false

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">부강면</string>
+    <string name="title_activity_main">부강면</string>
+    <string name="package_name">com.bugangmyeon.app</string>
+    <string name="custom_url_scheme">com.bugangmyeon.app</string>
+</resources>

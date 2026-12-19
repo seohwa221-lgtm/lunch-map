@@ -1,0 +1,24 @@
+{
+  "appId": "com.bugangmyeon.app",
+  "appName": "부강면",
+  "webDir": "www",
+  "server": {
+    "url": "https://seohwa221-lgtm.github.io/lunch-map/",
+    "errorPath": "error.html",
+    "androidScheme": "https",
+    "allowNavigation": [
+      "bugangmatjip.firebaseapp.com"
+    ]
+  },
+  "android": {
+    "appendUserAgent": "BugangmyeonApp/1",
+    "allowMixedContent": false,
+    "backgroundColor": "#fbf1df"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
