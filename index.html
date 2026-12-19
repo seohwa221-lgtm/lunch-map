@@ -109,7 +109,11 @@ body.v-detail .dice,body.v-bld .dice,body.v-kclu .dice,body.v-hq .dice,body.v-ad
 .chip i{width:7px;height:7px;border-radius:50%}
 .chip.on{background:var(--ink);color:#fff}
 .pickbar{display:none;margin-top:8px;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-radius:16px;background:var(--ink);color:#fff;font-weight:600;box-shadow:var(--shadow)}
-.pbtns{display:flex;gap:8px;flex:none}.pickbar .ok{background:var(--brandG)!important;color:#fff}
+.pbtns{display:flex;gap:8px;flex:none}
+#pickMsg{display:flex;flex-direction:column;gap:2px;min-width:0}#pickMsg b{font-size:14px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:keep-all}#pickMsg small{font-size:12px;font-weight:500;opacity:.78;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pkmk{display:flex;align-items:center;gap:5px;padding:0;border:0;background:none;cursor:pointer;font:inherit}
+.pkmk i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px #fff,0 1px 4px rgba(0,0,0,.3)}
+.pkmk span{max-width:180px;padding:4px 9px;border-radius:12px;background:var(--accent);color:#fff;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 6px rgba(0,0,0,.25)}.pickbar .ok{background:var(--brandG)!important;color:#fff}
 .cross{display:none;position:fixed;left:50%;z-index:4;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
 .pickpin{pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}.pickpin i{display:none}
 /* 위치 고르기: 핀은 화면 가운데 그대로, 지도를 움직이는 동안 핀이 살짝 떠 있다가 멈추면 내려앉음 */
@@ -2290,7 +2294,7 @@ const pickEl=document.createElement('div');pickEl.className='pickpin';pickEl.inn
 const pickMk=new maplibregl.Marker({element:pickEl,anchor:'bottom'});
 const pickSync=()=>{if(!picking)return;const c=map.getCenter();pickMk.setLngLat(c)};
 map.on('move',()=>{if(!picking)return;pickSync();pickEl.classList.add('up')});
-map.on('moveend',()=>{if(!picking)return;pickSync();pickEl.classList.remove('up');const l=pickMk.getLngLat();highlightBuilding([l.lng,l.lat])});
+map.on('moveend',()=>{if(!picking)return;pickSync();pickEl.classList.remove('up');const l=pickMk.getLngLat();highlightBuilding([l.lng,l.lat]);pkHint()});
 
 /* ---------- 같은 건물 가게 묶기 + 축소하면 가까운 핀 합치기 ----------
  1) 같은 건물: 카카오 도로명 주소가 같거나, 주소를 모를 때 12m 안에 있으면 핀 하나("3곳")로 묶음. 누르면 그 건물 가게 목록.
@@ -3513,7 +3517,7 @@ let tt;function toast(m,ms){const el=$('#toast');el.classList.remove('act');el.t
 function toastAct(m,label,fn,ms){const el=$('#toast');el.textContent='';el.append(m);const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=e=>{e.stopPropagation();el.classList.remove('show','act');clearTimeout(tt);fn()};el.append(b);el.classList.add('show','act');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show','act'),ms||4500)}
 
 let pickPeek=false;
-function startPick(kind,center,msg){pickPeek=peekBack;picking=kind;document.body.classList.add('picking');
+function startPick(kind,center,msg){pickPeek=peekBack;picking=kind;document.body.classList.add('picking');setTimeout(pkMarks,0);
  $('#pickMsg').textContent=msg||'지도를 움직여 핀을 '+(kind==='hq'?'출발 위치':kind==='co'?'회사 출발 위치(정문 등)':'가게 입구')+'에 맞추세요';setSheet('mini');
  /* 핀 시작 위치: 카카오 검색 결과 > 이미 찍어 둔 위치 > (가게) 지금 보고 있는 지도 가운데 / (출발지) 현재 출발지.
     회사로 되돌아가지 않도록 지도는 그 자리에서 확대만 함 */
@@ -3543,7 +3547,33 @@ async function startPickAddr(addr,ll,lla,fb,msg){
  $('#toast').classList.remove('show');
  startPick('co',p||(ll?[ll.lng,ll.lat]:fb),msg||(a?(p?'적은 주소에서 시작했어요. 핀을 정확한 위치에 맞추세요':'주소를 못 찾았어요. 지도를 움직여 핀을 맞추세요'):''));
 }
-function endPick(){picking=null;document.body.classList.remove('picking');pickMk.remove();
+/* ---------- 위치 찍기 도우미 (2026-12-19) ----------
+ 근무지·회사 위치를 찍을 때(kind 'co'·'hq'): 핀이 멈출 때마다 카카오 좌표→주소로 그 자리 건물 이름·주소를 위쪽 막대에 보여 줌.
+ 근무지 추가(관리자)·근무지 추가 요청에서는 pkCo(회사)를 정해 두고, 카카오에서 그 회사 이름이 들어간 지점만 지도에 주황 이름표로 표시.
+ 이름표를 누르면 그 자리로 지도가 옮겨져 핀이 붙음. 아무것도 저장하지 않음 */
+let pkCo='',pkMks=[],pkT=0,pkSeq=0;
+function pkHint(){
+ if(picking!=='co'&&picking!=='hq')return;clearTimeout(pkT);const seq=++pkSeq;
+ pkT=setTimeout(async()=>{let k;try{k=await loadKakao()}catch(e){return}
+  const l=pickMk.getLngLat();
+  new k.maps.services.Geocoder().coord2Address(l.lng,l.lat,(d,st)=>{if(seq!==pkSeq||!picking)return;
+   const r=st===k.maps.services.Status.OK&&d&&d[0];if(!r)return;
+   const ra=r.road_address,b=ra&&ra.building_name||'',a=(ra&&ra.address_name)||(r.address&&r.address.address_name)||'';
+   const near=pkMks.map(m=>({m,km:hav({lat:l.lat,lng:l.lng},m.ll)})).sort((x,y)=>x.km-y.km)[0],nm=near&&near.km<0.06?near.m.name:'';
+   $('#pickMsg').innerHTML=`<b>${nm?'✓ '+esc(nm):b?esc(b):'핀 위치'}</b><small>${esc(a)}${nm&&b&&b!==nm?' · '+esc(b):''}</small>`})},300);
+}
+function pkMarks(){
+ pkMks.forEach(m=>m.mk.remove());pkMks=[];
+ const co=pkCo;if(!co||picking!=='co')return;const q=brCoQ(co);if(!q)return;
+ brSearch(q).then(v=>{if(picking!=='co'||pkCo!==co)return;const kq=brKey(q);
+  v.res.filter(x=>brKey(x.place_name).includes(kq)).slice(0,20).forEach(x=>{
+   const ll={lat:+x.y,lng:+x.x};if(!isFinite(ll.lat)||!isFinite(ll.lng))return;
+   const el=document.createElement('button');el.type='button';el.className='pkmk';el.innerHTML=`<i></i><span>${esc(x.place_name)}</span>`;
+   el.addEventListener('click',e=>{e.stopPropagation();map.easeTo({center:[ll.lng,ll.lat],zoom:Math.max(map.getZoom(),17),duration:500})});
+   pkMks.push({mk:new maplibregl.Marker({element:el,anchor:'left',offset:[-6,0]}).setLngLat([ll.lng,ll.lat]).addTo(map),ll,name:x.place_name})});
+  pkHint()});
+}
+function endPick(){picking=null;document.body.classList.remove('picking');pickMk.remove();pkMks.forEach(m=>m.mk.remove());pkMks=[];pkCo='';clearTimeout(pkT);pkSeq++;
  if(view==='add'&&draft.lng!=null){tmpMk.setLngLat([draft.lng,draft.lat]).addTo(map);highlightBuilding([draft.lng,draft.lat])}
  else if(view==='detail'&&selected)highlightBuilding([selected.lng,selected.lat]);else highlightBuilding(null);
  setSheet(view==='add'&&!isDesk()?'full':'mid');peekBack=pickPeek;map.easeTo({pitch:is3D?55:0,padding:pad(),duration:600});if(view==='add'){renderAdd();const lb=body.querySelector('.locbtn');if(lb)body.scrollTop=lb.offsetTop-120}queueDeclutter()}
@@ -4603,7 +4633,7 @@ async function siteGateClick(g,b){
  if(g==='sitereq'){if(!siteReqF.name&&siteQ)siteReqF.name=siteQ.trim().slice(0,30);if(!siteReqF.ll&&siteGeo.pos){siteReqF.ll={lat:+siteGeo.pos.lat.toFixed(6),lng:+siteGeo.pos.lng.toFixed(6)};siteReqF.here=true}setGate('sitereq');return true}
  if(g==='srhere'){if(siteGeo.pos){siteReqF.ll={lat:+siteGeo.pos.lat.toFixed(6),lng:+siteGeo.pos.lng.toFixed(6)};siteReqF.here=true}renderGate();return true}
  if(g==='srpick'){
-  gate.hidden=true;const a0=siteReqF.addr;coPickDone=ll=>{siteReqF.ll=ll;siteReqF.lla=a0;siteReqF.here=false;gate.hidden=false;renderGate()};
+  gate.hidden=true;pkCo=cloud.co;const a0=siteReqF.addr;coPickDone=ll=>{siteReqF.ll=ll;siteReqF.lla=a0;siteReqF.here=false;gate.hidden=false;renderGate()};
   /* '지금 위치'로 자동 지정된 곳보다 적은 주소를 먼저 씀 */
   const c=siteGeo.pos||HQ;startPickAddr(siteReqF.addr,siteReqF.here?null:siteReqF.ll,siteReqF.lla,siteReqF.here&&siteReqF.ll?[siteReqF.ll.lng,siteReqF.ll.lat]:[c.lng,c.lat]);
   $('#pickCancel').onclick=()=>{endPick();coPickDone=null;gate.hidden=false;$('#pickCancel').onclick=endPick};return true}
@@ -6887,7 +6917,7 @@ function siteAdminClick(t){
  const dl=t.closest('[data-sdel]');if(dl){const id=dl.dataset.sdel;if(delArm!=='s'+id){delArm='s'+id;drawPage(false);return true}dl.disabled=true;
   fs.deleteDoc(fs.doc(db,'sites',id)).then(()=>{delArm=null;sites.delete(id);toast('근무지를 지웠어요');drawPage(false)}).catch(err=>{console.error(err);dl.disabled=false;toast('지우지 못했어요')});return true}
  if(t.closest('[data-sdpick]')){if($('#sdName'))siteAdd.name=$('#sdName').value;if($('#sdAddr'))siteAdd.addr=$('#sdAddr').value;
-  const c=coInfo(co),a0=siteAdd.addr;closePage();coPickDone=ll=>{$('#pickCancel').onclick=endPick;siteAdd.ll=ll;siteAdd.lla=a0;openAdminTab('site');toast('위치를 골랐어요. [근무지 추가]를 눌러 주세요')};
+  const c=coInfo(co),a0=siteAdd.addr;closePage();pkCo=co;coPickDone=ll=>{$('#pickCancel').onclick=endPick;siteAdd.ll=ll;siteAdd.lla=a0;openAdminTab('site');toast('위치를 골랐어요. [근무지 추가]를 눌러 주세요')};
   $('#pickCancel').onclick=()=>{endPick();coPickDone=null;$('#pickCancel').onclick=endPick;openAdminTab('site')};
   startPickAddr(siteAdd.addr,siteAdd.ll,siteAdd.lla,[c.lng,c.lat]);return true}
  const ad=t.closest('[data-sdadd]');if(ad){
@@ -7836,7 +7866,8 @@ const NEWS=[
   '회사 관리자는 멤버 등록에서 사람마다 [메일 쓰기]로 입장 링크 메일을 바로 쓸 수 있고, 여러 명은 Word 편지 병합으로 한 번에 보내는 방법을 안내해 드려요.',
   '회사 관리자는 버튼 한 번으로 아직 안 들어온 사람 모두에게 로그인 메일을 보낼 수도 있어요.',
   '[메일 쓰기]를 누르면 그 사람 입장 QR 그림도 복사돼서 메일에 붙여 넣을 수 있어요. 받은 사람이 PC에서 링크를 열면 폰으로 찍을 QR 코드가 나와요.',
-  '근무지를 추가하거나 추가 요청할 때 회사 이름을 치면 그 회사 지점이 떠요. 고르면 이름·주소·위치가 채워져요.'
+  '근무지를 추가하거나 추가 요청할 때 회사 이름을 치면 그 회사 지점이 떠요. 고르면 이름·주소·위치가 채워져요.',
+  '근무지 위치를 지도에서 찍을 때 핀 자리의 건물 이름과 주소가 위에 보여요. 그 회사 지점은 주황 이름표로 표시되고, 누르면 핀이 거기로 옮겨져요.'
  ]},
  {d:'2026-12-20',t:'아래 창 올리기가 쉬워졌어요',i:[
   '휴대폰에서 가게를 누르면 뜨는 아래 창을 조금만 위로 쓸어도 크게 펼쳐지고, 조금만 내려도 작아져요. 손잡이뿐 아니라 맨 위 줄이나 내용을 끌어도 돼요.'
