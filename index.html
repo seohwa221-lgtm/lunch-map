@@ -779,6 +779,11 @@ textarea,.field input{border:1px solid var(--line)}
 .copick .cpe{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:#ff4208;background:#fff;padding:5px 11px;border-radius:99px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
 .copick h1{margin:14px 0 6px;font-size:30px;line-height:1.2;letter-spacing:-.03em;color:#231d17}
 .copick h1 em{font-style:normal;color:#ff4208}
+.copick .cpw1{display:flex;flex-direction:column;min-height:100%;padding-top:calc(env(safe-area-inset-top) + 56px)}
+.copick .cpbtns{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding-top:40px}
+.copick .cpbtns button{height:54px;border-radius:16px;font-weight:800;font-size:16px}
+.copick .cpb1{background:#ff4208;color:#fff}.copick .cpb2{background:#fff;color:#231d17;border:1.5px solid #e6d9c6}
+.copick .cplook{margin:16px auto 0;padding:8px 10px;color:#6b5f52;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .copick .cpl{margin:0 0 18px;color:#6b5f52;font-size:14.5px;line-height:1.55}
 .copick .cps{display:flex;gap:8px;margin-bottom:12px}
 .copick .cps input{flex:1;min-width:0;height:48px;border-radius:14px;border:1px solid #eadfce;background:#fff;padding:0 14px;font:inherit;font-size:16px;color:#231d17}
@@ -1664,7 +1669,7 @@ let cloudPlaces=[],cloudReviews={},cloudState=FIREBASE_CONFIG?'connecting':'off'
 /* 구내식당: 보고 있는 회사 것 전부(관리자 화면용). 지도·목록에는 지금 근무지 것만 */
 let cafMap=new Map();
 /* 전체 지도(GM): 모든 회사의 맛집 + '전체 공개' 후기만. 내 회사 지도 데이터(cloudPlaces·coReviews)와는 따로 보관 */
-let GM=false,gmPlaces=[],gmReviews={},gmCo='',gmAt=0,gmState='';
+let GM=false,gmPlaces=[],gmReviews={},gmCo='',gmAt=0,gmState='',gmFull=false;
 
 /* ---------- 저장소 ---------- */
 let store={places:[],reviews:{},hq:null,hideSamples:false,routes:{},nick:''};
@@ -2627,7 +2632,7 @@ function renderList(){
  const arr=places.filter(visible).sort(GM?(a,b)=>grS(b)-grS(a)||pubRevs(b).length-pubRevs(a).length||a.name.localeCompare(b.name,'ko'):(a,b)=>(b.caf?1:0)-(a.caf?1:0)||getT(a,mode).min-getT(b,mode).min);
  const fc=$('#foldCnt');if(fc)fc.textContent=arr.length+'곳';
  const allReal=arr.every(p=>getT(p,mode).real);
- if(GM)body.innerHTML=`<div class="lhead"><div class="from"><i></i><span class="fromt">전체 지도 · 모든 회사</span>${gmState==='load'?'<span class="cloud"><i></i>불러오는 중</span>':gmState==='error'?'<span class="cloud off"><i></i>불러오기 실패</span>':''}</div><div><h2>${arr.length}곳 · ${gmCo?esc(coShort(gmCo))+' · ':''}등급 높은 순</h2></div></div><div class="gnote">다른 회사 맛집은 <b>전체 공개</b> 후기만 보여요. 등록·후기 쓰기는 ‘우리 회사’ 지도에서 할 수 있어요.</div>`+pplHTML()+
+ if(GM)body.innerHTML=`<div class="lhead"><div class="from"><i></i>${canRead()?'<span class="fromt">전체 지도 · 모든 회사</span>':'<button class="fromt cosw" data-act="cosw" title="회사 지도 보기">전체 지도 · 회사 고르기<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>'}${gmState==='load'?'<span class="cloud"><i></i>불러오는 중</span>':gmState==='error'?'<span class="cloud off"><i></i>불러오기 실패</span>':''}</div><div><h2>${arr.length}곳 · ${gmCo?esc(coShort(gmCo))+' · ':''}등급 높은 순</h2></div></div>${canRead()?'<div class="gnote">다른 회사 맛집은 <b>전체 공개</b> 후기만 보여요. 등록·후기 쓰기는 ‘우리 회사’ 지도에서 할 수 있어요.</div>':'<div class="gnote">여러 회사 사람들이 등록한 맛집이에요. <b>후기·사진은 로그인하면</b> 볼 수 있어요.</div>'}`+pplHTML()+
  (arr.length?arr.map(itemHTML).join(''):`<div class="empty">${gmState==='load'||!gmAt?'전체 지도를 불러오는 중…':'조건에 맞는 식당이 없어요.'}</div>`);
  else body.innerHTML=`<div class="lhead"><div class="from"><i></i>${coLocked()?`<span class="fromt">${esc(coInfo().name)}에서 출발</span>`:`<button class="fromt cosw" data-act="cosw" title="다른 회사 지도 보기">${esc(coInfo().name)}에서 출발<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`}${cloudState==='error'?'<span class="cloud off"><i></i>공유 연결 안 됨</span>':''}</div><div><h2>${arr.length}곳 · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div><div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button><button class="add" data-act="addplace">+ 검색해서 등록</button></div>${meetBarHTML()}`+cafHintHTML()+pplHTML()+
  (query&&arr.length?`<div class="qbar"><span><b>‘${esc(query)}’</b> 검색 결과 ${arr.length}곳만 보는 중</span><button data-act="qclr">전체 보기</button></div>`:'')+
@@ -4639,6 +4644,8 @@ function startListen(force){
  ① 모든 회사의 가게(places: 규칙상 누구나 읽기)  ② vis==all(전체 공개) 후기만 불러옴.
  '우리 회사만'·'나만 보기' 후기는 쿼리 조건(vis==all)과 규칙(canSee) 양쪽에서 막혀 다른 회사 사람에겐 읽기 자체가 거부됨.
  읽기량을 줄이려고 한 번 불러온 뒤 3분 동안은 다시 부르지 않고(가게 600·후기 1000곳까지) */
+/* 전체 지도를 볼 수 있는 사람: 회사 사람(후기까지) + 로그인 안 한 손님(맛집 정보만) */
+const gmOk=()=>!!(cloud&&(canRead()||!member()));
 const gmFar=p=>!!(GM&&p&&p.co&&cloud&&p.co!==cloud.co);
 const BRAND_CO={aumovio:'#f26b1d','ahnlab-com':'#0072ce','samsung-com':'#1428a0','shinhan-com':'#0046ff'};  /* 참고용 기본색(공식 로고 색을 근사). 운영자가 회사 문서의 color로 바꾸면 그게 우선 */
 const AUTO_CO=['#e0457b','#12a05a','#8e5bd6','#e6a100','#0aa3b8','#c0572a','#5c7cfa','#7a9a1b','#d63fc4','#2c8f7a'];
@@ -4668,18 +4675,20 @@ const coColor=id=>coColors().get(id)||'#8a8478';
 const coHid=id=>{const c=companies.get(id);return !!(c&&c.hidden)&&id!==(cloud&&cloud.co)&&!isSuperMe()};
 const coShort=id=>{const n=(companies.get(id)||{}).name||id||'';return n.split('(')[0].trim().split(' ')[0].slice(0,8)};
 async function gmLoad(force){
- if(!cloud||!cloud.ok||!canRead())return;
- if(!force&&gmAt&&Date.now()-gmAt<180000){gmState='on';return}
+ if(!cloud||!gmOk())return;
+ const full=canRead();
+ if(!force&&gmAt&&gmFull===full&&Date.now()-gmAt<180000){gmState='on';return}
  const {db,fs}=cloud;gmState='load';
  try{
   const [pq,rq]=await Promise.all([
    fs.getDocs(fs.query(fs.collection(db,'places'),fs.limit(600))),
-   fs.getDocs(fs.query(fs.collection(db,'reviews'),fs.where('vis','==','all'),fs.limit(1000)))]);
+   /* 로그인 안 한 손님은 후기를 읽을 수 없어서(규칙) 맛집 정보만 */
+   full?fs.getDocs(fs.query(fs.collection(db,'reviews'),fs.where('vis','==','all'),fs.limit(1000))):Promise.resolve({docs:[]})]);
   const gpAll=pq.docs.map(placeOfDoc).filter(p=>typeof p.lng==='number'&&typeof p.lat==='number'&&p.co&&!coHid(p.co));
   gpAll.forEach(p=>{if(p.hid)hidPl.set(p.id,{co:p.co,kid:p.kid?String(p.kid):''})});
   gmPlaces=gpAll.filter(p=>!p.hid||isCoAdmin(p.co));
   const m={};rq.docs.map(d=>revOf({...d.data(),id:d.id})).filter(r=>r.vis==='all'&&!coHid(r.co)&&(!r.hid||isCoAdmin(r.co))).sort((a,b)=>b.ts-a.ts).forEach(r=>(m[r.pid]=m[r.pid]||[]).push(r));
-  gmReviews=m;gmAt=Date.now();gmState='on';
+  gmReviews=m;gmAt=Date.now();gmFull=full;gmState='on';
  }catch(e){console.error(e);gmState='error';if(GM)toast('전체 지도를 불러오지 못했어요. 잠시 후 다시 시도해 주세요')}
  if(GM){cloudRefresh();renderChips()}
 }
@@ -4691,7 +4700,7 @@ function gmFit(){
  map.fitBounds(b,{padding:pad(),pitch:is3D?55:0,bearing:map.getBearing(),maxZoom:15,duration:900});
 }
 function setGM(on){
- on=!!on&&canRead();
+ on=!!on&&gmOk();
  if(on===GM){gmPaint();return}
  GM=on;gmCo='';
  /* '걸어서 10분'은 우리 회사 지도에만 있는 칩: 전체 지도로 가면 '전체'로 돌려 놓음 (칩이 없어 끌 수 없으니) */
@@ -4705,8 +4714,9 @@ function setGM(on){
 function gmPaint(){
  const sw=$('#gmSw');if(!sw)return;
  const show=!!(cloud&&canRead());
- if(GM&&!show){GM=false;document.body.classList.remove('gm');buildPlaces();rebuildMarkers();kpoiPaint()}
+ if(GM&&!show&&!gmOk()){GM=false;document.body.classList.remove('gm');buildPlaces();rebuildMarkers();kpoiPaint()}
  sw.hidden=!show;document.body.classList.toggle('hasgm',show);
+ if(GM&&show&&gmState==='on'&&!gmFull)gmLoad(true);
  sw.querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.gm==='1')===GM));
 }
 document.addEventListener('click',e=>{const b=e.target.closest('#gmSw [data-gm]');if(b)setGM(b.dataset.gm==='1')});
@@ -6459,10 +6469,16 @@ PAGES.companies={title:'회사 지도',
 /* ---------- 처음 온 손님: 어느 회사 맛집을 볼지 고르기 ----------
  주소에 회사(?c=)가 없고, 이 기기에서 고른 회사도 없고, 로그인도 안 했으면 첫 화면에 회사 목록을 띄움.
  고른 회사는 이 기기에 기억(store.co) → 다음부터 바로 그 회사 지도. 로그인하면 내 회사 지도로 */
-let cpQ='',cpNear=null,cpMsg='',cpOpen=false,cpBack=false;const cpCnt=new Map();
-const coPickNeed=()=>!urlCo&&!store.co&&!store.inv&&!/^#(p=|\/post\/)/.test(location.hash);
+let cpQ='',cpNear=null,cpMsg='',cpOpen=false,cpBack=false,cpSkip=false;const cpCnt=new Map();
+const coPickNeed=()=>!cpSkip&&!urlCo&&!store.co&&!store.inv&&!/^#(p=|\/post\/)/.test(location.hash);
 function openCoPick(back){
  const el=$('#coPick');cpOpen=true;cpBack=!!back;el.hidden=false;
+ if(!cpBack){/* 처음 온 사람: 회사 목록 없이 로그인·가입, 둘러보기는 전체 지도 */
+  el.innerHTML=`<div class="cpw cpw1"><div class="gi-badge">${LOGO_SVG}</div><span class="cpe">${IC.pin}회사 사람끼리 만드는 맛집 지도</span>
+  <h1>우리 회사 사람들이<br><em>진짜 가는 맛집</em></h1>
+  <p class="cpl">회사 메일로 가입하면 우리 회사 지도가 바로 열려요</p>
+  <div class="cpbtns"><button class="cpb1" data-cplogin="login">로그인</button><button class="cpb2" data-cplogin="signup">회원가입</button></div>
+  <button class="cplook" data-cplook="1">로그인 없이 둘러보기</button></div>`;return}
  el.innerHTML=`${cpBack?`<button class="xb cpxt" data-cpclose="1" aria-label="닫기">${IC_X}</button>`:''}<div class="cpw"><div class="gi-badge">${LOGO_SVG}</div><span class="cpe">${IC.pin}회사 사람끼리 만드는 맛집 지도</span>
  <h1>우리 회사 사람들이<br><em>진짜 가는 맛집</em></h1>
  <div class="cptop"><span>회사를 골라 둘러보거나, 로그인하세요</span><button data-cplogin="login">로그인</button></div>
@@ -6471,6 +6487,8 @@ function openCoPick(back){
  ${cpBack?'<button class="cpx" data-cpclose="1">닫기</button>':''}</div>`;
  paintCoPick();loadCoCounts();
 }
+/* 둘러보기: 전체 지도(맛집 정보만). 아직 Firebase가 안 떴으면 잠깐 기다림 */
+function cpLook(n){if(gmOk())return setGM(true);if((n|0)<20)setTimeout(()=>cpLook((n|0)+1),500)}
 function closeCoPick(){cpOpen=false;const el=$('#coPick');el.hidden=true;el.innerHTML=''}
 function loadCoCounts(){
  if(!cloud)return;const {db,fs}=cloud;
@@ -6499,12 +6517,14 @@ $('#coPick').addEventListener('click',e=>{
   cpMsg='내 위치를 확인하는 중…';paintCoPick();
   navigator.geolocation.getCurrentPosition(p=>{cpNear={lat:p.coords.latitude,lng:p.coords.longitude};cpMsg='내 위치에서 가까운 회사부터 보여 드려요 (위치는 저장하지 않아요)';nb.classList.add('on');paintCoPick()},
    ()=>{cpMsg='위치를 알 수 없어요. 회사 이름으로 찾아 주세요';paintCoPick()},{enableHighAccuracy:false,timeout:8000,maximumAge:600000});return}
+ if(t.closest('[data-cplook]')){cpSkip=true;closeCoPick();cpLook();return}
  const lg=t.closest('[data-cplogin]');
  if(lg){closeCoPick();if(lg.dataset.cplogin==='signup'){askLogin(null,'',true);gateIntro=false;setGate('signup')}else askLogin(null,'');return}
 });
 /* 보는 회사 바꾸기: 지도·목록·출발지를 그 회사 것으로 */
 function setCompany(id,pin){
  if(!id)return;
+ if(GM&&!member()){GM=false;document.body.classList.remove('gm');buildPlaces();rebuildMarkers();kpoiPaint();renderChips();gmPaint()}
  if(coBlocked(id)){if(CO===cloud.co)return toast('내 회사 지도만 볼 수 있어요');id=cloud.co;pin=false}const same=id===CO;CO=id;store.co=id;save();
  if(!same&&query){$('#q').value='';query='';syncQ();clearTimeout(ksT)}
  if(pin!==undefined)coPinned=!!(pin&&!(cloud&&cloud.co===id));
