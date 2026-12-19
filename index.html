@@ -401,6 +401,8 @@ input.lock{background:#f3f3f5;color:#555}
 .submit{width:100%;height:54px;margin-top:20px;border-radius:16px;background:var(--brandG);color:#fff;font-weight:800;font-size:16px}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translate(-50%,-20px);opacity:0;z-index:75;padding:11px 16px;border-radius:14px;background:rgba(22,23,26,.94);color:#fff;font-size:13.5px;font-weight:600;pointer-events:none;transition:.25s;width:max-content;max-width:calc(100% - 40px);text-align:center;word-break:keep-all}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.act{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px}.toast.act:not(.show){pointer-events:none}
+.toast button{flex:none;border:0;border-radius:10px;background:#ff4208;color:#fff;font:inherit;font-weight:700;padding:8px 14px;cursor:pointer}
 /* ===== 세련된 기본 테마 ===== */
 :root{--amber:#fc860b;--red:#ee2d0c;--brandG:linear-gradient(120deg,#ffa214 0%,#fc860b 25%,#ff4208 70%,#ee2d0c 100%);--ink:#17181b;--sub:#6b6e76;--mute:#a2a5ad;--line:#ececef;--card:#fff;--soft:#f4f4f6;--accent:#ff4208;--lime:#e9f6c8;--car:#2f6bff;--walk:#12a05a;--shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.10);--bd:1px solid #ececef}
 html,body{background:#f6f4ef}
@@ -605,6 +607,9 @@ textarea,.field input{border:1px solid var(--line)}
 .gbox .btn{width:100%;margin-top:16px}
 .gbox .btn+.btn{margin-top:8px}
 .glinks{display:flex;justify-content:space-between;gap:10px;margin-top:14px;font-size:13px}
+.gtabs{display:flex;gap:4px;padding:4px;border-radius:12px;background:#f2eee8;margin:2px 0 10px}.gtabs button{flex:1;height:40px;border-radius:9px;font-weight:700;font-size:14.5px;color:#7a736b}.gtabs button.on{background:#fff;color:#1d1b19;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.ghint{font-size:13px;line-height:1.45;color:#5c554e;margin:-2px 0 8px;min-height:0}.ghint:empty{display:none}.ghint b{color:#ff4208}.ghint .bad{color:#d4231b;font-weight:700}
+.gstep{display:flex;gap:6px;margin:0 0 12px}.gstep span{flex:1;font-size:12.5px;font-weight:700;color:#a39b92;border-top:3px solid #e6e0d8;padding-top:5px}.gstep span.done{color:#7a736b;border-color:#ffb27f}.gstep span.on{color:#ff4208;border-color:#ff4208}
 .glinks button{color:var(--sub);text-decoration:underline}
 .gmsg{margin-top:10px;font-size:13px;font-weight:600;color:#d33}
 .gmsg.ok{color:var(--walk)}
@@ -3379,7 +3384,9 @@ function setMode(m){
  if(mode===m)return;mode=m;places.forEach(paintLabel);
  if(view==='detail'){const y=body.scrollTop;renderDetail();body.scrollTop=y;drawRoute(true);frameSelected()}else if(view==='list')renderList();else if(view==='bld')renderBld();else if(view==='kclu'){const y=body.scrollTop;renderKclu();body.scrollTop=y}
 }
-let tt;function toast(m,ms){const el=$('#toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),ms||2400)}
+let tt;function toast(m,ms){const el=$('#toast');el.classList.remove('act');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),ms||2400)}
+/* 버튼이 달린 안내 (예: 로그인이 필요할 때 [로그인]) */
+function toastAct(m,label,fn,ms){const el=$('#toast');el.textContent='';el.append(m);const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=e=>{e.stopPropagation();el.classList.remove('show','act');clearTimeout(tt);fn()};el.append(b);el.classList.add('show','act');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show','act'),ms||4500)}
 
 let pickPeek=false;
 function startPick(kind,center,msg){pickPeek=peekBack;picking=kind;document.body.classList.add('picking');
@@ -3865,8 +3872,9 @@ const NEED_LOGIN={compose:'후기 쓰기는',post:'리뷰 쓰기는',rvphoto:'�
  로그인 창은 [로그인]이라고 적힌 버튼(오른쪽 위 등)이나 force=true일 때만 열리고, 로그인이 끝나면 then()을 실행 */
 function askLogin(then,why,force){
  if(!cloud||!cloud.auth)return;
- if(why&&!force)return toast('로그인이 필요한 서비스입니다');
- linkProbe();pendingAct=then||null;gateWhy=why||'';gateWant=true;gateIntro=true;gateMsg='';gateOk=false;
+ if(why&&!force)return toastAct('로그인이 필요한 서비스예요','로그인',()=>askLogin(then,why,true));
+ /* 소개 화면은 동료 초대 링크로 온 사람만 (누가 초대했는지 보여 줌). 나머지는 바로 로그인·가입 화면 (2026-12-19) */
+ linkProbe();pendingAct=then||null;gateWhy=why||'';gateWant=true;gateIntro=!!invInfo;gateMsg='';gateOk=false;
  if(gateView!=='signup'&&gateView!=='reset')gateView='login';
  if(LINK_PEND)gateView=store.linkMail?'wait':'linkmail';
  if(store.tview&&!hasAccount()&&!LINK_PEND){gateView='login';gateIntro=false;testerFill()}
@@ -3884,7 +3892,7 @@ async function showMailCo(){
 let verChk=0,finishAsk=false;
 async function recheckVerify(){
  const u=cloud&&cloud.auth&&cloud.auth.currentUser;if(!u||u.isAnonymous||u.emailVerified||cloud.tester===u.uid||cloud.lkOk===u.uid||Date.now()-verChk<3000)return;verChk=Date.now();
- try{await u.reload();if(u.emailVerified){await u.getIdToken(true);checkAccess()}}catch(e){console.warn(e)}
+ try{await u.reload();if(u.emailVerified){await u.getIdToken(true);if(cloud.ok&&!cloud.co)cloud.pUid=null;checkAccess()}}catch(e){console.warn(e)}
 }
 addEventListener('focus',()=>recheckVerify());document.addEventListener('visibilitychange',()=>{if(!document.hidden)recheckVerify()});
 /* 로그인 뒤 같은 버튼을 다시 눌러 하던 동작을 이어감.
@@ -3899,7 +3907,7 @@ function resumeAct(act){
 }
 let gateView='login',gateMsg='',gateOk=false,gateBusy=false,gateMail='',gatePw='',gateIntro=true,gateWant=false,gateWhy='',pendingAct=null;
 /* 가입 방식: 'co' 회사 메일 인증 / 'pers' 개인 메일 + 관리자 승인. 인증 메일 다시 보내기 대기(verNext), 내 비밀번호 정하기 칸(gateNewPw) */
-let gateWay='co',verNext=0,verT=0,gateNewPw='';
+let verNext=0,verT=0,gateNewPw='';
 const gate=$('#gate'),gbody=$('#gbody');
 function authErr(e){
  const c=(e&&e.code)||'';
@@ -3921,7 +3929,7 @@ const LOGO_SVG=`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M35.5 32C35
 function introHTML(){
  const ic=(c,p)=>`<span class="gi-ic" style="background:${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${p}</svg></span>`;
  return `<div class="gi-badge">${LOGO_SVG}</div>
- ${invInfo?`<div class="gi-inv"><b>${esc(invInfo.n)}</b>님이 <b>${esc(coInfo(invInfo.co).name)}</b> 맛집 지도로 초대했어요. 회사 메일이 아니어도 개인 메일로 가입하고 메일 인증만 하면 바로 들어가요.</div>`:''}
+ ${invInfo?`<div class="gi-inv"><b>${esc(invInfo.n)}</b>님이 <b>${esc(coInfo(invInfo.co).name)}</b> 맛집 지도로 초대했어요. 회사 메일이 아니어도 개인 메일로 가입하면 바로 들어가요.</div>`:''}
  <span class="gi-eyebrow"><i></i>${urlCo||invInfo?esc(coInfo(invInfo?invInfo.co:CO).name):'회사'} 사람끼리 만드는 맛집 지도</span>
  <h1>우리 회사 사람들이<br><em>진짜 가는 맛집</em></h1>
  <p class="gi-lead">같은 회사 동료들이 직접 가 보고 남긴 후기로 채우는 회사 근처 점심 지도예요.</p>
@@ -3931,13 +3939,26 @@ function introHTML(){
   <div>${ic('#2f6bff','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/>')}<span><b>회사에서 몇 분?</b><small>차·도보 이동 시간과 길찾기를 바로</small></span></div>
  </div>
  <div class="gi-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
-  <span><b>${esc(gateWhy||'후기·사진·맛집 등록은')} 로그인이 필요해요</b><span>회사 메일로 인증하거나, 개인 메일로 가입한 뒤 명함 인증·동료 초대로 들어와요. 맛집 위치·정보는 로그인 없이도 볼 수 있어요.</span></span></div>
- <div class="gi-btns">${invInfo?`<button class="go" data-g="signup">가입하고 ${esc(coInfo(invInfo.co).name)} 지도로 들어가기</button><button class="sub" data-g="login">이미 계정이 있어요 · 로그인</button>`:`<button class="go" data-g="login">로그인</button><button class="sub" data-g="signup">처음이에요 · 가입하기</button>`}<button class="sub" data-g="close">로그인 없이 계속 둘러보기</button></div>
+  <span><b>${esc(gateWhy||'후기·사진·맛집 등록은')} 로그인이 필요해요</b><span>회사 메일로 인증하거나, 개인 메일로 가입한 뒤 관리자 승인·동료 초대 링크로 들어와요. 맛집 위치·정보는 로그인 없이도 볼 수 있어요.</span></span></div>
+ <div class="gi-btns">${invInfo?`<button class="go" data-g="signup">가입하고 들어가기</button><button class="sub" data-g="login">이미 계정이 있어요 · 로그인</button>`:`<button class="go" data-g="login">로그인</button><button class="sub" data-g="signup">처음이에요 · 가입하기</button>`}<button class="sub" data-g="close">둘러보기</button></div>
  <div class="gi-foot">가입하면 적은 메일로 인증 링크가 와요 · 비용 없이 운영돼요</div>`;
 }
 /* 새 회사 등록 입력값 (로그인 창 안에서) */
 let gateCo={name:'',origin:'',addr:'',ll:null};
 function renderGate(){
+ renderGate0();
+ if(gate.classList.contains('intro'))return;
+ const n=gateStep();if(n){const el=document.createElement('div');el.className='gstep';el.innerHTML=['계정 만들기','소속 확인','팀·이름'].map((t,i)=>`<span class="${i+1<n?'done':i+1===n?'on':''}">${i+1} ${t}</span>`).join('');gbody.prepend(el)}
+}
+/* 처음 가입하는 사람에게만 지금 몇 단계인지 보여 줌 (예전부터 쓰던 사람의 재동의·설정의 근무지 바꾸기에는 안 보임) */
+function gateStep(){
+ if(gateView==='signup')return 1;
+ if(cloud&&cloud.profile&&cloud.profile.team)return 0;
+ if(/^(verify|join|conew)$/.test(gateView))return 2;
+ if(/^(site|sitereq|team)$/.test(gateView)&&siteMode!=='set')return 3;
+ return 0;
+}
+function renderGate0(){
  const showIntro=gateIntro&&(gateView==='login'||gateView==='signup')&&!gateMsg;
  gate.classList.toggle('intro',showIntro);
  if(showIntro){$('#gintro').innerHTML=introHTML();return}
@@ -3945,18 +3966,12 @@ function renderGate(){
  const mailF=`<label class="field"><span>메일</span><input id="gMail" type="email" autocomplete="username" inputmode="email" placeholder="회사 메일 또는 개인 메일" value="${esc(gateMail)}"></label>`;
  const u=cloud&&cloud.auth&&cloud.auth.currentUser;
  if(gateView==='wait'){gbody.innerHTML='<p class="gsub">로그인 상태를 확인하는 중…</p>';return}
- if(gateView==='way'){
-  gbody.innerHTML=`<p class="gsub">가입 방법을 골라 주세요</p>
-  <button class="wayc" data-g="wayco"><span class="wk">회사 메일로 가입</span><span class="wd">회사 메일로 인증 메일을 받아요. 인증이 끝나면 바로 우리 회사 지도에 들어가요.</span></button>
-  <button class="wayc" data-g="waypers"><span class="wk">개인 메일로 가입<em>관리자 승인</em></span><span class="wd">gmail·네이버 등 평소 쓰는 메일로 가입하고, 회사와 팀을 알려 회사 관리자의 승인을 받아요. 회사 메일 인증이 안 될 때 골라요.</span></button>
-  <div class="waylk"><b>초대 링크나 QR을 받았나요?</b> 링크를 열거나 QR을 폰으로 찍으면 가입 없이 바로 들어와요.</div>${msg}
-  <div class="glinks"><button data-g="login">이미 가입했어요 · 로그인</button><span></span></div>`;return}
  if(gateView==='verify'){
   const wait=Math.max(0,Math.ceil((verNext-Date.now())/1000)),comp=isCompanyMail(u&&u.email);
   gbody.innerHTML=`<div class="vmail"><b>${esc(u&&u.email||'')}</b><span>로 인증 메일을 보냈어요</span></div><p class="gsub">메일의 인증 링크를 누른 뒤 아래 버튼을 눌러 주세요. 다른 탭이나 폰에서 눌러도 돌아오면 저절로 넘어가요.</p>${msg}
   <button class="btn pri" data-g="checkverify" ${gateBusy?'disabled':''}>인증 마쳤어요</button>
   <button class="btn" data-g="resend" ${gateBusy||wait?'disabled':''}>${wait?`인증 메일 다시 보내기 (${wait}초 뒤)`:'인증 메일 다시 보내기'}</button>
-  <div class="jbox"><b>메일이 오래 안 와요?</b><span>${comp?'회사 메일은 보안 장비가 낯선 곳에서 온 메일을 검사하느라 몇 분~수십 분 걸리거나, 아예 격리하는 일이 많아요. 기다리지 않고 <b>개인 메일로 가입해서 관리자 승인</b>을 받을 수 있어요.':'스팸·정크 메일함을 먼저 확인해 주세요. 그래도 없으면 다시 보내거나 다른 메일로 가입해 보세요.'}</span>${comp?'<button class="btn" data-g="usepersonal">개인 메일로 승인받고 들어가기</button>':''}</div>
+  <div class="jbox"><b>메일이 오래 안 와요?</b><span>${comp?'회사 메일은 보안 장비가 낯선 곳에서 온 메일을 검사하느라 몇 분~수십 분 걸리거나, 아예 격리하는 일이 많아요. 기다리지 않고 <b>지금 계정 그대로 회사 관리자 승인</b>을 받아 들어올 수 있어요.':'스팸·정크 메일함을 먼저 확인해 주세요. 그래도 없으면 다시 보내거나 다른 메일로 가입해 보세요.'}</span>${comp?'<button class="btn" data-g="joinany">관리자 승인으로 들어가기</button>':''}</div>
   <details class="ghelp"><summary>인증 메일 찾는 법</summary><ul>
    <li>1~2분 기다린 뒤 <b>스팸·정크 메일함</b>을 확인해 주세요. 보낸 사람은 <b>noreply@bugangmatjip.firebaseapp.com</b>이에요.</li>
    <li>회사 메일(Outlook·Microsoft 365)은 '격리된 메일' 알림이 왔는지 보거나, 안 되면 IT팀에 위 보낸 사람을 허용해 달라고 요청해 주세요.</li>
@@ -3964,7 +3979,7 @@ function renderGate(){
   <div class="glinks"><button data-g="logout">다른 메일로 로그인</button><span></span></div>`;
   if(wait){clearTimeout(verT);verT=setTimeout(()=>{if(gateView==='verify'&&!gate.hidden)renderGate()},1000)}return}
  if(gateView==='join'){
-  const r=cloud.req,canNew=isCompanyMail(u&&u.email),d=mailDom(u&&u.email);
+  const d=mailDom(u&&u.email),r=cloud.req,canNew=isCompanyMail(u&&u.email)&&!!(u&&u.emailVerified),regDom=!!coOfDom(d),unv=!!(u&&!u.emailVerified&&isCompanyMail(u.email));
   const list=[...companies.values()].filter(c=>!c.hidden).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
   if(!gateCard.co)gateCard.co=(invInfo&&invInfo.co)||CO;
   const ask=!!coInfo(gateCard.co).askNm;
@@ -3976,11 +3991,11 @@ function renderGate(){
    <label class="field"><span>이름 ${ask?'<small>(이 회사는 이름도 받아요)</small>':'<small>(선택)</small>'}</span><input id="gCardNm" maxlength="20" placeholder="${ask?'이름':'비워 둬도 돼요'}" value="${esc(gateCard.nm)}"></label>
    <div class="field"><span>명함 사진 <small>(선택 · 있으면 승인이 빨라요)</small></span><button class="locbtn ${gateCard.img?'set':''}" data-g="cardpick">${gateCard.img?'다른 사진으로 바꾸기':'명함 사진 찍기 · 고르기'}</button>${gateCard.img?`<img class="cardpv" src="${esc(gateCard.img)}" alt="명함 미리보기">`:''}</div>
    <button class="btn pri" data-g="docard" ${gateBusy?'disabled':''}>승인 요청 보내기</button><small class="gsub">명함 사진은 승인·거절하는 즉시 지워져요.</small></div>`;
-  gbody.innerHTML=`<p class="gsub"><b>${esc(u&&u.email||'')}</b> 가입을 이어가요. 들어갈 회사 지도를 정해 주세요.</p>${msg}${box}
-  <details class="jdet" ${gateInv?'open':''}><summary>동료에게 초대 코드를 받았어요</summary><p class="gsub">같은 회사 동료가 보낸 초대 링크나 코드를 붙여 넣으세요. 동료는 프로필 &gt; 동료 초대에서 만들 수 있어요.</p>
-   <div class="jrow"><input id="gInv" placeholder="초대 링크 또는 코드" value="${esc(gateInv)}" autocomplete="off"><button class="btn pri" data-g="doinv" ${gateBusy?'disabled':''}>들어가기</button></div></details>
+  gbody.innerHTML=`<p class="gsub"><b>${esc(u&&u.email||'')}</b> 가입을 이어가요. ${regDom?'회사 관리자에게 승인을 요청해 주세요.':'들어갈 회사 지도를 정해 주세요.'}</p>${unv?`<p class="gsub"><small>인증 메일이 나중에라도 오면 링크를 누르세요. 승인 전이라도 바로 들어가요.</small></p>`:''}${msg}${box}
+  ${regDom?'':`<details class="jdet" ${gateInv?'open':''}><summary>동료에게 초대 링크를 받았어요</summary><p class="gsub">같은 회사 동료가 보낸 초대 링크(또는 코드)를 붙여 넣으세요. 동료는 설정 &gt; 동료 초대하기에서 만들 수 있어요.</p>
+   <div class="jrow"><input id="gInv" placeholder="초대 링크 또는 코드" value="${esc(gateInv)}" autocomplete="off"><button class="btn pri" data-g="doinv" ${gateBusy?'disabled':''}>들어가기</button></div></details>`}
   ${canNew?`<details class="jdet"><summary>@${esc(d)} 회사 지도가 아직 없어요</summary><p class="gsub">우리 회사 지도가 아직 없다면 회사 메일 계정으로 직접 만들 수 있어요. 회사 관리자는 운영자가 지정해요.</p><button class="btn" data-g="conew">회사 등록하기</button></details>`:''}
-  <div class="glinks"><button data-g="close">둘러보기만 할게요</button><button data-g="logout">다른 메일로 로그인</button></div>`;return}
+  <div class="glinks"><button data-g="close">둘러보기</button><button data-g="logout">다른 메일로 로그인</button></div>`;return}
  if(gateView==='lkwait'){gbody.innerHTML='<p class="gsub">초대 링크로 들어가는 중…</p>';return}
  if(gateView==='lkconfirm'){
   gbody.innerHTML=`<p class="gsub">지금 <b>${esc(gateMail)}</b> 계정으로 로그인돼 있어요. 이 초대 링크로 들어가면 이 기기에서 그 계정은 로그아웃돼요.</p>${msg}
@@ -3990,13 +4005,14 @@ function renderGate(){
   <button class="btn" data-g="lkcancel">닫기</button><div class="glinks"><button data-g="login">메일·비밀번호로 로그인</button><button data-g="reset">비밀번호를 잊었어요</button></div>`;return}
  if(gateView==='team'){
   const P=cloud.profile||{},old=P.team||'',agreed=agreeOk(P),fix=!!old&&!nameGood(P);
-  const g0=P.nm!=null?{dept:P.dept||'',nm:P.nm||''}:guessName(old),gv=gateTeam||g0;gateNmKeep=typeof P.nm==='string'&&NM_RE.test(P.nm)?P.nm:'';   /* 이미 넣어 둔 이름만 그대로 (예전 자유 이름에서 추측한 이름은 안 씀) */
+  const cn=store.cardNm&&cloud.uid&&store.cardNm.uid===cloud.uid?{dept:store.cardNm.dept||'',nm:store.cardNm.nm||''}:null;
+  const g0=P.nm!=null?{dept:P.dept||'',nm:P.nm||''}:old?guessName(old):(cn||{dept:'',nm:''}),gv=gateTeam||g0,pre=preAgreed();gateNmKeep=typeof P.nm==='string'&&NM_RE.test(P.nm)?P.nm:(cn&&NM_RE.test(cn.nm)?cn.nm:'');   /* 이미 넣어 둔 이름만 그대로 (예전 자유 이름에서 추측한 이름은 안 씀) */
   gbody.innerHTML=`<p class="gsub">${fix?`이제 후기·댓글에는 <b>팀</b>으로 보여요. 팀을 적어 주세요.${old?`<br><small>지금 이름: ${esc(old)}</small>`:''}`:old?(P.agree?'개인정보 처리방침이 바뀌었어요. 1:1 메시지, 점심 모임, 위치 사용 내용이 들어갔어요. 확인하고 동의해 주세요.':'개인정보 처리방침이 새로 생겼어요. 확인하고 동의해 주세요.'):'일하는 팀(부서)만 적으면 바로 시작해요.'}</p>
   ${nameFields('g',gv.dept,gateNmKeep,!coAsksNm())}
   <div class="gco">소속 <b>${esc(coInfo(cloud.co).name)}</b><span class="vbadge sm" title="${esc(VIA_NAME[cloud.via]||'회사 인증')}">${IC_CHECK}</span></div>
   ${gateSite?`<div class="gco">근무지 <b>${esc((siteOf(gateSite,cloud.co)||mainSite(cloud.co)).name)}</b><button type="button" class="lnk" data-g="site">바꾸기</button></div>`:''}
-  ${cloud.via==='link'?`<label class="field"><span>내 비밀번호 <small>(선택)</small></span><input id="gNewPw" type="password" autocomplete="new-password" placeholder="6자 이상 · 정해 두면 다른 기기에서 로그인할 수 있어요" value="${esc(gateNewPw)}"></label><p class="nmprev"><small>초대 링크는 한 번 쓰면 사라져요. 비밀번호를 안 정해도 이 기기에서는 계속 로그인돼 있어요. 나중에 다른 기기에서 쓰려면 '비밀번호를 잊었어요'로 정할 수 있어요.</small></p>`:''}
-  ${agreed?'':`<label class="gchk agree"><input type="checkbox" id="gAgree" ${gateAgree?'checked':''}><span><b>[필수]</b> 개인정보 수집·이용에 동의합니다 <button type="button" class="lnk" data-g="privacy">내용 보기</button></span></label>`}${msg}
+  ${cloud.via==='link'?`<label class="field"><span>내 비밀번호 정하기 <small>(권장)</small></span><input id="gNewPw" type="password" autocomplete="new-password" placeholder="6자 이상" value="${esc(gateNewPw)}"></label><p class="nmprev"><small>바로 입장 링크는 한 번 쓰면 사라져요. 비밀번호를 정해 두면 로그아웃하거나 다른 기기에서도 메일과 비밀번호로 들어올 수 있어요.</small></p>`:''}
+  ${agreed?'':pre?'<p class="gsub"><small>가입할 때 개인정보 수집·이용에 동의했어요.</small></p>':`<label class="gchk agree"><input type="checkbox" id="gAgree" ${gateAgree?'checked':''}><span><b>[필수]</b> 개인정보 수집·이용에 동의합니다 <button type="button" class="lnk" data-g="privacy">내용 보기</button></span></label>`}${msg}
   <button class="btn pri" data-g="doteam" ${gateBusy?'disabled':''}>시작하기</button>`;return}
  if(gateView==='conew'){
   const d=mailDom(u&&u.email);
@@ -4024,7 +4040,7 @@ function renderGate(){
   <details class="ghelp"><summary>메일이 안 와요</summary><ul>
    <li>1~2분 기다린 뒤 <b>스팸·정크 메일함</b>을 확인해 주세요. 보낸 사람은 <b>noreply@bugangmatjip.firebaseapp.com</b>이에요.</li>
    <li>회사 메일(Outlook·Microsoft 365)은 보안 필터가 이 메일을 <b>격리(Quarantine)</b>하는 경우가 많아요. '격리된 메일' 알림 메일이 왔는지 보거나, 안 되면 IT팀에 위 보낸 사람을 허용해 달라고 요청해 주세요.</li>
-   <li>그래도 안 오면 <b>비밀번호로 로그인</b>하거나, 개인 메일로 가입한 뒤 명함 인증·동료 초대로 들어올 수 있어요.</li></ul></details>
+   <li>그래도 안 오면 <b>비밀번호로 로그인</b>해 주세요.</li></ul></details>
   <div class="glinks"><button data-g="link">다른 메일로 받기</button><button data-g="login">비밀번호로 로그인</button></div>`;return}
  if(gateView==='linkpick'){
   gbody.innerHTML=`<p class="gsub">어디에서 로그인할까요?</p>${msg}
@@ -4044,24 +4060,40 @@ function renderGate(){
   <div class="glinks"><button data-g="linkcancel">취소</button><span></span></div>`;return}
  if(gateView==='reset'){
   gbody.innerHTML=`${mailF}<p class="gsub">메일에서 새 비밀번호를 정할 때 <b>회사 메일 비밀번호와 다르게</b> 정해 주세요.</p>${msg}<button class="btn pri" data-g="doreset" ${gateBusy?'disabled':''}>비밀번호 재설정 메일 받기</button><div class="glinks"><button data-g="login">로그인으로 돌아가기</button></div>`;return}
- const up=gateView==='signup',coW=gateWay==='co';
- const mailU=`<label class="field"><span>${up?(coW?'회사 메일':'개인 메일'):'메일'}</span><input id="gMail" type="email" autocomplete="username" inputmode="email" placeholder="${up?(coW?'예: name@company.com':'평소 쓰는 개인 메일'):'가입한 메일'}" value="${esc(gateMail)}"></label>`;
- gbody.innerHTML=`${up?`<div class="wayhd"><b>${coW?'회사 메일로 가입':'개인 메일로 가입'}</b><button type="button" class="lnk" data-g="way">방법 바꾸기</button></div>`:''}${mailU}<label class="field"><span>${up?'이 사이트에서 쓸 비밀번호 (새로 정하기)':'비밀번호'}</span><input id="gPw" type="password" autocomplete="${up?'new-password':'current-password'}" placeholder="${up?'6자 이상':''}" value="${esc(gatePw)}"></label>
+ const up=gateView==='signup';
+ const mailU=`<label class="field"><span>메일</span><input id="gMail" type="email" autocomplete="username" inputmode="email" placeholder="${up?'회사 메일 또는 평소 쓰는 개인 메일':'가입한 메일'}" value="${esc(gateMail)}"></label>${up?`<div class="ghint" id="gHint">${mailHint(gateMail)}</div>`:''}`;
+ gbody.innerHTML=`<div class="gtabs" role="tablist"><button role="tab" data-g="login" class="${up?'':'on'}" aria-selected="${!up}">로그인</button><button role="tab" data-g="signup" class="${up?'on':''}" aria-selected="${up}">처음이에요 · 가입</button></div>
+  ${gateWhy?`<p class="gsub">${esc(gateWhy)} 로그인이 필요해요. 맛집 위치·정보는 로그인 없이도 볼 수 있어요.</p>`:''}${mailU}<label class="field"><span>${up?'이 사이트에서 쓸 비밀번호 (새로 정하기)':'비밀번호'}</span><input id="gPw" type="password" autocomplete="${up?'new-password':'current-password'}" placeholder="${up?'6자 이상':''}" value="${esc(gatePw)}"></label>
   ${up?PW_WARN:''}
   <label class="gchk"><input type="checkbox" id="gAuto" ${store.autoLogin===false?'':'checked'}>자동 로그인</label>
   ${up?`<label class="gchk agree"><input type="checkbox" id="gAgree" ${gateAgree?'checked':''}><span><b>[필수]</b> 개인정보 수집·이용에 동의합니다 <button type="button" class="lnk" data-g="privacy">내용 보기</button></span></label>`:''}${msg}
-  <button class="btn pri" data-g="${up?'dosignup':'dologin'}" ${gateBusy?'disabled':''}>${up?(coW?'가입하고 인증 메일 받기':'가입하고 승인 요청하러 가기'):'로그인'}</button>
-  <div class="glinks"><button data-g="${up?'login':'signup'}">${up?'이미 가입했어요':'처음이에요 (가입)'}</button>${up?'':'<button data-g="reset">비밀번호를 잊었어요</button>'}</div>
-  ${linkFor()?`<button class="btn" style="margin-top:10px" data-g="${up?'linkup':'link'}">비밀번호 없이 메일 링크로 ${up?'가입':'로그인'}</button>`:linkOn()&&!up?`<div class="glinks" style="margin-top:4px"><button data-g="linkreg">회사 관리자가 미리 등록해 줬어요</button><span></span></div>`:''}
-  ${up?`<p class="gsub" style="margin-top:12px">${coW?'인증 메일이 늦거나 안 오면 [방법 바꾸기]에서 개인 메일 가입을 골라도 돼요.':'가입하고 메일 인증을 마치면 다음 화면에서 회사와 팀을 알려 관리자 승인을 요청해요. 초대 코드가 있으면 그 화면에서 넣어요.'}</p>`:''}`;
+  <button class="btn pri" data-g="${up?'dosignup':'dologin'}" ${gateBusy?'disabled':''}>${up?'가입하기':'로그인'}</button>
+  <div class="glinks"><button data-g="close">둘러보기</button>${up?'<span></span>':'<button data-g="reset">비밀번호를 잊었어요</button>'}</div>
+  ${linkFor()?`<button class="btn" style="margin-top:10px" data-g="${up?'linkup':'link'}">비밀번호 없이 메일 링크로 ${up?'가입':'로그인'}</button>`:''}`;
 }
 /* 가입·비밀번호 재설정 안내: 회사 메일은 본인 확인용, 비밀번호는 이 사이트 전용 (회사 메일 비밀번호를 넣는 사고 막기) */
 const PW_WARN='<p class="gwarn"><b>회사 메일 비밀번호는 넣지 마세요.</b> 이 사이트에서만 쓸 새 비밀번호를 정해 주세요.</p>';
 const coAsksNm=()=>!!(cloud&&cloud.co&&coInfo(cloud.co).askNm);
+/* 2026-12-19 첫 입장 정리: 앱이 메일 주소를 보고 길을 정함 */
+let gatePwSkip=false;
+/* 메일 도메인이 등록된 회사 (없으면 null) */
+function coOfDom(d){if(!d)return null;for(const c of companies.values())if((c.domains||[]).includes(d))return c;return null}
+/* 로그인 뒤 다음 단계로 넘어가도 되는 계정: 인증 메일을 마쳤거나, 개인 메일(관리자 승인·동료 초대로 들어감), 회사 메일인데 관리자 승인을 고른 경우 */
+function preOk(u){return !!(u.emailVerified||cloud.tester===u.uid||cloud.lkOk===u.uid||!isCompanyMail(u.email)||store.joinAny===u.uid)}
+/* 가입 화면에서 동의했으면 마지막 화면에서 다시 묻지 않음 */
+function preAgreed(){const u=cloud&&cloud.auth&&cloud.auth.currentUser;return !!(gateAgree||(u&&u.email&&store.agreeMail&&store.agreeMail===u.email.toLowerCase()))}
+/* 가입 화면: 적은 메일을 보고 어떻게 들어가는지 미리 알려 줌 */
+function mailHint(m){
+ m=String(m||'').trim().toLowerCase();const d=mailDom(m);if(!d||!/\.[a-z]{2,}$/.test(d))return '';
+ if(isDisposable(m))return '<span class="bad">일회용 메일로는 가입할 수 없어요</span>';
+ if(invInfo)return `<b>${esc(coInfo(invInfo.co).name)}</b> 지도로 초대받았어요. 가입하면 바로 들어가요.`;
+ if(isCompanyMail(m)){const c=coOfDom(d);return c?`<b>${esc(c.name)}</b> 회사 메일이에요. 인증 메일의 링크를 누르면 바로 들어가요.`:'아직 지도가 없는 회사 메일이에요. 인증한 뒤 우리 회사 지도를 만들거나, 다른 회사 관리자 승인으로 들어가요.'}
+ return '개인 메일이에요. 가입한 뒤 회사 관리자 승인이나 동료 초대 링크로 들어가요.';
+}
 let gateLinkUp=false,gateTeam='',gateNmKeep='',gateAgree=false,gateInv='',gateCard={co:'',nm:'',team:'',img:''},invInfo=null;
 const VIA_NAME={mail:'회사 메일 인증',card:'관리자 승인',invite:'동료 초대',roster:'미리 등록',link:'초대 링크',admin:'운영자 지정'};
 /* 화면을 다시 그려도(로그인 중·오류 표시) 입력한 값이 지워지지 않게 따로 기억 */
-gate.addEventListener('input',e=>{const id=e.target.id,v=e.target.value;if(id==='gMail')gateMail=v;if(id==='gPw')gatePw=v;if(id==='gDept'||id==='gNm'){const gm=gate.querySelector('.gmsg:not(.ok)');if(gm&&gateView==='team'){gm.remove();gateMsg=''}}if(id==='gDept'||id==='gNm')gateTeam={dept:(($('#gDept')||{}).value)||'',nm:$('#gNm')?$('#gNm').value||'':gateNmKeep};if(id==='gInv')gateInv=v;if(id==='gCardNm')gateCard.nm=v;if(id==='gCardTeam')gateCard.team=v;if(id==='gNewPw')gateNewPw=v;
+gate.addEventListener('input',e=>{const id=e.target.id,v=e.target.value;if(id==='gMail'){gateMail=v;const h=$('#gHint');if(h)h.innerHTML=mailHint(v)}if(id==='gPw')gatePw=v;if(id==='gDept'||id==='gNm'){const gm=gate.querySelector('.gmsg:not(.ok)');if(gm&&gateView==='team'){gm.remove();gateMsg=''}}if(id==='gDept'||id==='gNm')gateTeam={dept:(($('#gDept')||{}).value)||'',nm:$('#gNm')?$('#gNm').value||'':gateNmKeep};if(id==='gInv')gateInv=v;if(id==='gCardNm')gateCard.nm=v;if(id==='gCardTeam')gateCard.team=v;if(id==='gNewPw')gateNewPw=v;
  if(id==='gCoName')gateCo.name=v;if(id==='gCoOrigin')gateCo.origin=v;if(id==='gCoAddr')gateCo.addr=v;
  if(id==='gSrName')siteReqF.name=v;if(id==='gSrAddr')siteReqF.addr=v;
  if(id==='gSiteQ'){siteQ=v;const L=$('#gSiteList');if(L)L.innerHTML=siteRowsHTML()}});
@@ -4090,9 +4122,7 @@ gate.addEventListener('click',async e=>{
  if(g==='linkcancel'){linkQRStop();LINK_PEND='';gateWant=false;gate.hidden=true;if(member())toast('닫았어요');return}
  if(g==='linkqr'){linkQRShow();return}
  if(g==='linkpc'){linkQRStop();if(!store.linkMail){gateMail='';return setGate('linkmail')}setGate('wait');const er=await linkSignIn(store.linkMail);if(er)setGate(er.view,er.msg);return}
- if(g==='signup'){gateIntro=false;if(invInfo||store.inv){gateWay='pers';return setGate('signup')}return setGate('way')}
- if(g==='way')return setGate('way');
- if(g==='wayco'||g==='waypers'){gateWay=g==='wayco'?'co':'pers';return setGate('signup')}
+ if(g==='signup'||g==='way'){gateIntro=false;return setGate('signup')}
  if(g==='login'||g==='reset'){gateIntro=false;return setGate(g)}
  if(g==='lkgo')return lkEnter();
  if(g==='lkcancel'){LK=null;LK_PEND=false;gateWant=false;gate.hidden=true;return}
@@ -4102,10 +4132,9 @@ gate.addEventListener('click',async e=>{
  if(g==='join'||g==='conew')return setGate(g);
  if(g==='card'){gateCard.img='';return setGate('join')}
  if(g==='cardpick'){cardFile.click();return}
- if(g==='usepersonal'){
-  /* 회사 메일 인증이 안 될 때: 인증 안 된 이 계정은 지우고 개인 메일 가입 화면으로 */
-  gateView='signup';gateWay='pers';gateIntro=false;gateMail='';gatePw='';
-  au.deleteUser(auth.currentUser).catch(()=>au.signOut(auth)).finally(()=>setGate('signup','개인 메일(gmail·naver 등)로 가입해 주세요. 인증을 마치면 명함 인증이나 동료 초대로 회사 지도에 들어가요',true));return}
+ if(g==='joinany'){
+  /* 회사 메일 인증 메일이 안 올 때: 계정은 그대로 두고 관리자 승인 요청 화면으로 (2026-12-19, 예전에는 계정을 지우고 개인 메일로 다시 가입) */
+  const u=auth.currentUser;if(!u)return;store.joinAny=u.uid;save();gateView='join';gateMsg='';return checkAccess()}
  if(g==='doinv'){
   const code=parseInvite(gateInv);if(!code)return setGate('join','초대 링크나 코드를 다시 확인해 주세요');
   gateBusy=true;renderGate();const err=await redeemInvite(code);gateBusy=false;if(err)return setGate('join',err);gateInv='';return}
@@ -4117,7 +4146,8 @@ gate.addEventListener('click',async e=>{
   if(nm&&!NM_RE.test(nm))return setGate('join','이름은 한글 2~6자나 영문으로 적어 주세요');
   if(coInfo(co).askNm&&!nm)return setGate('join','이 회사는 이름도 받아요. 이름을 적어 주세요');
   gateBusy=true;renderGate();
-  try{await cloud.fs.setDoc(cloud.fs.doc(cloud.db,'cardReqs',cloud.uid),{co,img:gateCard.img||'',nm,team,email:auth.currentUser.email,ts:Date.now(),st:'wait'});
+  try{await cloud.fs.setDoc(cloud.fs.doc(cloud.db,'cardReqs',cloud.uid),{co,img:gateCard.img||'',nm,team,email:auth.currentUser.email,ts:Date.now(),st:'wait',vf:auth.currentUser.emailVerified===true});
+   store.cardNm={uid:cloud.uid,dept:team,nm};save();
    gateBusy=false;gateTeam={dept:team,nm};gateCard={co:'',nm:'',team:'',img:''};return setGate('join','승인 요청을 보냈어요. 관리자가 확인하면 바로 들어가요',true)}
   catch(err){console.error(err);gateBusy=false;return setGate('join','보내지 못했어요. 잠시 후 다시 시도해 주세요')}}
  if(g==='copick'){
@@ -4136,13 +4166,13 @@ gate.addEventListener('click',async e=>{
  if(g==='doteam'){const n=readName('g',gateNmKeep);gateTeam={dept:n.dept,nm:n.nm};if(n.err)return setGate('team',n.err);
   if(coAsksNm()&&!n.nm)return setGate('team','이 회사는 이름도 받아요. 이름을 적어 주세요');
   if(gateNewPw&&gateNewPw.length<6)return setGate('team','비밀번호는 6자 이상으로 정해 주세요');
-  const agreed=agreeOk(cloud.profile);if(!agreed&&!gateAgree)return setGate('team','개인정보 수집·이용에 동의해 주세요');
+  if(cloud.via==='link'&&!gateNewPw&&!gatePwSkip){gatePwSkip=true;return setGate('team','비밀번호를 안 정하면 로그아웃하거나 다른 기기에서는 이 계정으로 다시 들어올 수 없어요. 그래도 건너뛰려면 [시작하기]를 한 번 더 눌러 주세요')}
+  const agreed=agreeOk(cloud.profile);if(!agreed&&!gateAgree&&!preAgreed())return setGate('team','개인정보 수집·이용에 동의해 주세요');
   gateBusy=true;renderGate();try{if(gateNewPw&&cloud.via==='link'){await au.updatePassword(auth.currentUser,gateNewPw);gateNewPw=''}await saveProfile({team:dispName(n.dept,n.nm),dept:n.dept,nm:n.nm,...(agreed?{}:{agree:Date.now()}),...(gateSite?{site:gateSite}:{})});gateBusy=false;gateTeam='';gateSite=null;siteMode='';syncHQ();return checkAccess()}catch(err){console.error(err);gateBusy=false;return setGate('team','저장하지 못했어요. 잠시 후 다시 시도해 주세요')}}
  if(g==='dolink')return linkSend(gateView==='linksent'?(store.linkMail||''):mail);
  if(g==='dolinkin'){if(!mailDom(mail))return setGate('linkmail','메일 주소를 다시 확인해 주세요');gateBusy=true;renderGate();const er=await linkSignIn(mail);gateBusy=false;if(er)setGate(er.view,er.msg);return}
  if(/dologin|dosignup|doreset/.test(g)&&!mailDom(mail))return setGate(gateView,'메일 주소를 다시 확인해 주세요');
  if(/dosignup/.test(g)&&isDisposable(mail))return setGate(gateView,'일회용 메일로는 가입할 수 없어요. 회사 메일이나 평소 쓰는 개인 메일로 가입해 주세요');
- if(g==='dosignup'&&gateWay==='co'&&!isCompanyMail(mail))return setGate(gateView,'회사 메일을 적어 주세요. 개인 메일(gmail·네이버 등)은 [방법 바꾸기]에서 개인 메일 가입을 골라 주세요');
  if(g==='dosignup'&&!gateAgree)return setGate(gateView,'개인정보 수집·이용에 동의해 주세요');
  gateBusy=true;renderGate();
  try{
@@ -4153,7 +4183,9 @@ gate.addEventListener('click',async e=>{
    /* 예전에 익명으로 쓴 글이 있으면 같은 계정 번호를 이어받아 계속 고칠 수 있게 연결 */
    if(cur&&cur.isAnonymous)cred=await au.linkWithCredential(cur,au.EmailAuthProvider.credential(mail,pw));
    else cred=await au.createUserWithEmailAndPassword(auth,mail,pw);
-   await au.sendEmailVerification(cred.user);verNext=Date.now()+60000;gateBusy=false;gatePw='';if(cpOpen)closeCoPick();showMailCo();return checkAccess()}
+   /* 인증 메일은 회사 메일만 (회사 메일 도메인으로 회사에 들어가는 데 필요). 개인 메일은 관리자 승인·동료 초대로 들어감 */
+   if(isCompanyMail(mail)){await au.sendEmailVerification(cred.user);verNext=Date.now()+60000}
+   store.agreeMail=mail;save();gateBusy=false;gatePw='';if(cpOpen)closeCoPick();showMailCo();return checkAccess()}
   if(g==='doreset'){await au.sendPasswordResetEmail(auth,mail);gateBusy=false;return setGate('login','재설정 메일을 보냈어요. 메일에서 새 비밀번호를 정한 뒤 로그인해 주세요. 회사 메일 비밀번호와 다르게 정해 주세요',true)}
   if(g==='resend'){if(Date.now()<verNext){gateBusy=false;return setGate('verify','조금만 기다렸다가 다시 눌러 주세요')}await au.sendEmailVerification(auth.currentUser);verNext=Date.now()+60000;gateBusy=false;return setGate('verify','인증 메일을 다시 보냈어요. 스팸함도 확인해 주세요',true)}
   if(g==='checkverify'){
@@ -4209,7 +4241,7 @@ const kstDay=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const LINK_TEST=(()=>{try{return localStorage.getItem('lm-linktest')==='1'}catch(e){return false}})();
 function linkOn(){return (linkAvail||LINK_TEST)&&store.linkOff!==kstDay()}
 /* 메일 링크 로그인은 회사 관리자가 미리 등록한 사람(?reg=1 주소로 옴)과 동료 초대로 온 사람만. 일반 가입·로그인은 비밀번호 */
-function linkFor(){return linkOn()&&!!(store.inv||(store.reg&&Date.now()-store.reg<30*86400000))}
+function linkFor(){return linkOn()&&!!(store.reg&&Date.now()-store.reg<30*86400000)}
 /* 켜져 있는지 메일을 보내지 않고 확인:
  ① 승인된 도메인 목록에 이 사이트가 있는지 (Firebase 로그인 라이브러리가 쓰는 공개 설정)
  ② 승인되지 않은 주소(.invalid)로 링크를 요청해 봄: 꺼져 있으면 OPERATION_NOT_ALLOWED, 켜져 있으면 주소 오류. 어느 쪽이든 메일은 나가지 않음 */
@@ -4305,6 +4337,7 @@ async function registerCompany(name,origin,addr,ll){
  가입할 때(이름 정하기 전)와 설정 > 근무지에서 씀. 후보는 내 회사(메일 도메인·계열사) 근무지뿐이라 다른 회사는 고를 수도, 검색할 수도 없음.
  맨 위 추천: 위치 권한을 주면 지금 위치에서 가장 가까운 근무지, 아니면 동료가 가장 많은 근무지.
  목록에 없으면 근무지 추가 요청(siteReqs/{내 계정}) → 회사 관리자·운영자가 관리자 화면 [근무지]에서 승인하면 sites 문서가 생기고 내 근무지로 바뀜 */
+let siteReady='';const siteOne=()=>!!(cloud&&cloud.co&&siteReady===cloud.co&&siteList(cloud.co).length<=1&&!(cloud.siteReq&&cloud.siteReq.st==='wait'));
 let gateSite=null,siteMode='',siteGeo={st:'',pos:null},siteCnt=null,siteQ='',siteSel='',siteReqF={name:'',addr:'',ll:null,here:false},siteLoadedCo='';
 const siteDone=()=>gateSite!==null||!!(cloud&&cloud.profile&&(cloud.profile.team||cloud.profile.site));
 function siteStart(force){
@@ -4315,7 +4348,8 @@ function siteStart(force){
 function loadSiteData(co){
  const {db,fs}=cloud,again=()=>{if(!gate.hidden&&/^site/.test(gateView))renderGate()};
  fs.getDocs(fs.query(fs.collection(db,'sites'),fs.where('co','==',co))).then(s=>{
-  s.docs.forEach(d=>{const x=d.data();if(x&&typeof x.lat==='number'&&typeof x.lng==='number')sites.set(d.id,{id:d.id,co:x.co,name:x.name||'근무지',addr:x.addr||'',lat:x.lat,lng:x.lng,hc:x.hc|0,nocaf:x.nocaf===true})});again()}).catch(e=>console.warn('sites',e&&e.code));
+  s.docs.forEach(d=>{const x=d.data();if(x&&typeof x.lat==='number'&&typeof x.lng==='number')sites.set(d.id,{id:d.id,co:x.co,name:x.name||'근무지',addr:x.addr||'',lat:x.lat,lng:x.lng,hc:x.hc|0,nocaf:x.nocaf===true})});siteReady=co;
+  if(siteMode==='join'&&!gate.hidden&&gateView==='site'&&siteOne())return checkAccess();again()}).catch(e=>console.warn('sites',e&&e.code));
  /* 근무지마다 가입한 동료 수 (위치 권한이 없을 때 추천 순서) */
  fs.getDocs(fs.query(fs.collection(db,'users'),fs.where('co','==',co))).then(s=>{const m={};
   s.docs.forEach(d=>{if(cloud.uid&&d.id===cloud.uid)return;const x=d.data()||{},k=x.site&&x.site!==co&&sites.has(x.site)?x.site:co;m[k]=(m[k]||0)+1});siteCnt=m;again()}).catch(e=>{console.warn('site users',e&&e.code);siteCnt={};again()});
@@ -4453,7 +4487,7 @@ function joinOn(){
  joinOff();if(!cloud||!cloud.uid)return;const {db,fs}=cloud,uid=cloud.uid;cloud.req=undefined;
  cloud.unjoin=[
   fs.onSnapshot(fs.doc(db,'members',uid),d=>{if(cloud.uid!==uid||!d.exists()||cloud.co)return;const x=d.data();
-   cloud.co=x.co;cloud.via=x.via||'';joinOff();reqWatch();if(x.via==='card'){toast('명함 인증이 승인됐어요');gateWant=true}checkAccess()},e=>console.warn('members',e&&e.code)),
+   cloud.co=x.co;cloud.via=x.via||'';joinOff();reqWatch();if(x.via==='card'){toast('관리자 승인이 끝났어요');gateWant=true}checkAccess()},e=>console.warn('members',e&&e.code)),
   fs.onSnapshot(fs.doc(db,'cardReqs',uid),d=>{if(cloud.uid!==uid)return;cloud.req=d.exists()?d.data():null;if(!gate.hidden&&gateView==='join')renderGate()},e=>{console.warn('cardReqs',e&&e.code);cloud.req=null})];
  if(store.inv)redeemInvite(store.inv).then(err=>{if(err){if(!gate.hidden)setGate('join',err);else toast(err)}});
 }
@@ -4476,7 +4510,7 @@ let lastMember=null,agreeAsked=false;
 function checkAccess(msg,ok){
  const u=cloud.auth.currentUser;
  /* 메일 인증까지 마친 계정 (회사 메일이면 도메인으로, 개인 메일이면 명함 인증·동료 초대로 회사가 정해짐) */
- const good=!!(u&&!u.isAnonymous&&mailDom(u.email)&&(u.emailVerified||cloud.tester===u.uid||cloud.lkOk===u.uid)&&!isDisposable(u.email));
+ const good=!!(u&&!u.isAnonymous&&mailDom(u.email)&&preOk(u)&&!isDisposable(u.email));
  cloud.uid=good?u.uid:null;testerMode();
  if(good){
   /* 계정이 바로 다른 계정으로 바뀐 경우(운영자 ↔ 시험 계정)도 내 정보를 새로 불러옴 */
@@ -4505,9 +4539,12 @@ function checkAccess(msg,ok){
  if(good){
   if(cloud.co===undefined||cloud.profile===undefined)return setGate('wait');  /* 내 회사·정보 불러오는 중 */
   /* 아직 회사가 없음: 회사 메일이면 바로 '우리 회사 등록', 개인 메일이면 초대·명함 인증 고르기 */
-  if(cloud.co===null)return /^(join|card|conew)$/.test(gateView)?renderGate():setGate(isCompanyMail(u&&u.email)?'conew':'join');
+  if(cloud.co===null)return /^(join|card|conew)$/.test(gateView)?renderGate():setGate(isCompanyMail(u&&u.email)&&u.emailVerified&&!coOfDom(mailDom(u.email))?'conew':'join');
   /* 처음 가입: 이름 정하기 전에 근무지 고르기 (메일 도메인 회사 안에서만) */
-  if(!isTesterMe()&&(!siteDone()||(siteMode==='join'&&/^site/.test(gateView)))){siteMode='join';siteStart();return /^site/.test(gateView)?renderGate():setGate('site')}
+  if(!isTesterMe()&&(!siteDone()||(siteMode==='join'&&/^site/.test(gateView)))){siteMode='join';siteStart();
+   /* 근무지가 한 곳뿐이면 고를 게 없으니 건너뜀 (2026-12-19) */
+   if(!siteDone()&&siteOne()){gateSite=siteList(cloud.co)[0].id;siteMode=''}
+   else return /^site/.test(gateView)?renderGate():setGate('site')}
   return gateView==='team'?renderGate():setGate('team');                       /* 이름 정하기 + 개인정보 동의 */
  }
  if(LINK_PEND)return renderGate();           /* 메일 링크로 로그인하는 중 (또는 메일 다시 묻는 중) */
@@ -4699,7 +4736,7 @@ async function startProfile(){
  let co=null,via='';
  try{
   const m=await fs.getDoc(fs.doc(db,'members',uid));if(m.exists()){co=m.data().co;via=m.data().via||''}
-  if(!co&&isCompanyMail(u.email)){const d=await fs.getDoc(fs.doc(db,'domains',mailDom(u.email)));if(d.exists()){co=d.data().co;via='mail'}}
+  if(!co&&isCompanyMail(u.email)&&(u.emailVerified||cloud.tester===uid||cloud.lkOk===uid)){const d=await fs.getDoc(fs.doc(db,'domains',mailDom(u.email)));if(d.exists()){co=d.data().co;via='mail'}}
  }catch(e){console.error(e)}
  /* 3) 회사 관리자가 미리 등록한 메일(roster)이면 이름·팀을 채워 주고, 아직 회사가 없으면 그 회사로 바로 들어감 */
  let ros=null;
@@ -6418,11 +6455,10 @@ function openCoPick(back){
  el.innerHTML=`${cpBack?`<button class="xb cpxt" data-cpclose="1" aria-label="닫기">${IC_X}</button>`:''}<div class="cpw"><div class="gi-badge">${LOGO_SVG}</div><span class="cpe">${IC.pin}회사 사람끼리 만드는 맛집 지도</span>
  <h1>우리 회사 사람들이<br><em>진짜 가는 맛집</em></h1>
  <p class="cpl">같은 회사 동료들이 직접 가 보고 남긴 후기로 채우는 점심 지도예요. 우리 회사를 고르면 회사 근처 맛집과 이동 시간을 보여 드려요.</p>
- <div class="cptop"><span>회사 메일이 있으면 고르지 않아도 돼요. 로그인하면 <b>우리 회사 지도</b>로 바로 들어가요.</span><button data-cplogin="login">로그인</button></div>
+ <div class="cptop"><span>이미 가입했거나 회사 메일이 있으면 고르지 않아도 돼요. 로그인하면 <b>우리 회사 지도</b>로 바로 들어가요.</span><button data-cplogin="login">로그인·가입</button></div>
  <div class="cps"><input id="cpQ" type="search" placeholder="회사 이름·지역 검색" value="${esc(cpQ)}" autocomplete="off"><button data-cpnear="1" class="${cpNear?'on':''}">${IC.pin}가까운 순</button></div>
  <div class="cpmsg" id="cpMsg"></div><div class="cplist" id="cpList"></div>
- <div class="cpf"><b>처음이세요?</b>회사 메일로 가입하면 고를 필요 없이 우리 회사 지도로 바로 들어가요. 후기는 '우리 회사만'으로 동료끼리 나누거나 '전체 공개'로 다른 회사 사람들과 함께 볼 수 있어요. 아직 우리 회사 지도가 없으면 가입하면서 바로 만들 수 있어요.
- <div class="btns"><button data-cplogin="login">회사 메일로 로그인</button><button class="sub" data-cplogin="signup">회사 메일로 가입하기</button></div></div>
+ <div class="cpf"><b>처음이세요?</b>위의 [로그인·가입]에서 회사 메일이나 개인 메일로 가입할 수 있어요. 회사 메일은 인증하면 바로, 개인 메일은 회사 관리자 승인이나 동료 초대 링크로 들어가요. 아직 우리 회사 지도가 없으면 회사 메일로 가입하면서 만들 수 있어요.</div>
  ${cpBack?'<button class="cpx" data-cpclose="1">닫기</button>':''}</div>`;
  paintCoPick();loadCoCounts();
 }
@@ -6455,7 +6491,7 @@ $('#coPick').addEventListener('click',e=>{
   navigator.geolocation.getCurrentPosition(p=>{cpNear={lat:p.coords.latitude,lng:p.coords.longitude};cpMsg='내 위치에서 가까운 회사부터 보여 드려요 (위치는 저장하지 않아요)';nb.classList.add('on');paintCoPick()},
    ()=>{cpMsg='위치를 알 수 없어요. 회사 이름으로 찾아 주세요';paintCoPick()},{enableHighAccuracy:false,timeout:8000,maximumAge:600000});return}
  const lg=t.closest('[data-cplogin]');
- if(lg){closeCoPick();if(lg.dataset.cplogin==='signup'){askLogin(null,'회사 등록은',true);gateIntro=false;setGate('signup')}else askLogin(null,'');return}
+ if(lg){closeCoPick();if(lg.dataset.cplogin==='signup'){askLogin(null,'',true);gateIntro=false;setGate('signup')}else askLogin(null,'');return}
 });
 /* 보는 회사 바꾸기: 지도·목록·출발지를 그 회사 것으로 */
 function setCompany(id,pin){
@@ -6627,16 +6663,16 @@ PAGES.admin={title:()=>admView()?esc(coInfo().name)+' 관리자':'관리자',
   const hidR=coReviews.filter(r=>r.hid),hidP=cloudPlaces.filter(p=>p.hid);
   const sup=admSup();
   if(admView()&&t==='all')t=pg.tab=admDefTab();
-  const tabs=(sup?superBar():'')+`<div class="ftabs adm">${sup?`<button data-tab="all" class="${t==='all'?'on':''}">전체</button>`:''}<button data-tab="req" class="${t==='req'?'on':''}">가입 요청 ${sup?cardReqs.length:cardReqs.filter(r=>r.co===CO).length}</button><button data-tab="rpt" class="${t==='rpt'?'on':''}">신고 ${grp.size}</button><button data-tab="users" class="${t==='users'?'on':''}">가입자 ${coUsers.length}</button><button data-tab="roster" class="${t==='roster'?'on':''}">멤버 등록${rosterList?' '+rosterList.length:''}</button><button data-tab="hid" class="${t==='hid'?'on':''}">숨긴 글 ${hidR.length+hidP.length}</button><button data-tab="site" class="${t==='site'?'on':''}">근무지${siteReqList.filter(r=>r.co===CO).length?' 요청 '+siteReqList.filter(r=>r.co===CO).length:''}</button><button data-tab="co" class="${t==='co'?'on':''}">회사</button>${sup?`<button data-tab="bug" class="${t==='bug'?'on':''}">오류 신고${bugNewN()?' '+bugNewN():''}</button>`:''}</div>`;
+  const tabs=(sup?superBar():'')+`<div class="ftabs adm">${sup?`<button data-tab="all" class="${t==='all'?'on':''}">전체</button>`:''}<button data-tab="req" class="${t==='req'?'on':''}">승인 요청 ${sup?cardReqs.length:cardReqs.filter(r=>r.co===CO).length}</button><button data-tab="rpt" class="${t==='rpt'?'on':''}">신고 ${grp.size}</button><button data-tab="users" class="${t==='users'?'on':''}">가입자 ${coUsers.length}</button><button data-tab="roster" class="${t==='roster'?'on':''}">멤버 명단${rosterList?' '+rosterList.length:''}</button><button data-tab="hid" class="${t==='hid'?'on':''}">숨긴 글 ${hidR.length+hidP.length}</button><button data-tab="site" class="${t==='site'?'on':''}">근무지${siteReqList.filter(r=>r.co===CO).length?' 요청 '+siteReqList.filter(r=>r.co===CO).length:''}</button><button data-tab="co" class="${t==='co'?'on':''}">회사</button>${sup?`<button data-tab="bug" class="${t==='bug'?'on':''}">오류 신고${bugNewN()?' '+bugNewN():''}</button>`:''}</div>`;
   const nm={place:'가게',review:'후기',photo:'사진',comment:'댓글',user:'사용자'};
   if(t==='all'&&sup)return tabs+superAllHTML();
   if(t==='bug'&&sup)return tabs+bugAdminHTML();
   if(t==='req'){
    const l=sup?cardReqs.slice():cardReqs.filter(r=>r.co===CO);
    const coOpts=cur=>[...companies.values()].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(c=>`<option value="${esc(c.id)}" ${c.id===cur?'selected':''}>${esc(c.name)}${c.hidden?' (숨김)':''}</option>`).join('');
-   const head=`<div class="pintro">개인 메일로 가입한 사람이 회사 관리자의 승인을 기다려요. 메일·팀·이름(명함 사진이 있으면 그것도)을 보고 우리 회사 사람이 맞으면 승인해 주세요. 모르는 사람이면 거절하거나 그대로 두세요. 승인하거나 거절하면 명함 사진은 바로 지워져요.</div>`;
-   if(!l.length)return tabs+head+'<div class="pempty"><b>기다리는 가입 요청이 없어요</b></div>';
-   return tabs+head+`<div class="alist">${l.map(r=>`<div class="arow"><div><b>${esc(r.team||'')}${r.nm?(r.team?' · ':'')+esc(r.nm):''}</b><small>${esc(r.email||'')} · ${esc(fmtWhen(r.ts||0))} 요청 · 요청한 회사 <b>${esc(coInfo(r.co).name)}</b></small>${r.img?`<img class="cardimg" src="${esc(r.img)}" data-cardimg="${esc(r.uid)}" alt="명함 사진">`:''}</div>
+   const head=`<div class="pintro">개인 메일로 가입했거나 회사 메일 인증이 안 된 사람이 회사 관리자의 승인을 기다려요. 메일·팀·이름(명함 사진이 있으면 그것도)을 보고 우리 회사 사람이 맞으면 승인해 주세요. 모르는 사람이면 거절하거나 그대로 두세요. 승인하거나 거절하면 명함 사진은 바로 지워져요.</div>`;
+   if(!l.length)return tabs+head+'<div class="pempty"><b>기다리는 승인 요청이 없어요</b></div>';
+   return tabs+head+`<div class="alist">${l.map(r=>`<div class="arow"><div><b>${esc(r.team||'')}${r.nm?(r.team?' · ':'')+esc(r.nm):''}</b><small>${esc(r.email||'')} · ${esc(fmtWhen(r.ts||0))} 요청 · 요청한 회사 <b>${esc(coInfo(r.co).name)}</b></small>${r.vf===false?'<small class="nmbad">메일 인증 전이에요. 이 메일의 주인인지 확인되지 않았으니, 메신저·전화로 본인이 맞는지 꼭 확인하고 승인해 주세요.</small>':''}${r.img?`<img class="cardimg" src="${esc(r.img)}" data-cardimg="${esc(r.uid)}" alt="명함 사진">`:''}</div>
     ${sup?`<label class="capco"><span>승인하면 들어갈 회사</span><select data-capco="${esc(r.uid)}">${coOpts(r.co)}</select></label>`:''}
     <div class="abtns"><button data-capp="${esc(r.uid)}">승인</button><select data-crwhy="${esc(r.uid)}"><option>명함이 잘 안 보여요</option><option>이 회사 명함이 아니에요</option><option>이름이 명함과 달라요</option><option>기타</option></select><button class="red" data-crej="${esc(r.uid)}">거절</button></div></div>`).join('')}</div>`;
   }
@@ -6855,9 +6891,9 @@ function rosterHTML(){
  const tpl='data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF메일,팀,이름\nhong@company.com,품질팀,홍길동\nkim@company.com,생산팀,\n');
  const joined=new Set([...((adminEmails&&adminEmails.values())||[]),...allAdm.priv.values()].filter(v=>v&&v.co===CO&&v.email).map(v=>String(v.email).toLowerCase()));
  const askN=!!coInfo(CO).askNm;
- let h=`<div class="pintro">엑셀(xlsx)이나 CSV 파일로 멤버를 한꺼번에 등록해요. 첫 줄에 <b>메일, 팀, 이름</b> 제목을 넣어 주세요. <b>이름 칸은 비워도 돼요</b>(지금 이 회사는 ${askN?'가입할 때 이름도 받는 설정이에요':'팀만 받는 설정이에요'}. 회사 탭에서 바꿀 수 있어요). 한 번에 ${ROSTER_MAX}명까지. <a href="${tpl}" download="멤버등록_양식.csv">양식 내려받기</a><br><small>등록한 뒤 사람마다 <b>초대 링크·QR</b>을 만들 수 있어요. 받은 사람이 링크를 열거나 QR을 찍으면 로그인 없이 바로 들어와요. 링크는 한 번만 쓸 수 있고 기본 7일 뒤 만료돼요.</small></div>
+ let h=`<div class="pintro">엑셀(xlsx)이나 CSV 파일로 멤버를 한꺼번에 등록해요. 첫 줄에 <b>메일, 팀, 이름</b> 제목을 넣어 주세요. <b>이름 칸은 비워도 돼요</b>(지금 이 회사는 ${askN?'가입할 때 이름도 받는 설정이에요':'팀만 받는 설정이에요'}. 회사 탭에서 바꿀 수 있어요). 한 번에 ${ROSTER_MAX}명까지. <a href="${tpl}" download="멤버등록_양식.csv">양식 내려받기</a><br><small>등록한 뒤 사람마다 <b>바로 입장 링크·QR</b>을 만들 수 있어요. 명단에 있는 메일로 직접 가입해도 인증 후 바로 이 회사로 들어와요. 받은 사람이 링크를 열거나 QR을 찍으면 로그인 없이 바로 들어와요. 링크는 한 번만 쓸 수 있고 기본 7일 뒤 만료돼요.</small></div>
  <button class="btn" style="width:100%" data-rfile="1" ${rosterBusy||lkBusy?'disabled':''}>엑셀·CSV 파일 고르기</button>
- ${linkOn()?`<div class="field" style="margin-top:14px"><span>(예전 방식) 메일 링크 로그인 주소</span><div class="jrow"><input readonly value="${esc(rosterLink())}"><button class="btn" data-rlink="1">복사</button></div><small class="gsub">이 주소로 들어와 메일을 적으면 비밀번호 없이 메일 링크로 들어와요. 메일이 안 가는 사람에겐 아래 초대 링크가 더 확실해요.</small></div>`:''}`;
+`;
  if(rosterPrev){const {ok,bad,name}=rosterPrev;
   h+=`<div class="field" style="margin-top:16px"><span>${esc(name)} · 등록할 사람 ${ok.length}명${bad.length?` · 건너뛸 줄 ${bad.length}개`:''}</span>
   <div class="alist">${ok.slice(0,30).map(r=>`<div class="arow"><div><b>${esc(r.team||'(팀 없음)')}${r.nm?' · '+esc(r.nm):''}</b><small>${esc(r.em)}</small></div></div>`).join('')}${ok.length>30?`<div class="arow"><div><small>…그리고 ${ok.length-30}명 더</small></div></div>`:''}
@@ -6870,8 +6906,8 @@ function rosterHTML(){
  h+=`<div class="lkbar"><button class="btn" style="flex:1" data-lkall="1" ${lkBusy||!noLk.length||!coMembers?'disabled':''}>${lkBusy?esc(lkBusy):`링크 없는 ${noLk.length}명 모두 링크 만들기`}</button><button class="btn" data-lkcsv="1" ${pend.length&&rkMap?'':'disabled'}>링크 목록 CSV</button></div>
  <small class="gsub">링크는 새 계정을 만드는 방식이라 한 시간에 100명까지 만들 수 있어요. 이미 그 메일로 가입한 사람은 링크 없이 그 메일로 로그인해요.</small>`;
  return h+`<div class="alist">${st.map(({r,s})=>{
-  const chip=s.k==='in'?'<span class="lkst ok">링크로 입장함</span>':s.k==='wait'?`<span class="lkst wait">링크 기다림 · ${s.left}일 남음</span>`:s.k==='late'?'<span class="lkst late">링크 기간 지남</span>':joined.has(r.em)?'<span class="lkst ok">가입함</span>':'';
-  const btn=s.k==='none'&&!joined.has(r.em)?`<button data-lkmk="${esc(r.em)}" ${lkBusy?'disabled':''}>초대 링크 만들기</button>`
+  const chip=s.k==='in'?'<span class="lkst ok">바로 입장함</span>':s.k==='wait'?`<span class="lkst wait">링크 기다림 · ${s.left}일 남음</span>`:s.k==='late'?'<span class="lkst late">링크 기간 지남</span>':joined.has(r.em)?'<span class="lkst ok">가입함</span>':'';
+  const btn=s.k==='none'&&!joined.has(r.em)?`<button data-lkmk="${esc(r.em)}" ${lkBusy?'disabled':''}>바로 입장 링크 만들기</button>`
    :s.k==='wait'?`<button data-lkcp="${esc(r.em)}">링크 복사</button><button data-lkqr="${esc(r.em)}">QR</button>`
    :s.k==='late'?`<button data-lkext="${esc(r.em)}">7일 더 쓰게 하기</button>`:'';
   return `<div class="arow"><div><b>${esc(r.team||'(팀 없음)')}${r.nm?' · '+esc(r.nm):''}${chip}</b><small>${esc(r.em)} · ${esc(fmtWhen(r.ts||0))} 등록</small></div><div class="abtns">${btn}<button class="red" data-rdel="${esc(r.em)}">${delArm==='r'+r.em?'한 번 더 누르면 삭제':'삭제'}</button></div></div>`}).join('')}</div></div>`;
@@ -7433,6 +7469,12 @@ function bugAdminClick(e){
    새 기능을 올릴 때마다 맨 위에 항목을 추가하세요 (d: 날짜, 쉬운 말로 화면 중심으로). 개발 용어는 쓰지 않아요.
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
+ {d:'2026-12-19',t:'가입이 쉬워졌어요',i:[
+  '로그인과 가입이 한 화면이에요. 메일만 적으면 어떻게 들어가는지 바로 알려 줘요.',
+  '회사 메일 인증 메일이 안 와도, 지금 계정 그대로 회사 관리자 승인을 받아 들어올 수 있어요.',
+  '개인 메일로 가입하면 인증 메일 없이 바로 관리자 승인 요청이나 동료 초대 링크로 들어와요.',
+  '승인 요청 때 적은 팀·이름은 마지막 화면에 미리 채워져 있어요.',
+  '로그인 없이 후기 쓰기를 누르면 [로그인] 버튼이 함께 떠요.']},
  {d:'2026-12-19',t:'가입과 알림이 달라졌어요',i:[
   '회사 관리자가 회사 메일, 명단 초대 중에서 가입 방식을 고를 수 있어요.',
   '명단에 미리 등록된 동료는 초대 링크를 열거나 QR을 찍으면 로그인 없이 바로 들어와요.',

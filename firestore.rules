@@ -135,10 +135,26 @@ service cloud.firestore {
     function dom() {
       return request.auth.token.email.lower().split('@')[1];
     }
-    // 메일 인증을 마친 계정인지
-    function verified() {
+    // 메일 주인이 확인된 계정인지 (인증 메일 완료·점검 계정·관리자 바로 입장 링크)
+    // 메일 주인이어야 하는 일(메일 도메인으로 회사 들어가기·회사 등록·명단 이름 받기)은 이것만 씀
+    function mailOk() {
       return request.auth != null && request.auth.token.email is string
         && (request.auth.token.email_verified == true || qaPass() || linkPass());
+    }
+    // 메일로 로그인한 계정 (인증 전 포함). 승인 요청·동료 초대 받기에 씀 (2026-12-19)
+    function acct() {
+      return request.auth != null && request.auth.token.email is string;
+    }
+    // 회사 관리자가 승인했거나(card) 동료 초대로 들어온(invite) 계정: 사람이 확인했으니 인증 메일 없이도 회사 사람 (2026-12-19)
+    function memPass() {
+      return exists(/databases/$(database)/documents/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.via in ['card', 'invite'];
+    }
+    // 회사 사람으로 쓸 수 있는 계정인지
+    // (함수 호출 깊이 제한 때문에 mailOk()를 부르지 않고 풀어서 씀)
+    function verified() {
+      return request.auth != null && request.auth.token.email is string
+        && (request.auth.token.email_verified == true || qaPass() || linkPass() || memPass());
     }
     // 회사 관리자가 명단(roster)으로 만들어 준 계정(초대 링크·QR, 2026-12-18): 인증 메일 없이 들어옴.
     // members/{내 계정} 문서가 via 'link'이고, 그 문서의 메일(em)이 지금 로그인한 메일과 같고,
@@ -199,7 +215,7 @@ service cloud.firestore {
     // 본인이 이름을 정할 때: 회사 관리자가 미리 등록한 메일(roster)이면 그 이름·팀으로 고정, 아니면 형식 검사
     function selfNameOk(d) {
       return d.nm is string && teamNameOk(d)
-        && ((exists(rosterRef()) && get(rosterRef()).data.co == d.co)
+        && ((mailOk() && exists(rosterRef()) && get(rosterRef()).data.co == d.co)
           ? ((d.nm == '' || d.nm == get(rosterRef()).data.nm
               || (get(rosterRef()).data.nm == '' && nmOk(d.nm)))
             && (get(rosterRef()).data.get('team', '') == '' ? deptOk(d.dept) : d.dept == get(rosterRef()).data.team))
@@ -335,7 +351,7 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.ts is int
         && request.resource.data.hidden == true;
-      allow create: if verified() && !publicMail(dom())
+      allow create: if mailOk() && !publicMail(dom())
         && !exists(/databases/$(database)/documents/domains/$(dom()))
         && !isMem()
         && co.matches('^[a-z0-9-]{2,30}$')
@@ -376,7 +392,7 @@ service cloud.firestore {
 
     match /domains/{d} {
       allow read: if true;
-      allow create: if verified() && d == dom() && !publicMail(d)
+      allow create: if mailOk() && d == dom() && !publicMail(d)
         && request.resource.data.keys().hasOnly(['co'])
         && getAfter(/databases/$(database)/documents/companies/$(request.resource.data.co)).data.uid == request.auth.uid
         && !exists(/databases/$(database)/documents/companies/$(request.resource.data.co));
@@ -418,7 +434,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/companies/$(request.resource.data.co))
         && ((request.resource.data.keys().hasOnly(['co', 'via', 'by', 'code', 'ts']) && (
           // 1) 동료 초대: 본인이, 아직 회사가 없을 때, 살아 있는 초대 코드로. 초대 사용 횟수를 같이 1 늘려야 함
-          (verified() && request.auth.uid == uid && !hasDom()
+          (acct() && request.auth.uid == uid && !hasDom()
             && request.resource.data.via == 'invite'
             && str(request.resource.data.code, 12, 32)
             && get(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.co == request.resource.data.co
@@ -438,7 +454,7 @@ service cloud.firestore {
           // 4) 운영자: 누구든 원하는 회사로 소속 정하기
           || adminMember()
           // 3) 미리 등록된 멤버: 회사 관리자가 올린 명단(roster)에 내 인증된 메일이 있으면 본인이 바로 들어감
-          || (verified() && request.auth.uid == uid && !hasDom()
+          || (mailOk() && request.auth.uid == uid && !hasDom()
             && request.resource.data.via == 'roster'
             && !('code' in request.resource.data)
             && get(/databases/$(database)/documents/roster/$(request.auth.token.email.lower())).data.co == request.resource.data.co
@@ -489,7 +505,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/companies/$(d.co));
     }
     match /roster/{em} {
-      allow get: if (verified() && em == request.auth.token.email.lower()) || mod(resource.data.co);
+      allow get: if (mailOk() && em == request.auth.token.email.lower()) || mod(resource.data.co);
       allow list: if mod(resource.data.co);
       allow create: if mod(request.resource.data.co) && rosterOk(request.resource.data, em);
       // 초대 링크로 만든 계정 번호(uid)는 한 번 적으면 못 바꿈
@@ -513,9 +529,11 @@ service cloud.firestore {
     }
     // cardReqs/{uid}: 명함 인증 요청 (명함 사진 img는 승인·거절하면 바로 지워짐). 본인과 그 회사 관리자만 봄
     function cardOk(d, uid) {
-      return d.keys().hasOnly(['co', 'img', 'nm', 'team', 'email', 'ts', 'st'])
+      return d.keys().hasOnly(['co', 'img', 'nm', 'team', 'email', 'ts', 'st', 'vf'])
         && d.keys().hasAll(['co', 'img', 'nm', 'email', 'ts', 'st'])
-        && verified() && request.auth.uid == uid && !signedIn()
+        // 인증 메일 전이어도 요청 가능(2026-12-19). 인증 여부(vf)는 관리자 화면에 보이도록 실제 값과 같아야 함
+        && acct() && request.auth.uid == uid && !signedIn()
+        && (request.auth.token.email_verified == true ? d.get('vf', true) == true : d.get('vf', true) == false)
         && exists(/databases/$(database)/documents/companies/$(d.co))
         // 명함 사진은 선택(2026-12-18): 없으면 관리자가 메일·이름·팀을 보고 승인
         && (d.img == '' || jpeg(d.img, 400000))

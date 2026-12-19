@@ -96,7 +96,7 @@ await T('removed member loses access ✗',updateDoc(doc(LATE,'users/u_late'),{bi
 const P1=ctx('u_p1','p1@gmail.com',true),P2=ctx('u_p2','p2@gmail.com',true),PV=ctx('u_pv','pv@gmail.com',false);
 await T('request without photo',setDoc(doc(P1,'cardReqs/u_p1'),{co:'aumovio',img:'',nm:'',team:'품질팀',email:'p1@gmail.com',ts:1,st:'wait'}),true);
 await T('request without name and team ✗',setDoc(doc(P2,'cardReqs/u_p2'),{co:'aumovio',img:'',nm:'',team:'',email:'p2@gmail.com',ts:1,st:'wait'}),false);
-await T('request by unverified ✗',setDoc(doc(PV,'cardReqs/u_pv'),{co:'aumovio',img:'',nm:'',team:'품질',email:'pv@gmail.com',ts:1,st:'wait'}),false);
+await T('request by unverified (2026-12-19: allowed, vf false)',setDoc(doc(PV,'cardReqs/u_pv'),{co:'aumovio',img:'',nm:'',team:'품질',email:'pv@gmail.com',ts:1,st:'wait',vf:false}),true);
 await T('request bad photo ✗',setDoc(doc(P2,'cardReqs/u_p2'),{co:'aumovio',img:'abc',nm:'',team:'품질',email:'p2@gmail.com',ts:1,st:'wait'}),false);
 {const b=writeBatch(ADM);b.set(doc(ADM,'members','u_p1'),{co:'aumovio',via:'card',by:'adm_a',ts:1});b.delete(doc(ADM,'cardReqs','u_p1'));await T('admin approves request',b.commit(),true)}
 // 시험 회사
