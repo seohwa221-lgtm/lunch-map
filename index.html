@@ -737,7 +737,10 @@ textarea,.field input{border:1px solid var(--line)}
 .nv svg{width:26px;height:26px}
 .nv.on{color:var(--pk)}.nv.on svg{stroke-width:2.6}
 .nv.on.nv-feed svg path,.nv.on.nv-notifs svg path{fill:currentColor}
+.nv.on.nv-meet svg circle{fill:currentColor}
 .nv em{position:absolute;top:5px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--like);color:#fff;font:700 11px/18px Pretendard,sans-serif;font-style:normal;border:2px solid #fff}
+/* 같이 먹어요 칸 숫자: 안 읽은 알림(빨강)과 구분되게 앱 주황 */
+.nv em.mt{background:var(--accent)}
 .nv-plus b{width:46px;height:32px;border-radius:11px;display:grid;place-items:center;color:#fff;background:var(--brandG);box-shadow:-3px 0 0 #ffc23a,3px 0 0 var(--red)}
 .nv-plus span{color:#8b98a5}
 /* 아래 탭 6칸: 좁은 휴대폰(360px 미만)은 + 버튼을 조금 줄여 옆 칸과 붙지 않게 */
@@ -1044,50 +1047,7 @@ body.picking.pg-on::after{display:none}
 @media(min-width:700px){.stgrid{grid-template-columns:repeat(4,1fr)}}
 .sgrp{margin:12px 12px 0;background:#fff;border-radius:16px;overflow:hidden}
 .srow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 16px;border-bottom:1px solid var(--pl);font-size:15px;text-align:left}
-/* 1:1 메시지 */
-.tdot{display:inline-block;min-width:18px;height:18px;padding:0 5px;margin-left:3px;border-radius:9px;background:var(--like);color:#fff;font:700 11px/18px Pretendard,sans-serif;font-style:normal;vertical-align:1px}
-.dmin{display:flex;flex-direction:column;padding:4px 0}
-.dmrow{display:flex;align-items:center;gap:12px;padding:10px 16px;text-align:left;width:100%}
-.dmrow:hover{background:#f7f9f9}
-.dmrow>div{flex:1;min-width:0}
-.dmrow b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dmrow p{font-size:14px;color:var(--pg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-.dmrow.un b,.dmrow.un p{color:var(--pk);font-weight:800}
-.dmr{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
-.dmr small{font-size:12px;color:var(--pg)}
-.dmr em{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--like);color:#fff;font:700 11.5px/20px Pretendard,sans-serif;font-style:normal;text-align:center}
-.dmtag{font-style:normal;font-size:11px;font-weight:700;color:#e0245e;background:#fde8ee;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}
-.dmhd{display:flex;align-items:center;gap:8px;max-width:100%;font:inherit;color:inherit}
-.dmhd span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dmhd .avi{flex:none}
-.dmlist{display:flex;flex-direction:column;padding:8px 12px 14px;min-height:100%;justify-content:flex-end}
-.dmintro{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:26px 20px 18px}
-.dmintro b{font-size:17px;margin-top:6px}.dmintro span{font-size:13px;color:var(--pg)}
-.dmintro p{font-size:12.5px;color:var(--pg);margin:8px 0 6px;max-width:300px;line-height:1.5}
-.pgbody>.dmintro{min-height:100%;justify-content:center}
-.dmold{align-self:center;margin:6px 0 10px;height:34px;padding:0 16px;border-radius:17px;box-shadow:inset 0 0 0 1px #cfd9de;font-size:13px;font-weight:700;color:var(--pg)}
-.dmday{display:flex;justify-content:center;margin:14px 0 8px}
-.dmday span{font-size:12px;color:var(--pg);background:#f2f3f5;border-radius:11px;padding:3px 10px}
-.dmm{display:flex;align-items:flex-end;gap:8px;margin-top:2px}
-.dmm.st{margin-top:8px}
-.dmm.me{flex-direction:row-reverse}
-.dmb{max-width:min(72%,520px);padding:9px 13px;border-radius:18px;font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;text-align:left;cursor:pointer;-webkit-user-select:text;user-select:text}
-.dmm.you .dmb{background:#f0f2f4;color:var(--pk)}
-.dmm.me .dmb{background:var(--pk);color:#fff}
-.dmm.me:not(.en) .dmb{border-bottom-right-radius:6px}.dmm.me:not(.st) .dmb{border-top-right-radius:6px}
-.dmm.you:not(.en) .dmb{border-bottom-left-radius:6px}.dmm.you:not(.st) .dmb{border-top-left-radius:6px}
-.dmav{flex:none;width:28px;height:28px;display:block}
-.dmm small{flex:none;font-size:11px;color:#8b98a5;padding-bottom:2px;white-space:nowrap}
-.dmform{display:flex;align-items:flex-end;gap:8px}
-.dmform textarea{flex:1;min-height:42px;max-height:120px;border:1px solid #e1e5e8;border-radius:21px;padding:10px 16px;font-size:16px;line-height:1.35;outline:0;background:#f7f8f9;resize:none;font-family:inherit}
-.dmform textarea:focus{border-color:#b9c2c9;background:#fff}
-.dmform button{flex:none;height:42px;padding:0 6px;font-weight:800;color:var(--blue)}.dmform button:disabled{opacity:.4}
-.dmblk{display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:13px;color:var(--pg);padding:2px 4px}
-.smq{padding:14px 18px;font-size:14px;line-height:1.5;color:var(--pg);border-bottom:1px solid var(--pl);white-space:pre-wrap;word-break:break-word;max-height:140px;overflow:auto}
-.rptbox .smq{border:0;border-radius:12px;background:#f4f5f7;margin-top:8px;padding:10px 12px;max-height:110px}
-.dmchk{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;font-weight:600;cursor:pointer}
-.dmchk input{width:20px;height:20px;margin-top:1px;flex:none;accent-color:#e5484d}
-.dmchk small{display:block;font-weight:400;font-size:12px;color:var(--pg);margin-top:2px;line-height:1.4}
+/* 신고에 붙은 메시지 인용 (관리자 신고 탭, 예전 1:1 메시지 신고) */
 .dmq{margin-top:6px;padding:8px 10px;border-left:3px solid #e5484d;background:#fff5f5;border-radius:0 8px 8px 0;font-size:13.5px;white-space:pre-wrap;word-break:break-word}
 .dmq small{display:block;font-size:11.5px;color:var(--pg);margin-top:3px}
 .nset{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 24px);margin:10px 12px 2px;padding:11px 14px;border-radius:14px;background:#f4f5f7;font-size:14px;font-weight:600;color:var(--ink)}.nset i{font-style:normal;color:#a0a9b1;font-size:19px}
@@ -3094,7 +3054,7 @@ function ksHTML(){
   `<button class="manual" data-act="manualadd">찾는 가게가 없나요? 지도에서 위치를 찍어 직접 등록</button>`;
 }
 /* ---------- 사람 검색 (2026-12-18) ----------
- 상단 검색창에 이름이나 팀을 쓰면 같은 회사 동료 프로필을 '사람' 구역에 보여 줌. 누르면 프로필(거기서 [메시지]).
+ 상단 검색창에 이름이나 팀을 쓰면 같은 회사 동료 프로필을 '사람' 구역에 보여 줌. 누르면 프로필.
  이미 실시간으로 받고 있는 이 회사 프로필 목록(coUsers)에서만 찾으므로 Firestore 읽기가 더 들지 않음.
  다른 회사 사람은 이 목록에 없고, 규칙도 프로필 목록 조회는 같은 회사(운영자는 전체)만 허용. 메일 같은 가입 정보는 쓰지 않음.
  '김서'·'품질'·'ㄱㅅㅎ'(초성)처럼 찾을 수 있고, 띄어쓰기·'·'는 무시 */
@@ -3448,7 +3408,6 @@ function paintRpt(){
  if(!rptSel){rptBox.hidden=true;rptBox.innerHTML='';return}
  const name={place:'가게 정보',review:'후기',photo:'사진',comment:'댓글',user:'사용자'}[rptSel.t];
  rptBox.hidden=false;
- if(rptSel.dm){rptBox.innerHTML=dmRptHTML();return}
  rptBox.innerHTML=`<div><button class="xb rx" data-rb="cancel" aria-label="닫기">${IC_X}</button><h4>${name} 신고</h4><p>${RPT_HIDE}명 이상 신고하면 ${rptSel.t==='place'?'가게에 \'정보가 맞지 않을 수 있어요\' 안내가 붙어요':'자동으로 가려져요'}. 누가 신고했는지는 보이지 않아요.</p>
  <div class="why">${RPT_WHY.map(w=>`<button data-why="${w}" class="${rptWhy===w?'on':''}">${w}</button>`).join('')}</div>
  <div class="rbtns"><button data-rb="cancel">취소</button><button class="go" data-rb="send">신고하기</button></div></div>`;
@@ -3459,13 +3418,11 @@ rptBox.addEventListener('click',e=>{
  const b=e.target.closest('[data-rb]');if(!b)return;
  if(b.dataset.rb==='cancel'){rptSel=null;return paintRpt()}
  if(!rptWhy)return toast('신고 이유를 골라 주세요');
- if(rptSel.dm)return sendDmRpt(b);
  const {t,id}=rptSel,{db,fs}=cloud;b.disabled=true;
  fs.setDoc(fs.doc(db,'reports',t+'_'+id+'_'+cloud.uid),{t,id,uid:cloud.uid,why:rptWhy,ts:Date.now(),co:rptSel.co||CO})
   .then(()=>{myRpt.add(rptKey(t,id));rptSel=null;paintRpt();toast('신고했어요. 알려 주셔서 고마워요');pageRefresh('rpt')})
   .catch(err=>{console.error(err);b.disabled=false;const pd=err&&err.code==='permission-denied';if(pd){rptSel=null;paintRpt()}toast(pd?'신고 기능을 준비하고 있어요. 잠시 후 다시 시도해 주세요':'신고하지 못했어요')});
 });
-rptBox.addEventListener('change',e=>{const c=e.target.closest('[data-dmrc]');if(c&&rptSel&&rptSel.dm)rptSel.dm[c.dataset.dmrc]=c.checked});
 function rptRefresh(){
  if(pho.all){phoFilter();paintPhotos()}
  if(view==='detail'&&selected){const y=body.scrollTop,ta=$('#rvText'),tv=ta?ta.value:'';renderDetail();const t2=$('#rvText');if(t2&&tv)t2.value=tv;body.scrollTop=y}
@@ -5526,9 +5483,8 @@ async function withdraw(){
 ===================================================================== */
 const IC_HEART='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-8-4.9-8-11.1A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 8 2.8c0 6.2-8 11.1-8 11.1z"/></svg>';
 const IC_CMT='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.5L3.5 20.5l1.4-4.5A8.4 8.4 0 1 1 20.5 11.6z"/></svg>';
-/* 공유: 네모에 위 화살표 (종이비행기는 메시지 버튼에 씀) */
+/* 공유: 네모에 위 화살표 */
 const IC_SHARE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14.5V3.5M7.8 7.6 12 3.4l4.2 4.2"/><path d="M8.5 10.5H6.5a1.5 1.5 0 0 0-1.5 1.5v7a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-2"/></svg>';
-const IC_SEND='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21.5 3.5 10.6 13.4M21.5 3.5l-6.7 17-4.2-7.1-7.1-4.2z"/></svg>';
 const IC_LOCK='<svg class="il" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
 const IC_ME='<svg class="il" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.8 4.2-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg>';
 const IC_GLOBE='<svg class="il" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.6 5.7 3.6 9s-1.1 6.3-3.6 9c-2.5-2.7-3.6-5.7-3.6-9S9.5 5.7 12 3z"/></svg>';
@@ -5542,7 +5498,8 @@ const NAV_IC={
  feed:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7V20a.5.5 0 0 1-.5.5h-5v-6H9v6H4a.5.5 0 0 1-.5-.5z"/></svg>',
  plus:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
  notifs:IC_HEART.replace('width="22" height="22"','width="26" height="26"'),
- dms:IC_SEND.replace('width="22" height="22"','width="26" height="26"')
+ /* 같이 먹어요: 두 사람 (IC_MEET과 같은 모양, 다른 탭 아이콘처럼 선 굵기 2) */
+ meet:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 19.5c.8-3.3 3.1-5.2 6-5.2s5.2 1.9 6 5.2M15.2 14.6c.6-.2 1.2-.3 1.8-.3 2.3 0 4 1.5 4.6 4.2"/></svg>'
 };
 
 /* ---------- 사람(프로필) ---------- */
@@ -5588,13 +5545,10 @@ function socialOn(){
   fs.onSnapshot(fs.query(fs.collection(db,'follows'),fs.where('a','==',uid)),s=>{following=new Set(s.docs.map(d=>d.data().b));const c=profCount.get(uid);if(c&&!s.metadata.hasPendingWrites)profCount.set(uid,{...c,fg:following.size});pageRefresh('follow')},e=>console.warn('follows',e&&e.code)),
   fs.onSnapshot(fs.query(fs.collection(db,'notifs'),fs.where('to','==',uid)),s=>{
    notifs=dedupeFollowNotifs(s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0)));ensureUsers(notifs.map(n=>n.from));navPaint();pageRefresh('notifs');
-  },e=>console.warn('notifs',e&&e.code)),
-  /* 1:1 메시지: 내 대화방 목록(받은 메시지함)과 내가 차단한 사람 */
-  fs.onSnapshot(fs.query(fs.collection(db,'dms'),fs.where('u','array-contains',uid)),dmRoomsSnap,e=>{console.warn('dms',e&&e.code);dmLoaded=true;pageRefresh('dms')}),
-  fs.onSnapshot(fs.query(fs.collection(db,'blocks'),fs.where('a','==',uid)),s=>{dmBlk=new Set(s.docs.map(d=>d.data().b));ensureUsers([...dmBlk]);navPaint();pageRefresh('blocks')},e=>console.warn('blocks',e&&e.code))];
+  },e=>console.warn('notifs',e&&e.code))];
  meetWatch();
 }
-function socialOff(){if(cloud&&cloud.unsoc){cloud.unsoc.forEach(f=>{try{f()}catch(e){}});cloud.unsoc=[]}following=new Set();notifs=[];dmOff();dmRooms=[];dmBlk=new Set();dmLoaded=false;reqWatch(true);if(typeof meetWatch==='function')meetWatch();navPaint()}
+function socialOff(){if(cloud&&cloud.unsoc){cloud.unsoc.forEach(f=>{try{f()}catch(e){}});cloud.unsoc=[]}following=new Set();notifs=[];reqWatch(true);if(typeof meetWatch==='function')meetWatch();navPaint()}
 /* 명함 인증 요청 (관리자만): 회사 관리자는 자기 회사, 운영자는 모든 회사 */
 let cardReqs=[],siteReqList=[],reqKey='';
 const reqCount=()=>cardReqs.length+siteReqList.length+(isSuperMe()?bugNewN():0);
@@ -5875,7 +5829,7 @@ function pageBack(){
  if(!pg)return;const st=hst();
  if(st.lmd>1||st.lmd===1&&st.fm){history.back();return}
  /* 주소로 바로 들어와 앞 화면이 없을 때: 가까운 목록 화면으로 */
- const fb={post:['feed'],profile:['feed'],dm:['dms'],likers:['post',pg.arg]}[pg.name];
+ const fb={post:['feed'],profile:['feed'],likers:['post',pg.arg]}[pg.name];
  if(fb)openPage(fb[0],fb[1]||null,true);else closePage();
 }
 /* X·아래 지도 탭: 쌓인 화면을 한꺼번에 닫고 지도로. 앱 안에서 연 화면들이면 기록도 지도 칸까지 되돌려
@@ -5889,9 +5843,9 @@ function routePage(ev){
  let st=hst();
  const m=location.hash.match(/^#\/([a-z]+)(?:\/(.+))?$/);
  if(!m){pgDepth=0;if(st.lmd==null)try{history.replaceState({...st,lmd:0},'',location.href)}catch(e){}
-  if(pg){pg=null;pageEl.hidden=true;pageEl.innerHTML='';pageEl.classList.remove('over');document.body.classList.remove('pg-on');cmtOff();dmOff();navPaint();queueDeclutter()}return}
- /* 예전 주소(알림 화면의 메시지 탭) → 메시지함 */
- if(m[1]==='notifs'&&m[2]==='dm')return openPage('dms',null,true);
+  if(pg){pg=null;pageEl.hidden=true;pageEl.innerHTML='';pageEl.classList.remove('over');document.body.classList.remove('pg-on');cmtOff();navPaint();queueDeclutter()}return}
+ /* 예전 주소(알림 화면의 메시지 탭): 메시지 기능을 없앴으므로(2026-12-19) 알림으로. 예전 메시지함·대화방 주소(#/dms, #/dm/…)는 없는 화면이라 지도로 */
+ if(m[1]==='notifs'&&m[2]==='dm')return openPage('notifs',null,true);
  let arg=null;try{arg=m[2]?decodeURIComponent(m[2]):null}catch(e){}
  const prev=pg;
  /* 기록 칸에 표시가 없으면 주소가 바뀌어 새로 연 화면(알림 누르기 등)이나 처음 들어온 화면 */
@@ -5902,7 +5856,7 @@ function routePage(ev){
  pg={name:m[1],arg,tab:sv?sv.tab:prev&&prev.name===m[1]&&prev.arg===arg?prev.tab:null,n:sv&&sv.n||15};if(sv&&sv.cof)pg.cof=sv.cof;
  if(!PAGES[pg.name]){pg=null;return closePage()}
  if(picking)endPick();
- cmtOff();if(!(prev&&prev.name==='dm'&&pg.name==='dm'&&prev.arg===pg.arg))dmOff();pageEl.hidden=false;document.body.classList.add('pg-on');
+ cmtOff();pageEl.hidden=false;document.body.classList.add('pg-on');
  {const g=document.getElementById('gate');pageEl.classList.toggle('over',(pg.name==='privacy'||pg.name==='delete')&&!!g&&!g.hidden)}
  pageEl.innerHTML='';drawPage(true);navPaint();
  if(PAGES[pg.name].on&&!(PAGES[pg.name].lock&&!canRead()))PAGES[pg.name].on();
@@ -6000,7 +5954,7 @@ pageEl.addEventListener('touchmove',e=>{if(!rub)return;const t=e.touches[0],sc=r
  const H=140,d=Math.sign(p)*H*(1-1/(Math.abs(p)*.5/H+1));rub.d=d;sc.style.transition='none';sc.style.transform=d?`translateY(${d}px)`:''},{passive:true});
 pageEl.addEventListener('touchend',()=>{if(!rub)return;const {sc,d}=rub;rub=null;if(!d)return;sc.style.transition='transform .5s cubic-bezier(.25,1.6,.45,1)';sc.style.transform='';setTimeout(()=>{sc.style.transition=''},520)});
 pageEl.addEventListener('touchcancel',()=>{if(rub){rub.sc.style.transform='';rub=null}});
-/* 아래 탭: 다른 칸으로 옮기면 새 아이콘이 톡 튀고, 알림·메시지 숫자가 늘면 숫자가 튐 */
+/* 아래 탭: 다른 칸으로 옮기면 새 아이콘이 톡 튀고, 알림·같이 먹어요 숫자가 늘면 숫자가 튐 */
 let navMem=null;
 new MutationObserver(()=>{const on=navEl.querySelector('.nv.on'),k=on&&on.dataset.nav,bd={};navEl.querySelectorAll('.nv').forEach(b=>{const em=b.querySelector('em');bd[b.dataset.nav]=em?parseInt(em.textContent)||99:0});
  if(navMem){if(on&&k!==navMem.k)on.classList.add('jump');navEl.querySelectorAll('.nv').forEach(b=>{if(bd[b.dataset.nav]>(navMem.bd[b.dataset.nav]||0)){const em=b.querySelector('em');if(em)em.classList.add('bump')}})}
@@ -6036,7 +5990,6 @@ pageEl.addEventListener('click',e=>{
  if(t.closest('[data-pg="back"]')){pageBack();return}
  if(t.closest('[data-login]')){askLogin(null,'');return}
  const P=pg&&PAGES[pg.name];if(P&&P.click&&P.click(e)===true)return;
- const dg=t.closest('[data-dmgo]');if(dg){if(!member())return askLogin(null,'메시지는');return openPage('dm',dg.dataset.dmgo)}
  const u=t.closest('[data-user]');if(u&&!t.closest('[data-follow]')){if(u.dataset.user)openPage('profile',u.dataset.user);return}
  const lk=t.closest('[data-rlike]');if(lk)return likeReview(lk.dataset.rlike,lk);
  const lr=t.closest('[data-likers]');if(lr)return openLikers(lr.dataset.likers);
@@ -6088,15 +6041,17 @@ function openCarView(c){
 
 /* ---------- 아래 탭 (휴대폰) / 오른쪽 위 탭 (컴퓨터) ---------- */
 function navPaint(){
- if(!navEl)return;const cur=pg?pg.name:'map',m=member(),un=notifs.filter(n=>!n.read&&n.k!=='dm').length,du=dmUnread(),me=cloud&&cloud.uid;
+ if(!navEl)return;const cur=pg?pg.name:'map',m=member(),un=notifs.filter(n=>!n.read&&n.k!=='dm').length,me=cloud&&cloud.uid;
+ /* 같이 먹어요: 오늘 참여할 수 있는 모임 수 (주황 숫자). 알림 칸 자리에 둠, 메시지 칸은 없앰(2026-12-19 서화님 요청) */
+ let mn=0;try{if(!GM&&m&&inCo())mn=meetsLive().length}catch(_){}
  const bd=n=>n?`<em>${n>99?'99+':n}</em>`:'';
  const it=(k,ic,lab,on,extra='')=>`<button class="nv ${on?'on':''} nv-${k}" data-nav="${k}" aria-label="${lab}">${ic}${extra}<span>${lab}</span></button>`;
  navEl.innerHTML=it('map',NAV_IC.map,'지도',cur==='map')+it('feed',NAV_IC.feed,'피드',cur==='feed')+
   `<button class="nv nv-plus" data-nav="compose" aria-label="후기 쓰기"><b>${NAV_IC.plus}</b><span>후기</span></button>`+
+  it('meet',NAV_IC.meet,'같이 먹어요',cur==='meet'||cur==='meethist',mn?`<em class="mt">${mn>9?'9+':mn}</em>`:'')+
   it('notifs',NAV_IC.notifs,'알림',cur==='notifs',bd(un))+
-  it('dms',NAV_IC.dms,'메시지',cur==='dms'||cur==='dm',bd(du))+
   `<button class="nv nv-me ${cur==='profile'&&pg.arg===me||cur==='settings'?'on':''}" data-nav="me" aria-label="${m?'내 프로필':'로그인'}">${m&&reqCount()?`<em>${reqCount()}</em>`:''}${m?avHTML(me,28):'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'}<span>${m?'프로필':'로그인'}</span></button>`;
- meBtn.hidden=true;appBadge(m?un+du:0);
+ meBtn.hidden=true;appBadge(m?un:0);
  /* 검색창 안내: 로그인한 회사 사람은 동료(이름·팀)도 찾을 수 있음 */
  const qi=$('#q'),ph=isDesk()?(canRead()?'식당·동료 이름·팀 검색':'식당 검색 · 새 맛집 등록'):(canRead()?'식당 목록 · 동료·팀 검색':'식당 목록 · 검색 · 등록');if(qi&&qi.placeholder!==ph)qi.placeholder=ph;
 }
@@ -6107,7 +6062,7 @@ navEl.addEventListener('click',e=>{
  if(k==='feed'){if(!canRead())return askLogin(()=>openPage('feed'),'피드는');return openPage('feed')}
  if(k==='compose')return openCompose({});
  if(k==='notifs'){if(!member())return askLogin(()=>openPage('notifs'),'알림은');return openPage('notifs')}
- if(k==='dms'){if(!member())return askLogin(()=>openPage('dms'),'메시지는');return openPage('dms')}
+ if(k==='meet'){if(pg&&pg.name==='meet')return;return openMeet()}
  if(k==='me'){if(!member())return askLogin(null,'');return openPage('profile',cloud.uid)}
 });
 
@@ -6509,7 +6464,7 @@ PAGES.profile={title:()=>{const u=users.get(pg.arg);return u?esc(u.team):'프로
   <button class="pco" data-cosel="${esc(u.co)}">${esc(c.name)} · 회사 인증</button>
   ${u.bio?`<p class="pbio">${esc(u.bio)}</p>`:uid===me?'<p class="pbio none">소개를 적어 보세요</p>':''}
   <div class="pbtns">${uid===me?`<button class="pill ghost" data-page="editprofile">프로필 편집</button>`
-   :`<button class="pill ${following.has(uid)?'ghost':''}" data-follow="${esc(uid)}">${following.has(uid)?'팔로잉':'팔로우'}</button>${member()&&u.co===cloud.co&&!isTesterMe()?`<button class="pill ghost" data-dmgo="${esc(uid)}">메시지</button>`:''}<button class="pill ghost" data-pshare="1">공유</button>`}</div>
+   :`<button class="pill ${following.has(uid)?'ghost':''}" data-follow="${esc(uid)}">${following.has(uid)?'팔로잉':'팔로우'}</button><button class="pill ghost" data-pshare="1">공유</button>`}</div>
   ${uid===me&&member()&&cloud.co===u.co?`<button class="mtrow pmh" data-page="meethist">${IC_MEET}<span><b>지난 점심 모임</b> 내가 모으거나 참여한 모임</span><i>›</i></button>`:''}
   ${isCoAdmin(u.co)&&uid!==me?`<div class="padm">관리자에게만 보이는 정보 · 이 사람의 가게 ${places.filter(p=>p.uid===uid).length} · 후기 ${posts?posts.length:'-'} · 사진 ${ph}</div>`:''}
   </section>
@@ -6590,7 +6545,7 @@ PAGES.notifs={title:'알림',
  },
  render(){
   if(!member())return '<div class="pempty"><b>로그인하면 알림을 받아요</b><span>내 후기에 좋아요·댓글이 달리거나 누가 팔로우하면 알려 드려요</span></div>';
-  /* 메시지 알림은 여기 나오지 않고, 아래 탭 [메시지] 버튼 숫자로만 보임 */
+  /* 예전 메시지 알림(k='dm')은 메시지 기능을 없앤 뒤(2026-12-19)로 보이지 않음 */
   return this.list(notifs.filter(n=>n.k!=='dm'));
  },
  list(notifs){
@@ -6611,7 +6566,7 @@ PAGES.notiset={title:'알림 설정',
   const np=myNp(),sw=(k,lab,sub)=>`<div class="srow"><span class="sl">${lab}${sub?`<small>${sub}</small>`:''}</span><button class="sw ${np[k]===false?'':'on'}" data-nact="${k}" aria-label="${lab}"></button></div>`;
   return `<div class="set">
   <h4 class="sgh">이런 알림 받기</h4>
-  <div class="sgrp">${sw('like','좋아요','내 후기·댓글을 누가 좋아할 때')}${sw('comment','댓글','내 후기에 댓글이 달릴 때')}${sw('follow','팔로우','누가 나를 팔로우할 때')}${sw('meet','같이 먹어요','내 모집에 누가 참여하거나, 참여한 모임이 취소될 때')}${sw('dm','메시지','동료가 나에게 메시지를 보낼 때')}</div>
+  <div class="sgrp">${sw('like','좋아요','내 후기·댓글을 누가 좋아할 때')}${sw('comment','댓글','내 후기에 댓글이 달릴 때')}${sw('follow','팔로우','누가 나를 팔로우할 때')}${sw('meet','같이 먹어요','내 모집에 누가 참여하거나, 참여한 모임이 취소될 때')}</div>
   <div class="shint" style="border:0;padding:10px 24px">끈 종류는 알림 탭에 나오지 않아요.</div></div>`;
  },
  click(e){
@@ -6748,7 +6703,7 @@ const meetsLive=()=>meetsHere().filter(m=>{const st=meetState(m);return st==='op
 let meetSig='';
 function meetPaint(){
  const sig=meetsLive().map(m=>m.id+Object.keys(m.ms).length+meetState(m)).join(',')+'|'+meets.length;
- if(sig!==meetSig){meetSig=sig;paintMtFab();paintMtBan();try{marks.forEach(x=>paintLabel(x.p));declutter()}catch(_){}if(view==='list')renderListSoft();else if(view==='detail'&&selected){const y=body.scrollTop;renderDetail();body.scrollTop=y}}
+ if(sig!==meetSig){meetSig=sig;paintMtFab();paintMtBan();try{navPaint()}catch(_){}try{marks.forEach(x=>paintLabel(x.p));declutter()}catch(_){}if(view==='list')renderListSoft();else if(view==='detail'&&selected){const y=body.scrollTop;renderDetail();body.scrollTop=y}}
  pageRefresh('meets');
 }
 /* 날짜가 바뀌거나 모임 시각이 지나면 다시 그림 */
@@ -7046,235 +7001,6 @@ async function meetCancel(id){
  }catch(e){console.error(e);toast('취소하지 못했어요. 잠시 후 다시 시도해 주세요')}
  finally{meetBusy.delete(id);pageRefresh('meets')}
 }
-/* ---------- 1:1 메시지 (같은 회사 사람끼리) ----------
- dms/{작은uid_큰uid}: 대화방 (두 사람, 마지막 메시지 미리보기, 안 읽은 수 n[uid])
- dms/{대화방}/m/{번호}: 메시지 (보낸 사람, 글 1~1000자, 서버 시각). 두 사람만 읽을 수 있음 — 회사 관리자·운영자도 못 봄
- blocks/{나_상대}: 차단. 어느 쪽이든 차단했으면 서로 못 보냄
- dmRpts/{신고한사람_메시지번호}: 신고할 때 '이 메시지 보여 주기'를 고른 그 메시지 한 개 (관리자가 봄)
- 사용량 아끼기: 받은 메시지함(내 대화방 목록)만 늘 듣고, 메시지는 연 대화방의 최근 30개만 실시간, 이전 것은 눌러서 30개씩 */
-let dmRooms=[],dmBlk=new Set(),dmLoaded=false,dmS=null;
-const DM_MAX=1000,DM_PAGE=30;
-const tsMs=v=>v&&typeof v.toMillis==='function'?v.toMillis():typeof v==='number'?v:0;
-const dmId=(a,b)=>a<b?a+'_'+b:b+'_'+a;
-const dmPeer=r=>r.u[0]===cloud.uid?r.u[1]:r.u[0];
-function dmRoomOf(d){const x=d.data({serverTimestamps:'estimate'});return{id:d.id,u:Array.isArray(x.u)?x.u:[],co:x.co||'',ts:tsMs(x.ts),lt:typeof x.lt==='string'?x.lt:'',lf:x.lf||'',lm:x.lm||'',pend:d.metadata.hasPendingWrites,n:x.n&&typeof x.n==='object'?x.n:{}}}
-const dmMyN=r=>cloud&&cloud.uid?(r.n[cloud.uid]|0):0;
-/* 안 읽은 메시지가 있는 대화방 수 (차단한 사람 것은 빼고) */
-function dmUnread(){if(!cloud||!cloud.uid)return 0;return dmRooms.filter(r=>dmMyN(r)>0&&!dmBlk.has(dmPeer(r))).length}
-function dmRoomsSnap(s){
- dmRooms=s.docs.map(dmRoomOf).filter(r=>r.u.length===2).sort((a,b)=>b.ts-a.ts);dmLoaded=true;
- ensureUsers(dmRooms.map(dmPeer));navPaint();
- if(dmS)dmSync();
- if(pg&&pg.name==='dm')dmPaint();else pageRefresh('dms');
-}
-/* 대화방을 메시지 보내기 전에 열 수 있게: 방이 생기면 메시지 듣기 시작 */
-function dmSync(force){
- if(!dmS||!cloud||!cloud.uid)return;const room=dmRooms.find(r=>r.id===dmS.cid);
- if(room&&(force||!room.pend)&&!dmS.unsub&&(dmS.errN|0)<3){const {db,fs}=cloud;
-  dmS.unsub=fs.onSnapshot(fs.query(fs.collection(db,'dms',dmS.cid,'m'),fs.orderBy('ts','desc'),fs.limit(DM_PAGE)),s=>{
-   if(!dmS)return;const first=!dmS.live;dmS.live=true;
-   s.docs.forEach(d=>{const x=d.data({serverTimestamps:'estimate'});dmS.all.set(d.id,{id:d.id,uid:x.uid,t:typeof x.t==='string'?x.t:'',ts:tsMs(x.ts),pend:d.metadata.hasPendingWrites})});
-   if(first){dmS.cur=s.docs[s.docs.length-1]||null;dmS.more=s.docs.length>=DM_PAGE}
-   dmPaint();dmRead();
-  },e=>{console.warn('dm',e&&e.code);if(dmS){dmS.errN=(dmS.errN|0)+1;dmS.unsub=null;dmS.err=dmS.errN>=3;dmPaint();if(!dmS.err)setTimeout(dmSync,1500*dmS.errN)}})}
- if(room)dmRead();
-}
-/* 연 대화방은 읽음으로 (내 안 읽은 수 0, 이 대화방 메시지 알림 지우기) */
-function dmRead(){
- if(!dmS||document.hidden||!pg||pg.name!=='dm')return;const room=dmRooms.find(r=>r.id===dmS.cid);if(!room)return;const {db,fs}=cloud,me=cloud.uid;
- if(dmMyN(room)>0&&!dmS.reading){dmS.reading=true;fs.updateDoc(fs.doc(db,'dms',room.id),{['n.'+me]:0}).catch(e=>console.warn('dmread',e&&e.code)).finally(()=>{if(dmS)dmS.reading=false})}
- notifs.filter(n=>n.k==='dm'&&n.rid===room.id).forEach(n=>fs.deleteDoc(fs.doc(db,'notifs',n.id)).catch(()=>{}));
-}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)dmRead()});
-function dmOff(){if(dmS&&dmS.unsub){try{dmS.unsub()}catch(e){}}dmS=null;dmSheet(null)}
-function dmOn(){
- const peer=pg.arg;if(!member()||!peer)return;
- if(peer===cloud.uid){toast('나에게는 메시지를 보낼 수 없어요');return openPage('dms',null,true)}
- if(dmS&&dmS.peer===peer)return;
- dmOff();dmS={peer,cid:dmId(cloud.uid,peer),all:new Map(),live:false,cur:null,more:false,stick:true,busy:false};
- ensureUsers([peer]);
- if(!users.has(peer)&&cloud){cloud.fs.getDoc(cloud.fs.doc(cloud.db,'users',peer)).then(d=>{if(!d.exists()&&dmS&&dmS.peer===peer){dmS.gone=true;drawPage(false)}}).catch(e=>{
-  /* 다른 회사 사람 정보는 읽을 수 없음(규칙) → 보낼 수 없는 상대로 안내 */
-  if(e&&e.code==='permission-denied'&&dmS&&dmS.peer===peer){dmS.other=true;drawPage(false)}})}
- dmSync();
- /* 처음 그릴 때는 dmS가 없어 '불러오는 중'이었음 → 대화방 정보가 이미 있으면 바로 다시 그림 */
- dmPaint();
-}
-async function dmOlder(){
- if(!dmS||!dmS.cur||dmS.loading)return;dmS.loading=true;dmPaint();const {db,fs}=cloud,s0=dmS;
- const sc=pageEl.querySelector('.pgbody'),h0=sc?sc.scrollHeight:0,y0=sc?sc.scrollTop:0;
- try{const s=await fs.getDocs(fs.query(fs.collection(db,'dms',s0.cid,'m'),fs.orderBy('ts','desc'),fs.startAfter(s0.cur),fs.limit(DM_PAGE)));
-  if(dmS!==s0)return;s.docs.forEach(d=>{const x=d.data();s0.all.set(d.id,{id:d.id,uid:x.uid,t:typeof x.t==='string'?x.t:'',ts:tsMs(x.ts)})});
-  s0.cur=s.docs[s.docs.length-1]||s0.cur;s0.more=s.docs.length>=DM_PAGE}
- catch(e){console.warn(e);toast('이전 메시지를 불러오지 못했어요')}
- s0.loading=false;s0.stick=false;dmPaint();
- const sc2=pageEl.querySelector('.pgbody');if(sc2)sc2.scrollTop=y0+(sc2.scrollHeight-h0);
-}
-const DOW='일월화수목금토';
-function dmDay(ms){const d=new Date(ms);return `${d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+'년 ':''}${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`}
-function dmClock(ms){const d=new Date(ms),h=d.getHours();return `${h<12?'오전':'오후'} ${h%12||12}:${String(d.getMinutes()).padStart(2,'0')}`}
-/* 상대에게 보낼 수 있나: 같은 회사 사람이고 차단하지 않았을 때 */
-function dmCan(peer){const u=users.get(peer);return !!(member()&&u&&u.co&&u.co===cloud.co&&!dmBlk.has(peer)&&!isTesterMe())}
-function dmBodyHTML(){
- if(!dmS)return SKEL();
- const peer=dmS.peer,u=users.get(peer),me=cloud.uid,room=dmRooms.find(r=>r.id===dmS.cid);
- if(dmS.gone&&!room)return '<div class="pempty"><b>사용자를 찾을 수 없어요</b><span>탈퇴했거나 없는 계정이에요</span></div>';
- if((dmS.other||u&&u.co!==cloud.co)&&!room)return '<div class="pempty"><b>다른 회사 사람에게는 메시지를 보낼 수 없어요</b><span>메시지는 같은 회사 동료끼리만 주고받아요</span></div>';
- const list=[...dmS.all.values()].sort((a,b)=>a.ts-b.ts||(a.id<b.id?-1:1));
- const intro=`<div class="dmintro">${avHTML(peer,64)}<b>${esc(nameOf(peer,''))}</b><span>${esc(u?coInfo(u.co).name:'')}</span><p>메시지는 두 사람만 볼 수 있어요. 회사 관리자도 볼 수 없어요.</p><button class="pill sm ghost" data-user="${esc(peer)}">프로필 보기</button></div>`;
- if(!room)return dmLoaded?intro:SKEL();
- if(!dmS.live)return dmS.err?'<div class="pempty"><b>메시지를 불러오지 못했어요</b><span>잠시 후 다시 열어 주세요</span></div>':SKEL();
- let html=dmS.more?`<button class="dmold" data-dmold="1" ${dmS.loading?'disabled':''}>${dmS.loading?'불러오는 중…':'이전 메시지 보기'}</button>`:intro,lastDay='';
- const lastMine=[...list].reverse().find(m=>m.uid===me);
- list.forEach((m,i)=>{
-  const day=dmDay(m.ts||Date.now());if(day!==lastDay){html+=`<div class="dmday"><span>${day}</span></div>`;lastDay=day}
-  const nx=list[i+1],pv=list[i-1],mine=m.uid===me;
-  /* 같은 사람이 3분 안에 이어 보낸 메시지는 묶고, 묶음 끝에만 시각 */
-  const endRun=!nx||nx.uid!==m.uid||nx.ts-m.ts>180000||dmDay(nx.ts)!==day;
-  const startRun=!pv||pv.uid!==m.uid||m.ts-pv.ts>180000||dmDay(pv.ts)!==day;
-  const seen=mine&&lastMine&&m.id===lastMine.id&&!m.pend&&(room.n[peer]|0)===0;
-  html+=`<div class="dmm ${mine?'me':'you'} ${startRun?'st':''} ${endRun?'en':''}">${!mine?(endRun?`<button class="dmav" data-user="${esc(peer)}" aria-label="프로필">${avHTML(peer,28)}</button>`:'<i class="dmav"></i>'):''}<button class="dmb" data-dmmsg="${esc(m.id)}">${esc(m.t)}</button>${endRun?`<small>${m.pend?'보내는 중':(seen?'읽음 · ':'')+dmClock(m.ts)}</small>`:''}</div>`;
- });
- return `<div class="dmlist">${html}</div>`;
-}
-function dmFootHTML(){
- if(!dmS||!member())return '';const peer=dmS.peer,u=users.get(peer);
- if(isTesterMe())return '<div class="cmlogin cmno">보기 전용 계정은 메시지를 보낼 수 없어요</div>';
- if(dmBlk.has(peer))return `<div class="dmblk"><span>차단한 사람이에요. 서로 메시지를 보낼 수 없어요</span><button class="pill sm ghost" data-dmunblk="1">차단 해제</button></div>`;
- if(!u&&!dmS.other)return '';
- if(dmS.other||u.co!==cloud.co)return dmRooms.some(r=>r.id===dmS.cid)?'<div class="cmlogin cmno">다른 회사 사람이라 메시지를 보낼 수 없어요</div>':'';
- return `<div class="dmform"><textarea id="dmIn" rows="1" maxlength="${DM_MAX}" placeholder="메시지 보내기" autocomplete="off"></textarea><button data-dmsend="1" ${dmS.busy?'disabled':''}>보내기</button></div>`;
-}
-/* 메시지만 다시 그림 (입력 중인 글·키보드는 그대로) */
-let dmPT=0;
-function dmPaint(){clearTimeout(dmPT);dmPT=setTimeout(dmPaintNow,40)}
-function dmPaintNow(){
- if(!pg||pg.name!=='dm')return;const sc=pageEl.querySelector('.pgbody'),h=pageEl.querySelector('.pghead h1');
- if(!sc||!h)return drawPage(false);
- const near=sc.scrollHeight-sc.scrollTop-sc.clientHeight<80;
- sc.innerHTML=dmBodyHTML();h.innerHTML=PAGES.dm.title();
- const f=pageEl.querySelector('.pgfoot'),want=dmFootHTML(),has=!!pageEl.querySelector('#dmIn');
- if(!!want!==!!f||(want.includes('dmIn')!==has)){if(f)f.remove();if(want){pageEl.insertAdjacentHTML('beforeend',`<footer class="pgfoot">${want}</footer>`);dmWire()}}
- else if(f&&!has)f.innerHTML=want;
- if(dmS&&(dmS.stick||near))sc.scrollTop=sc.scrollHeight;
- if(dmS)dmS.stick=false;
-}
-function dmWire(){
- const i=$('#dmIn');if(!i)return;
- const fit=()=>{i.style.height='auto';i.style.height=Math.min(i.scrollHeight,120)+'px'};fit();
- i.oninput=fit;
- /* PC(마우스)에서는 Enter로 보내고 Shift+Enter로 줄바꿈. 휴대폰 자판의 Enter는 줄바꿈(보내기 버튼으로 보냄) */
- i.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229&&matchMedia('(hover:hover) and (pointer:fine)').matches){e.preventDefault();dmSend()}};
- i.onfocus=()=>{const sc=pageEl.querySelector('.pgbody');if(sc&&sc.scrollHeight-sc.scrollTop-sc.clientHeight<120)setTimeout(()=>{sc.scrollTop=sc.scrollHeight},250)};
-}
-async function dmSend(){
- const i=$('#dmIn');if(!i||!dmS||dmS.busy)return;const t=i.value.trim();if(!t)return;
- if(!member())return askLogin(null,'메시지는');
- if(t.length>DM_MAX)return toast(`메시지는 ${DM_MAX}자까지 보낼 수 있어요`);
- const {db,fs}=cloud,me=cloud.uid,s0=dmS,peer=s0.peer,cid=s0.cid,rref=fs.doc(db,'dms',cid);
- const room=dmRooms.find(r=>r.id===cid),hadUnread=room&&(room.n[peer]|0)>0;
- s0.busy=true;i.value='';i.style.height='auto';s0.stick=true;
- const go=async ex=>{const mref=fs.doc(fs.collection(db,'dms',cid,'m')),b=fs.writeBatch(db),base={ts:fs.serverTimestamp(),lt:t.replace(/\s+/g,' ').slice(0,80),lf:me,lm:mref.id};
-  b.set(mref,{uid:me,t,ts:fs.serverTimestamp()});
-  if(ex)b.update(rref,{...base,['n.'+peer]:fs.increment(1),['n.'+me]:0});
-  else b.set(rref,{u:[me,peer].sort(),co:cloud.co,...base,n:{[peer]:1,[me]:0}});
-  await b.commit()};
- try{
-  try{await go(!!room)}
-  catch(e){/* 방이 막 생겼는데 목록에 아직 없을 때: 있는 방으로 다시 */
-   if(room||e.code!=='permission-denied')throw e;const d=await fs.getDoc(rref).catch(()=>null);if(!d||!d.exists())throw e;await go(true)}
-  if(!hadUnread)notify(peer,'dm',cid,'');
- }catch(e){console.error(e);if(dmS===s0){const i2=$('#dmIn');if(i2&&!i2.value)i2.value=t}
-  toast(e&&e.code==='permission-denied'?'메시지를 보낼 수 없어요. 상대가 회사를 떠났거나 메시지를 받을 수 없는 상태예요':'메시지를 보내지 못했어요. 인터넷 연결을 확인해 주세요')}
- s0.busy=false;if(dmS===s0){const b=pageEl.querySelector('[data-dmsend]');if(b)b.disabled=false;dmSync(true)}
-}
-/* 대화방 메뉴·메시지 메뉴 (아래에서 올라오는 시트) */
-let dmMenu=null;
-function dmSheet(o){dmMenu=o;let m=$('#dmsheet');if(m)m.remove();if(!o||!dmS)return;
- const peer=dmS.peer,blk=dmBlk.has(peer);
- const body=o.msg?`<div class="smq">${esc(o.msg.t.slice(0,140))}${o.msg.t.length>140?'…':''}</div><button data-dma="copy">복사</button>${o.msg.uid!==cloud.uid?'<button data-dma="rptm" class="red">이 메시지 신고</button>':''}`
-  :`<button data-dma="prof">프로필 보기</button><button data-dma="rpt">신고</button><button data-dma="blk" class="red">${blk?'차단 해제':'차단'}</button>`;
- document.body.insertAdjacentHTML('beforeend',`<div class="sheetm" id="dmsheet"><div class="smbox">${body}<button data-dma="close" class="cancel">닫기</button></div></div>`);
-}
-document.addEventListener('click',e=>{
- const m=e.target.closest('#dmsheet');if(!m)return;const b=e.target.closest('[data-dma]');
- if(!b){if(e.target.id==='dmsheet')dmSheet(null);return}
- const a=b.dataset.dma,o=dmMenu,peer=dmS&&dmS.peer;dmSheet(null);if(!peer)return;
- if(a==='copy'&&o&&o.msg)return copyText(o.msg.t).then(ok=>toast(ok?'복사했어요':'복사하지 못했어요'));
- if(a==='prof')return openPage('profile',peer);
- if(a==='rpt')return openDmRpt(peer,null);
- if(a==='rptm'&&o&&o.msg)return openDmRpt(peer,o.msg);
- if(a==='blk')return dmBlk.has(peer)?dmUnblock(peer):dmBlockAsk(peer);
-});
-function dmBlockAsk(peer){
- if(!confirm(`${nameOf(peer,'이 사람')}님을 차단할까요?\n서로 메시지를 보낼 수 없게 돼요. 상대에게는 알리지 않아요. 설정에서 언제든 풀 수 있어요.`))return;
- dmBlock(peer).then(()=>toast('차단했어요')).catch(e=>{console.error(e);toast('차단하지 못했어요')});
-}
-function dmBlock(peer){const {db,fs}=cloud,me=cloud.uid;dmBlk.add(peer);if(pg&&pg.name==='dm')dmPaint();return fs.setDoc(fs.doc(db,'blocks',me+'_'+peer),{a:me,b:peer,ts:Date.now()}).catch(e=>{dmBlk.delete(peer);pageRefresh('blocks');throw e})}
-function dmUnblock(peer){const {db,fs}=cloud,me=cloud.uid;return fs.deleteDoc(fs.doc(db,'blocks',me+'_'+peer)).then(()=>{dmBlk.delete(peer);toast('차단을 풀었어요');if(pg&&pg.name==='dm')dmPaint();else pageRefresh('blocks')}).catch(e=>{console.error(e);toast('차단을 풀지 못했어요')})}
-/* 사용자·메시지 신고: 신고 목록(reports, t='user')에 올리고, 고른 경우에만 그 메시지 한 개를 dmRpts에 */
-function openDmRpt(peer,msg){
- if(!member())return;
- if(!msg&&rptMine('user',peer))return toast('이미 신고한 사람이에요');
- rptSel={t:'user',id:peer,co:cloud.co,dm:{cid:dmId(cloud.uid,peer),msg,share:true,blk:false}};rptWhy='';paintRpt();
-}
-async function sendDmRpt(b){
- const s=rptSel,{db,fs}=cloud,me=cloud.uid,peer=s.id,d=s.dm;b.disabled=true;
- try{
-  if(!rptMine('user',peer))await fs.setDoc(fs.doc(db,'reports','user_'+peer+'_'+me),{t:'user',id:peer,uid:me,why:rptWhy,ts:Date.now(),co:cloud.co}).catch(e=>{if(e&&e.code!=='permission-denied')throw e});
-  myRpt.add(rptKey('user',peer));
-  if(d.msg&&d.share)await fs.setDoc(fs.doc(db,'dmRpts',me+'_'+d.msg.id),{uid:me,who:peer,co:cloud.co,c:d.cid,m:d.msg.id,q:d.msg.t,ts:Date.now()}).catch(e=>{if(e&&e.code!=='permission-denied')throw e});
-  if(d.blk&&!dmBlk.has(peer))await dmBlock(peer);
-  rptSel=null;paintRpt();toast(d.blk?'신고하고 차단했어요':'신고했어요. 관리자가 확인해요');pageRefresh('rpt');
- }catch(e){console.error(e);b.disabled=false;toast('신고하지 못했어요')}
-}
-function dmRptHTML(){
- const d=rptSel.dm;
- return `<div><button class="xb rx" data-rb="cancel" aria-label="닫기">${IC_X}</button><h4>${d.msg?'메시지 신고':esc(nameOf(rptSel.id,''))+'님 신고'}</h4><p>신고는 회사 관리자에게 가요. 누가 신고했는지는 상대에게 알리지 않아요.</p>
- ${d.msg?`<label class="dmchk"><input type="checkbox" data-dmrc="share" ${d.share?'checked':''}><span>이 메시지 내용을 관리자에게 보여 주기<small>대화는 두 사람만 볼 수 있어서, 이걸 고를 때만 이 메시지 한 개가 관리자에게 보여요</small></span></label><div class="smq">${esc(d.msg.t.slice(0,200))}${d.msg.t.length>200?'…':''}</div>`:''}
- <div class="why">${['괴롭힘·욕설','부적절한 내용','광고·스팸','기타'].map(w=>`<button data-why="${w}" class="${rptWhy===w?'on':''}">${w}</button>`).join('')}</div>
- ${dmBlk.has(rptSel.id)?'':`<label class="dmchk"><input type="checkbox" data-dmrc="blk" ${d.blk?'checked':''}><span>이 사람 차단하기<small>서로 메시지를 보낼 수 없게 돼요</small></span></label>`}
- <div class="rbtns"><button data-rb="cancel">취소</button><button class="go" data-rb="send">신고하기</button></div></div>`;
-}
-PAGES.dm={lock:'메시지',lockWhat:'메시지',
- title:()=>{const p=dmS?dmS.peer:pg.arg;return `<button class="dmhd" data-user="${esc(p)}">${avHTML(p,30)}<span>${esc(nameOf(p,'메시지'))}</span></button>`},
- acts:()=>member()&&pg.arg!==cloud.uid?`<button class="pgic" data-dmmenu="1" aria-label="대화방 메뉴">${IC_DOTS}</button>`:'',
- on(){dmOn()},
- still(why){if(why==='blocks'||why==='login'||why==='me')return false;dmPaint();return true},
- render(){return dmBodyHTML()},
- foot(){return dmFootHTML()},
- after(){dmWire();const sc=pageEl.querySelector('.pgbody');if(sc&&dmS){sc.scrollTop=sc.scrollHeight}},
- click(e){
-  const t=e.target;
-  if(t.closest('[data-dmsend]')){dmSend();return true}
-  if(t.closest('[data-dmold]')){dmOlder();return true}
-  if(t.closest('[data-dmmenu]')){dmSheet({});return true}
-  if(t.closest('[data-dmunblk]')){dmUnblock(dmS.peer);return true}
-  const mb=t.closest('[data-dmmsg]');if(mb&&dmS){const m=dmS.all.get(mb.dataset.dmmsg);if(m)dmSheet({msg:m});return true}
- }};
-/* 받은 메시지함: 아래 탭(컴퓨터는 오른쪽 탭) [메시지] 버튼으로 엶 */
-PAGES.dms={title:'메시지',
- render(){
-  if(!member())return '<div class="pempty"><b>로그인하면 메시지를 주고받아요</b><span>같은 회사 동료와 1:1로 이야기할 수 있어요</span></div>';
-  return dmInboxHTML();
- }};
-function dmInboxHTML(){
- if(!dmLoaded)return SKEL();
- const l=dmRooms;
- if(!l.length)return '<div class="pempty"><b>아직 메시지가 없어요</b><span>동료 프로필에서 <b>메시지</b>를 눌러 대화를 시작해 보세요. 같은 회사 사람끼리만, 두 사람만 볼 수 있어요.</span></div>';
- return `<div class="dmin">${l.map(r=>{const p=dmPeer(r),n=dmMyN(r),blk=dmBlk.has(p);
-  return `<button class="dmrow ${n&&!blk?'un':''}" data-dmgo="${esc(p)}">${avHTML(p,52)}<div><b>${esc(nameOf(p,'(알 수 없는 사용자)'))}${blk?' <em class="dmtag">차단함</em>':''}</b><p>${r.lf===cloud.uid?'나: ':''}${esc(r.lt)}</p></div><span class="dmr">${r.ts?`<small>${esc(fmtWhen(r.ts))}</small>`:''}${n&&!blk?`<em>${n>99?'99+':n}</em>`:''}</span></button>`}).join('')}</div>`;
-}
-/* 차단한 사람 목록 (설정) */
-PAGES.blocks={title:'차단한 사람',lock:true,
- on(){ensureUsers([...dmBlk])},
- render(){
-  const l=[...dmBlk];
-  if(!l.length)return '<div class="pempty"><b>차단한 사람이 없어요</b><span>메시지 대화방의 ⋯ 메뉴에서 차단할 수 있어요</span></div>';
-  return `<div class="pintro">차단한 사람과는 서로 메시지를 보낼 수 없어요. 상대에게는 알리지 않아요.</div><div class="ulist">${l.map(uid=>`<div class="urow" data-user="${esc(uid)}">${avHTML(uid,44)}<div><b>${esc(nameOf(uid,'(알 수 없는 사용자)'))}</b></div><button class="pill sm ghost" data-unblk="${esc(uid)}">차단 해제</button></div>`).join('')}</div>`;
- },
- click(e){const b=e.target.closest('[data-unblk]');if(b){b.disabled=true;dmUnblock(b.dataset.unblk);return true}}};
-
 /* ---------- 설정 ---------- */
 PAGES.settings={title:'설정',
  render(){
@@ -7286,7 +7012,7 @@ PAGES.settings={title:'설정',
   <div class="srow">자동 로그인<button class="sw ${store.autoLogin===false?'':'on'}" data-sact="autologin" aria-label="자동 로그인"></button></div>
   <button class="srow go" data-page="news"><span>새로워진 점</span><i>›</i></button>
   <div class="srow">지도에 움직이는 장식 (차·기차)<button class="sw ${decoOn()?'on':''}" data-sact="deco" aria-label="지도에 움직이는 장식"></button></div></div>
-  <div class="sgrp">${isCoAdmin(cloud.co)?`<button class="srow go" data-page="admin">관리자 화면${cardReqs.length?` <em class="admtag">가입 요청 ${cardReqs.length}</em>`:''}${siteReqList.length?` <em class="admtag">근무지 요청 ${siteReqList.length}</em>`:''}${isSuperMe()&&bugNewN()?` <em class="admtag">오류 신고 ${bugNewN()}</em>`:''}<i>›</i></button>`:''}${isSuperMe()?'<button class="srow go" data-page="stats">현황 숫자<i>›</i></button>':''}<button class="srow go" data-page="notiset">알림 설정<i>›</i></button><button class="srow go" data-page="bug">오류·불편 신고<i>›</i></button><button class="srow go" data-page="blocks">차단한 사람${dmBlk.size?` <small style="margin-left:auto;margin-right:8px">${dmBlk.size}명</small>`:''}<i>›</i></button><button class="srow go" data-page="editprofile">프로필 편집<i>›</i></button>${coLocked()?'':'<button class="srow go" data-page="companies">다른 회사 지도 보기<i>›</i></button>'}<button class="srow go" data-page="privacy">개인정보 처리방침<i>›</i></button></div>
+  <div class="sgrp">${isCoAdmin(cloud.co)?`<button class="srow go" data-page="admin">관리자 화면${cardReqs.length?` <em class="admtag">가입 요청 ${cardReqs.length}</em>`:''}${siteReqList.length?` <em class="admtag">근무지 요청 ${siteReqList.length}</em>`:''}${isSuperMe()&&bugNewN()?` <em class="admtag">오류 신고 ${bugNewN()}</em>`:''}<i>›</i></button>`:''}${isSuperMe()?'<button class="srow go" data-page="stats">현황 숫자<i>›</i></button>':''}<button class="srow go" data-page="notiset">알림 설정<i>›</i></button><button class="srow go" data-page="bug">오류·불편 신고<i>›</i></button><button class="srow go" data-page="editprofile">프로필 편집<i>›</i></button>${coLocked()?'':'<button class="srow go" data-page="companies">다른 회사 지도 보기<i>›</i></button>'}<button class="srow go" data-page="privacy">개인정보 처리방침<i>›</i></button></div>
   ${linkOn()&&!isTesterMe()&&store.viaLink&&store.viaLink===String(cloud.auth.currentUser&&cloud.auth.currentUser.email||'').toLowerCase()?`<div class="sgrp"><button class="srow go" data-sact="phonelink"><span>폰에서도 로그인하기</span><small style="margin-left:auto;margin-right:8px">QR 코드</small><i>›</i></button></div>`:''}
   ${reauthAsk?`<div class="sgrp reauth"><div class="srow" style="display:block"><b>탈퇴 전 본인 확인</b><small style="display:block;margin-top:4px">보안을 위해 로그인 비밀번호를 한 번 더 적어 주세요. 입장 링크로 들어와 비밀번호를 정하지 않았다면 아래 [비밀번호 변경 메일 받기]로 먼저 비밀번호를 정해 주세요.</small>
    <input id="reauthPw" type="password" autocomplete="current-password" placeholder="비밀번호" style="width:100%;margin-top:10px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font:inherit"></div>
@@ -8511,6 +8237,11 @@ function bugAdminClick(e){
    새 기능을 올릴 때마다 맨 위에 항목을 추가하세요 (d: 날짜, 쉬운 말로 화면 중심으로). 개발 용어는 쓰지 않아요.
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
+ {d:'2026-12-19',t:'아래 탭이 바뀌었어요',i:[
+  '1:1 메시지 기능을 없앴어요. 아래 탭(컴퓨터는 오른쪽 탭)에서 메시지 칸이 빠졌어요.',
+  '알림은 메시지가 있던 자리로 옮겼고, 알림이 있던 자리에는 같이 먹어요 버튼이 생겼어요. 누르면 오늘 점심 모임을 바로 보고 모집 글도 올릴 수 있어요.',
+  '오늘 참여할 수 있는 모임이 있으면 같이 먹어요 버튼에 주황 숫자로 보여요.'
+ ]},
  {d:'2026-12-19',t:'출장 간 근무지 맛집도 볼 수 있어요',i:[
   '같이 먹어요는 만나서 서로 알아볼 수 있게 이름이 있어야 해요. 이름을 비워 둔 분은 참여하거나 모집 글을 올릴 때 이름을 넣는 창이 떠요.',
   '회사 사람이 같이 먹어요 모집 글을 올리면 지도 위에 누가 · 몇 시 · 어디서 모이는지 띠로 보여요. 그 가게 핀에도 \'12:00 같이 먹어요\' 표시가 붙어요. 띠를 누르면 바로 참여할 수 있고, ×로 닫을 수 있어요.',
