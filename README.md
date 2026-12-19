@@ -15,12 +15,13 @@
 
 <pre>
 🌳 <b>부강면</b>
-├─ <b>🗺️ 지도</b>  <sub>36</sub>
+├─ <b>🗺️ 지도</b>  <sub>37</sub>
 │  ├─ 길찾기·출발지
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/4">#4</a> 카카오맵 길찾기 출발지 자동 지정  <sub>12/16 00:09</sub>
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/5">#5</a> 휴대폰 길찾기 출발지  <sub>12/16 00:18</sub>
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/6">#6</a> 카카오 공식 길찾기 링크  <sub>12/16 00:22</sub>
-│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/65">#65</a> 회사 바꾸면 출발지도 바꾸기  <sub>12/17 13:29</sub>
+│  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/65">#65</a> 회사 바꾸면 출발지도 바꾸기  <sub>12/17 13:29</sub>
+│  │  └─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/189">#189</a> 한 회사 여러 근무지 바꿔 보기 · 명단 CSV 근무지 열  <sub>12/19 15:44</sub>
 │  ├─ 핀·위치 찍기
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/9">#9</a> 위치 찍기 시작점 고정  <sub>12/16 00:37</sub>
 │  │  ├─ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/27">#27</a> 핀에 대표 사진  <sub>12/16 11:51</sub>
