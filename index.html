@@ -14,6 +14,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-title" content="부강면">
+<script>
+/* 카카오톡 안의 브라우저로 열리면 휴대폰 기본 브라우저(크롬·사파리)로 다시 엶 (2026-12-19).
+ 카톡 브라우저는 로그인 정보를 따로 보관해서, 여기서 로그인하면 나중에 크롬·사파리·홈 화면 앱에서는 로그아웃된 것처럼 보임 */
+(function(){try{if(!/KAKAOTALK/i.test(navigator.userAgent))return;window.__kakao=true;
+ location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);}catch(e){}})();
+</script>
 <script data-v>
 /* 오류 신고용 기록: 최근 오류·경고와 누른 순서를 이 화면 메모리에만 모아 둠. 사용자가 [오류·불편 신고]로 보낼 때만 같이 감 (그 밖엔 어디로도 안 보냄) */
 window.__bugLog={err:[],warn:[],trail:[]};(function(){
@@ -4163,7 +4169,7 @@ gate.addEventListener('click',async e=>{
  gateBusy=true;renderGate();
  try{
   if(/dologin|dosignup/.test(g))await au.setPersistence(auth,store.autoLogin===false?au.browserSessionPersistence:au.browserLocalPersistence);
-  if(g==='dologin'){await au.signInWithEmailAndPassword(auth,mail,pw);gateBusy=false;gatePw='';if(store.tview&&TESTER_RE.test(mail)){history.replaceState(null,'',location.pathname);location.reload();return}if(cpOpen)closeCoPick();showMailCo();return checkAccess()}
+  if(g==='dologin'){const lu=(await au.signInWithEmailAndPassword(auth,mail,pw)).user;gateBusy=false;gatePw='';lkClose(lu);if(store.tview&&TESTER_RE.test(mail)){history.replaceState(null,'',location.pathname);location.reload();return}if(cpOpen)closeCoPick();showMailCo();return checkAccess()}
   if(g==='dosignup'){
    const cur=auth.currentUser;let cred;
    /* 예전에 익명으로 쓴 글이 있으면 같은 계정 번호를 이어받아 계속 고칠 수 있게 연결 */
@@ -4180,9 +4186,15 @@ gate.addEventListener('click',async e=>{
    return checkAccess(auth.currentUser.emailVerified?'':'아직 인증이 확인되지 않았어요. 메일의 링크를 누른 뒤 다시 눌러 주세요')}
  }catch(err){console.error(err);gateBusy=false;setGate(gateView,authErr(err))}
 });
-/* ---------- 초대 링크·QR 입장 (2026-12-18) ----------
- 회사 관리자가 명단(roster)의 메일로 만들어 둔 계정에, 링크(#lk=메일·처음 비밀번호)로 로그인 없이 바로 들어옴.
- ① 로그인 ② members.on=true로 '입장함' 표시(규칙: 기간 안에서만) ③ 링크용 비밀번호 문서(rosterKeys) 삭제 ④ 비밀번호를 새 무작위 값으로 바꿈 → 링크는 이 순간부터 못 씀 */
+/* ---------- 입장 링크·QR (2026-12-18, 여러 번 쓰기 2026-12-19) ----------
+ 회사 관리자가 명단(roster)의 메일로 만들어 둔 계정에, 링크(#lk=메일·링크 비밀번호)로 로그인 없이 바로 들어옴.
+ ① 로그인 ② members.on=true로 '입장함' 표시(규칙: 처음 입장은 기간 안에서만)
+ 링크는 본인이 비밀번호를 정하기 전까지 몇 번이든, 어느 기기에서든 쓸 수 있음(휴대폰 바꿈·브라우저 다름·로그아웃해도 다시 들어옴).
+ 본인이 비밀번호를 정하면(설정 setPw 또는 비밀번호 변경 메일 뒤 로그인) 링크 비밀번호 문서(rosterKeys)를 지움 → 링크 막힘.
+ 링크 비밀번호는 이 기기에 저장(store.lkPw)해 두고, 설정에서 비밀번호 정할 때 본인 확인에 씀 */
+/* 비밀번호로 로그인했거나 비밀번호를 정했으면 그 계정의 입장 링크를 막음(링크 비밀번호 문서 삭제, 규칙: 본인 가능). 링크 계정이 아니면 문서가 없어 조용히 실패 */
+function lkClose(u){try{const {fs,db}=cloud,em=String(u&&u.email||'').toLowerCase();if(!em)return;if(store.lkPw){delete store.lkPw;save()}
+ fs.deleteDoc(fs.doc(db,'rosterKeys',em)).catch(()=>{})}catch(e){}}
 const rndStr=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%56]).join('');
 async function lkStart(){
  const {auth}=cloud;gateWant=true;gateIntro=false;gate.hidden=false;setGate('lkwait');
@@ -4202,18 +4214,16 @@ async function lkEnter(){
   const ref=fs.doc(db,'members',u.uid),m=await fs.getDoc(ref);
   if(!m.exists()||m.data().via!=='link'||m.data().em!==L.e)throw {code:'lk/none'};
   if(m.data().on!==true)await fs.updateDoc(ref,{on:true});
-  cloud.lkOk=u.uid;
-  await fs.deleteDoc(fs.doc(db,'rosterKeys',L.e)).catch(e=>console.warn('lk key',e&&e.code));
-  try{await au.updatePassword(u,rndStr(28))}catch(e){try{await au.updatePassword(u,rndStr(28))}catch(e2){console.warn('lk pw',e2&&e2.code)}}
+  cloud.lkOk=u.uid;store.lkPw={e:L.e,p:L.p};save();
   LK=null;LK_PEND=false;if(cpOpen)closeCoPick();gateMail='';gatePw='';
-  toast('초대 링크로 들어왔어요');checkAccess();
+  toast('들어왔어요');checkAccess();
  }catch(err){
   console.error(err);const c=(err&&err.code)||'';
   if(u)await au.signOut(auth).catch(()=>{});
   LK_PEND=true;gateWant=true;gate.hidden=false;
-  setGate('lkerr',/permission-denied/.test(c)?'이 초대 링크는 기간이 지났어요. 회사 관리자에게 기간을 늘려 달라고 해 주세요.'
-   :/invalid-credential|wrong-password|user-not-found|invalid-login|lk.none/.test(c)?'이미 쓴 링크거나 올바르지 않은 링크예요. 초대 링크는 한 번만 쓸 수 있어요. 이미 한 번 들어왔다면 메일과 비밀번호로 로그인해 주세요.'
-   :/too-many-requests/.test(c)?'시도가 너무 많아요. 잠시 후 다시 열어 주세요.':/network/.test(c)?'인터넷 연결을 확인하고 링크를 다시 열어 주세요.':'초대 링크로 들어가지 못했어요 ('+(c||'알 수 없음')+'). 잠시 후 다시 해 보세요.')
+  setGate('lkerr',/permission-denied/.test(c)?'이 입장 링크는 기간이 지났어요. 회사 관리자에게 기간을 늘려 달라고 해 주세요.'
+   :/invalid-credential|wrong-password|user-not-found|invalid-login|lk.none/.test(c)?'더는 쓸 수 없는 링크예요. 비밀번호를 정했다면 메일과 비밀번호로 로그인해 주세요. 아니면 회사 관리자에게 새 링크를 받아 주세요.'
+   :/too-many-requests/.test(c)?'시도가 너무 많아요. 잠시 후 다시 열어 주세요.':/network/.test(c)?'인터넷 연결을 확인하고 링크를 다시 열어 주세요.':'입장 링크로 들어가지 못했어요 ('+(c||'알 수 없음')+'). 잠시 후 다시 해 보세요.')
  }
 }
 /* ---------- 메일 링크 로그인 (비밀번호 없이) ----------
@@ -4789,6 +4799,8 @@ async function setAutoLogin(on){
  비밀번호를 정하지 않은 사람은 다시 들어올 수 없었음 → 로그아웃하지 않고 설정 화면에서 비밀번호로 본인 확인 (2026-12-19) */
 let reauthAsk=false,reauthAt=0;
 function withdrawFail(err){console.error(err);
+ if(err&&/requires-recent-login/.test(err.code||'')&&store.lkPw&&!withdrawFail.tried){withdrawFail.tried=1;const {au,auth}=cloud,u=auth.currentUser;   /* 입장 링크 계정: 이 기기에 저장된 링크 비밀번호로 본인 확인 */
+  au.reauthenticateWithCredential(u,au.EmailAuthProvider.credential(u.email,store.lkPw.p)).then(()=>{reauthAt=Date.now();return withdraw()}).catch(withdrawFail);return}
  if(err&&/requires-recent-login/.test(err.code||'')){reauthAsk=true;if(pg&&pg.name==='settings')drawPage(false);else openPage('settings');toast('탈퇴하려면 비밀번호로 본인 확인을 한 번 더 해 주세요',4000)}
  else toast('탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요')}
 async function withdraw(){
@@ -6393,9 +6405,12 @@ PAGES.settings={title:'설정',
   <div class="srow">지도에 움직이는 장식 (차·기차)<button class="sw ${decoOn()?'on':''}" data-sact="deco" aria-label="지도에 움직이는 장식"></button></div></div>
   <div class="sgrp">${isCoAdmin(cloud.co)?`<button class="srow go" data-page="admin">관리자 화면${cardReqs.length?` <em class="admtag">가입 요청 ${cardReqs.length}</em>`:''}${siteReqList.length?` <em class="admtag">근무지 요청 ${siteReqList.length}</em>`:''}${isSuperMe()&&bugNewN()?` <em class="admtag">오류 신고 ${bugNewN()}</em>`:''}<i>›</i></button>`:''}${isSuperMe()?'<button class="srow go" data-page="stats">현황 숫자<i>›</i></button>':''}<button class="srow go" data-page="notiset">알림 설정<i>›</i></button><button class="srow go" data-page="bug">오류·불편 신고<i>›</i></button><button class="srow go" data-page="blocks">차단한 사람${dmBlk.size?` <small style="margin-left:auto;margin-right:8px">${dmBlk.size}명</small>`:''}<i>›</i></button><button class="srow go" data-page="editprofile">프로필 편집<i>›</i></button>${coLocked()?'':'<button class="srow go" data-page="companies">다른 회사 지도 보기<i>›</i></button>'}<button class="srow go" data-page="privacy">개인정보 처리방침<i>›</i></button></div>
   ${linkOn()&&!isTesterMe()&&store.viaLink&&store.viaLink===String(cloud.auth.currentUser&&cloud.auth.currentUser.email||'').toLowerCase()?`<div class="sgrp"><button class="srow go" data-sact="phonelink"><span>폰에서도 로그인하기</span><small style="margin-left:auto;margin-right:8px">QR 코드</small><i>›</i></button></div>`:''}
-  ${reauthAsk?`<div class="sgrp reauth"><div class="srow" style="display:block"><b>탈퇴 전 본인 확인</b><small style="display:block;margin-top:4px">보안을 위해 로그인 비밀번호를 한 번 더 적어 주세요. 초대 링크로 들어와 비밀번호를 정하지 않았다면 아래 [비밀번호 변경 메일 받기]로 먼저 비밀번호를 정해 주세요.</small>
+  ${reauthAsk?`<div class="sgrp reauth"><div class="srow" style="display:block"><b>탈퇴 전 본인 확인</b><small style="display:block;margin-top:4px">보안을 위해 로그인 비밀번호를 한 번 더 적어 주세요. 입장 링크로 들어와 비밀번호를 정하지 않았다면 아래 [비밀번호 변경 메일 받기]로 먼저 비밀번호를 정해 주세요.</small>
    <input id="reauthPw" type="password" autocomplete="current-password" placeholder="비밀번호" style="width:100%;margin-top:10px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font:inherit"></div>
    <button class="srow red" data-sact="reauth">확인하고 탈퇴 (내 글도 모두 삭제)</button><button class="srow" data-sact="reauthno">탈퇴 그만두기</button></div>`:''}
+  ${store.lkPw&&store.lkPw.e===String(u.email||'').toLowerCase()?`<div class="sgrp"><div class="srow" style="display:block"><b>비밀번호 정하기</b><small style="display:block;margin-top:4px">정해 두면 링크 없이도 메일과 비밀번호로 로그인할 수 있어요. 정하면 입장 링크는 더 쓸 수 없어요.</small>
+   <input id="setPw" type="password" autocomplete="new-password" placeholder="6자 이상 · 회사 메일 비밀번호 말고" style="width:100%;margin-top:10px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font:inherit"></div>
+   <button class="srow" data-sact="setpw">비밀번호 저장</button></div>`:''}
   <div class="sgrp"><button class="srow" data-sact="pwreset">비밀번호 변경 메일 받기</button><button class="srow" data-sact="logout">로그아웃</button>${admOn()?'':`<button class="srow red" data-sact="withdraw">${delArm==='withdraw'?'한 번 더 누르면 탈퇴 (내 글도 모두 삭제)':'회원 탈퇴'}</button>`}</div></div>`;
  },
  click(e){
@@ -6417,6 +6432,13 @@ PAGES.settings={title:'설정',
     .then(()=>{reauthAt=Date.now();reauthAsk=false;return withdraw()})
     .catch(err=>{b.disabled=false;if(err&&/requires-recent-login/.test(err.code||''))return withdrawFail(err);console.error(err);toast(/wrong-password|invalid-credential|invalid-login/.test((err&&err.code)||'')?'비밀번호가 맞지 않아요. 모르면 아래 [비밀번호 변경 메일 받기]로 새로 정해 주세요':authErr(err),4500)});return true}
   if(a==='reauthno'){reauthAsk=false;drawPage(false);return true}
+  if(a==='setpw'){const pw=($('#setPw')||{}).value||'',k=store.lkPw;if(pw.length<6){toast('비밀번호는 6자 이상으로 정해 주세요');return true}if(!k)return true;b.disabled=true;
+   const {au,auth}=cloud,u=auth.currentUser;
+   au.reauthenticateWithCredential(u,au.EmailAuthProvider.credential(u.email,k.p)).then(()=>au.updatePassword(u,pw))
+    .then(()=>{lkClose(u);reauthAt=Date.now();drawPage(false);toast('비밀번호를 정했어요. 이제 메일과 비밀번호로 로그인할 수 있어요',4500)})
+    .catch(err=>{console.error(err);b.disabled=false;const c=(err&&err.code)||'';
+     if(/wrong-password|invalid-credential|invalid-login/.test(c)){delete store.lkPw;save();drawPage(false);return toast('이미 비밀번호가 바뀐 계정이에요. [비밀번호 변경 메일 받기]를 써 주세요',4500)}
+     toast(/weak-password/.test(c)?'더 어려운 비밀번호로 정해 주세요':authErr(err))});return true}
  }};
 
 /* ---------- 회사 고르기 ---------- */
@@ -6867,7 +6889,7 @@ function rosterRows(rows){
 const rosterLink=()=>location.origin+location.pathname+'?c='+encodeURIComponent(CO)+'&reg=1';
 const lkEnc=t=>btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const lkUrl=(em,pw)=>location.origin+location.pathname+'?c='+encodeURIComponent(CO)+'#lk='+lkEnc(em+'\n'+pw);
-/* 초대 링크 한 사람의 상태: none(링크 없음) / wait(기다림) / late(기간 지남) / in(링크로 입장함) */
+/* 입장 링크 한 사람의 상태: none(링크 없음) / wait(기다림) / late(기간 지남) / in(링크로 입장함. 링크 비밀번호 문서가 남아 있으면 링크 계속 쓸 수 있음, 없으면 본인이 비밀번호 정함) */
 function lkState(r){
  const m=r.uid&&coMembers&&coMembers.get(r.uid);if(!r.uid||!coMembers)return {k:'none'};if(!m||m.via!=='link')return {k:'none'};
  if(m.on===true)return {k:'in'};
@@ -6878,7 +6900,7 @@ function rosterHTML(){
  const tpl='data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF메일,팀,이름\nhong@company.com,품질팀,홍길동\nkim@company.com,생산팀,\n');
  const joined=new Set([...((adminEmails&&adminEmails.values())||[]),...allAdm.priv.values()].filter(v=>v&&v.co===CO&&v.email).map(v=>String(v.email).toLowerCase()));
  const askN=!!coInfo(CO).askNm;
- let h=`<div class="pintro">엑셀(xlsx)이나 CSV 파일로 멤버를 한꺼번에 등록해요. 첫 줄에 <b>메일, 팀, 이름</b> 제목을 넣어 주세요. <b>이름 칸은 비워도 돼요</b>(지금 이 회사는 ${askN?'가입할 때 이름도 받는 설정이에요':'팀만 받는 설정이에요'}. 회사 탭에서 바꿀 수 있어요). 한 번에 ${ROSTER_MAX}명까지. <a href="${tpl}" download="멤버등록_양식.csv">양식 내려받기</a><br><small>등록한 뒤 사람마다 <b>바로 입장 링크·QR</b>을 만들 수 있어요. 명단에 있는 메일로 직접 가입해도 인증 후 바로 이 회사로 들어와요. 받은 사람이 링크를 열거나 QR을 찍으면 로그인 없이 바로 들어와요. 링크는 한 번만 쓸 수 있고 기본 7일 뒤 만료돼요.</small></div>
+ let h=`<div class="pintro">엑셀(xlsx)이나 CSV 파일로 멤버를 한꺼번에 등록해요. 첫 줄에 <b>메일, 팀, 이름</b> 제목을 넣어 주세요. <b>이름 칸은 비워도 돼요</b>(지금 이 회사는 ${askN?'가입할 때 이름도 받는 설정이에요':'팀만 받는 설정이에요'}. 회사 탭에서 바꿀 수 있어요). 한 번에 ${ROSTER_MAX}명까지. <a href="${tpl}" download="멤버등록_양식.csv">양식 내려받기</a><br><small>등록한 뒤 사람마다 <b>입장 링크·QR</b>을 만들어 보내 주세요. 받은 사람은 링크를 열거나 QR을 찍으면 로그인 없이 바로 들어와요. 처음 입장은 7일 안에 해야 하고, 그 뒤로는 본인이 비밀번호를 정하기 전까지 다른 기기에서도 같은 링크로 들어올 수 있어요. 링크가 다른 사람에게 넘어갔다면 [새 링크]를 눌러 주세요. 예전 링크는 바로 막혀요.</small></div>
  <button class="btn" style="width:100%" data-rfile="1" ${rosterBusy||lkBusy?'disabled':''}>엑셀·CSV 파일 고르기</button>
 `;
  if(rosterPrev){const {ok,bad,name}=rosterPrev;
@@ -6887,15 +6909,15 @@ function rosterHTML(){
   ${bad.slice(0,10).map(b=>`<div class="arow"><div><small>${b.line}번째 줄 · ${esc(b.why)}: ${esc(b.v)}</small></div></div>`).join('')}</div>
   <div class="abtns" style="margin-top:8px"><button data-rsave="1" ${rosterBusy||!ok.length?'disabled':''}>${rosterBusy?'등록하는 중…':ok.length+'명 등록하기'}</button><button data-rcancel="1" ${rosterBusy?'disabled':''}>취소</button></div></div>`}
  if(rosterList===null)return h+'<div class="pempty"><b>불러오는 중…</b></div>';
- const st=rosterList.map(r=>({r,s:lkState(r)})),noLk=st.filter(x=>x.s.k==='none'&&!joined.has(x.r.em)),pend=st.filter(x=>x.s.k==='wait'||x.s.k==='late');
+ const st=rosterList.map(r=>({r,s:lkState(r)})),noLk=st.filter(x=>x.s.k==='none'&&!joined.has(x.r.em)),pend=st.filter(x=>(x.s.k==='wait'||x.s.k==='in')&&rkMap&&rkMap.has(x.r.em));
  h+=`<div class="field" style="margin-top:22px"><span>등록된 사람 ${rosterList.length}명${rosterList.length?` · 가입함 ${rosterList.filter(r=>joined.has(r.em)).length}명 · 링크로 입장 ${st.filter(x=>x.s.k==='in').length}명`:''}</span>`;
  if(!rosterList.length)return h+'<div class="ro">아직 없어요</div></div>';
  h+=`<div class="lkbar"><button class="btn" style="flex:1" data-lkall="1" ${lkBusy||!noLk.length||!coMembers?'disabled':''}>${lkBusy?esc(lkBusy):`링크 없는 ${noLk.length}명 모두 링크 만들기`}</button><button class="btn" data-lkcsv="1" ${pend.length&&rkMap?'':'disabled'}>링크 목록 CSV</button></div>
  <small class="gsub">링크는 새 계정을 만드는 방식이라 한 시간에 100명까지 만들 수 있어요. 이미 그 메일로 가입한 사람은 링크 없이 그 메일로 로그인해요.</small>`;
  return h+`<div class="alist">${st.map(({r,s})=>{
-  const chip=s.k==='in'?'<span class="lkst ok">바로 입장함</span>':s.k==='wait'?`<span class="lkst wait">링크 기다림 · ${s.left}일 남음</span>`:s.k==='late'?'<span class="lkst late">링크 기간 지남</span>':joined.has(r.em)?'<span class="lkst ok">가입함</span>':'';
+  const live=rkMap&&rkMap.has(r.em),chip=s.k==='in'?(rkMap&&!live?'<span class="lkst ok">입장함 · 비밀번호 정함</span>':'<span class="lkst ok">입장함</span>'):s.k==='wait'?`<span class="lkst wait">링크 기다림 · ${s.left}일 남음</span>`:s.k==='late'?'<span class="lkst late">링크 기간 지남</span>':joined.has(r.em)?'<span class="lkst ok">가입함</span>':'';
   const btn=s.k==='none'&&!joined.has(r.em)?`<button data-lkmk="${esc(r.em)}" ${lkBusy?'disabled':''}>바로 입장 링크 만들기</button>`
-   :s.k==='wait'?`<button data-lkcp="${esc(r.em)}">링크 복사</button><button data-lkqr="${esc(r.em)}">QR</button>`
+   :(s.k==='wait'||s.k==='in')&&live?`<button data-lkcp="${esc(r.em)}">링크 복사</button><button data-lkqr="${esc(r.em)}">QR</button><button data-lknew="${esc(r.em)}" ${lkBusy?'disabled':''}>${delArm==='n'+r.em?'한 번 더 누르면 새 링크':'새 링크'}</button>`
    :s.k==='late'?`<button data-lkext="${esc(r.em)}">7일 더 쓰게 하기</button>`:'';
   return `<div class="arow"><div><b>${esc(r.team||'(팀 없음)')}${r.nm?' · '+esc(r.nm):''}${chip}</b><small>${esc(r.em)} · ${esc(fmtWhen(r.ts||0))} 등록</small></div><div class="abtns">${btn}<button class="red" data-rdel="${esc(r.em)}">${delArm==='r'+r.em?'한 번 더 누르면 삭제':'삭제'}</button></div></div>`}).join('')}</div></div>`;
 }
@@ -6916,6 +6938,16 @@ async function lkMake(r){
  }catch(e){const c=(e&&e.code)||'';return /email-already-in-use/.test(c)?'used':/too-many-requests/.test(c)?'many':/invalid-email/.test(c)?'bad':'err:'+c}
  finally{if(user)au.deleteUser(user).catch(()=>{});au.signOut(a).catch(()=>{});appM.deleteApp(app).catch(()=>{})}
 }
+/* 새 링크: 지금 링크 비밀번호로 보조 앱에서 그 계정에 로그인해 비밀번호를 새 무작위 값으로 바꾸고, rosterKeys도 새 값으로 (규칙: 회사 관리자가 pw·ts만 바꿀 수 있음). 예전 링크는 바로 못 씀 */
+async function lkRenew(em){
+ const {db,fs,au,appM}=cloud,k=rkMap&&rkMap.get(em);if(!k||lkBusy)return toast('링크 정보를 아직 못 불러왔어요');
+ lkBusy='새 링크 만드는 중';drawPage(false);
+ const app=appM.initializeApp(FIREBASE_CONFIG,'lm-lkr-'+Date.now()),a=au.initializeAuth(app,{persistence:au.inMemoryPersistence}),pw=rndStr(28);let msg='';
+ try{const u=(await au.signInWithEmailAndPassword(a,em,k.pw)).user;const ref=fs.doc(db,'rosterKeys',em);await fs.updateDoc(ref,{pw,ts:Date.now()});try{await au.updatePassword(u,pw)}catch(e2){await fs.updateDoc(ref,{pw:k.pw,ts:Date.now()}).catch(()=>{});throw e2}msg='새 링크를 만들었어요. 예전 링크는 이제 못 써요'}
+ catch(e){console.error(e);msg=/invalid-credential|wrong-password|invalid-login/.test((e&&e.code)||'')?'이 사람은 이미 비밀번호를 정해서 링크를 쓸 수 없어요':'새 링크를 만들지 못했어요 ('+((e&&e.code)||'오류')+')'}
+ finally{au.signOut(a).catch(()=>{});appM.deleteApp(app).catch(()=>{})}
+ lkBusy='';toast(msg,4000);loadRoster();
+}
 const LK_MSG={used:'이미 그 메일로 가입된 계정이 있어요. 링크 없이 그 메일로 로그인해 달라고 안내해 주세요',many:'잠시 많이 만들어서 막혔어요. 한 시간쯤 뒤에 다시 해 주세요',bad:'메일 주소가 올바르지 않아요'};
 async function lkMakeMany(list){
  if(lkBusy||!list.length)return;let ok=0,used=0,other=0,stop='';
@@ -6932,24 +6964,25 @@ async function lkQrShow(em){
  const k=rkMap&&rkMap.get(em),r=(rosterList||[]).find(x=>x.em===em);if(!k||!r)return toast('링크 정보를 아직 못 불러왔어요. 잠시 후 다시 눌러 주세요');
  const url=lkUrl(em,k.pw),ov=document.createElement('div');ov.className='lkov';
  ov.innerHTML=`<div class="lkbox"><b>${esc((r.team||'')+(r.nm?' · '+r.nm:''))||esc(em)}</b><small>${esc(em)}</small><div class="lqr" id="lkQr"><small>QR 만드는 중…</small></div>
-  <p class="gwarn">이 QR은 이 사람 계정에 들어가는 열쇠예요. 본인에게만 보여 주세요. 한 번 들어가면 더는 쓸 수 없어요.</p><div class="abtns"><button data-lkq="copy">링크 복사</button><button data-lkq="close">닫기</button></div></div>`;
+  <p class="gwarn">이 QR은 이 사람 계정에 들어가는 열쇠예요. 본인에게만 보여 주세요. 본인이 비밀번호를 정하면 더는 쓸 수 없어요.</p><div class="abtns"><button data-lkq="copy">링크 복사</button><button data-lkq="close">닫기</button></div></div>`;
  ov.addEventListener('click',e=>{const b=e.target.closest('[data-lkq]');if(e.target===ov||(b&&b.dataset.lkq==='close'))return ov.remove();if(b)copyText(url).then(ok=>toast(ok?'링크를 복사했어요':'복사하지 못했어요'))});
  document.body.appendChild(ov);
  try{const qr=(await loadQR())(0,'M');qr.addData(url);qr.make();const box=ov.querySelector('#lkQr');if(box)box.innerHTML=qr.createSvgTag({cellSize:4,margin:3,scalable:true}).replace('<svg ','<svg role="img" aria-label="초대 QR 코드" ')}
  catch(e){console.error(e);const box=ov.querySelector('#lkQr');if(box)box.innerHTML='<small>QR 코드를 만들지 못했어요. 링크 복사를 써 주세요</small>'}
 }
 function lkCsv(){
- const rows=(rosterList||[]).filter(r=>{const s=lkState(r),k=rkMap&&rkMap.get(r.em);return (s.k==='wait')&&k}).map(r=>[r.em,r.team||'',r.nm||'',lkUrl(r.em,rkMap.get(r.em).pw)]);
- if(!rows.length)return toast('아직 안 쓴 링크가 없어요');
- const q=v=>'"'+String(v).replace(/"/g,'""')+'"',txt='\uFEFF'+[['메일','팀','이름','초대 링크'],...rows].map(r=>r.map(q).join(',')).join('\r\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download='초대링크_'+CO+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
- toast('링크 목록을 내려받았어요. 이 파일은 계정 열쇠 모음이라 사람마다 자기 링크만 보내고, 다 쓰면 지워 주세요');
+ const rows=(rosterList||[]).filter(r=>{const s=lkState(r),k=rkMap&&rkMap.get(r.em);return (s.k==='wait'||s.k==='in')&&k}).map(r=>[r.em,r.team||'',r.nm||'',lkUrl(r.em,rkMap.get(r.em).pw)]);
+ if(!rows.length)return toast('쓸 수 있는 링크가 없어요');
+ const q=v=>'"'+String(v).replace(/"/g,'""')+'"',txt='\uFEFF'+[['메일','팀','이름','입장 링크'],...rows].map(r=>r.map(q).join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download='입장링크_'+CO+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+ toast('링크 목록을 내려받았어요. 이 파일은 계정 열쇠 모음이라 사람마다 자기 링크만 보내고, 보낸 뒤 지워 주세요');
 }
 function rosterClick(t){
  const {db,fs}=cloud;
  const mk=t.closest('[data-lkmk]');if(mk){const r=(rosterList||[]).find(x=>x.em===mk.dataset.lkmk);if(r)lkMakeMany([r]);return true}
  if(t.closest('[data-lkall]')){const joined=new Set([...((adminEmails&&adminEmails.values())||[]),...allAdm.priv.values()].filter(v=>v&&v.co===CO&&v.email).map(v=>String(v.email).toLowerCase()));lkMakeMany((rosterList||[]).filter(r=>lkState(r).k==='none'&&!joined.has(r.em)));return true}
  const cp=t.closest('[data-lkcp]');if(cp){const k=rkMap&&rkMap.get(cp.dataset.lkcp);if(!k){toast('링크 정보를 아직 못 불러왔어요');return true}copyText(lkUrl(cp.dataset.lkcp,k.pw)).then(ok=>toast(ok?'링크를 복사했어요. 본인에게만 보내 주세요':'복사하지 못했어요'));return true}
+ const nw=t.closest('[data-lknew]');if(nw){const em=nw.dataset.lknew;if(delArm!=='n'+em){delArm='n'+em;drawPage(false);return true}delArm=null;lkRenew(em);return true}
  const qq=t.closest('[data-lkqr]');if(qq){lkQrShow(qq.dataset.lkqr);return true}
  if(t.closest('[data-lkcsv]')){lkCsv();return true}
  const ex=t.closest('[data-lkext]');if(ex){const r=(rosterList||[]).find(x=>x.em===ex.dataset.lkext);if(!r||!r.uid)return true;ex.disabled=true;
@@ -7458,7 +7491,9 @@ function bugAdminClick(e){
 const NEWS=[
  {d:'2026-12-19',t:'가입이 쉬워졌어요',i:[
   '회원가입은 회사 메일 인증, 관리자 승인(명함 등 증빙 사진) 두 가지예요.',
-  '회사 관리자가 보낸 입장 링크나 QR을 열면 바로 들어오고 계속 로그인돼 있어요.',
+  '회사 관리자가 보낸 입장 링크나 QR을 열면 바로 들어오고 계속 로그인돼 있어요. 휴대폰을 바꾸거나 로그아웃해도 같은 링크로 다시 들어올 수 있어요.',
+  '설정에서 비밀번호를 정하면 링크 없이 메일과 비밀번호로 로그인해요. 이때 입장 링크는 더 쓸 수 없어요.',
+  '카카오톡에서 링크를 누르면 휴대폰 기본 브라우저로 열려요.',
   '동료 초대 링크는 없어졌어요.']},
  {d:'2026-12-19',t:'가입과 알림이 달라졌어요',i:[
   '회사 관리자가 회사 메일, 명단 초대 중에서 가입 방식을 고를 수 있어요.',
