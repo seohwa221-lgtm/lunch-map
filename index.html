@@ -1126,6 +1126,15 @@ textarea,.field input{border:1px solid var(--line)}
 .vsbar button.on{background:var(--ink);color:#fff}.vsbar button.on small{color:rgba(255,255,255,.72)}
 .vsbar .vsme{flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent)}
 .vsmore{display:block;width:100%;height:44px;margin:10px 0 2px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.brbox input{margin-bottom:6px}
+.brbox .gsub{display:block;margin-top:2px}
+.brgo{display:inline-flex;align-items:center;height:32px;margin:0 0 6px;padding:0 12px;border:0;border-radius:16px;background:var(--soft);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.brres{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;margin-bottom:4px}
+.brres:empty{display:none}
+.britem{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:10px 12px;border:1px solid #e3ded3;border-radius:12px;background:#fff;font:inherit;text-align:left;cursor:pointer}
+.britem b{font-size:14px}.britem small{font-size:12px;color:var(--pg)}
+.britem:disabled{opacity:.55;cursor:default}
+.brhint{font-size:12.5px;color:var(--pg);padding:4px 2px}
 .qflt.vsflt{display:inline-flex;gap:6px;padding:0 12px 0 11px;background:rgba(255,255,255,.97);color:var(--ink);font-weight:800}
 .qflt.vsflt[hidden],body.picking .qflt.vsflt{display:none}
 .qflt.vsflt svg{flex:none}.qflt.vsflt .chev{opacity:.6}
@@ -4528,6 +4537,7 @@ function renderSiteGate(msg){
  if(gateView==='sitereq'){
   const ll=siteReqF.ll;
   gbody.innerHTML=`<p class="gsub"><b>${esc(c.name)}</b>에 새 근무지를 요청해요. 회사 관리자가 확인하고 승인하면 생기고, 내 근무지도 자동으로 바뀌어요.</p>
+  ${brHTML(co)}
   <label class="field"><span>근무지 이름</span><input id="gSrName" maxlength="30" placeholder="예: 판교 R&amp;D센터" value="${esc(siteReqF.name)}"></label>
   <label class="field"><span>주소</span><input id="gSrAddr" maxlength="60" placeholder="예: 경기 성남시 분당구 판교로 ..." value="${esc(siteReqF.addr)}"></label>
   <div class="field"><span>위치 <small>(출발지가 돼요)</small></span><button class="locbtn ${ll?'set':''}" data-g="srpick">${IC.pin}${ll?(siteReqF.here?'지금 위치로 지정됨':'위치 지정됨')+' · 지도에서 다시 찍기':'지도에서 위치 찍기'}</button>
@@ -6690,6 +6700,59 @@ let adminEmails=null;
 /* ---------- 관리자 > 근무지 ----------
  기본 근무지(회사 위치)는 [회사] 탭에서 고치고, 여기서는 추가 근무지와 직원들의 근무지 추가 요청을 다룸 */
 let siteAdd={name:'',addr:'',ll:null};
+/* ---------- 회사 이름으로 지점 찾기 (근무지 추가·근무지 추가 요청, 2026-12-19) ----------
+ 회사 이름(예: 아우모비오)을 치면 카카오 장소 검색(전국)에서 그 이름이 들어간 곳을 보여 주고, 누르면 근무지 이름·주소·위치를 채움.
+ 이미 있는 근무지(300m 안)는 표시만 하고 고를 수 없음. 검색 결과는 저장하지 않음 */
+let brQ='',brRes=null,brMsg='',brSeq=0,brT=0;const brCache=new Map();
+const brKey=t=>String(t||'').toLowerCase().replace(/[\s()（）㈜]|주식회사|유한회사/g,'');
+async function brSearch(q){
+ if(brCache.has(q))return brCache.get(q);
+ let k;try{k=await loadKakao()}catch(e){return {res:[],msg:'카카오 검색을 불러오지 못했어요'}}
+ const ps=new k.maps.services.Places(),S=k.maps.services.Status,out=[],seen=new Set();let fail=0;
+ for(let page=1;page<=3;page++){
+  const r=await new Promise(res=>ps.keywordSearch(q,(d,st,pg)=>res({d:st===S.OK?d:[],st,pg}),{size:15,page}));
+  if(r.st===S.ERROR)fail++;
+  r.d.forEach(x=>{if(!seen.has(x.id)){seen.add(x.id);out.push(x)}});
+  if(!r.pg||!r.pg.hasNextPage)break;
+ }
+ /* 회사 이름이 장소 이름에 들어간 곳을 먼저 (지점·공장·연구소) */
+ const kq=brKey(q),hit=out.filter(x=>brKey(x.place_name).includes(kq)),rest=out.filter(x=>!brKey(x.place_name).includes(kq));
+ const v={res:hit.concat(rest).slice(0,30),msg:fail&&!out.length?'카카오 검색이 잠시 안 돼요. 아래에 직접 적어 주세요':out.length?'':'찾은 곳이 없어요. 아래에 직접 적어 주세요'};
+ if(!fail)brCache.set(q,v);return v;
+}
+function brListHTML(co){
+ if(!brQ)return '';if(brRes===null)return '<div class="brhint">찾는 중…</div>';
+ if(!brRes.length)return `<div class="brhint">${esc(brMsg||'찾은 곳이 없어요')}</div>`;
+ const L=siteList(co);
+ return brRes.map((x,i)=>{const ll={lat:+x.y,lng:+x.x},dup=L.find(s=>typeof s.lat==='number'&&hav(ll,s)<0.3);
+  return `<button type="button" class="britem" data-brpick="${i}" ${dup?'disabled':''}><b>${esc(x.place_name)}</b><small>${esc(x.road_address_name||x.address_name||'')}${dup?` · 이미 있는 근무지(${esc(dup.name)})`:''}</small></button>`}).join('');
+}
+function brHTML(co){
+ const n=coInfo(co).name||'';
+ return `<div class="field brbox"><span>회사 이름으로 지점 찾기</span><input id="brQ" maxlength="40" autocomplete="off" enterkeyhint="search" placeholder="예: ${esc(n)}" value="${esc(brQ)}">${!brQ&&n?`<button type="button" class="brgo" data-brgo="1">‘${esc(n)}’ 지점 보기</button>`:''}<div class="brres" id="brRes" data-co="${esc(co)}">${brListHTML(co)}</div><small class="gsub">고르면 아래 이름·주소·위치가 채워져요. 없으면 직접 적고 지도에서 찍어 주세요.</small></div>`;
+}
+function brRun(q){
+ brQ=q.trim().slice(0,40);clearTimeout(brT);const seq=++brSeq;
+ const paint=()=>{const el=$('#brRes');if(el)el.innerHTML=brListHTML(el.dataset.co)};
+ if(!brQ){brRes=null;brMsg='';paint();return}
+ brRes=null;paint();
+ brT=setTimeout(()=>brSearch(brQ).then(v=>{if(seq!==brSeq)return;brRes=v.res;brMsg=v.msg;paint()}),350);
+}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='brQ'){const b=document.querySelector('[data-brgo]');if(b)b.remove();brRun(e.target.value)}});
+document.addEventListener('click',e=>{
+ const go=e.target.closest('[data-brgo]');
+ if(go){e.preventDefault();e.stopPropagation();const co=($('#brRes')||{dataset:{}}).dataset.co||CO,n=coInfo(co).name||'';const i=$('#brQ');if(i)i.value=n;go.remove();brRun(n);return}
+ const b=e.target.closest('[data-brpick]');if(!b||b.disabled)return;e.preventDefault();e.stopPropagation();
+ const x=brRes&&brRes[+b.dataset.brpick];if(!x)return;
+ const name=String(x.place_name||'').slice(0,30),addr=String(x.road_address_name||x.address_name||'').slice(0,60),ll={lat:+(+x.y).toFixed(6),lng:+(+x.x).toFixed(6)};
+ if(!(ll.lat>33&&ll.lat<39&&ll.lng>124&&ll.lng<132))return toast('우리나라 안의 위치만 근무지로 쓸 수 있어요');
+ brQ='';brRes=null;
+ /* 다시 그릴 때 입력 칸 글자를 보존하므로 칸에도 바로 넣어 둠 */
+ [['#gSrName',name],['#gSrAddr',addr],['#sdName',name],['#sdAddr',addr],['#brQ','']].forEach(([q,v])=>{const el=$(q);if(el)el.value=v});
+ if($('#gSrName')){siteReqF.name=name;siteReqF.addr=addr;siteReqF.ll=ll;siteReqF.lla=addr;siteReqF.here=false;renderGate()}
+ else{siteAdd.name=name;siteAdd.addr=addr;siteAdd.ll=ll;siteAdd.lla=addr;drawPage(false)}
+ toast(name+' 위치를 채웠어요. 이름은 고칠 수 있어요');
+},true);
 function siteAdminHTML(){
  const co=CO,reqs=siteReqList.filter(r=>r.co===co),L=siteList(co);
  const cnt=id=>coUsers.filter(u=>(u.site&&u.site!==co&&sites.has(u.site)?u.site:co)===id).length;
@@ -6699,6 +6762,7 @@ function siteAdminHTML(){
  <div class="pintro"><b>근무지 ${L.length}곳</b><br><small>근무자 수(선택)를 넣으면 맛집 등급을 매길 때 가입률(가입자 ÷ 근무자)을 반영해요. 모르면 비워 두세요.</small></div><div class="alist">${L.map((s,i)=>{const hc=s.main?((companies.get(co)||{}).hc|0):(s.hc|0),c=cnt(s.id);return `<div class="arow"><div><b>${esc(s.name)}${s.main?' · 기본':''}</b><small>${esc(s.addr||'주소 없음')} · 고른 사람 ${c}명${hc?` · 근무자 ${hc}명 (가입률 ${Math.min(100,Math.round(c/hc*100))}%)`:''}</small>
   <div class="hcrow"><span>근무자 수</span><input id="hcIn${i}" type="number" min="0" max="1000000" step="1" inputmode="numeric" placeholder="모름" value="${hc||''}"><button data-hcsave="${esc(s.id)}" data-hci="${i}">저장</button></div></div><div class="abtns">${s.main?'<button data-tab="co">[회사] 탭에서 고치기</button>':`<button class="red" data-sdel="${esc(s.id)}">${delArm==='s'+s.id?'한 번 더 누르면 삭제 (고른 사람은 기본 근무지로)':'삭제'}</button>`}</div></div>`}).join('')}</div>
  <div class="epf" style="margin-top:18px"><div class="field"><span>근무지 직접 추가</span></div>
+  ${brHTML(co)}
   <label class="field"><span>이름</span><input id="sdName" maxlength="30" placeholder="예: 판교 R&amp;D센터" value="${esc(siteAdd.name)}"></label>
   <label class="field"><span>주소</span><input id="sdAddr" maxlength="60" value="${esc(siteAdd.addr)}"></label>
   <div class="field"><span>위치</span><button class="locbtn ${siteAdd.ll?'set':''}" data-sdpick="1">${IC.pin}${siteAdd.ll?siteAdd.ll.lat.toFixed(5)+', '+siteAdd.ll.lng.toFixed(5)+' · 다시 찍기':'지도에서 위치 찍기'}</button></div>
