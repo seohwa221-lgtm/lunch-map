@@ -3204,7 +3204,16 @@ function openRpt(t,id,co){
  if(!cloud)return;
  if(!member())return askLogin(()=>{if(rptMine(t,id))return toast('이미 신고한 글이에요');openRpt(t,id,co)},'신고는');
  if(rptMine(t,id)){const {db,fs}=cloud;fs.deleteDoc(fs.doc(db,'reports',t+'_'+id+'_'+cloud.uid)).then(()=>{myRpt.delete(rptKey(t,id));toast('신고를 취소했어요');pageRefresh('rpt')}).catch(e=>{console.error(e);toast('취소하지 못했어요')});return}
- rptSel={t,id,co:co||CO};rptWhy='';paintRpt();
+ rptSel={t,id,co:co||rptCoOf(t,id)};rptWhy='';paintRpt();
+}
+/* 신고한 글이 속한 회사 (규칙이 실제 회사와 같은지 확인함). 화면에 불러 둔 글에서 찾고, 없으면 지금 보는 지도의 회사 */
+function rptCoOf(t,id){
+ let x=null;
+ if(t==='place')x=places.find(p=>p.id===id)||(typeof gmPlaces!=='undefined'&&gmPlaces||[]).find(p=>p.id===id);
+ else if(t==='review')x=allRev(id);
+ else if(t==='photo')x=(pho.all||[]).find(p=>p.id===id);
+ else if(t==='user')x=users.get(id);
+ return x&&x.co||CO;
 }
 function paintRpt(){
  if(!rptSel){rptBox.hidden=true;rptBox.innerHTML='';return}
@@ -3365,7 +3374,27 @@ async function toggleLike(x){
 }
 async function deletePhoto(x){
  const {db,fs}=cloud;await cloudUid();
- const b=fs.writeBatch(db);b.delete(fs.doc(db,'photoData',x.id));b.delete(fs.doc(db,'photoMd',x.id));b.delete(fs.doc(db,'photos',x.id));await b.commit();
+ let pid=x.pid||(pho.all&&pho.all.some(y=>y.id===x.id)?pho.pid:'');
+ if(!pid){try{const d=await fs.getDoc(fs.doc(db,'photos',x.id));if(d.exists())pid=d.data().pid||''}catch(e){}}
+ const b=fs.writeBatch(db);photoDelIn(b,x.id);await coverClearIn(b,[{id:x.id,pid}]);await b.commit();
+}
+/* 사진 한 장 지우기(작은·중간·큰 사진 세 문서)를 묶음에 넣음 */
+function photoDelIn(b,id){const {db,fs}=cloud;b.delete(fs.doc(db,'photoData',id));b.delete(fs.doc(db,'photoMd',id));b.delete(fs.doc(db,'photos',id))}
+/* 사진을 지우거나 숨기거나 공개 범위를 바꿀 때, 그 사진이 가게(구내식당)의 대표 사진·고정 사진이면 같은 묶음에서 대표 사진을 비움.
+   가게 문서는 로그인 없이 누구나 읽어서, 비우지 않으면 지운·비공개 사진의 작은 사진이 계속 보임 (2026-12-19)
+   list: [{id: 사진 번호, pid: 가게 번호}]. 규칙(coverDrop)은 묶음이 끝난 뒤 그 사진을 더 쓸 수 없을 때만 비우기를 받아 줌.
+   새 대표 사진은 다음에 누가 그 가게 사진을 열 때 syncCover가 다시 고름 */
+async function coverClearIn(b,list){
+ const {db,fs}=cloud,by=new Map();
+ list.forEach(x=>{if(x&&x.id&&x.pid){if(!by.has(x.pid))by.set(x.pid,new Set());by.get(x.pid).add(x.id)}});
+ await Promise.all([...by].map(async([pid,ids])=>{
+  const ref=fs.doc(db,isCafId(pid)?'cafes':'places',pid);
+  let d=null;try{const s=await fs.getDoc(ref);if(s.exists())d=s.data()}catch(e){console.warn('cover read',e&&e.code)}
+  if(!d||!(ids.has(d.coverId||'')||ids.has(d.cpin||'')))return;
+  /* 고정 사진이 이번에 빠지는 사진이면 고정도 풀고, 다른 사진이 고정돼 있으면 고정은 그대로 둠 */
+  const ch={cover:'',coverId:''};if(d.cpin&&ids.has(d.cpin))ch.cpin='';
+  b.update(ref,ch);
+ }));
 }
 /* ---------- 사진 넘기기 화살표 (컴퓨터): 가게 사진 줄·후기 사진·피드 사진 공통 ---------- */
 const HNAV=d=>`<button class="hnav ${d<0?'p':'n'}" data-hnav="${d}" aria-label="${d<0?'이전 사진':'다음 사진'}" tabindex="-1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d<0?'m15 6-6 6 6 6':'m9 6 6 6-6 6'}"/></svg></button>`;
@@ -3473,7 +3502,7 @@ lb.addEventListener('click',e=>{
  if(a==='prev'||a==='next')return galGo(a==='prev'?-1:1);
  if(!gal||gal.mode!=='pl')return;
  const x=pho.list.find(y=>y.id===lbId);if(!x)return closeLb();
- if(a==='rpt'){const id=x.id;if(!rptMine('photo',id))closeLb();return openRpt('photo',id)}
+ if(a==='rpt'){const id=x.id;if(!rptMine('photo',id))closeLb();return openRpt('photo',id,x.co)}
  if(a==='pin'||a==='unpin'){
   const p=selected;if(!p||!canPin(p))return;
   if(a==='pin'&&!coverOk(x,p.id))return toast(x.hid?'숨긴 사진은 대표 사진으로 쓸 수 없어요':'지도는 다른 회사 사람·손님도 봐서, 전체 공개 사진만 대표 사진이 될 수 있어요');
@@ -5029,16 +5058,29 @@ const coColor=id=>coColors().get(id)||'#8a8478';
 /* 숨김 회사(시험·점검용)의 글은 그 회사 사람·운영자가 아니면 전체 지도·전체 피드에 안 보이게 */
 const coHid=id=>{const c=companies.get(id);return !!(c&&c.hidden)&&id!==(cloud&&cloud.co)&&!isSuperMe()};
 const coShort=id=>{const n=(companies.get(id)||{}).name||id||'';return n.split('(')[0].trim().split(' ')[0].slice(0,8)};
+/* 쿼리 결과를 페이지로 나눠 끝까지 읽기. 결과는 getDocs처럼 {docs} */
+async function getAllPages(base,size=500,max=20000){
+ const {fs}=cloud;let docs=[],last=null;
+ for(;;){
+  const s=await fs.getDocs(fs.query(base,fs.orderBy(fs.documentId()),...(last?[fs.startAfter(last)]:[]),fs.limit(size)));
+  docs=docs.concat(s.docs);
+  if(s.docs.length<size||docs.length>=max)break;
+  last=s.docs[s.docs.length-1];
+ }
+ return {docs};
+}
 async function gmLoad(force){
  if(!cloud||!gmOk())return;
  const full=canRead();
  if(!force&&gmAt&&gmFull===full&&Date.now()-gmAt<180000){gmState='on';return}
  const {db,fs}=cloud;gmState='load';
  try{
+  /* 예전에는 가게 600개·후기 1000개에서 잘라서, 그보다 많아지면 가게가 빠지고 별점이 일부 후기로만 계산됐음 (2026-12-19).
+     이제 문서 번호 순서로 끝까지 나눠 읽음 (한 번에 500개, 안전을 위해 최대 2만 개) */
   const [pq,rq]=await Promise.all([
-   fs.getDocs(fs.query(fs.collection(db,'places'),fs.limit(600))),
+   getAllPages(fs.collection(db,'places')),
    /* 로그인 안 한 손님은 후기를 읽을 수 없어서(규칙) 맛집 정보만 */
-   full?fs.getDocs(fs.query(fs.collection(db,'reviews'),fs.where('vis','==','all'),fs.limit(1000))):Promise.resolve({docs:[]})]);
+   full?getAllPages(fs.query(fs.collection(db,'reviews'),fs.where('vis','==','all'))):Promise.resolve({docs:[]})]);
   const gpAll=pq.docs.map(placeOfDoc).filter(p=>typeof p.lng==='number'&&typeof p.lat==='number'&&p.co&&!coHid(p.co));
   gpAll.forEach(p=>{if(p.hid)hidPl.set(p.id,{co:p.co,kid:p.kid?String(p.kid):''})});
   gmPlaces=gpAll.filter(p=>!p.hid||isCoAdmin(p.co));
@@ -5180,7 +5222,7 @@ async function withdraw(){
   get(fs.query(col('follows'),W('a','==',uid))),get(fs.query(col('notifs'),W('to','==',uid)))]);
  const rv=rv1.concat(rv2),ph=ph1.concat(ph2);
  const fol2=await get(fs.query(col('follows'),W('b','==',uid)));
- await Promise.all(ph.map(d=>{const b=fs.writeBatch(db);b.delete(fs.doc(db,'photoData',d.id));b.delete(fs.doc(db,'photoMd',d.id));b.delete(d.ref);return b.commit().catch(console.warn)}));
+ await Promise.all(ph.map(async d=>{const b=fs.writeBatch(db);photoDelIn(b,d.id);await coverClearIn(b,[{id:d.id,pid:d.data().pid}]);return b.commit().catch(console.warn)}));
  await Promise.all([...rv,...cm1,...cm2,...cm3,...fo,...nt].map(d=>fs.deleteDoc(d.ref).catch(console.warn)));
  void fol2;/* 나를 팔로우한 기록은 그 사람 것이라 지울 수 없음 (프로필이 없어져 화면에서 빠짐) */
  const {ps}=myItems();await Promise.all(ps.map(p=>fs.deleteDoc(fs.doc(db,'places',p.id)).catch(console.warn)));
@@ -5305,14 +5347,18 @@ function dedupeFollowNotifs(list){
  return out;
 }
 /* 알림 보내기 (받는 사람이 나면 안 보냄). 실패해도 본 동작에는 영향 없음 */
-async function notify(to,k,rid,t){
+async function notify(to,k,rid,t,cid){
  if(!to||!member()||to===cloud.uid)return;const {db,fs}=cloud;
  /* 받는 사람이 알림 설정에서 이 종류를 껐으면 만들지 않음 */
  let u=users.get(to);if(!u){try{const d=await fs.getDoc(fs.doc(db,'users',to));if(d.exists())u=userOf(to,d.data())}catch(e){}}
  if(u&&u.np&&u.np[NOTI_KIND[k]||k]===false)return;
  const data={to,from:cloud.uid,n:author(),k,rid:rid||'',t:(t||'').slice(0,80),ts:Date.now(),read:false};
  /* 팔로우 알림은 '보낸 사람→받는 사람'마다 한 장(f_나_상대). 팔로우를 껐다 켜도 이미 있으면 규칙이 막아 다시 안 감 */
- if(k==='follow'){fs.setDoc(fs.doc(db,'notifs','f_'+cloud.uid+'_'+to),data).catch(e=>{if(!(e&&e.code==='permission-denied'))console.warn('notify',e&&e.code)});return}
+ /* 좋아요는 '보낸 사람·후기'마다 한 장(l_나_후기), 댓글은 댓글마다 한 장(c_댓글번호): 규칙이 실제 좋아요·댓글이 있는지 확인함.
+    좋아요를 껐다 켜면 이미 있는 알림이라 규칙이 막음(다시 안 감) */
+ const fixed=k==='follow'?'f_'+cloud.uid+'_'+to:k==='like'?'l_'+cloud.uid+'_'+rid:k==='comment'&&cid?'c_'+cid:'';
+ if(k==='comment'&&cid)data.cid=cid;
+ if(fixed){fs.setDoc(fs.doc(db,'notifs',fixed),data).catch(e=>{if(!(e&&e.code==='permission-denied'))console.warn('notify',e&&e.code)});return}
  fs.addDoc(fs.collection(db,'notifs'),data).catch(e=>console.warn('notify',e&&e.code));
 }
 /* ---------- 알림 설정·휴대폰 푸시 ----------
@@ -5787,7 +5833,7 @@ async function deleteReviewFull(r){
  const {db,fs}=cloud,W=fs.where,col=n=>fs.collection(db,n);
  const qp=rvSubQ('photos',r),qc=rvSubQ('comments',r);
  const ph=qp?await fs.getDocs(qp).then(s=>s.docs).catch(()=>[]):[];
- await Promise.all(ph.map(d=>{const b=fs.writeBatch(db);b.delete(fs.doc(db,'photoData',d.id));b.delete(fs.doc(db,'photoMd',d.id));b.delete(d.ref);return b.commit().catch(console.warn)}));
+ await Promise.all(ph.map(async d=>{const b=fs.writeBatch(db);photoDelIn(b,d.id);await coverClearIn(b,[{id:d.id,pid:d.data().pid}]);return b.commit().catch(console.warn)}));
  const cm=qc?await fs.getDocs(qc).then(s=>s.docs).catch(()=>[]):[];void W;void col;
  await Promise.all(cm.map(d=>fs.deleteDoc(d.ref).catch(()=>{})));
  await fs.deleteDoc(fs.doc(db,'reviews',r.id));
@@ -5961,15 +6007,16 @@ async function sendComment(){
  const i=$('#cmtIn'),r=allRev(pg&&pg.arg);if(!i||!r||cmtBusy)return;const t=i.value.trim();if(!t)return;
  if(!member())return askLogin(null,'댓글은');
  cmtBusy=true;const {db,fs}=cloud,ref=fs.doc(fs.collection(db,'comments'));
- try{const b=fs.writeBatch(db);b.set(ref,{rid:r.id,co:r.co,vis:r.vis,uid:cloud.uid,n:author(),t:t.slice(0,500),ts:Date.now(),...(r.vis==='me'?{ru:cloud.uid}:{})});b.update(fs.doc(db,'reviews',r.id),{cc:fs.increment(1)});await b.commit();
-  r.cc=(r.cc|0)+1;i.value='';notify(r.uid,'comment',r.id,t);
+ try{const b=fs.writeBatch(db);b.set(ref,{rid:r.id,co:r.co,vis:r.vis,uid:cloud.uid,n:author(),t:t.slice(0,500),ts:Date.now(),...(r.vis==='me'?{ru:cloud.uid}:{})});b.update(fs.doc(db,'reviews',r.id),{cc:fs.increment(1),lcm:ref.id});await b.commit();
+  r.cc=(r.cc|0)+1;i.value='';notify(r.uid,'comment',r.id,t,ref.id);
   const sc=pageEl.querySelector('.pgbody');setTimeout(()=>{if(sc)sc.scrollTop=sc.scrollHeight},200)}
  catch(e){console.error(e);toast('댓글을 올리지 못했어요')}
  cmtBusy=false;drawPage(false);
 }
 async function delComment(id){
  const r=allRev(pg&&pg.arg),{db,fs}=cloud;const b=fs.writeBatch(db);b.delete(fs.doc(db,'comments',id));
- if(r&&(r.cc|0)>0)b.update(fs.doc(db,'reviews',r.id),{cc:fs.increment(-1)});await b.commit();if(r)r.cc=Math.max(0,(r.cc|0)-1);
+ /* 댓글 수는 지운 댓글 번호(lcm)와 같이 보내야 규칙이 받아 줌 */
+ if(r&&(r.cc|0)>0)b.update(fs.doc(db,'reviews',r.id),{cc:fs.increment(-1),lcm:id});await b.commit();if(r)r.cc=Math.max(0,(r.cc|0)-1);
 }
 
 /* ---------- 후기 쓰기 / 고치기 ---------- */
@@ -6042,15 +6089,25 @@ async function submitCompose(){
    const r=allRev(c.edit);const ch={s:c.s,t:t.slice(0,3000),vis:c.vis};if(r&&r.n!==author())ch.n=author();
    /* 운영자의 다른 계정(예전 익명 계정 등)으로 쓴 글이면 지금 계정으로 옮김 */
    if(r&&r.uid!==cloud.uid)ch.uid=cloud.uid;
-   const old=r?{...r}:null;
-   await fs.updateDoc(fs.doc(db,'reviews',c.edit),ch);if(r)Object.assign(r,ch);
-   /* 공개 범위가 바뀌면 이 후기의 댓글도 같은 범위로 (나만 보기로 바꾸면 다른 사람 댓글도 나만 봄) */
-   if(old&&old.vis!==c.vis){const q=rvSubQ('comments',old);const cs=q?await fs.getDocs(q).then(x=>x.docs).catch(()=>[]):[];
-    await Promise.all(cs.map(d=>fs.updateDoc(d.ref,{vis:c.vis,ru:cloud.uid}).catch(console.warn)))}
-   const before=photosOfRev(r||{id:c.edit});
-   /* 뺀 사진 지우기, 공개 범위가 바뀌면 남은 사진도 같이 */
-   await Promise.all(before.filter(x=>!c.keep.some(k=>k.id===x.id)&&isMe(x.uid)).map(x=>deletePhoto(x).catch(console.warn)));
-   await Promise.all(c.keep.filter(x=>isMe(x.uid)).map(x=>fs.updateDoc(fs.doc(db,'photos',x.id),{vis:c.vis,uid:cloud.uid}).catch(()=>{})));
+   const old=r?{...r}:null,visCh=!!old&&old.vis!==c.vis;
+   const before=photosOfRev(r||{id:c.edit}),gone=new Set(before.filter(x=>!c.keep.some(k=>k.id===x.id)&&isMe(x.uid)).map(x=>x.id));
+   /* 후기·댓글·첨부 사진(·대표 사진 비우기)을 한 묶음으로: 하나라도 실패하면 아무것도 안 바뀌고 오류를 보여 줌 (2026-12-19)
+      예전에는 후기만 먼저 바뀌고 댓글·사진은 따로 고치다 실패해도 넘어가서, 나만 보기 후기의 댓글·사진이 공개로 남을 수 있었음 */
+   const b=fs.writeBatch(db);b.update(fs.doc(db,'reviews',c.edit),ch);
+   if(visCh){
+    /* 화면에 불러 둔 것만이 아니라 서버에서 이 후기의 댓글·사진을 모두 찾음 (나만 보기로 바꾸면 다른 사람 댓글도 나만 봄) */
+    const qc=rvSubQ('comments',old),qp=rvSubQ('photos',old);
+    const [cs,ps]=await Promise.all([qc?fs.getDocs(qc).then(x=>x.docs):[],qp?fs.getDocs(qp).then(x=>x.docs):[]]);
+    cs.forEach(d=>b.update(d.ref,{vis:c.vis,ru:cloud.uid}));
+    const pk=ps.filter(d=>!gone.has(d.id));
+    pk.forEach(d=>b.update(d.ref,{vis:c.vis,uid:cloud.uid}));
+    /* 대표 사진은 가게면 전체 공개만, 구내식당이면 나만 보기만 빼고 → 이제 쓸 수 없게 되는 사진이면 비움 */
+    if(isCafId(p.id)?c.vis==='me':c.vis!=='all')await coverClearIn(b,pk.map(d=>({id:d.id,pid:d.data().pid})));
+   }else c.keep.filter(x=>isMe(x.uid)&&x.uid!==cloud.uid&&!gone.has(x.id)).forEach(x=>b.update(fs.doc(db,'photos',x.id),{uid:cloud.uid}));
+   await b.commit();if(r)Object.assign(r,ch);
+   /* 뺀 사진 지우기 (대표 사진이면 같이 비움) */
+   await Promise.all(before.filter(x=>gone.has(x.id)).map(x=>deletePhoto(x).catch(console.warn)));
+   c.keep.forEach(x=>{if(isMe(x.uid)){x.vis=c.vis;x.uid=cloud.uid}});
    rvPh.set(c.edit,c.keep.slice());
   }else{
    rid=await cloudAddReview(p.id,{n:author(),s:c.s,t:t.slice(0,3000),d:today(),vis:c.vis});
@@ -7219,10 +7276,13 @@ PAGES.admin={title:()=>admView()?esc(coInfo().name)+' 관리자':'관리자',
   const clearRpt=(k,id)=>Promise.all(reportDocs.filter(r=>r.t===k&&r.id===id).map(r=>fs.deleteDoc(fs.doc(db,'reports',r.did)).catch(console.warn))
    .concat(k==='user'?dmQuotes.filter(q=>q.who===id).map(q=>fs.deleteDoc(fs.doc(db,'dmRpts',q.did)).then(()=>{dmQuotes=dmQuotes.filter(x=>x!==q);pageRefresh('admin')}).catch(console.warn)):[]));
   const apl=t.closest('[data-aplace]');if(apl){goPlace(apl.dataset.aplace,CO);return true}
-  const h=t.closest('[data-ahide]');if(h){const [k,id]=h.dataset.ahide.split('|');h.disabled=true;fs.updateDoc(fs.doc(db,col[k],id),{hid:true}).then(()=>clearRpt(k,id)).then(()=>toast('숨겼어요')).catch(err=>{console.error(err);toast('숨기지 못했어요 (이미 삭제됐을 수 있어요)');h.disabled=false});return true}
+  /* 사진 숨기기·지우기는 대표 사진 비우기도 같은 묶음으로 (가게 문서는 누구나 읽음) */
+  const phPid=async id=>{try{const x=await fs.getDoc(fs.doc(db,'photos',id));return x.exists()?x.data().pid||'':''}catch(e){return ''}};
+  const h=t.closest('[data-ahide]');if(h){const [k,id]=h.dataset.ahide.split('|');h.disabled=true;
+   (k==='photo'?(async()=>{const b=fs.writeBatch(db);b.update(fs.doc(db,'photos',id),{hid:true});await coverClearIn(b,[{id,pid:await phPid(id)}]);return b.commit()})():fs.updateDoc(fs.doc(db,col[k],id),{hid:true})).then(()=>clearRpt(k,id)).then(()=>toast('숨겼어요')).catch(err=>{console.error(err);toast('숨기지 못했어요 (이미 삭제됐을 수 있어요)');h.disabled=false});return true}
   const u=t.closest('[data-aunhide]');if(u){const [k,id]=u.dataset.aunhide.split('|');fs.updateDoc(fs.doc(db,col[k],id),{hid:false}).then(()=>toast('다시 보이게 했어요')).catch(()=>toast('바꾸지 못했어요'));return true}
   const d=t.closest('[data-adel]');if(d){const [k,id]=d.dataset.adel.split('|');if(delArm!=='a'+id){delArm='a'+id;drawPage(false);return true}d.disabled=true;
-   const job=k==='review'?deleteReviewFull(allRev(id)||{id,co:CO}):k==='photo'?(()=>{const b=fs.writeBatch(db);b.delete(fs.doc(db,'photoData',id));b.delete(fs.doc(db,'photoMd',id));b.delete(fs.doc(db,'photos',id));return b.commit()})():fs.deleteDoc(fs.doc(db,col[k],id));
+   const job=k==='review'?deleteReviewFull(allRev(id)||{id,co:CO}):k==='photo'?(async()=>{const b=fs.writeBatch(db);const pid=await phPid(id);photoDelIn(b,id);await coverClearIn(b,[{id,pid}]);return b.commit()})():fs.deleteDoc(fs.doc(db,col[k],id));
    job.then(()=>clearRpt(k,id)).then(()=>{delArm=null;toast('삭제했어요')}).catch(err=>{console.error(err);toast('삭제하지 못했어요');d.disabled=false});return true}
   const ci=t.closest('[data-cardimg]');if(ci){closeLb();lb.hidden=false;lb.innerHTML=`<button class="xb lbx" data-lb="close" aria-label="닫기">${IC_X}</button><img src="${esc(ci.src)}" alt=""><div class="lbbtns"><button data-lb="close">닫기</button></div>`;lbId=null;return true}
   const ued=t.closest('[data-uedit]');if(ued){openPage('uedit',ued.dataset.uedit);return true}

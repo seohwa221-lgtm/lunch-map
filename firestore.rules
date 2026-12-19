@@ -67,6 +67,16 @@ service cloud.firestore {
     function photoDoc(id) {
       return get(/databases/$(database)/documents/photos/$(id));
     }
+    // 같은 묶음(batch)에서 함께 바뀐 결과로 보는 사진·후기 (사진을 지우거나 공개 범위를 바꾸면서 대표 사진도 같이 비울 때)
+    function photoAfter(id) {
+      return getAfter(/databases/$(database)/documents/photos/$(id));
+    }
+    function reviewAfter(id) {
+      return getAfter(/databases/$(database)/documents/reviews/$(id));
+    }
+    function cmtPath(id) {
+      return /databases/$(database)/documents/comments/$(id);
+    }
     // 구내식당(cafes)은 문서 이름이 caf-로 시작. 후기·사진의 pid가 가게인지 구내식당인지 이름으로 가림
     function isCaf(pid) {
       return pid is string && pid.matches('^caf-.*');
@@ -78,21 +88,37 @@ service cloud.firestore {
     // ---------- 대표 사진 (cover·coverId·cpin, 2026-12-18) ----------
     // 대표 사진이 될 수 있는 사진: 그 가게(구내식당)의 실제 사진, 숨기지 않은 것, 작은 사진(th)이 그대로.
     // 가게(places)는 손님·다른 회사도 읽으므로 전체 공개(vis == 'all') 사진만, 구내식당은 나만 보기만 빼고
+    // (2026-12-19) 사진을 지우거나 공개 범위를 바꾸는 묶음 안에서도 맞게 판단하도록 묶음이 끝난 뒤 상태(getAfter)로 봄
     function coverPhOk(pid, d, pub) {
       return (d.coverId == '' && d.cover == '')
-        || (exists(/databases/$(database)/documents/photos/$(d.coverId))
-          && photoDoc(d.coverId).data.pid == pid
-          && (pub ? photoDoc(d.coverId).data.vis == 'all' : photoDoc(d.coverId).data.vis != 'me')
-          && photoDoc(d.coverId).data.get('hid', false) != true
-          && photoDoc(d.coverId).data.th == d.cover);
+        || (existsAfter(/databases/$(database)/documents/photos/$(d.coverId))
+          && photoAfter(d.coverId).data.pid == pid
+          && (pub ? photoAfter(d.coverId).data.vis == 'all' : photoAfter(d.coverId).data.vis != 'me')
+          && photoAfter(d.coverId).data.get('hid', false) != true
+          && photoAfter(d.coverId).data.th == d.cover);
+    }
+    // 이 사진 번호가 이제 대표 사진으로 쓸 수 없는지 (지워짐·다른 가게·숨김·공개 범위 바뀜). 빈 칸이면 true
+    function coverGone(cid, pid, pub) {
+      return cid == ''
+        || !existsAfter(/databases/$(database)/documents/photos/$(cid))
+        || photoAfter(cid).data.pid != pid
+        || photoAfter(cid).data.get('hid', false) == true
+        || (pub ? photoAfter(cid).data.vis != 'all' : photoAfter(cid).data.vis == 'me');
+    }
+    // 대표 사진 비우기 (2026-12-19): 지금 대표 사진(과 고정 사진)이 더는 쓸 수 없을 때만, 로그인한 회사 사람·운영자 누구나.
+    // 사진을 지우거나 '나만 보기'로 바꾸거나 숨기는 묶음에 같이 넣어, 누구나 읽는 가게 문서에 그 사진이 남지 않게 함
+    // (규칙은 식을 1000개까지만 계산하므로, 가벼운 검사를 먼저 해서 해당 없는 수정이면 바로 끝냄)
+    function coverDrop(pid, pub) {
+      return request.resource.data.get('cover', '') == '' && request.resource.data.get('coverId', '') == ''
+        && changed().hasOnly(['cover', 'coverId', 'cpin'])
+        && (signedIn() || isSuper())
+        && coverGone(resource.data.get('coverId', ''), pid, pub)
+        && (request.resource.data.get('cpin', '') == resource.data.get('cpin', '')
+          || (request.resource.data.get('cpin', '') == '' && coverGone(resource.data.get('cpin', ''), pid, pub)));
     }
     // 관리자가 고정한 대표 사진(cpin)이 없거나 더는 쓸 수 없는지 (지워짐·숨김·공개 범위 바뀜) → 일반 사용자도 대표 사진을 다시 맞출 수 있음
     function pinFree(pid, pub) {
-      return resource.data.get('cpin', '') == ''
-        || !exists(/databases/$(database)/documents/photos/$(resource.data.cpin))
-        || photoDoc(resource.data.cpin).data.pid != pid
-        || photoDoc(resource.data.cpin).data.get('hid', false) == true
-        || (pub ? photoDoc(resource.data.cpin).data.vis != 'all' : photoDoc(resource.data.cpin).data.vis == 'me');
+      return coverGone(resource.data.get('cpin', ''), pid, pub);
     }
     // 같은 회사 누구나: 대표 사진을 좋아요 1등 사진으로 맞추기 (관리자가 고정한 사진이 있으면 못 바꿈)
     function coverSync(pid, pub) {
@@ -618,7 +644,9 @@ service cloud.firestore {
               ? (str(request.resource.data.kid, 1, 30)
                  && request.resource.data.kid.matches('^[0-9]+$')
                  // 회사마다 같은 카카오 가게를 따로 등록할 수 있게: 아우모비오는 예전처럼 k+ID, 다른 회사는 회사번호_k+ID
-                 && (id == 'k' + request.resource.data.kid || id == request.resource.data.co + '_k' + request.resource.data.kid)
+                 // (2026-12-19) k+ID는 아우모비오만: 다른 회사가 먼저 만들어 아우모비오가 그 가게를 못 넣는 일을 막음
+                 && ((id == 'k' + request.resource.data.kid && request.resource.data.co == 'aumovio')
+                   || id == request.resource.data.co + '_k' + request.resource.data.kid)
                  && str(request.resource.data.kurl, 1, 100)
                  && request.resource.data.kurl.matches('^https?://place[.]map[.]kakao[.]com/.*'))
               : (!('kurl' in request.resource.data) && !id.matches('^k.*') && !id.matches('.*_k[0-9]+$')));
@@ -627,6 +655,8 @@ service cloud.firestore {
         || hideOnly()
         // 회사 관리자·운영자: 대표 사진 고정·풀기
         || (coverPin(id, true) && placeOk(request.resource.data))
+        // 쓸 수 없게 된 대표 사진 비우기 (사진 삭제·숨김·공개 범위 바꿈과 같은 묶음)
+        || (coverDrop(id, true) && placeOk(request.resource.data))
         || (signedIn() && resource.data.co == myCo() && placeOk(request.resource.data) && (
           // 1) 같은 회사 누구나: 가게 정보 수정 (마지막 수정자·시각을 반드시 함께)
           (changed().hasOnly(['name','cat','lng','lat','price','reserve','hours','menu','parking','rinfo','memo','tags','eby','euid','ets'])
@@ -672,12 +702,23 @@ service cloud.firestore {
           && cafOk(request.resource.data, id))
         // 관리자: 대표 사진 고정·풀기
         || coverPin(id, false)
+        // 쓸 수 없게 된 대표 사진 비우기
+        || coverDrop(id, false)
         // 같은 회사 누구나: 목록 그림을 이 구내식당의 실제 사진으로 맞추기(가게와 같은 방식, 고정한 사진이 있으면 안 됨)
         || (signedIn() && resource.data.co == myCo() && coverSync(id, false));
       allow delete: if mod(resource.data.co);
     }
 
     // ---------- 후기(리뷰) ----------
+    // 댓글 수 바꾸기: +1이면 이 묶음에서 새로 생긴 댓글, -1이면 이 묶음에서 지운 댓글이어야 함 (그 댓글의 rid가 이 후기)
+    function ccOk(id) {
+      let c = request.resource.data.get('lcm', '');
+      let n = request.resource.data.cc;
+      let o = resource.data.get('cc', 0);
+      return changed().hasOnly(['cc', 'lcm']) && str(c, 1, 40) && n is int && n >= 0
+        && ((n == o + 1 && !exists(cmtPath(c)) && existsAfter(cmtPath(c)) && getAfter(cmtPath(c)).data.rid == id)
+          || (n == o - 1 && exists(cmtPath(c)) && !existsAfter(cmtPath(c)) && get(cmtPath(c)).data.rid == id));
+    }
     match /reviews/{id} {
       allow read: if canSee(resource.data);
       allow create: if signedIn()
@@ -698,9 +739,9 @@ service cloud.firestore {
       allow update: if
         legacyFix(['co', 'vis'])
         || hideOnly()
-        // 관리자(운영자 포함)가 댓글을 지울 때: 댓글 수만 하나 줄이기 (2026-12-18)
-        || (changed().hasOnly(['cc']) && request.resource.data.cc is int && request.resource.data.cc >= 0
-          && request.resource.data.cc == resource.data.get('cc', 0) - 1 && mod(resource.data.co))
+        // 댓글 수(cc): 같은 묶음에서 이 후기의 댓글을 실제로 쓰거나 지울 때만 하나씩 (2026-12-19)
+        // lcm = 그 댓글 번호. 볼 수 있는 사람(댓글 쓰기·지우기), 관리자(댓글 지우기)
+        || (((signedIn() && canSee(resource.data)) || mod(resource.data.co)) && ccOk(id))
         // 쓴 사람: 별점·글·공개 범위·작성자 이름 (운영자의 다른 계정 글이면 계정 번호를 지금 계정으로 옮김)
         || (isOwner()
           && changed().hasOnly(['s','t','n','vis','uid'])
@@ -711,11 +752,7 @@ service cloud.firestore {
           && request.resource.data.s is int && request.resource.data.s >= 1 && request.resource.data.s <= 5
           && str(request.resource.data.t, 2, 3000))
         // 볼 수 있는 사람 누구나: 좋아요
-        || (signedIn() && canSee(resource.data) && likeOk())
-        // 댓글 수: 하나씩만 늘리거나 줄이기
-        || (signedIn() && canSee(resource.data) && changed().hasOnly(['cc'])
-          && request.resource.data.cc is int && request.resource.data.cc >= 0
-          && (request.resource.data.cc == resource.data.get('cc', 0) + 1 || request.resource.data.cc == resource.data.get('cc', 0) - 1));
+        || (signedIn() && canSee(resource.data) && likeOk());
       allow delete: if isOwner() || mod(resource.data.co);
     }
 
@@ -739,9 +776,10 @@ service cloud.firestore {
         || (isOwner() && changed().hasOnly(['t','n']) && str(request.resource.data.t, 1, 500)
           && (!changed().hasAny(['n']) || request.resource.data.n == myTeam()))
         // 후기 주인이 공개 범위를 바꾸면 그 후기의 댓글도 같은 범위로 (나만 보기면 ru=후기 주인)
-        || (signedIn() && reviewDoc(resource.data.rid).data.uid == request.auth.uid
+        // (2026-12-19) 후기와 한 묶음으로 바꾸므로 묶음이 끝난 뒤의 후기(getAfter)와 비교
+        || (signedIn() && reviewAfter(resource.data.rid).data.uid == request.auth.uid
           && changed().hasOnly(['vis', 'ru'])
-          && request.resource.data.vis == reviewDoc(resource.data.rid).data.vis
+          && request.resource.data.vis == reviewAfter(resource.data.rid).data.vis
           && request.resource.data.get('ru', '') == request.auth.uid);
       // 쓴 사람, 회사 관리자, 그 후기를 쓴 사람
       allow delete: if isOwner() || mod(resource.data.co)
@@ -778,13 +816,17 @@ service cloud.firestore {
       allow update: if legacyFix(['co', 'vis']) || hideOnly()
         || (signedIn() && canSee(resource.data) && likeOk())
         // 예전에 따로 올린 사진을 같은 사람이 같은 가게에 쓴 후기에 붙이기 (피드에 같이 보이게)
-        || (signedIn() && !('rid' in resource.data) && !('k' in resource.data) && changed().hasOnly(['rid'])
+        // (2026-12-19) 사진 주인만, 후기와 사진의 공개 범위가 같을 때만
+        || (isOwner() && !('rid' in resource.data) && !('k' in resource.data) && changed().hasOnly(['rid'])
+          && str(request.resource.data.rid, 1, 40)
           && reviewDoc(request.resource.data.rid).data.uid == resource.data.uid
-          && reviewDoc(request.resource.data.rid).data.pid == resource.data.pid)
-        // 후기의 공개 범위를 바꾸면 첨부 사진도 같이
+          && reviewDoc(request.resource.data.rid).data.pid == resource.data.pid
+          && reviewDoc(request.resource.data.rid).data.vis == resource.data.vis)
+        // 후기의 공개 범위를 바꾸면 첨부 사진도 같이 (후기에 붙은 사진은 묶음이 끝난 뒤의 후기와 같은 범위만, 2026-12-19)
         || (isOwner() && changed().hasOnly(['vis', 'uid']) && request.resource.data.uid == request.auth.uid
           && request.resource.data.vis in ['all', 'co', 'me']
-          && cafVisOk(resource.data.pid, request.resource.data.vis));
+          && cafVisOk(resource.data.pid, request.resource.data.vis)
+          && (!('rid' in resource.data) || reviewAfter(resource.data.rid).data.vis == request.resource.data.vis));
       allow delete: if isOwner() || mod(resource.data.co);
     }
     // 큰 사진·중간 사진 열람: 같은 ID의 photos 문서(회사·공개 범위)를 그대로 따름. 올린 사람·운영자는 항상
@@ -817,6 +859,14 @@ service cloud.firestore {
     }
 
     // ---------- 신고 ----------
+    // (2026-12-19) 신고의 회사(co)는 신고한 글이 실제로 속한 회사여야 함. 후기·사진·댓글은 내가 볼 수 있는 글만
+    function rptCoOk(t, id, co) {
+      return (t == 'place' && spotCo(id) == co)
+        || (t == 'review' && canSee(reviewDoc(id).data) && reviewDoc(id).data.get('co', 'aumovio') == co)
+        || (t == 'photo' && canSee(photoDoc(id).data) && photoDoc(id).data.get('co', 'aumovio') == co)
+        || (t == 'comment' && canSeeCmt(get(cmtPath(id)).data) && get(cmtPath(id)).data.get('co', 'aumovio') == co)
+        || (t == 'user' && get(/databases/$(database)/documents/users/$(id)).data.get('co', '') == co);
+    }
     // 문서 이름 = 종류_대상ID_내계정 이라 한 사람이 한 번만. co는 신고한 글이 속한 회사(그 회사 관리자가 처리)
     match /reports/{rid} {
       // 누가 신고했는지 들어 있어서: 그 회사 사람(신고 수로 글 가리기)·관리자·신고한 본인만
@@ -831,6 +881,7 @@ service cloud.firestore {
         && str(request.resource.data.co, 1, 30)
         && request.resource.data.uid == request.auth.uid
         && rid == request.resource.data.t + '_' + request.resource.data.id + '_' + request.auth.uid
+        && rptCoOk(request.resource.data.t, request.resource.data.id, request.resource.data.co)
         && request.resource.data.why in ['잘못된 정보','부적절한 내용','광고·스팸','기타']
         && request.resource.data.ts is int;
       allow update: if legacyFix(['co']);
@@ -1060,12 +1111,13 @@ service cloud.firestore {
     match /notifs/{nid} {
       allow read: if request.auth != null && resource.data.to == request.auth.uid;
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['to','from','n','k','rid','t','ts','read'])
+        && request.resource.data.keys().hasOnly(['to','from','n','k','rid','cid','t','ts','read'])
         && request.resource.data.from == request.auth.uid
         && request.resource.data.to != request.auth.uid
         && str(request.resource.data.to, 1, 40)
         && request.resource.data.n == myTeam()
-        && request.resource.data.k in ['follow','comment','like','clike','meet','meetx','dm']
+        // (2026-12-19) 댓글 좋아요(clike)는 앱에 없는 기능이라 새로 못 만듦 (예전 알림 표시는 그대로)
+        && request.resource.data.k in ['follow','comment','like','meet','meetx','dm']
         && str(request.resource.data.get('rid', ''), 0, 80)
         // 실제 일어난 일에 대해서만: 내가 그 사람을 팔로우했거나, 그 사람이 쓴 후기·댓글에 반응했을 때
         // 팔로우 알림은 보낸 사람→받는 사람마다 한 장(문서 이름 f_보낸사람_받는사람). 이미 있으면 덮어쓸 수 없어서
@@ -1073,10 +1125,20 @@ service cloud.firestore {
         && ((request.resource.data.k == 'follow'
               && nid == 'f_' + request.auth.uid + '_' + request.resource.data.to
               && exists(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + request.resource.data.to)))
-          || (request.resource.data.k in ['comment','like'] && str(request.resource.data.get('rid', ''), 1, 40)
-              && reviewDoc(request.resource.data.rid).data.uid == request.resource.data.to)
-          || (request.resource.data.k == 'clike' && str(request.resource.data.get('rid', ''), 1, 40)
-              && get(/databases/$(database)/documents/comments/$(request.resource.data.rid)).data.uid == request.resource.data.to)
+          // 좋아요 (2026-12-19): 보낸 사람·후기마다 한 장(l_보낸사람_후기), 내가 볼 수 있는 후기이고 지금 좋아요를 누른 상태일 때만
+          || (request.resource.data.k == 'like' && str(request.resource.data.get('rid', ''), 1, 40)
+              && nid == 'l_' + request.auth.uid + '_' + request.resource.data.rid
+              && reviewDoc(request.resource.data.rid).data.uid == request.resource.data.to
+              && canSee(reviewDoc(request.resource.data.rid).data)
+              && request.auth.uid in reviewDoc(request.resource.data.rid).data.get('likes', []))
+          // 댓글 (2026-12-19): 댓글마다 한 장(c_댓글번호). 그 후기에 내가 실제로 쓴 댓글이 있을 때만
+          || (request.resource.data.k == 'comment' && str(request.resource.data.get('rid', ''), 1, 40)
+              && str(request.resource.data.get('cid', ''), 1, 40)
+              && nid == 'c_' + request.resource.data.cid
+              && reviewDoc(request.resource.data.rid).data.uid == request.resource.data.to
+              && exists(cmtPath(request.resource.data.cid))
+              && get(cmtPath(request.resource.data.cid)).data.uid == request.auth.uid
+              && get(cmtPath(request.resource.data.cid)).data.rid == request.resource.data.rid)
           // 점심 모임: 내가 참여한 모임의 모집한 사람에게(meet), 모집한 사람이 취소하면 참여자에게(meetx)
           || (request.resource.data.k == 'meet' && str(request.resource.data.get('rid', ''), 1, 40)
               && meetDoc(request.resource.data.rid).data.uid == request.resource.data.to
@@ -1095,9 +1157,9 @@ service cloud.firestore {
         && request.resource.data.read == false;
       allow update: if request.auth != null && resource.data.to == request.auth.uid
         && changed().hasOnly(['read']) && request.resource.data.read == true;
-      // 보낸 사람은 팔로우 알림을 못 지움 (지우고 다시 만들어 알림을 또 보내는 것을 막음). 받는 사람은 지울 수 있음
+      // 보낸 사람은 팔로우·좋아요·댓글 알림을 못 지움 (지우고 다시 만들어 알림을 또 보내는 것을 막음). 받는 사람은 지울 수 있음
       allow delete: if request.auth != null && (resource.data.to == request.auth.uid
-        || (resource.data.from == request.auth.uid && resource.data.k != 'follow'));
+        || (resource.data.from == request.auth.uid && !(resource.data.k in ['follow', 'like', 'comment'])));
     }
 
     // ---------- 1:1 메시지 (2026-12-17) ----------
