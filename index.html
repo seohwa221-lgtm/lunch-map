@@ -1797,7 +1797,16 @@ if(NATIVE){
  /* 링크를 눌러 앱이 열린 경우(지원되는 링크로 앱을 고른 휴대폰): 그 주소로 이동. 같은 주소를 두 번 처리하지 않게 기억 */
  const go=u=>{if(!u)return;try{if(sessionStorage.getItem('appUrl')===u)return;sessionStorage.setItem('appUrl',u)}catch(e){}appOpenUrl(u)};
  const hook=(n)=>{const A=capPlug('App');if(!A){if(n<20)setTimeout(()=>hook(n+1),150);return}
-  try{A.addListener('appUrlOpen',e=>go(e&&e.url));A.getLaunchUrl().then(r=>go(r&&r.url)).catch(()=>{})}catch(e){}};
+  try{A.addListener('appUrlOpen',e=>go(e&&e.url));A.getLaunchUrl().then(r=>go(r&&r.url)).catch(()=>{})}catch(e){}
+  /* 휴대폰 뒤로 버튼: 로그인 창 닫기 → 앞 화면(브라우저 뒤로와 같음) → 열린 화면 닫기 → 지도에서는 두 번 눌러야 앱 닫힘 */
+  let lastBack=0;
+  try{A.addListener('backButton',e=>{
+   const g=document.getElementById('gate');
+   if(g&&!g.hidden&&typeof closeGate==='function'){closeGate();return}
+   if(e&&e.canGoBack){history.back();return}
+   if(typeof pg!=='undefined'&&pg&&typeof pageBack==='function'){pageBack();return}
+   if(Date.now()-lastBack<2000){A.exitApp();return}
+   lastBack=Date.now();if(typeof toast==='function')toast('한 번 더 누르면 앱을 닫아요',2000)})}catch(e){}};
  hook(0);
  /* WebView는 파일 내려받기(a[download])를 못 함 → 안내 */
  document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[download]');if(!a)return;e.preventDefault();e.stopPropagation();
