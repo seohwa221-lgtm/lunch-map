@@ -18,7 +18,12 @@ button{margin-top:8px;border:0;border-radius:14px;background:#ff4208;color:#fff;
 <button id="retry" type="button">다시 시도</button>
 </main>
 <script>
-document.getElementById('retry').addEventListener('click',function(){location.replace('https://seohwa221-lgtm.github.io/lunch-map/')});
-addEventListener('online',function(){location.replace('https://seohwa221-lgtm.github.io/lunch-map/')});
+var HOME='https://seohwa221-lgtm.github.io/lunch-map/';
+function go(){location.replace(HOME)}
+document.getElementById('retry').addEventListener('click',function(){try{sessionStorage.setItem('retryN','0')}catch(e){}go()});
+addEventListener('online',go);
+/* 잠깐 끊긴 경우(앱을 막 켰을 때 등): 3초, 6초, 9초… 간격으로 저절로 다시 시도 (최대 10번, 그다음은 버튼으로) */
+(function(){var n=0;try{n=+sessionStorage.getItem('retryN')||0;sessionStorage.setItem('retryN',String(n+1))}catch(e){}
+ if(n<10)setTimeout(go,3000*(n+1))})();
 </script>
 </body></html>
