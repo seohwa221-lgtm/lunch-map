@@ -5196,7 +5196,7 @@ function gStep(){const v=gateView;if(v==='signup'&&gateWay)return 1;if(v==='veri
 new MutationObserver(()=>{
  segPill(gbody.querySelector('.gtabs'),'gt');requestAnimationFrame(()=>segPill(gbody.querySelector('.gtabs'),'gt'));
  const st=gStep();if(!st||gbody.querySelector('.gsteps')){if(!st)gStepLast=0;return}
- const per=gateView==='join'||gateWay==='pers',L=['가입',per?'승인 요청':gateView==='team'&&!gateWay?'본인 확인':'메일 인증','팀 정하기'];
+ const per=gateView==='join'||gateWay==='pers',L=['가입',per?'승인 요청':gateView==='team'&&!gateWay?(cloud&&cloud.via==='event'?'근무지':'본인 확인'):'메일 인증','팀 정하기'];   /* 행사 QR 가입은 메일 확인이 없으니 '근무지' */
  const OK='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
  const prev=gStepLast&&gStepLast<st?gStepLast:st;gStepLast=st;
  const el=document.createElement('div');el.className='gsteps';el.setAttribute('aria-label',`${st}단계 / 3단계: ${L[st-1]}`);

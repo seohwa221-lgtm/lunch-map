@@ -131,7 +131,7 @@
 │     <i>지금: 가고 싶은 식당에 별표(본인만 봄)</i>
 │     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/247">#247</a> 가고 싶은 식당 별표, 프로필 탭 3개로 정리  <sub>12/20 13:48</sub>
 │
-├─ <b>🔐 로그인·가입</b>  <sub>39</sub>
+├─ <b>🔐 로그인·가입</b>  <sub>40</sub>
 │  ├─ <b>회사 메일 로그인</b>
 │  │  <i>지금: 비밀번호로 로그인, 자동 로그인</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/15">#15</a> 회사 메일로만 로그인  <sub>12/16 08:56</sub>
@@ -171,6 +171,7 @@
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/190">#190</a> 입장 링크 메일 보내기, 여러 명은 편지 병합 안내  <sub>12/19 16:10</sub>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/196">#196</a> 입장 링크 QR, PC에서 열면 폰 QR 고르기  <sub>12/19 16:41</sub>
 │  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/259">#259</a> 발표용 행사 QR 간편 가입 (메일 인증 없이 바로 입장)  <sub>12/20 21:32</sub>
+│  │     └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/261">#261</a> QR 가입 단계 표시 '본인 확인'을 '근무지'로  <sub>12/20 22:44</sub>
 │  └─ <b>첫 입장 흐름</b>
 │     <i>지금: 로그인·가입이 한 화면, 가입은 회사 메일 인증 또는 관리자 승인(증빙 사진)</i>
 │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/51">#51</a> 명함 인증·동료 초대로 가입 (동료 초대는 #182에서 없앰)  <sub>12/17 11:01</sub>
