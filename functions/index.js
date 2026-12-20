@@ -15,6 +15,13 @@ const FIELDS = {hours: 60, menu: 80, parking: 40};
 const DAY = 24 * 3600 * 1000;
 
 const clean = (v, max) => String(v == null ? '' : v).replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, max);
+// 영업시간은 앱처럼 한 줄에 하나씩(줄바꿈 유지). 60자를 넘으면 줄 단위로 자름
+const cleanHours = (v) => {
+  const lines = String(v == null ? '' : v).split(/\r?\n|\s*\/\s*/).map((x) => clean(x, 60)).filter(Boolean);
+  let out = '';
+  for (const l of lines) { const n = out ? out + '\n' + l : l; if (n.length > 60) break; out = n; }
+  return out;
+};
 const UNSURE = /^(없음|모름|정보 ?없음|알 ?수 ?없음|확인 ?불가|unknown|n\/a|none|-)$/i;
 
 async function askGemini(name, addr) {
@@ -25,7 +32,7 @@ async function askGemini(name, addr) {
   const prompt = `한국 식당 "${name}" (주소: ${addr || '모름'})의 정보를 구글 검색으로 찾아 주세요.
 이 가게의 정보라고 확실한 것만 적고, 다른 지점·비슷한 이름의 가게 정보는 쓰지 마세요. 모르면 빈 문자열("")로 두세요. 추측하지 마세요.
 아래 JSON 한 개만, 다른 글 없이 답하세요.
-{"hours":"영업시간. 예: 11:00~21:00, 브레이크 15:00~17:00, 일 휴무 (60자 이내)","menu":"대표 메뉴와 가격 2~3개. 예: 순두부찌개 9천원, 제육볶음 1만원 (80자 이내)","parking":"주차. 예: 가게 앞 5대, 주차 불가 (40자 이내)"}`;
+{"hours":"영업시간. 줄마다 하나씩 \\n으로 나눠서. 예: 평일 11:00~21:00\\n브레이크 15:00~17:00\\n일요일 휴무 (60자 이내)","menu":"대표 메뉴와 가격 2~3개. 예: 순두부찌개 9천원, 제육볶음 1만원 (80자 이내)","parking":"주차. 예: 가게 앞 5대, 주차 불가 (40자 이내)"}`;
   const r = await ai.models.generateContent({
     model: MODEL,
     contents: prompt,
@@ -63,7 +70,7 @@ exports.fillPlace = onCall({region: 'asia-northeast3', maxInstances: 2, memory: 
     if (!s.exists) return {filled: []};
     const cur = s.data(), up = {}, filled = [];
     for (const k of blank) {
-      const v = clean(got[k], FIELDS[k]);
+      const v = k === 'hours' ? cleanHours(got[k]) : clean(got[k], FIELDS[k]);
       if (v && !UNSURE.test(v) && !cur[k]) { up[k] = v; filled.push(k); }
     }
     const prev = (cur.ai && Array.isArray(cur.ai.f)) ? cur.ai.f : [];
