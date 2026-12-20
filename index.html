@@ -1048,6 +1048,68 @@ body.picking.pg-on::after{display:none}
 .pgrid img{width:100%;height:100%;object-fit:cover;display:block}
 .pgrid .multi{position:absolute;top:7px;right:7px;width:16px;height:16px;border-radius:3px;border:2px solid #fff;box-shadow:3px -3px 0 -1px rgba(255,255,255,.85)}
 .pgrid em{position:absolute;bottom:6px;right:6px;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+/* 프로필 (2026-12-20 정리): 이름·소속 → 소개 → 작은 요약 한 줄 → 버튼 → 조용한 줄(등록한 맛집 접기·지난 모임) → 탭 3개 */
+.prof{padding:24px 16px 16px}
+.ptop{gap:16px}
+.pid{flex:1;min-width:0}
+.prof .pname{margin:0;font-size:20px;letter-spacing:-.02em;line-height:1.3}
+.prof .pco{display:block;margin-top:4px;font-size:13px;text-align:left}
+.prof .pbio{margin-top:16px;font-size:15px;line-height:1.55}
+.psum{margin-top:8px;font-size:13px;color:var(--pg)}
+.psum b{color:var(--pk);font-weight:700;font-variant-numeric:tabular-nums}
+.psum i{font-style:normal;margin:0 6px;color:#cfd9de}
+.prof .pbtns{margin-top:16px}
+.prof .pbtns .pill{height:40px;position:relative}
+.prof .pbtns .pill::before{content:"";position:absolute;inset:-4px 0}
+.prows{margin-top:16px}
+.prow{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;text-align:left;font-size:14.5px;color:var(--pk);border-top:1px solid var(--pl);transition:background-color .15s}
+.prow:active{background:var(--soft)}
+.prow .pri{flex:none;width:36px;height:36px;border-radius:12px;background:#f5f7f8;display:grid;place-items:center;color:var(--pk)}
+.prow .pri svg{width:18px;height:18px}
+.prow span{flex:1;min-width:0}
+.prow b{font-weight:700}
+.prow small{margin-left:6px;color:var(--pg);font-size:13px}
+.prow .chev{flex:none;width:20px;height:20px;color:#a0a9b1;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.prow[aria-expanded=true] .chev{transform:rotate(90deg)}
+.pfold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.2,.8,.2,1)}
+.pfold>div{overflow:hidden;min-height:0}
+.pfold.open{grid-template-rows:1fr}
+.pfold .wrow{animation:none}
+.ptab button small{margin-left:4px;font-size:12.5px;font-weight:600;color:#a0a9b1;font-variant-numeric:tabular-nums}
+.ptab button.on small{color:var(--pg)}
+.pphs{padding-top:2px}
+/* 가고 싶은 곳 (별표) 줄 */
+.wlist{padding:8px 16px 24px}
+.wnote{padding:16px 16px 0;font-size:12.5px;color:var(--pg)}
+.wrow{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0;cursor:pointer;animation:skin .36s cubic-bezier(.2,.8,.2,1) both}
+.wrow+.wrow{box-shadow:0 -1px 0 var(--pl)}
+.wrow:active{background:var(--soft)}
+.wrow .thumb{width:44px;height:44px;flex:none;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c,#8a949c) 13%,#fff)}
+.wrow .thumb svg{width:22px;height:22px}
+.wrow .thumb.ph{overflow:hidden;background:#eee}.wrow .thumb.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.wrow .info{flex:1;min-width:0}
+.wrow .nm{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrow .sub{margin-top:2px;font-size:13px;color:var(--pg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrow .sub .st{color:#ffb400;font-weight:700}
+.wrow.out{animation:wout .26s cubic-bezier(.4,0,1,1) forwards}
+@keyframes wout{to{opacity:0;transform:translateX(24px)}}
+/* 가게 화면 이름 옆 별표: 누르면 노랗게 차오르며 톡 튀고, 둘레로 노란 링·조각 */
+.dhrow{display:flex;align-items:flex-start;gap:8px}
+.dhrow h2{flex:1;min-width:0}
+.wantb,.wstar{flex:none;width:48px;height:48px;display:grid;place-items:center;border-radius:50%;color:#a0a9b1;transition:color .2s,transform .14s cubic-bezier(.2,.8,.2,1)}
+.wantb{margin:-10px -12px -8px 0}
+.wstar{margin-right:-12px}
+.wantb svg,.wstar svg{width:26px;height:26px;fill:transparent;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;transition:fill .2s}
+.wstar svg{width:22px;height:22px}
+.wantb.on,.wstar.on{color:#ffb400}
+.wantb.on svg,.wstar.on svg{fill:currentColor}
+.wantb:active,.wstar:active{transform:scale(.88)}
+.wantb.wpop svg,.wstar.wpop svg{animation:wpop .44s cubic-bezier(.2,.8,.2,1)}
+@keyframes wpop{0%{transform:scale(.55) rotate(-20deg)}55%{transform:scale(1.2) rotate(6deg)}100%{transform:none}}
+.lkfx.wfx b{border-color:#ffb400}
+.item.wnt .thumb{position:relative;overflow:visible}
+.item.wnt .thumb.ph img{border-radius:inherit}
+.item.wnt .thumb::after{content:"";position:absolute;right:-5px;top:-5px;width:20px;height:20px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffb400' d='M12 3.2l2.66 5.4 5.96.87-4.31 4.2 1.02 5.93L12 16.8l-5.33 2.8 1.02-5.93-4.31-4.2 5.96-.87z'/%3E%3C/svg%3E") center/13px no-repeat;box-shadow:0 1px 4px rgba(15,20,25,.18)}
 .txtile{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:10px;text-align:left;background:linear-gradient(140deg,#fff3e8,#ffe7ef)!important}
 .txtile .ts{color:#ffb400;font-size:11px}.txtile .tt{font-size:12.5px;line-height:1.4;color:#3a2f2a;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .txtile em{color:#8a6a5a!important}
@@ -1902,6 +1964,46 @@ a.mtp{color:inherit;text-decoration:none}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='bugang-lunchmap-real-v1';
+/* ---------- 가고 싶은 곳 (별표, 2026-12-20) ----------
+ 가게 화면 이름 옆 ☆를 누르면 담김. users/{내 uid}/wants/{가게ID} = {co, ts}.
+ 규칙상 본인만 읽고 씀(다른 사람은 내가 무엇을 담았는지 못 봄). 로그인한 동안 실시간으로 받아 둠.
+ 프로필의 '가고 싶은 곳' 탭(내 프로필에서만 보임)에 최근 담은 순서로 모임 */
+let wants=new Map();
+const IC_WSTAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.66 5.4 5.96.87-4.31 4.2 1.02 5.93L12 16.8l-5.33 2.8 1.02-5.93-4.31-4.2 5.96-.87z"/></svg>';
+function wantBtn(p){const on=wants.has(p.id);
+ return `<button class="wantb${on?' on':''}" data-act="want" data-want="${esc(p.id)}" aria-pressed="${on}" aria-label="${on?'가고 싶은 곳에서 빼기':'가고 싶은 곳에 담기'}">${IC_WSTAR}</button>`}
+function wantsGot(docs){
+ const m=new Map();docs.forEach(d=>{const x=d.data()||{};m.set(d.id,{co:typeof x.co==='string'?x.co:'',ts:x.ts||0})});
+ const same=m.size===wants.size&&[...m.keys()].every(k=>wants.has(k));wants=m;if(!same)wantsPaintAll();
+}
+/* 화면 전체를 다시 그리지 않고 별표·목록 표시만 바꿈 (쓰던 후기 글·스크롤이 그대로) */
+function wantsPaintAll(){
+ document.querySelectorAll('[data-want]').forEach(b=>{const on=wants.has(b.dataset.want);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'가고 싶은 곳에서 빼기':'가고 싶은 곳에 담기')});
+ try{if(typeof view!=='undefined'&&view==='list')renderListSoft()}catch(_){}
+ try{if(pg&&pg.name==='profile'&&pg.tab==='want')pageRefresh('wants');else if(pg&&pg.name==='profile')paintWantCount()}catch(_){}
+}
+function paintWantCount(){const c=document.querySelector('.ptab [data-tab="want"] small');if(c)c.textContent=wants.size||''}
+function wantFx(btn){
+ if(!btn||!btn.isConnected)return;btn.classList.remove('wpop');void btn.offsetWidth;btn.classList.add('wpop');
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const r=btn.getBoundingClientRect(),w=document.createElement('div');w.className='lkfx wfx';w.style.left=(r.left+r.width/2)+'px';w.style.top=(r.top+r.height/2)+'px';
+ const C=['#ffb400','#ffcf4d','#ff9f1a','#ffd970','#ffb400','#ff8a00'];
+ w.innerHTML='<b></b>'+Array.from({length:6},(_,i)=>`<i style="--a:${i*60+30}deg;--c:${C[i]}"></i>`).join('');
+ document.body.append(w);setTimeout(()=>w.remove(),700);
+}
+function toggleWant(p,btn,force){
+ if(!p||p.local||p.caf)return;
+ if(!cloud)return;
+ if(!member())return askLogin(()=>{if(!wants.has(p.id))toggleWant(p,null,true)},'가고 싶은 곳 담기는');
+ const {db,fs}=cloud,id=p.id,ref=fs.doc(db,'users',cloud.uid,'wants',id),on=wants.has(id)&&!force,old=wants.get(id),co=p.co||CO;
+ if(on)wants.delete(id);else wants.set(id,{co,ts:Date.now()});
+ wantsPaintAll();if(!on)wantFx(btn||document.querySelector(`.wantb[data-want="${CSS.escape(id)}"]`));
+ if(on)toastAct('가고 싶은 곳에서 뺐어요','되돌리기',()=>{if(!wants.has(id))toggleWant(p,null,true)});
+ else toast(wants.size===1?'가고 싶은 곳에 담았어요 · 내 프로필에서 모아 볼 수 있어요':'가고 싶은 곳에 담았어요');
+ (on?fs.deleteDoc(ref):fs.setDoc(ref,{co,ts:Date.now()})).catch(e=>{console.error(e);
+  if(on)wants.set(id,old||{co,ts:Date.now()});else wants.delete(id);wantsPaintAll();
+  if(!isTesterMe())toast('저장하지 못했어요. 잠시 후 다시 시도해 주세요')});
+}
 /* 누구나 채우고 고칠 수 있는 가게 정보 칸: [저장 이름, 화면 이름, 최대 글자, 예시] (규칙 firestore.rules의 placeOk와 같아야 함) */
 const EXTRA=[['hours','영업시간',60,'예: 11:00~21:00, 일요일 휴무'],['menu','대표 메뉴',80,'예: 순두부찌개 9천원, 제육볶음'],['parking','주차',40,'예: 가게 앞 5대, 골목 주차'],['rinfo','예약·대기',40,'예: 전화 예약, 12시엔 10분 대기'],['memo','한마디',200,'예: 카드 가능, 2층 좌석 넓음'],['tags','편의',60,'']];
 /* 등록·수정 화면의 원클릭 버튼들. 저장은 예전처럼 글자로 해서 옛 데이터·규칙과 그대로 맞음 */
@@ -3229,7 +3331,7 @@ chipsEl.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&c
 const segHTML=()=>`<div class="seg"><button data-mode="car" class="${mode==='car'?'on':''}">${IC.car}차</button><button data-mode="walk" class="${mode==='walk'?'on':''}">${IC.walk}도보</button></div>`;
 function itemHTML(p){const t=getT(p,mode),a=avg(p),far=mode==='walk'&&t.min>40,ns=siteMulti()&&siteAll&&!p.caf?nearSite(p):null;
   if(p.caf)return cafItemHTML(p,a);
-  return `<div class="item${p.hid?' phid':''}" data-id="${esc(p.id)}">${p.cover?`<div class="thumb ph"><img src="${esc(p.cover)}" alt="" loading="lazy"></div>`:`<div class="thumb" style="--c:${CATS[p.cat]}">${ico(p.cat,CATS[p.cat])}</div>`}
+  return `<div class="item${p.hid?' phid':''}${wants.has(p.id)?' wnt':''}" data-id="${esc(p.id)}">${p.cover?`<div class="thumb ph"><img src="${esc(p.cover)}" alt="" loading="lazy"></div>`:`<div class="thumb" style="--c:${CATS[p.cat]}">${ico(p.cat,CATS[p.cat])}</div>`}
   <div class="info"><div class="nm">${grBadge(grOf(p))}${esc(p.name)}${p.hid?'<em class="phtag">비공개</em>':''}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${pubRevs(p).length})</span><span>· ${esc(p.cat)}</span>`:canRead()||p.local?`<span>리뷰 없음</span><span>· ${esc(p.cat)}</span>`:`<span>${esc(p.cat)}</span>${p.price?`<span>· ${esc(p.price)}</span>`:''}`}${p.reserve?'<span class="badge">예약 가능</span>':''}${ns?`<span class="vsn">${esc(ns.name)}</span>`:''}</div></div>
   ${GM&&p.co?`<div class="gcb" style="--g:${coColor(p.co)}"><i></i>${esc(coShort(p.co))}</div></div>`:`<div class="time ${far?'far':''} ${t.real?'':'est'}"><b>${far?'도보 비추천':fmtMin(t.min)}</b><small>${mode==='car'?'차':'도보'} · ${fmtKm(t.km)}</small></div></div>`}`}
 /* 구내식당 줄: 목록 맨 위, 초록 테두리. 이동 시간 대신 근무지 이름 */
@@ -3393,7 +3495,7 @@ function renderDetail(){
  body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span><button class="xb" data-act="closepanel" aria-label="닫고 지도 보기">${IC_X}</button></div>
  ${p.caf?`<div class="catl"><i style="background:${CATS[CAF]}"></i>구내식당 · ${esc((siteOf(p.site,p.co)||{}).name||'')} · ${IC_LOCK}우리 회사만</div>`:`<div class="catl"><i style="background:${CATS[p.cat]}"></i>${esc(p.cat)} · ${esc(p.price||'가격 정보 없음')}${siteMulti()&&!p.local&&nearSite(p)?` · ${esc(nearSite(p).name)} 근처`:''}${p.by&&canRead()&&!far?` · ${esc(p.by)} 등록`:''}</div>`}
  ${GM&&p.co?`<div class="gcrow"><span class="gcb" style="--g:${coColor(p.co)}"><i></i>${esc((companies.get(p.co)||{}).name||p.co)}</span><small>${far?'다른 회사가 등록한 맛집 · 전체 공개 후기만 보여요':'우리 회사가 등록한 맛집 · 전체 공개 후기만 보여요'}</small></div>`:''}
- <h2>${esc(p.name)}</h2>
+ ${p.local||p.caf?`<h2>${esc(p.name)}</h2>`:`<div class="dhrow"><h2>${esc(p.name)}</h2>${wantBtn(p)}</div>`}
  ${p.hid&&!p.local?`<div class="hidbar">${IC_LOCK}<span><b>비공개 맛집이에요</b>회사 사람들의 지도·목록·피드에는 안 보이고 관리자에게만 보여요</span></div>`:''}
  <div class="rate">${!canRead()&&!p.local?'<small>평점·후기는 로그인 후 볼 수 있어요</small>':a?`<span class="star">${starStr(a)}</span><b>${a.toFixed(1)}</b><small>리뷰 ${n}개</small>`:'<small>아직 리뷰가 없어요</small>'}</div>
  ${meetPlaceHTML(p)}
@@ -4212,6 +4314,7 @@ body.addEventListener('click',e=>{
  if(act==='cafadd'){if(isCoAdmin(CO))openCafAdmin(null);return}
  if(act==='cafnone'){if(isCoAdmin(CO))setNoCaf(curSiteId(),true,b);return}
  if(act==='qclr')return clearQuery(false);
+ if(act==='want')return toggleWant(selected,b);
  if(act==='compose')return openCompose({pid:selected&&selected.id});
  if(act==='cosw')return coLocked()?null:openPage('companies');
  if(act==='closepanel'){if(view==='add'&&draft.name&&!confirm('쓰던 내용이 사라져요. 닫을까요?'))return;if(view!=='list'&&view!=='hq')back();if(isDesk())setFold(true);else setSheet('mini');return}
@@ -5714,6 +5817,8 @@ async function withdraw(){
  void fol2;/* 나를 팔로우한 기록은 그 사람 것이라 지울 수 없음 (프로필이 없어져 화면에서 빠짐) */
  const {ps}=myItems();await Promise.all(ps.map(p=>fs.deleteDoc(fs.doc(db,'places',p.id)).catch(console.warn)));
  await fs.deleteDoc(fs.doc(db,'private',uid)).catch(console.warn);
+ /* 가고 싶은 곳 별표 (본인만 읽고 쓰는 목록) */
+ const wn=await get(col('users/'+uid+'/wants'));await Promise.all(wn.map(d=>fs.deleteDoc(d.ref).catch(console.warn)));
  await pushOff().catch(()=>{});const pu=await get(fs.query(col('push'),W('uid','==',uid)));await Promise.all(pu.map(d=>fs.deleteDoc(d.ref).catch(console.warn)));
  const inv=await get(fs.query(col('invites'),W('uid','==',uid)));await Promise.all(inv.map(d=>fs.deleteDoc(d.ref).catch(console.warn)));
  /* 내가 한 차단. 주고받은 메시지는 상대 대화방에 남음 (상대 쪽에는 '알 수 없는 사용자'로 보임, 처리방침 2번에 적어 둠) */
@@ -5807,10 +5912,11 @@ function socialOn(){
   /* 팔로우 기능은 없앰(2026-12-20, 서화님: 우리 회사 사람들끼리 후기를 나누는 앱이라). 팔로우 목록은 더 받지 않고, 예전 팔로우 알림도 목록에서 뺌 */
   fs.onSnapshot(fs.query(fs.collection(db,'notifs'),fs.where('to','==',uid)),s=>{
    notifs=dedupeFollowNotifs(s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0))).filter(n=>n.k!=='follow');ensureUsers(notifs.map(n=>n.from));navPaint();pageRefresh('notifs');
-  },e=>console.warn('notifs',e&&e.code))];
+  },e=>console.warn('notifs',e&&e.code)),
+  fs.onSnapshot(fs.collection(db,'users',uid,'wants'),s=>{if(cloud.uid!==uid)return;wantsGot(s.docs)},e=>console.warn('wants',e&&e.code))];
  meetWatch();
 }
-function socialOff(){if(cloud&&cloud.unsoc){cloud.unsoc.forEach(f=>{try{f()}catch(e){}});cloud.unsoc=[]}following=new Set();notifs=[];reqWatch(true);if(typeof meetWatch==='function')meetWatch();navPaint()}
+function socialOff(){if(cloud&&cloud.unsoc){cloud.unsoc.forEach(f=>{try{f()}catch(e){}});cloud.unsoc=[]}following=new Set();notifs=[];if(wants.size){wants=new Map();wantsPaintAll()}reqWatch(true);if(typeof meetWatch==='function')meetWatch();navPaint()}
 /* 명함 인증 요청 (관리자만): 회사 관리자는 자기 회사, 운영자는 모든 회사 */
 let cardReqs=[],siteReqList=[],reqKey='';
 const reqCount=()=>cardReqs.length+siteReqList.length+(isSuperMe()?bugNewN():0);
@@ -6730,32 +6836,71 @@ function postsOf(uid){
 PAGES.profile={title:()=>{const u=users.get(pg.arg);return u?esc(u.team):'프로필'},lock:'프로필',lockWhat:'동료 프로필',
  acts:()=>pg.arg&&cloud&&pg.arg===cloud.uid?`<button class="pgic" data-page="settings" aria-label="설정">${IC_GEAR}</button>`:'',
  on(){profOn()},
+ /* 별표만 바뀐 경우 '가고 싶은 곳' 탭이 아니면 다시 그리지 않음 (숫자만 바꿈) */
+ still(why){return why==='wants'&&pg.tab!=='want'},
  render(){
-  const uid=pg.arg,u=users.get(uid),me=cloud&&cloud.uid;
+  const uid=pg.arg,u=users.get(uid),me=cloud&&cloud.uid,isMine=uid===me;
   if(u&&coBlocked(u.co))return '<div class="pempty"><b>다른 회사 사람 프로필은 볼 수 없어요</b><span>회사 메일로 소속이 정해진 계정은 내 회사 사람들만 볼 수 있어요</span></div>';
   if(!u)return pg.gone?'<div class="pempty"><b>사용자를 찾을 수 없어요</b><span>탈퇴했거나 없는 계정이에요</span></div>':SKEL();
-  const posts=postsOf(uid),cnt=profCount.get(uid),c=coInfo(u.co),t=pg.tab||'grid';
+  const posts=postsOf(uid),c=coInfo(u.co);
+  /* 탭: 후기 · 가고 싶은 곳(내 프로필만) · 사진. 예전 'grid'·'list' 값은 후기로 */
+  let t=pg.tab;if(t!=='want'&&t!=='photo')t='rev';if(t==='want'&&!isMine)t='rev';
   if(posts)loadRvPhotos(posts);
-  const ph=posts?posts.reduce((n,r)=>n+photosOfRev(r).length,0):0;
+  const phs=posts?posts.flatMap(r=>photosOfRev(r).map(f=>({f,r}))):[];
+  const likes=posts?posts.reduce((n,r)=>n+(r.lc||0),0):0;
+  const regs=u.co===CO?places.filter(p=>p.uid===uid&&!p.local&&!p.caf&&(!p.hid||isCoAdmin(p.co))).sort((a,b)=>(b.ts||0)-(a.ts||0)):[];
+  const num=v=>posts?`<b>${v}</b>`:'<b>-</b>';
+  const tab=(k,l,n)=>`<button data-tab="${k}" class="${t===k?'on':''}">${l}<small>${n||''}</small></button>`;
   return `<section class="prof">
-  <div class="ptop">${avHTML(uid,86,u.team)}<div class="pstats"><div><b>${posts?posts.length:'-'}</b><span>후기</span></div></div></div>
-  <div class="pname"><b>${esc(u.team)}</b>${badgeHTML(uid,u.co)}</div>
-  <button class="pco" data-cosel="${esc(u.co)}">${esc(c.name)} · 회사 인증</button>
-  ${u.bio?`<p class="pbio">${esc(u.bio)}</p>`:uid===me?'<p class="pbio none">소개를 적어 보세요</p>':''}
-  <div class="pbtns">${uid===me?`<button class="pill ghost" data-page="editprofile">프로필 편집</button>`
-   :`<button class="pill ghost" data-pshare="1">공유</button>`}</div>
-  ${uid===me&&member()&&cloud.co===u.co?`<button class="mtrow pmh" data-page="meethist">${IC_MEET}<span><b>지난 점심 모임</b> 내가 모으거나 참여한 모임</span><i>›</i></button>`:''}
-  ${isCoAdmin(u.co)&&uid!==me?`<div class="padm">관리자에게만 보이는 정보 · 이 사람의 가게 ${places.filter(p=>p.uid===uid).length} · 후기 ${posts?posts.length:'-'} · 사진 ${ph}</div>`:''}
+  <div class="ptop">${avHTML(uid,72,u.team)}<div class="pid"><div class="pname"><b>${esc(u.team)}</b>${badgeHTML(uid,u.co)}</div><button class="pco" data-cosel="${esc(u.co)}">${esc(c.name)} · 회사 인증</button></div></div>
+  ${u.bio?`<p class="pbio">${esc(u.bio)}</p>`:isMine?'<p class="pbio none">소개를 적어 보세요</p>':''}
+  <p class="psum">후기 ${num(posts?posts.length:0)}<i>·</i>받은 좋아요 ${num(likes)}</p>
+  <div class="pbtns">${isMine?`<button class="pill ghost" data-page="editprofile">프로필 편집</button><button class="pill ghost" data-pshare="1">프로필 공유</button>`
+   :`<button class="pill ghost" data-pshare="1">프로필 공유</button>`}</div>
+  ${isCoAdmin(u.co)&&!isMine?`<div class="padm">관리자에게만 보이는 정보 · 이 사람의 가게 ${regs.length} · 후기 ${posts?posts.length:'-'} · 사진 ${phs.length}</div>`:''}
+  ${regs.length||(isMine&&member()&&cloud.co===u.co)?`<div class="prows">
+   ${regs.length?`<button class="prow" data-regfold="1" aria-expanded="${!!pg.regOpen}"><em class="pri">${IC.pin}</em><span><b>${isMine?'내가 등록한 맛집':'등록한 맛집'}</b><small>${regs.length}곳</small></span>${IC_CHEV}</button>
+   <div class="pfold${pg.regOpen?' open':''}"><div>${regs.map(p=>placeRowHTML(p,false)).join('')}</div></div>`:''}
+   ${isMine&&member()&&cloud.co===u.co?`<button class="prow" data-page="meethist"><em class="pri">${IC_MEET}</em><span><b>지난 점심 모임</b><small>모으거나 참여한 모임</small></span>${IC_CHEV}</button>`:''}
+  </div>`:''}
   </section>
-  <div class="ptabs"><button data-tab="grid" class="${t==='grid'?'on':''}" aria-label="격자">${IC_GRID}</button><button data-tab="list" class="${t==='list'?'on':''}" aria-label="목록">${IC_LIST}</button></div>
-  ${!posts?SKEL():!posts.length?`<div class="pempty"><b>아직 후기가 없어요</b>${uid===me?'<span>가게를 골라 첫 후기를 남겨 보세요</span>':''}</div>`
-   :t==='grid'?`<div class="pgrid">${posts.map(r=>{const f=photosOfRev(r)[0];return `<button data-post="${esc(r.id)}" class="${f?'':'txtile'}">${f?`<img src="${esc(f.th)}" alt="" loading="lazy">${photosOfRev(r).length>1?'<i class="multi"></i>':''}`:`<span class="ts">${'★'.repeat(r.s)}</span><span class="tt">${esc(r.t.slice(0,60))}</span>`}${r.vis==='co'?`<em>${IC_LOCK}</em>`:r.vis==='me'?`<em>${IC_ME}</em>`:''}</button>`}).join('')}</div>`
+  <div class="ftabs ptab">${tab('rev','후기',posts&&posts.length)}${isMine?tab('want','가고 싶은 곳',wants.size):''}${tab('photo','사진',phs.length)}</div>
+  ${t==='want'?wantListHTML()
+   :!posts?SKEL(2,'feed')
+   :t==='photo'?(phs.length?`<div class="pgrid pphs">${phs.map(({f,r})=>`<button data-post="${esc(r.id)}" aria-label="후기 보기"><img src="${esc(f.th)}" alt="" loading="lazy">${r.vis==='co'?`<em>${IC_LOCK}</em>`:r.vis==='me'?`<em>${IC_ME}</em>`:''}</button>`).join('')}</div>`
+     :`<div class="pempty"><b>아직 사진이 없어요</b>${isMine?'<span>후기에 사진을 붙이면 여기에 모여요</span>':''}</div>`)
+   :!posts.length?`<div class="pempty"><b>아직 후기가 없어요</b>${isMine?'<span>가게를 골라 첫 후기를 남겨 보세요</span>':''}</div>`
    :`<div class="feed">${posts.map(r=>cardHTML(r,false)).join('')}</div>`}`;
  },
  click(e){
   if(e.target.closest('[data-pshare]')){const url=location.origin+location.pathname+'#/profile/'+pg.arg;copyText(url).then(ok=>toast(ok?'프로필 링크를 복사했어요':url));return true}
   const cs=e.target.closest('[data-cosel]');if(cs){if(cs.dataset.cosel!==CO){setCompany(cs.dataset.cosel);closePage()}return true}
+  /* 등록한 맛집: 다시 그리지 않고 접었다 폈다 (높이가 부드럽게 바뀜) */
+  const rf=e.target.closest('[data-regfold]');if(rf){pg.regOpen=!pg.regOpen;rf.setAttribute('aria-expanded',pg.regOpen);const fd=rf.nextElementSibling;if(fd)fd.classList.toggle('open',pg.regOpen);return true}
+  /* 가고 싶은 곳에서 빼기: 줄이 오른쪽으로 사라진 뒤 목록에서 빠짐 (되돌리기 가능) */
+  const ws=e.target.closest('[data-wantx]');if(ws){const id=ws.dataset.wantx,p=places.find(x=>x.id===id)||{id,co:(wants.get(id)||{}).co||CO},row=ws.closest('.wrow');
+   if(row&&!matchMedia('(prefers-reduced-motion: reduce)').matches){row.classList.add('out');setTimeout(()=>toggleWant(p,ws),240)}else toggleWant(p,ws);return true}
+  const go=e.target.closest('[data-goplace]');if(go){goPlace(go.dataset.goplace,go.dataset.co||CO);return true}
  }};
+const IC_CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+/* 프로필의 가게 줄 (등록한 맛집·가고 싶은 곳). 다른 회사 가게는 지금 지도에 없으면 회사 이름만 */
+function placeRowHTML(p,star,i){
+ const a=avg(p),t=getT(p,mode),far=p.co&&p.co!==CO;
+ const sub=[a&&canRead()?`<span class="st">★ ${a.toFixed(1)}</span>`:'',esc(p.cat||''),far?esc((companies.get(p.co)||{}).name||'다른 회사'):`${mode==='car'?'차':'걸어서'} ${fmtMin(t.min)}`].filter(Boolean).join(' · ');
+ return `<div class="wrow" data-goplace="${esc(p.id)}" data-co="${esc(p.co||CO)}" role="button" tabindex="0"${i?` style="animation-delay:${Math.min(i,8)*40}ms"`:''}>${p.cover?`<div class="thumb ph"><img src="${esc(p.cover)}" alt="" loading="lazy"></div>`:`<div class="thumb" style="--c:${CATS[p.cat]||'#8a949c'}">${ico(p.cat,CATS[p.cat]||'#8a949c')}</div>`}
+ <div class="info"><div class="nm">${esc(p.name||'가게')}</div><div class="sub">${sub}</div></div>
+ ${star?`<button class="wstar on" data-wantx="${esc(p.id)}" aria-label="가고 싶은 곳에서 빼기">${IC_WSTAR}</button>`:''}</div>`;
+}
+function wantListHTML(){
+ const l=[...wants.entries()].sort((a,b)=>(b[1].ts||0)-(a[1].ts||0));
+ if(!l.length)return '<div class="pempty"><b>아직 담은 곳이 없어요</b><span>가게 화면에서 이름 옆 ☆를 누르면 여기에 모여요</span></div>';
+ return `<p class="wnote">나만 볼 수 있어요 · 최근에 담은 순서</p><div class="wlist">${l.map(([id,x],i)=>{
+  const p=places.find(q=>q.id===id);
+  if(p)return placeRowHTML(p,true,i);
+  /* 지금 보는 지도에 없는 가게(다른 회사·지워진 가게): 이름 대신 회사만 */
+  const cn=(companies.get(x.co)||{}).name;
+  return `<div class="wrow" data-goplace="${esc(id)}" data-co="${esc(x.co||CO)}" role="button" tabindex="0" style="animation-delay:${Math.min(i,8)*40}ms"><div class="thumb">${IC.pin}</div><div class="info"><div class="nm">${cn?esc(cn)+' 맛집':'찾을 수 없는 가게'}</div><div class="sub">${cn?'눌러서 그 회사 지도에서 보기':'지워졌거나 볼 수 없는 가게예요'}</div></div><button class="wstar on" data-wantx="${esc(id)}" aria-label="가고 싶은 곳에서 빼기">${IC_WSTAR}</button></div>`}).join('')}</div>`;
+}
 PAGES.editprofile={title:'프로필 편집',
  still(){return true},
  acts:()=>`<button class="pill sm" data-psave="1">저장</button>`,
@@ -8735,6 +8880,10 @@ function bugAdminClick(e){
    새 기능을 올릴 때마다 맨 위에 항목을 추가하세요 (d: 날짜, 쉬운 말로 화면 중심으로). 개발 용어는 쓰지 않아요.
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
+ {d:'2026-12-20',t:'가고 싶은 식당에 별표를 해 두세요',i:[
+  '가게 화면에서 이름 옆 ☆를 누르면 \'가고 싶은 곳\'에 담겨요. 지도 목록에서도 담은 가게는 작은 별로 보여요.',
+  '담은 곳은 내 프로필의 [가고 싶은 곳] 탭에 모여요. 나만 볼 수 있어요.',
+  '프로필을 깔끔하게 정리했어요. 탭은 후기·가고 싶은 곳·사진 세 개, 내가 등록한 맛집은 탭 위 한 줄을 눌러 펼쳐 봐요.']},
  {d:'2026-12-20',t:'같이 먹을 사람을 콕 집어 초대해요',i:[
   '같이 먹어요에서 [콕 집어 초대하기]를 누르면 우리 회사 동료를 골라 점심에 초대할 수 있어요. 한 번에 10명까지예요.',
   '초대받은 사람은 알림과 지도 위 띠로 알게 되고, 알림이나 같이 먹어요 화면에서 [같이 먹기]·[거절하기]를 바로 눌러요. 마음이 바뀌면 모임 시각 10분 뒤까지 바꿀 수 있어요.',

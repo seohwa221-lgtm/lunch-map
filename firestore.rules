@@ -991,6 +991,16 @@ service cloud.firestore {
         && str(request.resource.data.get('bio', ''), 0, 150)
         && (request.resource.data.get('av', '') == '' || jpeg(request.resource.data.av, 30000));
       allow delete: if (signedIn() && request.auth.uid == uid) || isSuper();
+      // 가고 싶은 곳 (별표, 2026-12-20): users/{uid}/wants/{가게ID} = {co, ts}. 본인만 읽고 씀.
+      // 운영자·회사 관리자도 못 봄. 읽기·지우기는 회사 소속이 풀려도 본인이면 됨(탈퇴할 때 정리)
+      match /wants/{pid} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && pid.matches('^[A-Za-z0-9_-]{1,60}$')
+          && request.resource.data.keys().hasOnly(['co','ts'])
+          && str(request.resource.data.co, 1, 40)
+          && request.resource.data.ts is int;
+      }
     }
     // private: 관리자만 보는 가입 정보(메일). 본인·전체 관리자·그 회사 관리자만 읽음
     match /private/{uid} {
