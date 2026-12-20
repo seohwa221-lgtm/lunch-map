@@ -318,7 +318,7 @@
 │     ├─ 📝 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/79">#79</a>·<a href="https://github.com/seohwa221-lgtm/lunch-map/pull/80">#80</a>·<a href="https://github.com/seohwa221-lgtm/lunch-map/pull/81">#81</a>·<a href="https://github.com/seohwa221-lgtm/lunch-map/pull/83">#83</a> 작업 타임라인·작업 기록 웹페이지·마인드맵을 만들었다가 정리  <sub>12/17 19:00</sub>
 │     ├─ 📝 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/82">#82</a> README에 작업 뿌리  <sub>12/17 18:55</sub>
 │     │  ├─ 📝 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/187">#187</a>·<a href="https://github.com/seohwa221-lgtm/lunch-map/pull/191">#191</a>·<a href="https://github.com/seohwa221-lgtm/lunch-map/pull/258">#258</a> 작업 뿌리에 빠진 PR 몰아서 넣기  <sub>12/20 21:17</sub>
-│     │  └─ 📝 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/260">#260</a> 작업 뿌리 모양 바꾸기: 종류 표시, 고침 묶기, 지금 상태, 없앤 기능 따로  <sub>12/20 23:00</sub>
+│     │  └─ 📝 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/260">#260</a> 작업 뿌리 모양 바꾸기: 종류 표시, 고침 묶기, 지금 상태, 없앤 기능 따로  <sub>12/20 22:39</sub>
 │     ├─ 📝 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/84">#84</a> README 백엔드 구조 그림  <sub>12/17 19:17</sub>
 │     ├─ 📝 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/127">#127</a> 사진 잘리지 않게 바꾼 내용 기록  <sub>12/18 01:35</sub>
 │     └─ 📝 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/219">#219</a> 안드로이드 뒤로 버튼 기록  <sub>12/19 19:43</sub>
