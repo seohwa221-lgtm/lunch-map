@@ -735,6 +735,9 @@ service cloud.firestore {
           || coverSync(id, true)
           // 5) 마지막 수정자: 이름을 바꿨을 때 수정자 이름(eby)만
           || (resource.data.get('euid', '') == request.auth.uid && changed().hasOnly(['eby']) && request.resource.data.eby == myTeam())
+          // 6) 탈퇴할 때 (2026-12-20): 가게는 회사 사람들이 함께 쓰는 정보라 남기고, 등록한 사람·마지막 수정자 이름만 비움
+          || (isMe(resource.data.uid) && changed().hasOnly(['by']) && request.resource.data.by == '')
+          || (resource.data.get('euid', '') == request.auth.uid && changed().hasOnly(['eby']) && request.resource.data.eby == '')
         ));
       allow delete: if isOwner() || mod(resource.data.co);
     }
@@ -1251,7 +1254,7 @@ service cloud.firestore {
         && str(request.resource.data.to, 1, 40)
         && request.resource.data.n == myTeam()
         // (2026-12-19) 댓글 좋아요(clike)는 앱에 없는 기능이라 새로 못 만듦 (예전 알림 표시는 그대로)
-        && request.resource.data.k in ['follow','comment','like','meet','meetx','dm','inv','invy','invn','invx']
+        && request.resource.data.k in ['follow','comment','like','meet','meetx','dm','inv','invy','invn','invx','rpt','bug']
         && str(request.resource.data.get('rid', ''), 0, 80)
         // 실제 일어난 일에 대해서만: 내가 그 사람을 팔로우했거나, 그 사람이 쓴 후기·댓글에 반응했을 때
         // 팔로우 알림은 보낸 사람→받는 사람마다 한 장(문서 이름 f_보낸사람_받는사람). 이미 있으면 덮어쓸 수 없어서
@@ -1303,6 +1306,21 @@ service cloud.firestore {
               && ivDoc(request.resource.data.rid).data.uid == request.auth.uid
               && ivDoc(request.resource.data.rid).data.to == request.resource.data.to
               && ivDoc(request.resource.data.rid).data.cx == true)
+          // 신고 접수 (2026-12-20): 내가 실제로 낸 신고를 그 회사 관리자·운영자에게. 신고·받는 사람마다 한 장(r_신고번호_받는사람)
+          //  cid = 신고한 글의 회사 (알림을 누르면 그 회사 관리 화면 신고 탭으로)
+          || (request.resource.data.k == 'rpt' && str(request.resource.data.get('rid', ''), 1, 80)
+              && nid == 'r_' + request.resource.data.rid + '_' + request.resource.data.to
+              && exists(/databases/$(database)/documents/reports/$(request.resource.data.rid))
+              && get(/databases/$(database)/documents/reports/$(request.resource.data.rid)).data.uid == request.auth.uid
+              && request.resource.data.get('cid', '') == get(/databases/$(database)/documents/reports/$(request.resource.data.rid)).data.co
+              && (request.resource.data.to in SUPER()
+                || request.resource.data.to in get(/databases/$(database)/documents/companies/$(request.resource.data.cid)).data.get('admins', [])))
+          // 오류·불편 신고 (2026-12-20): 내가 실제로 보낸 오류 신고를 운영자에게만. 신고·받는 사람마다 한 장(b_신고번호_받는사람)
+          || (request.resource.data.k == 'bug' && str(request.resource.data.get('rid', ''), 1, 40)
+              && nid == 'b_' + request.resource.data.rid + '_' + request.resource.data.to
+              && request.resource.data.to in SUPER()
+              && exists(/databases/$(database)/documents/bugs/$(request.resource.data.rid))
+              && get(/databases/$(database)/documents/bugs/$(request.resource.data.rid)).data.uid == request.auth.uid)
           // 메시지 알림(k == 'dm')은 1:1 메시지 기능을 없애면서(2026-12-19) 더 만들 수 없음
           )
         && str(request.resource.data.get('t', ''), 0, 80)
@@ -1312,7 +1330,7 @@ service cloud.firestore {
         && changed().hasOnly(['read']) && request.resource.data.read == true;
       // 보낸 사람은 팔로우·좋아요·댓글 알림을 못 지움 (지우고 다시 만들어 알림을 또 보내는 것을 막음). 받는 사람은 지울 수 있음
       allow delete: if request.auth != null && (resource.data.to == request.auth.uid
-        || (resource.data.from == request.auth.uid && !(resource.data.k in ['follow', 'like', 'comment', 'inv', 'invy', 'invn', 'invx'])));
+        || (resource.data.from == request.auth.uid && !(resource.data.k in ['follow', 'like', 'comment', 'inv', 'invy', 'invn', 'invx', 'rpt', 'bug'])));
     }
 
     // ---------- 1:1 메시지: 기능 없앰 (2026-12-19 서화님 요청) ----------

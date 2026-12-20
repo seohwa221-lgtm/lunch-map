@@ -1187,7 +1187,7 @@ body.picking.pg-on::after{display:none}
 .nrow{display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer}
 .nrow.unread{background:#eae7e2}
 .nrow p{flex:1;font-size:14px;line-height:1.45;word-break:break-word}.nrow small{color:var(--pg)}
-.nav2{position:relative;flex:none}.nav2 i{position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;border:2px solid #fff}
+.nav2{position:relative;flex:none}.nadm{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#fbe9e7;color:#c0392b;font-weight:800;font-size:20px}.nav2 i{position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;border:2px solid #fff}
 .alist{display:flex;flex-direction:column}
 .arow{padding:14px 16px;border-bottom:1px solid var(--pl);display:flex;flex-direction:column;gap:8px}
 .arow small{color:#b5441a;font-size:12.5px;display:block}.arow p{font-size:14px;color:var(--pk);margin-top:2px;word-break:break-word}
@@ -3680,7 +3680,7 @@ function renderDetail(){
  ${extLinksHTML(p.name,kl&&kl.r?(kl.r.road_address_name||kl.r.address_name):'세종',kinfo)}
  <div class="acts"><a class="btn pri" href="${kakao}" target="_blank" rel="noopener">${IC.pin}${far?'카카오맵에서 보기':'카카오맵 길찾기'}</a><button class="btn ${bookOpen?'on':''}" data-act="book" ${p.reserve?'':'disabled'}>예약</button><button class="btn" data-act="share">공유</button></div>
  ${bookOpen&&p.reserve?bookHTML(p,kl,kinfo):''}
- ${mine(p)?`<div class="own"><span>내가 등록한 가게</span><button data-act="editplace">정보 수정</button><button data-act="delplace" class="${delArm==='p'+p.id?'danger':''}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:canEdit(p)?`<div class="own"><span>정보가 틀렸나요? 누구나 고칠 수 있어요</span><button data-act="editplace">정보 수정</button></div>`:''}`}
+ ${mine(p)?(othersRv(p)?`<div class="own"><span>내가 등록한 가게 · 다른 사람 후기가 있어서 지울 수 없어요</span><button data-act="editplace">정보 수정</button></div>`:`<div class="own"><span>내가 등록한 가게</span><button data-act="editplace">정보 수정</button><button data-act="delplace" class="${delArm==='p'+p.id?'danger':''}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`):canEdit(p)?`<div class="own"><span>정보가 틀렸나요? 누구나 고칠 수 있어요</span><button data-act="editplace">정보 수정</button></div>`:''}`}
  ${!p.local&&!p.caf&&isCoAdmin(p.co)?`<div class="own padm2"><span>관리자 메뉴 · ${p.hid?'지금 비공개':'지금 공개 중'}</span><button data-act="phide" class="${p.hid?'pri':''}">${p.hid?'다시 공개하기':'비공개로 돌리기'}</button></div>`:''}
  ${p.local||p.caf?'':`<div class="edited">${p.eby&&canRead()&&!far?`마지막 수정 · ${esc(p.eby)}${p.ets?` · ${esc(fmtWhen(p.ets))}`:''} · `:''}${rptBtn('place',p.id,'정보 신고')}</div>`}
  ${!p.local&&rptCount('place',p.id)>=RPT_HIDE?`<div class="rptbar">신고가 ${rptCount('place',p.id)}건 들어온 가게예요. 정보가 맞지 않을 수 있으니 [정보 수정]으로 바로잡아 주세요</div>`:''}
@@ -4053,7 +4053,7 @@ rptBox.addEventListener('click',e=>{
  if(!rptWhy)return toast('신고 이유를 골라 주세요');
  const {t,id}=rptSel,{db,fs}=cloud;b.disabled=true;
  fs.setDoc(fs.doc(db,'reports',t+'_'+id+'_'+cloud.uid),{t,id,uid:cloud.uid,why:rptWhy,ts:Date.now(),co:rptSel.co||CO})
-  .then(()=>{myRpt.add(rptKey(t,id));rptSel=null;paintRpt();toast('신고했어요. 알려 주셔서 고마워요');pageRefresh('rpt')})
+  .then(()=>{myRpt.add(rptKey(t,id));const rco=rptSel.co||CO;rptSel=null;paintRpt();toast('신고했어요. 알려 주셔서 고마워요');pageRefresh('rpt');admNotify('rpt',t+'_'+id+'_'+cloud.uid,rco,rptWhy)})
   .catch(err=>{console.error(err);b.disabled=false;const pd=err&&err.code==='permission-denied';if(pd){rptSel=null;paintRpt()}toast(pd?'신고 기능을 준비하고 있어요. 잠시 후 다시 시도해 주세요':'신고하지 못했어요')});
 });
 function rptRefresh(){
@@ -4708,7 +4708,7 @@ body.addEventListener('click',e=>{
    toast(v?'비공개로 돌렸어요. 이제 관리자에게만 보여요':'다시 공개했어요');
   }).catch(e=>{console.error(e);b.disabled=false;toast('바꾸지 못했어요. 잠시 후 다시 시도해 주세요')});return}
  if(act==='delplace'){
-  const p=selected;if(!arm('p'+p.id,b,'한 번 더 누르면 삭제'))return;
+  const p=selected;if(othersRv(p)){toast('다른 사람 후기가 있는 가게는 지울 수 없어요');return}if(!arm('p'+p.id,b,'한 번 더 누르면 삭제'))return;
   b.disabled=true;
   removePlace(p).then(()=>{toast(p.name+' 을(를) 삭제했어요');back()}).catch(e=>{console.error(e);b.disabled=false;toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
  if(act==='rvcancel'){rvEdit=null;rvStar=0;const y=body.scrollTop;renderDetail();body.scrollTop=y;return}
@@ -4716,7 +4716,7 @@ body.addEventListener('click',e=>{
  if(act==='logout'){if(isTesterMe())return testerLogout();if(store.admAs){delete store.admAs;save()}if(cloud&&cloud.auth)cloud.au.signOut(cloud.auth).catch(console.error);return}
  if(act==='autologin'){const on=!b.classList.contains('on');setAutoLogin(on).then(()=>{b.classList.toggle('on',on);toast(on?'자동 로그인을 켰어요':'자동 로그인을 껐어요. 브라우저를 닫으면 로그아웃돼요')}).catch(console.error);return}
  if(act==='pwreset'){b.disabled=true;cloud.au.sendPasswordResetEmail(cloud.auth,cloud.auth.currentUser.email).then(()=>toast('비밀번호 변경 메일을 보냈어요. 새 비밀번호는 회사 메일 비밀번호와 다르게 정해 주세요',5000)).catch(e=>{console.error(e);toast(authErr(e))}).finally(()=>b.disabled=false);return}
- if(act==='withdraw'){if(!arm('withdraw',b,'한 번 더 누르면 탈퇴 (내 글도 모두 삭제)'))return;b.disabled=true;
+ if(act==='withdraw'){if(!arm('withdraw',b,'한 번 더 누르면 탈퇴 (내 후기·사진도 모두 삭제)'))return;b.disabled=true;
   withdraw().catch(e=>{b.disabled=false;withdrawFail(e)});return}
  if(act==='meet')return openMeet();
  if(act==='meetp')return b.dataset.mid?openMeet({id:b.dataset.mid}):openMeet({pid:selected&&selected.id});
@@ -5122,6 +5122,8 @@ async function editPlace(p,ch){
  /* 마지막으로 고친 사람(팀 이름)과 시각(서버 시계)을 함께 남김 */
  await fs.updateDoc(fs.doc(db,'places',p.id),{...ch,eby:author(),euid:uid,ets:fs.serverTimestamp()});
 }
+/* 다른 사람이 쓴 후기가 있는 가게인지 (등록한 사람이 지우면 남의 후기가 갈 곳을 잃으므로 막음, 2026-12-20) */
+function othersRv(p){return !p.local&&(p.reviews||[]).some(r=>!r.local&&r.uid&&!mine(r))}
 async function removePlace(p){
  if(p.local){store.places=store.places.filter(q=>q.id!==p.id);delete store.reviews[p.id];save();localRefresh();return}
  const {db,fs}=cloud;await cloudUid();
@@ -6423,7 +6425,7 @@ async function setAutoLogin(on){
  store.autoLogin=on;save();
  if(cloud&&cloud.auth)await cloud.au.setPersistence(cloud.auth,on?cloud.au.browserLocalPersistence:cloud.au.browserSessionPersistence);
 }
-/* 탈퇴: 내 후기·사진·댓글·가게·팔로우·알림·오류 신고·프로필을 지우고 계정 삭제 */
+/* 탈퇴: 내 후기·사진·댓글·팔로우·알림·오류 신고·프로필을 지우고 계정 삭제. 내가 등록한 가게는 남기고 이름만 비움 */
 /* 탈퇴 전 본인 확인: Firebase는 로그인한 지 오래되면 계정 삭제를 막음. 예전엔 로그아웃시켰는데, 초대 링크로 들어와
  비밀번호를 정하지 않은 사람은 다시 들어올 수 없었음 → 로그아웃하지 않고 설정 화면에서 비밀번호로 본인 확인 (2026-12-19) */
 let reauthAsk=false,reauthAt=0;
@@ -6447,7 +6449,10 @@ async function withdraw(){
  await Promise.all(ph.map(async d=>{const b=fs.writeBatch(db);photoDelIn(b,d.id);await coverClearIn(b,[{id:d.id,pid:d.data().pid}]);return b.commit().catch(console.warn)}));
  await Promise.all([...rv,...cm1,...cm2,...cm3,...fo,...nt].map(d=>fs.deleteDoc(d.ref).catch(console.warn)));
  void fol2;/* 나를 팔로우한 기록은 그 사람 것이라 지울 수 없음 (프로필이 없어져 화면에서 빠짐) */
- const {ps}=myItems();await Promise.all(ps.map(p=>fs.deleteDoc(fs.doc(db,'places',p.id)).catch(console.warn)));
+ /* 내가 등록한 가게는 회사 사람들이 함께 쓰는 정보라 지우지 않고 남김 (2026-12-20). 등록한 사람·마지막 수정자 이름만 비움 */
+ {const [pa,pb]=await Promise.all([get(fs.query(col('places'),W('uid','==',uid))),get(fs.query(col('places'),W('euid','==',uid)))]);
+  await Promise.all(pa.filter(d=>d.data().by).map(d=>fs.updateDoc(d.ref,{by:''}).catch(console.warn)));
+  await Promise.all(pb.filter(d=>d.data().eby).map(d=>fs.updateDoc(d.ref,{eby:''}).catch(console.warn)))}
  await fs.deleteDoc(fs.doc(db,'private',uid)).catch(console.warn);
  /* 가고 싶은 곳 별표 (본인만 읽고 쓰는 목록) */
  const wn=await get(col('users/'+uid+'/wants'));await Promise.all(wn.map(d=>fs.deleteDoc(d.ref).catch(console.warn)));
@@ -6587,6 +6592,18 @@ async function notify(to,k,rid,t,cid){
  if(k==='comment'&&cid)data.cid=cid;
  if(fixed){fs.setDoc(fs.doc(db,'notifs',fixed),data).catch(e=>{if(!(e&&e.code==='permission-denied'))console.warn('notify',e&&e.code)});return}
  fs.addDoc(fs.collection(db,'notifs'),data).catch(e=>console.warn('notify',e&&e.code));
+}
+/* 신고 접수 알림 (2026-12-20): 후기·가게 신고는 그 회사 관리자와 운영자에게, 오류·불편 신고는 운영자에게 앱 알림.
+   규칙이 실제로 낸 신고인지·받는 사람이 관리자인지 확인함. 신고·받는 사람마다 한 장(r_신고번호_받는사람 / b_신고번호_받는사람) */
+async function admNotify(k,rid,co,t){
+ if(!member()||!rid)return;const {db,fs}=cloud;
+ let to=SUPER.slice();
+ if(k==='rpt'){let c=companies.get(co);if(!c){try{const d=await fs.getDoc(fs.doc(db,'companies',co));if(d.exists())c=d.data()}catch(e){}}
+  to=to.concat(c&&Array.isArray(c.admins)?c.admins:[])}
+ const n=author(),ts=Date.now();
+ [...new Set(to)].filter(u=>u&&u!==cloud.uid).forEach(u=>{
+  const data={to:u,from:cloud.uid,n,k,rid,t:String(t||'').slice(0,80),ts,read:false};if(k==='rpt')data.cid=co;
+  fs.setDoc(fs.doc(db,'notifs',(k==='rpt'?'r_':'b_')+rid+'_'+u),data).catch(e=>{if(!(e&&e.code==='permission-denied'))console.warn('admNotify',e&&e.code)})});
 }
 /* ---------- 알림 설정·휴대폰 푸시 ----------
  users.np = {like, comment, follow, meet, dm}: false면 꺼짐(없으면 켜짐)
@@ -7570,12 +7587,20 @@ PAGES.notifs={title:'알림',
   /* 예전 메시지 알림(k='dm')은 메시지 기능을 없앤 뒤(2026-12-19)로 보이지 않음 */
   return this.list(notifs.filter(n=>n.k!=='dm'));
  },
- click(e){return ivClick(e.target)},
+ click(e){
+  /* 신고 접수 알림: 관리 화면 신고 탭(운영자는 그 회사 관리 화면)·오류 신고 탭으로 */
+  const a=e.target.closest('[data-nadm]');if(a){const [k,co]=a.dataset.nadm.split('|');
+   if(k==='rpt'&&co&&co!==CO&&isSuperMe())adminGo(co);else if(k==='rpt'?isCoAdmin(co||CO):isSuperMe())openAdminTab(k);else toast('관리자만 볼 수 있어요');return true}
+  return ivClick(e.target)},
  list(notifs){
   const setL=`<button class="nset" data-page="notiset">알림 설정 <i>›</i></button>`;
   if(!notifs.length)return setL+'<div class="pempty"><b>아직 알림이 없어요</b><span>내 후기에 좋아요·댓글이 달리면 여기에 보여요</span></div>';
   const txt={follow:'님이 회원님을 팔로우하기 시작했어요',comment:'님이 댓글을 남겼어요: ',like:'님이 회원님의 후기를 좋아해요',clike:'님이 댓글을 좋아해요',meet:'님이 점심 모임에 참여했어요 ',meetx:'님이 점심 모임을 취소했어요 ',
    inv:'님이 점심에 초대했어요 ',invy:'님이 점심 초대에 같이 먹기로 했어요 ',invn:'님이 점심 초대를 거절했어요 ',invx:'님이 점심 초대를 취소했어요 '};
+  /* 신고 접수 알림은 누가 신고했는지 보이지 않게 (신고 창 안내와 같게) */
+  const RPTN={place:'가게 정보',review:'후기',photo:'사진',comment:'댓글',user:'사용자'};
+  const admRow=n=>n.k==='rpt'?`<div class="nrow ${n.read?'':'unread'}" data-nadm="rpt|${esc(n.cid||'')}"><span class="nav2"><span class="nadm">!</span><i style="background:#c0392b"></i></span><p><b>새 신고</b>가 들어왔어요: ${esc(RPTN[String(n.rid||'').split('_')[0]]||'글')}${n.t?' · '+esc(n.t):''}${n.cid&&n.cid!==cloud.co?' · '+esc(coInfo(n.cid).name||''):''}<small> ${esc(fmtWhen(n.ts))}</small></p></div>`
+   :`<div class="nrow ${n.read?'':'unread'}" data-nadm="bug|"><span class="nav2">${avHTML(n.from,44,n.n)}<i style="background:#c0392b"></i></span><p><b>${esc(nameOf(n.from,n.n))}</b>님이 오류·불편 신고를 보냈어요${n.t?' · '+esc(n.t):''}<small> ${esc(fmtWhen(n.ts))}</small></p></div>`;
   const ic={follow:'#111111',comment:'#377b4e',like:'#d9541e',clike:'#d9541e',meet:'#d9541e',meetx:'#9a9183',inv:'#d9541e',invy:'#377b4e',invn:'#9a9183',invx:'#9a9183'};
   /* 받은 초대 알림: 오늘 초대면 알림에서 바로 같이 먹기·거절 */
   const ivAct=n=>{if(n.k!=='inv')return '';const x=ivs.in.find(i=>i.id===n.rid);if(!x)return '';const st=ivState(x),b=ivBusy.has(x.id)?'disabled':'';
@@ -7584,6 +7609,7 @@ PAGES.notifs={title:'알림',
    return where+`<span class="nivs ${st}">${{y:'같이 먹기로 했어요',n:'거절했어요',cx:'취소된 초대예요',past:'지난 초대예요'}[st]}</span>`};
   let lastDay='';
   return setL+`<div class="nlist">${notifs.map(n=>{const day=Date.now()-n.ts<864e5?'오늘':Date.now()-n.ts<7*864e5?'이번 주':'이전 활동';const h=day!==lastDay?`<h4>${day}</h4>`:'';lastDay=day;
+   if(n.k==='rpt'||n.k==='bug')return h+`<div class="nsw" data-nid="${esc(n.id)}"><div class="nbg" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>지우기</div>${admRow(n)}</div>`;
    return h+`<div class="nsw" data-nid="${esc(n.id)}"><div class="nbg" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>지우기</div><div class="nrow ${n.read?'':'unread'}" ${/^meet/.test(n.k)?`data-page="meet" data-arg="${esc(n.rid||'')}"`:/^inv/.test(n.k)?`data-page="meet" data-arg="${esc(n.rid?'iv-'+n.rid:'')}"`:n.rid&&n.k!=='follow'?`data-post="${esc(n.rid)}"`:`data-user="${esc(n.from)}"`}><span class="nav2">${avHTML(n.from,44,n.n)}<i style="background:${ic[n.k]||'#a69a84'}"></i></span><p><b>${esc(nameOf(n.from,n.n))}</b>${txt[n.k]||''}${n.k==='comment'||/^(meet|inv)/.test(n.k)?esc(n.t):''}<small> ${esc(fmtWhen(n.ts))}</small>${ivAct(n)}</p>${n.k==='follow'&&n.from!==cloud.uid?`<button class="pill sm ${following.has(n.from)?'ghost':''}" data-follow="${esc(n.from)}">${following.has(n.from)?'팔로잉':'맞팔로우'}</button>`:''}</div></div>`}).join('')}</div>`;
  }};
 
@@ -8257,11 +8283,11 @@ PAGES.settings={title:'설정',
   ${linkOn()&&!isTesterMe()&&store.viaLink&&store.viaLink===String(cloud.auth.currentUser&&cloud.auth.currentUser.email||'').toLowerCase()?`<div class="sgrp"><button class="srow go" data-sact="phonelink"><span>폰에서도 로그인하기</span><small style="margin-left:auto;margin-right:8px">QR 코드</small><i>›</i></button></div>`:''}
   ${reauthAsk?`<div class="sgrp reauth"><div class="srow" style="display:block"><b>탈퇴 전 본인 확인</b><small style="display:block;margin-top:4px">보안을 위해 로그인 비밀번호를 한 번 더 적어 주세요. 입장 링크로 들어와 비밀번호를 정하지 않았다면 아래 [비밀번호 변경 메일 받기]로 먼저 비밀번호를 정해 주세요.</small>
    <input id="reauthPw" type="password" autocomplete="current-password" placeholder="비밀번호" style="width:100%;margin-top:10px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font:inherit"></div>
-   <button class="srow red" data-sact="reauth">확인하고 탈퇴 (내 글도 모두 삭제)</button><button class="srow" data-sact="reauthno">탈퇴 그만두기</button></div>`:''}
+   <button class="srow red" data-sact="reauth">확인하고 탈퇴 (내 후기·사진도 모두 삭제)</button><button class="srow" data-sact="reauthno">탈퇴 그만두기</button></div>`:''}
   ${store.lkPw&&store.lkPw.e===String(u.email||'').toLowerCase()?`<div class="sgrp"><div class="srow" style="display:block"><b>비밀번호 정하기</b><small style="display:block;margin-top:4px">정해 두면 링크 없이도 메일과 비밀번호로 로그인할 수 있어요. 정하면 입장 링크는 더 쓸 수 없어요.</small>
    <input id="setPw" type="password" autocomplete="new-password" placeholder="6자 이상 · 회사 메일 비밀번호 말고" style="width:100%;margin-top:10px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font:inherit"></div>
    <button class="srow" data-sact="setpw">비밀번호 저장</button></div>`:''}
-  <div class="sgrp"><button class="srow" data-sact="pwreset">비밀번호 변경 메일 받기</button><button class="srow" data-sact="logout">로그아웃</button>${admOn()?'':`<button class="srow red" data-sact="withdraw">${delArm==='withdraw'?'한 번 더 누르면 탈퇴 (내 글도 모두 삭제)':'회원 탈퇴'}</button>`}</div></div>`;
+  <div class="sgrp"><button class="srow" data-sact="pwreset">비밀번호 변경 메일 받기</button><button class="srow" data-sact="logout">로그아웃</button>${admOn()?'':`<button class="srow red" data-sact="withdraw">${delArm==='withdraw'?'한 번 더 누르면 탈퇴 (내 후기·사진도 모두 삭제)':'회원 탈퇴'}</button>`}</div></div>`;
  },
  click(e){
   const b=e.target.closest('[data-sact]');if(!b)return;const a=b.dataset.sact;
@@ -9402,7 +9428,7 @@ async function bugSend(){
   await fs.setDoc(ref,data);
   if(bugForm.img)await fs.setDoc(fs.doc(db,'bugImg',ref.id),{uid:u.uid,src:bugForm.img}).catch(e=>{console.error(e);data.img=false;fs.updateDoc(ref,{img:false}).catch(()=>{});toast('글은 보냈는데 사진은 보내지 못했어요',4000)});
   bugForm={k:'bug',img:'',busy:false};const t2=$('#bugD');if(t2)t2.value='';
-  bugMine=[{id:ref.id,...data}].concat(bugMine||[]);
+  bugMine=[{id:ref.id,...data}].concat(bugMine||[]);admNotify('bug',ref.id,'',{bug:'오류',ux:'불편',idea:'의견'}[data.k]||'');
   toast('보냈어요. 확인하고 고칠게요');drawPage(true);
  }catch(e){console.error(e);bugForm.busy=false;drawPage(false);toast('보내지 못했어요. 잠시 후 다시 해 주세요')}
 }
@@ -9480,6 +9506,10 @@ function bugAdminClick(e){
    새 기능을 올릴 때마다 맨 위에 항목을 추가하세요 (d: 날짜, 쉬운 말로 화면 중심으로). 개발 용어는 쓰지 않아요.
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
+ {d:'2026-12-20',t:'다른 사람 후기가 달린 가게는 지켜져요',i:[
+  '내가 등록한 가게라도 다른 사람 후기가 있으면 지울 수 없어요. 틀린 정보는 [정보 수정]으로 고쳐 주세요.',
+  '탈퇴해도 내가 등록한 가게는 회사 사람들을 위해 남고, 등록한 사람 이름만 지워져요.',
+  '관리자는 새 신고가 들어오면 알림으로 바로 알 수 있어요.']},
  {d:'2026-12-20',t:'이름을 몰라도 주변 식당을 둘러볼 수 있어요',i:[
   '목록 위 [주변 둘러보기]를 누르면 회사 근처 음식점·카페가 가까운 순으로 나와요. 위 종류 칩(한식·중식…)으로 골라 볼 수 있어요.',
   '가게를 눌러 별점만 누르면 바로 맛집으로 등록돼요. 짧은 칩·한 줄 글·사진 한 장은 원하면 같이 올리면 돼요.',
@@ -9623,7 +9653,7 @@ PAGES.privacy={title:'개인정보 처리방침',
  <tr><td>오류·불편 신고를 보낸 경우: 쓴 내용, 붙인 화면 사진, 메일·이름·회사, 기기·브라우저 종류와 화면 크기, 앱 버전, 지도 상태, 신고 직전의 오류 기록과 누른 버튼 순서</td><td>운영자가 문제를 찾아 고치는 데만 씀. 운영자와 보낸 사람만 볼 수 있고, 신고 화면의 '같이 보내는 정보 보기'에서 보내기 전에 확인할 수 있음</td></tr>
  <tr><td>브라우저에 저장되는 설정(자동 로그인, 출발 위치, 길찾기 결과)</td><td>내 기기에서만 쓰고 서버로 보내지 않음</td></tr></table>
  <p>위치(GPS)는 위 표의 경우에만 브라우저가 묻고 내가 허용할 때 한 번 쓰며, 저장하지 않습니다. 이동 시간은 회사 출발지와 가게 위치로만 계산합니다.</p>
- <h3>2. 보관 기간</h3><p>회원 탈퇴 때까지 보관하고, 탈퇴하면 프로필·후기·사진·댓글·팔로우·알림·차단·신고 기록·오류 신고와 계정을 바로 지웁니다. 내가 모은 점심 모임은 지우고, 다른 사람이 모은 모임에서는 내 이름을 뺍니다. 내가 보내거나 받은 점심 초대도 지웁니다. 다른 사람이 나를 팔로우한 기록, 내가 남긴 좋아요 표시는 남을 수 있으나 탈퇴한 계정으로는 이름이 보이지 않습니다. <b>내가 보낸 1:1 메시지는 상대방의 대화 기록이기도 해서 상대 대화방에 남고, 보낸 사람은 '알 수 없는 사용자'로 보입니다.</b> 알림은 60일이 지나면 지워집니다.</p>
+ <h3>2. 보관 기간</h3><p>회원 탈퇴 때까지 보관하고, 탈퇴하면 프로필·후기·사진·댓글·팔로우·알림·차단·신고 기록·오류 신고와 계정을 바로 지웁니다. 내가 모은 점심 모임은 지우고, 다른 사람이 모은 모임에서는 내 이름을 뺍니다. 내가 등록한 가게 정보는 같은 회사 사람들이 함께 고치고 후기를 다는 정보라 지우지 않고, 등록한 사람·마지막으로 고친 사람 이름만 지웁니다. 내가 보내거나 받은 점심 초대도 지웁니다. 다른 사람이 나를 팔로우한 기록, 내가 남긴 좋아요 표시는 남을 수 있으나 탈퇴한 계정으로는 이름이 보이지 않습니다. <b>내가 보낸 1:1 메시지는 상대방의 대화 기록이기도 해서 상대 대화방에 남고, 보낸 사람은 '알 수 없는 사용자'로 보입니다.</b> 알림은 60일이 지나면 지워집니다.</p>
  <h3>3. 맡기는 곳(처리 위탁)과 국외 이전</h3><p>계정과 글은 Google LLC의 Firebase(Authentication, Cloud Firestore)에 저장됩니다. 이 과정에서 정보가 Google의 해외 서버에 저장될 수 있습니다. 지도·가게 정보는 카카오맵 오픈 API와 OpenFreeMap을 쓰며, 이 서비스들에는 메일·이름 같은 개인정보를 보내지 않습니다.</p>
  <h3>4. 공개 범위</h3><p>프로필(이름·사진·소개·회사)과 '전체 공개' 후기는 로그인하지 않은 사람과 다른 회사 사람도 볼 수 있습니다. '우리 회사만'으로 쓴 후기와 그 사진·댓글은 같은 회사로 인증(회사 메일·명함·동료 초대)한 사람만 볼 수 있습니다. 다만 부적절한 글을 관리하기 위해 서비스 운영자는 모든 회사의 글을 볼 수 있습니다. 메일 주소는 회사 관리자와 운영자만 볼 수 있습니다. 후기에 누른 좋아요는 그 후기를 볼 수 있는 같은 회사 사람에게 이름·사진으로 보이고, 다른 회사 사람에게는 이름 없이 숫자로만 보입니다.</p>
  <h3>5. 내 권리</h3><p>프로필 편집에서 언제든 정보를 고치고, 내 글을 지우고, 설정 > 회원 탈퇴로 모든 정보를 지울 수 있습니다. 동의하지 않으면 가입할 수 없지만, 로그인 없이 지도와 공개 후기를 둘러볼 수는 있습니다.</p>
@@ -9644,7 +9674,7 @@ PAGES.delete={title:'계정·데이터 삭제',
  <h3>3. 지워지는 데이터</h3>
  <p>계정(메일·비밀번호), 프로필(팀·이름·사진·소개), 내가 쓴 후기·사진·댓글, 내가 등록한 가게, 팔로우·알림·차단·신고 기록, 내가 모은 점심 모임, 내가 보내거나 받은 점심 초대, 오류 신고. 다른 사람이 모은 점심 모임에서는 내 이름을 뺍니다.</p>
  <h3>4. 남을 수 있는 것과 기간</h3>
- <p>1:1 메시지로 주고받은 내용은 상대방 대화방에 남고, 상대에게는 '알 수 없는 사용자'로 보여요. 다른 사람이 나를 팔로우한 기록·좋아요 숫자처럼 다른 사람 화면에 붙은 표시도 남을 수 있어요. 운영자가 장애에 대비해 직접 만든 백업 파일(운영자만 열 수 있음)에는 탈퇴 전 데이터가 남아 있을 수 있어요. 유료 구독은 없어서 따로 해지할 것은 없습니다. 자세한 내용은 <a href="#/privacy">개인정보 처리방침</a>을 봐 주세요.</p>
+ <p>1:1 메시지로 주고받은 내용은 상대방 대화방에 남고, 상대에게는 '알 수 없는 사용자'로 보여요. 내가 등록한 가게 정보는 회사 사람들이 함께 쓰는 정보라 남고, 등록한 사람 이름은 지워져요. 다른 사람이 나를 팔로우한 기록·좋아요 숫자처럼 다른 사람 화면에 붙은 표시도 남을 수 있어요. 운영자가 장애에 대비해 직접 만든 백업 파일(운영자만 열 수 있음)에는 탈퇴 전 데이터가 남아 있을 수 있어요. 유료 구독은 없어서 따로 해지할 것은 없습니다. 자세한 내용은 <a href="#/privacy">개인정보 처리방침</a>을 봐 주세요.</p>
  </div>`}};
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-dellogin]')){e.preventDefault();askLogin(()=>openPage('settings'),'',true)}});
 
