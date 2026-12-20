@@ -4904,16 +4904,31 @@ function liquid(o){
  }
  requestAnimationFrame(frame);
 }
-/* 로그인 창에서 물결 전환을 쓸 곳: 첫 안내 화면 → 로그인·가입(화면 전체, 아래에서 위로), 로그인 ↔ 회원가입 탭·가입 방식 고르기/바꾸기(카드 안, 앞으로 가면 오른쪽에서) */
+/* 로그인 창 움직임 (2026-12-20 사용자 "누를 때마다 물결이 나와 과하고 단조롭다"):
+   물결은 첫 화면 → 로그인 창으로 처음 들어갈 때 한 번만(이 탭을 연 동안). 반복해서 누르는 곳은 짧고 가볍게, 곳마다 다르게:
+   로그인↔회원가입 탭 = 알약이 미끄러지고 내용은 살짝 옆으로 비켜 바뀜 / 가입 방식 고르기·바꾸기 = 다음 단계로 밀려 들어옴 */
+function lqOnce(){try{if(sessionStorage.getItem('bgLq'))return false;sessionStorage.setItem('bgLq','1')}catch(_){}return true}
+function gateSwap(box,dx,dur,swap){
+ const kids=()=>[...gbody.children].filter(x=>!x.classList.contains('gtabs'));
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||!Element.prototype.animate)return swap();
+ const old=kids(),h0=box.offsetHeight,E='cubic-bezier(.2,.8,.2,1)';
+ const outs=old.map(e=>e.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${-dx*.4}px)`}],{duration:110,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}));
+ Promise.all(outs.map(a=>a.finished.catch(()=>{}))).then(()=>{
+  swap();
+  Promise.resolve().then(()=>{
+   const h1=box.offsetHeight;if(Math.abs(h1-h0)>2)box.animate([{height:h0+'px'},{height:h1+'px'}],{duration:dur+40,easing:E});
+   kids().forEach((e,i)=>e.animate([{opacity:0,transform:`translateX(${dx}px)`},{opacity:1,transform:'none'}],{duration:dur,delay:i*18,easing:E,fill:'backwards'}));
+  });
+ });
+}
 function gateLq(b,g){
  const way=g==='wayco'||g==='waypers'||g==='way';
  if(g!=='login'&&g!=='signup'&&!way)return;
- if(!way&&gate.classList.contains('intro')){LQ=fn=>liquid({dir:'up',swap:fn,inEls:()=>gate.querySelectorAll('.gbox>h1,#gbody>*')});return}
+ if(!way&&gate.classList.contains('intro')){if(lqOnce())LQ=fn=>liquid({dir:'up',swap:fn,inEls:()=>gate.querySelectorAll('.gbox>h1,#gbody>*')});return}
  const tabs=gbody.querySelector('.gtabs');if(!tabs||gate.classList.contains('intro'))return;
  if(!way){if(!b.closest('.gtabs')||b.classList.contains('on'))return;tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));segPill(tabs,'gt')}
- const box=gate.querySelector('.gbox'),top=tabs.getBoundingClientRect().bottom-box.getBoundingClientRect().top+6;
- /* 회원가입 쪽·가입 방식 고르기는 앞으로(오른쪽에서), 로그인·방식 바꾸기는 뒤로(왼쪽에서) */
- LQ=fn=>liquid({box,top,dir:g==='login'||g==='way'?'r':'l',swap:fn,outEls:()=>[...gbody.children].filter(x=>!x.classList.contains('gtabs')),inEls:()=>[...gbody.children].filter(x=>!x.classList.contains('gtabs'))});
+ const box=gate.querySelector('.gbox'),back=g==='login'||g==='way';
+ LQ=fn=>gateSwap(box,(back?-1:1)*(way?28:12),way?300:220,fn);
 }
 /* 쓰기 버튼을 처음 눌렀을 때 보이는 안내: 왜 로그인이 필요한지 */
 const LOGO_SVG=`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M35.5 32C35.5 32 26 24 26 15.5A9.5 9.5 0 0 1 45 15.5C45 24 35.5 32 35.5 32Z" fill="#ffb400"/><circle cx="35.5" cy="15.5" r="3.6" fill="#fff"/><path d="M17 46.5C17 46.5 3.5 35.5 3.5 25.5A13.5 13.5 0 0 1 30.5 25.5C30.5 35.5 17 46.5 17 46.5Z" fill="#ff4208" stroke="#fff" stroke-width="2.8" paint-order="stroke"/><path d="M9.5 22.5H24.5C24.5 27.7 21.3 30.5 17 30.5S9.5 27.7 9.5 22.5Z" fill="#fff"/><rect x="14.5" y="30" width="5" height="2" rx="1" fill="#fff"/></svg>`;
@@ -7830,7 +7845,7 @@ $('#coPick').addEventListener('click',e=>{
  const lg=t.closest('[data-cplogin]');
  if(lg){const go=()=>{closeCoPick();if(lg.dataset.cplogin==='signup'){askLogin(null,'',true);gateIntro=false;setGate('signup')}else askLogin(null,'')};
   /* 첫 화면 → 로그인·회원가입 창: 주황 물결이 아래에서 차올랐다가 위로 빠지며 창이 나타남 */
-  if(!cloud||!cloud.auth)return go();return liquid({dir:'up',swap:go,inEls:()=>gate.hidden||gate.classList.contains('intro')?[]:gate.querySelectorAll('.gbox>h1,#gbody>*')})}
+  if(!cloud||!cloud.auth||!lqOnce())return go();return liquid({dir:'up',swap:go,inEls:()=>gate.hidden||gate.classList.contains('intro')?[]:gate.querySelectorAll('.gbox>h1,#gbody>*')})}
 });
 /* 보는 회사 바꾸기: 지도·목록·출발지를 그 회사 것으로 */
 function setCompany(id,pin){
