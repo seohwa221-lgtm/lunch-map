@@ -4246,32 +4246,63 @@ async function setPin(p,x){
  await fs.updateDoc(fs.doc(db,isCafId(p.id)?'cafes':'places',p.id),{cpin:x?x.id:'',coverId:best?best.id:'',cover:best?best.th:''});
 }
 /* 사진 고르자마자 읽을 수 있는지 확인 (2026-12-20)
- 아이폰 HEIC 사진은 PC 크롬·엣지, 갤럭시 크롬이 열지 못함. 예전에는 고를 때는 그냥 넘어가고 올릴 때 '잠시 후 다시 시도해 주세요'만 떠서
+ HEIC 사진(아이폰, 갤럭시 '고효율 사진' 설정)은 PC 크롬·엣지, 안드로이드 크롬·삼성 인터넷이 열지 못함. 예전에는 고를 때는 그냥 넘어가고 올릴 때 '잠시 후 다시 시도해 주세요'만 떠서
  다시 해도 계속 안 올라갔음 → HEIC는 고를 때 JPG로 바꾸고, 그래도 못 여는 사진은 바로 빼고 이유를 알려 줌 */
-const imgOk=url=>new Promise(res=>{const i=new Image();i.onload=()=>res(i.naturalWidth>0);i.onerror=()=>res(false);i.src=url});
 async function isHeic(f){try{const b=new Uint8Array(await f.slice(4,12).arrayBuffer());return /^ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)$/.test(String.fromCharCode(...b))}catch(e){return false}}
 let heicLib=null;
 function loadHeic(){return heicLib||(heicLib=new Promise((res,rej)=>{if(window.heic2any)return res(window.heic2any);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
  sc.onload=()=>window.heic2any?res(window.heic2any):rej(new Error('heic lib'));sc.onerror=()=>{heicLib=null;sc.remove();rej(new Error('heic lib'))};document.head.appendChild(sc)}))}
-/* 사진 한 장: 그대로 쓸 수 있으면 그대로, HEIC면 JPG로 바꾼 파일, 못 열면 null */
-async function readyPhoto(f){
- const url=URL.createObjectURL(f);
- try{if(await imgOk(url))return f}finally{URL.revokeObjectURL(url)}
- if(!await isHeic(f))return null;
- const h=await loadHeic();let out=await h({blob:f,toType:'image/jpeg',quality:.9});if(Array.isArray(out))out=out[0];
- return new File([out],(f.name||'photo').replace(/\.[^.]*$/,'')+'.jpg',{type:'image/jpeg'});
+/* 고를 때 미리 줄이는 크기 (2026-12-20 갤럭시): 갤럭시 고화질 모드(50MP·200MP) 사진은 한 장을 펼치면 수백 MB라
+ 예전에는 올릴 때 같은 사진을 세 번 동시에 펼치다(큰·중간·작은 사진) 휴대폰 브라우저 메모리가 모자라 실패했음.
+ 이제 고를 때 한 번만 펼쳐 긴 쪽 2048px JPG로 줄여 두고, 뒤의 미리보기·올리기는 이 작은 파일로 함 */
+const PREP_MAX=2048,PREP_KEEP=3*1024*1024;
+function loadImg(src){return new Promise(res=>{const i=new Image();i.decoding='async';i.onload=()=>res(i.naturalWidth>0?i:null);i.onerror=()=>res(null);i.src=src})}
+async function toJpgFile(src,w,h,name){
+ const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(src,0,0,w,h);
+ const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));c.width=c.height=0;if(!b)throw new Error('big');
+ return new File([b],(name||'photo').replace(/\.[^.]*$/,'')+'.jpg',{type:'image/jpeg'});
 }
-/* 고른 사진들 준비: {ok: 쓸 수 있는 파일들, bad: 못 연 장 수}. 못 연 사진이 있으면 이유를 알려 줌 */
-async function readyPhotos(fl){
- const ok=[];let bad=0,said=false;
- for(const f of fl){
-  try{
-   if(!said&&await isHeic(f)){said=true;toast('아이폰 사진(HEIC)을 JPG로 바꾸는 중…',8000)}
-   const r=await readyPhoto(f);if(r)ok.push(r);else bad++;
-  }catch(e){console.error(e);bad++}
+/* 사진 한 장 준비: 쓸 수 있는 파일을 돌려줌(작으면 그대로, 크면 줄인 JPG, HEIC면 JPG).
+ 못 쓰면 Error('fmt' 열 수 없는 형식 | 'big' 너무 커서 못 펼침 | 'read' 파일을 못 읽음) */
+async function readyPhoto(f,depth){
+ try{await f.slice(0,16).arrayBuffer()}catch(e){throw new Error('read')}
+ const url=URL.createObjectURL(f);let img=null;
+ try{
+  img=await loadImg(url);
+  if(img){const w=img.naturalWidth,h=img.naturalHeight,m=Math.max(w,h);
+   if(m<=PREP_MAX&&f.size<=PREP_KEEP)return f;
+   const k=Math.min(1,PREP_MAX/m);return await toJpgFile(img,Math.round(w*k),Math.round(h*k),f.name)}
+ }finally{URL.revokeObjectURL(url);if(img)img.src=''}
+ if(await isHeic(f)){
+  if(depth)throw new Error('fmt');
+  const h=await loadHeic();let out=await h({blob:f,toType:'image/jpeg',quality:.9});if(Array.isArray(out))out=out[0];
+  return readyPhoto(new File([out],(f.name||'photo').replace(/\.[^.]*$/,'')+'.jpg',{type:'image/jpeg'}),1);
  }
- if(bad)toast(bad===fl.length&&fl.length===1?'이 사진은 이 브라우저에서 열 수 없는 형식이라 올릴 수 없어요. JPG·PNG 사진으로 골라 주세요':`사진 ${bad}장은 이 브라우저에서 열 수 없는 형식이라 뺐어요. JPG·PNG 사진으로 골라 주세요`,5000);
+ /* <img>로 못 펼친 큰 사진: 펼치면서 줄여 주는 방법으로 한 번 더 */
+ if(window.createImageBitmap){let bm=null;
+  try{bm=await createImageBitmap(f,{resizeWidth:PREP_MAX,resizeQuality:'high'});if(bm&&bm.width)return await toJpgFile(bm,bm.width,bm.height,f.name)}catch(e){}
+  finally{if(bm&&bm.close)bm.close()}}
+ throw new Error(f.size>15*1024*1024?'big':'fmt');
+}
+/* 고른 사진들 준비: {ok: 쓸 수 있는 파일들, bad: 못 쓴 장 수}. 못 쓴 사진이 있으면 이유를 알려 줌 */
+const PREP_WHY={fmt:'이 브라우저에서 열 수 없는 형식이에요. JPG·PNG 사진으로 골라 주세요',
+ big:'사진이 너무 커서 휴대폰 브라우저가 열지 못했어요. 카메라 고화질(50MP·200MP) 모드 사진이면 일반 모드로 찍거나 화면 캡처로 올려 주세요',
+ read:'사진 파일을 읽지 못했어요. 휴대폰에 내려받아진 사진인지 확인한 뒤 다시 골라 주세요'};
+async function readyPhotos(fl){
+ const ok=[];let bad=0,said=false,why='',slow=null;
+ /* 큰 사진을 줄이는 데 시간이 걸리면 기다리는 중이라고 알려 줌 */
+ if(fl.length)slow=setTimeout(()=>{if(!said)toast('사진 준비 중…',8000)},700);
+ try{
+  for(const f of fl){
+   try{
+    if(!said&&await isHeic(f)){said=true;toast('HEIC 사진을 JPG로 바꾸는 중…',8000)}
+    ok.push(await readyPhoto(f));
+   }catch(e){console.error(e);bad++;why=why||PREP_WHY[e&&e.message]||PREP_WHY.fmt}
+  }
+ }finally{clearTimeout(slow)}
+ if(bad)toast((fl.length===1?'':`사진 ${bad}장을 뺐어요. `)+why,6000);
  else if(said)toast('사진을 JPG로 바꿨어요');
+ else{const el=$('#toast');if(el.textContent==='사진 준비 중…')el.classList.remove('show')}
  return {ok,bad};
 }
 /* 사진을 올리지 못한 이유 (다시 해도 안 되는 경우는 '잠시 후 다시'라고 하지 않음) */
@@ -4300,7 +4331,10 @@ async function shrink(file,max,limit,square){
 /* 사진 한 장 = 작은 사진(photos, 목록·격자용) + 중간 사진(photoMd, 피드용 1080px) + 큰 사진(photoData, 크게 보기) */
 async function uploadPhoto(p,file,rid,vis,kind){
  if(!/^image\//.test(file.type||'image/'))throw new Error('not image');
- const [img,md,th]=await Promise.all([shrink(file,1600,400000,false).catch(()=>shrink(file,1000,400000,false)),shrink(file,1080,118000,false).catch(()=>shrink(file,720,118000,false)),shrink(file,240,28000,true)]);
+ /* 한 장씩 차례로 줄임 (동시에 세 번 펼치면 휴대폰 메모리가 모자랄 수 있음) */
+ const img=await shrink(file,1600,400000,false).catch(()=>shrink(file,1000,400000,false));
+ const md=await shrink(file,1080,118000,false).catch(()=>shrink(file,720,118000,false));
+ const th=await shrink(file,240,28000,true);
  const {db,fs}=cloud,uid=await cloudUid(),ref=fs.doc(fs.collection(db,'photos'));
  const b=fs.writeBatch(db);
  const pl=kind==='pl'&&!rid;
@@ -5558,7 +5592,8 @@ gate.addEventListener('input',e=>{const id=e.target.id,v=e.target.value;if(id===
 gate.addEventListener('change',e=>{if(e.target.id==='gAuto'){store.autoLogin=e.target.checked;save()}if(e.target.id==='gAgree')gateAgree=e.target.checked;if(e.target.id==='gCardCo'){gateCard.co=e.target.value;renderGate()}});
 /* 명함 사진 고르기 (카메라로 바로 찍기도 됨): 긴 쪽 1600px·400KB 안으로 줄여서 올림 */
 const cardFile=document.createElement('input');cardFile.type='file';cardFile.accept='image/*';cardFile.hidden=true;document.body.appendChild(cardFile);
-cardFile.addEventListener('change',async()=>{const f=cardFile.files&&cardFile.files[0];cardFile.value='';if(!f)return;
+cardFile.addEventListener('change',async()=>{const f0=cardFile.files&&cardFile.files[0];cardFile.value='';if(!f0)return;
+ const f=(await readyPhotos([f0])).ok[0];if(!f)return;
  try{gateCard.img=await shrink(f,1600,380000,false).catch(()=>shrink(f,1100,380000,false));setGate('join')}catch(err){console.error(err);setGate('join','사진을 읽지 못했어요. 다른 사진으로 해 주세요')}});
 /* Enter: 메일 칸에서 비밀번호가 비어 있으면 비밀번호 칸으로, 아니면 로그인·가입 버튼을 누른 것과 같게 (한글 입력 조합 중 Enter는 무시) */
 gate.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229||!/^(gMail|gPw|gTeam|gInv|gLink)$/.test(e.target.id))return;e.preventDefault();
@@ -7456,7 +7491,8 @@ PAGES.editprofile={title:'프로필 편집',
    b.disabled=true;saveProfile({team:dispName(n.dept,n.nm),dept:n.dept,nm:n.nm,bio,av:ep.av||''}).then(()=>{toast('프로필을 저장했어요');openPage('profile',cloud.uid,true)}).catch(err=>{console.error(err);b.disabled=false;toast('저장하지 못했어요')});return true}
  }};
 let ep=null;
-$('#avFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||!ep)return;
+$('#avFile').addEventListener('change',async e=>{const f0=e.target.files&&e.target.files[0];e.target.value='';if(!f0||!ep)return;
+ const f=(await readyPhotos([f0])).ok[0];if(!f||!ep)return;
  try{ep.av=await shrink(f,320,28000,true);const sc=pageEl.querySelector('.pgbody'),y=sc?sc.scrollTop:0;
   /* 입력 중인 이름·소개는 그대로 두고 사진만 바꿈 */
   const box=pageEl.querySelector('.epav');if(box)box.firstElementChild.outerHTML=`<img class="avi" src="${esc(ep.av)}" alt="" style="width:96px;height:96px">`;if(sc)sc.scrollTop=y}catch(err){console.error(err);toast('사진을 줄이지 못했어요')}});
