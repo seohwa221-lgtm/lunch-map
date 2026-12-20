@@ -1921,6 +1921,20 @@ a.mtp{color:inherit;text-decoration:none}
 @keyframes lqout{to{opacity:0;transform:translateY(-6px)}}
 @keyframes lqin{from{opacity:0;transform:translateY(10px)}}
 @media(prefers-reduced-motion:reduce){.gblob i{animation:none}.lqout,.lqin{animation:none}}
+/* ===== 선택 바뀜 부드럽게 (2026-12-20 사용자 "다른 버튼들도 이렇게 스무스하게") ===== */
+/* 한 개만 고르는 줄: 차/도보, 내 근무지/모든 근무지, 근무지 바꿔 보기 → 선택 알약이 미끄러짐(segPill) */
+.seg .segp{background:#fff;border-radius:9px;box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.mtsw .segp{background:var(--pk);border-radius:15px}
+.vsbar .segp{background:var(--ink);border-radius:16px}
+.seg button,.mtsw button,.vsbar button{transition:color .25s}
+/* 칩·공개 범위 버튼: 그 자리에서 바뀔 때도 색이 0.2초에 번지듯 바뀜 (다시 그려지는 칩은 smoothSel이 이어 줌) */
+.chip,.qchips button,.mtchips button,.vis button{transition:background-color .2s,color .2s,box-shadow .2s,transform .14s cubic-bezier(.2,.8,.2,1)}
+.chip:active,.qchips button:active,.mtchips button:active,.vis button:active,.vsbar button:active,.seg button:active,.mtsw button:active{transform:scale(.96)}
+/* 켜고 끄는 스위치: 동그라미가 살짝 튕기며 미끄러지고, 누르는 동안 옆으로 늘어남 */
+.sw{transition:background-color .25s}
+.sw::after{transition:transform .32s cubic-bezier(.3,1.3,.5,1),width .18s cubic-bezier(.2,.8,.2,1)}
+.sw:active::after{width:30px}.sw.on:active::after{transform:translateX(14px)}
+@media(prefers-reduced-motion:reduce){.sw::after,.segp{transition:none}}
 </style>
 </head>
 <body>
@@ -4848,6 +4862,27 @@ function segPill(box,key){
  if(fresh){p.style.transition='none';p.style.width=(prev?prev.w:w)+'px';p.style.transform=`translateX(${prev?prev.x:x}px)`;void p.offsetWidth;p.style.transition=''}
  p.style.width=w+'px';p.style.transform=`translateX(${x}px)`;segMem[key]={x,w};
 }
+/* 선택 바뀜 부드럽게: 화면을 다시 그려서 버튼이 새로 생겨도, 직전 모습을 기억해 두었다가 바뀐 것만 짧게 이어 줌.
+   한 개만 고르는 줄 = 알약이 미끄러짐 / 칩 = 직전 색에서 0.2초에 번지며 살짝 커짐 / 스위치 = 동그라미가 미끄러짐 */
+const SM_SEG='.seg,.mtsw,.vsbar',SM_CHIP='#chips,.qchips,.mtchips,.cofbar,.vis',SM_ALL=SM_SEG+','+SM_CHIP+',.sw';
+const smMem=new Map(),smSeen=new WeakSet();
+function smKey(b){const d=[...b.attributes].filter(a=>a.name.startsWith('data-')).map(a=>a.name+'='+a.value).join('&');return d||b.textContent.trim().slice(0,24)}
+function smLook(b){const c=getComputedStyle(b);return {on:b.classList.contains('on'),bg:c.backgroundColor,fg:c.color,sh:c.boxShadow}}
+function smoothSel(){
+ const rm=matchMedia('(prefers-reduced-motion: reduce)').matches,E='cubic-bezier(.2,.8,.2,1)';
+ const cnt={};
+ document.querySelectorAll(SM_SEG).forEach(box=>{const k=box.className.split(' ')[0];cnt[k]=(cnt[k]||0)+1;if(box.offsetParent)segPill(box,'sm-'+k+cnt[k])});
+ document.querySelectorAll(SM_CHIP).forEach(box=>{const k=(box.id||box.className.split(' ')[0]);cnt[k]=(cnt[k]||0)+1;const g=k+cnt[k];
+  box.querySelectorAll(':scope button').forEach(b=>{const key=g+'|'+smKey(b),now=smLook(b),was=smMem.get(key);smMem.set(key,now);
+   if(smSeen.has(b))return;smSeen.add(b);if(rm||!was||was.on===now.on||!b.animate)return;
+   b.animate([{backgroundColor:was.bg,color:was.fg,boxShadow:was.sh,transform:now.on?'scale(.94)':'none'},{backgroundColor:now.bg,color:now.fg,boxShadow:now.sh,transform:'none'}],{duration:220,easing:E})})});
+ document.querySelectorAll('.sw').forEach(b=>{const key='sw|'+smKey(b),on=b.classList.contains('on'),was=smMem.get(key);smMem.set(key,{on,bg:getComputedStyle(b).backgroundColor});
+  if(smSeen.has(b))return;smSeen.add(b);if(rm||!was||was.on===on||!b.animate)return;
+  b.animate([{backgroundColor:was.bg},{backgroundColor:getComputedStyle(b).backgroundColor}],{duration:250,easing:E});
+  try{b.animate([{transform:`translateX(${on?0:20}px)`},{transform:`translateX(${on?20:0}px)`}],{duration:320,easing:'cubic-bezier(.3,1.3,.5,1)',pseudoElement:'::after'})}catch(_){}});
+}
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&(n.closest(SM_ALL)||n.querySelector(SM_ALL))){smoothSel();return}}).observe(document.body,{childList:true,subtree:true});
+smoothSel();addEventListener('load',()=>smoothSel());
 function authErr(e){
  const c=(e&&e.code)||'';
  if(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c))return '메일 또는 비밀번호가 맞지 않아요';
