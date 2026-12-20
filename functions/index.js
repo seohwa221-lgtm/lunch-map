@@ -1,5 +1,5 @@
 // 부강면 서버 기능 (Cloud Functions, 서울 지역). 배포: Cloud Shell에서 npx firebase-tools deploy --only functions --project bugangmatjip
-// fillPlace: 새로 등록한 가게의 빈칸(영업시간·대표 메뉴·주차)을 Gemini 2.5 Flash-Lite + 구글 검색으로 찾아 채움 (2026-12-20)
+// fillPlace: 새로 등록한 가게의 빈칸(영업시간·대표 메뉴·주차)을 Gemini 3.1 Flash-Lite + 구글 검색으로 찾아 채움 (2026-12-20)
 //  - API 키 없이 Vertex AI를 이 프로젝트 서비스 계정 권한으로 부름 (키를 숨길 곳이 필요 없음)
 //  - 사람이 적은 칸은 절대 덮어쓰지 않고, 채운 칸은 places.ai.f 에 적어 화면에 'AI가 찾은 정보' 표시
 //  - 같은 가게는 하루 한 번만, 같은 회사 사람만 부를 수 있음 (비용 지키기)
@@ -9,7 +9,8 @@ const {getFirestore} = require('firebase-admin/firestore');
 initializeApp();
 const db = getFirestore();
 const PROJECT = process.env.GCLOUD_PROJECT || 'bugangmatjip';
-const MODEL = 'gemini-2.5-flash-lite';
+// 새 프로젝트에서는 Gemini 2.5가 막혀 있어(404) 3.1 Flash-Lite를 씀 (2026-12-21 확인)
+const MODEL = 'gemini-3.1-flash-lite';
 const FIELDS = {hours: 60, menu: 80, parking: 40};
 const DAY = 24 * 3600 * 1000;
 
@@ -28,7 +29,7 @@ async function askGemini(name, addr) {
   const r = await ai.models.generateContent({
     model: MODEL,
     contents: prompt,
-    config: {tools: [{googleSearch: {}}], temperature: 0, maxOutputTokens: 400},
+    config: {tools: [{googleSearch: {}}], temperature: 0, maxOutputTokens: 800},
   });
   const t = (r.text || '').replace(/```(json)?/g, '');
   const m = t.match(/\{[\s\S]*\}/);
