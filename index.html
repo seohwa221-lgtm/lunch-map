@@ -1593,8 +1593,9 @@ body.kb .upd{display:none!important}
 .mct b{font-size:14.5px;font-weight:800;color:var(--pk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mct small{font-size:12px;color:var(--pg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:359px){.mcta2 button{gap:8px;padding:9px 10px}.mci{width:32px;height:32px}}
-.mk{flex:none;font-style:normal;font-size:11px;font-weight:800;line-height:1;padding:3px 6px;border-radius:6px;margin-right:4px;background:#eef1f4;color:#536471}
-.mk.iv{background:#fff1ea;color:var(--accent)}
+/* 같이 먹어요 카드의 모집·초대 꼬리표. 지도 핀 감싸개도 .mk 라서 꼭 .ch em 안으로만 (2026-12-20 핀 뒤 회색 네모 오류) */
+.ch em.mk{flex:none;font-style:normal;font-size:11px;font-weight:800;line-height:1;padding:3px 6px;border-radius:6px;margin-right:4px;background:#eef1f4;color:#536471}
+.ch em.mk.iv{background:#fff1ea;color:var(--accent)}
 .mtmode .segp{background:#fff;border-radius:11px;box-shadow:0 1px 4px rgba(15,20,25,.12)}
 .mtmode button{transition:color .25s ease}
 .mtmode button small{transition:color .25s ease}
