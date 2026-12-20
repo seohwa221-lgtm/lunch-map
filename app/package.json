@@ -5,7 +5,7 @@
   "description": "부강면 안드로이드 앱 껍데기 (Capacitor). 화면은 실사이트를 그대로 불러옵니다.",
   "scripts": {
     "sync": "cap sync android",
-    "assets": "capacitor-assets generate --android --iconBackgroundColor '#ff4208' --splashBackgroundColor '#fbf1df'"
+    "assets": "capacitor-assets generate --android --iconBackgroundColor '#f3eee3' --splashBackgroundColor '#f3eee3' --splashBackgroundColorDark '#111111'"
   },
   "dependencies": {
     "@capacitor/android": "9.2.0",
