@@ -372,7 +372,7 @@
 ```mermaid
 flowchart LR
   APP["📱 index.html<br/>휴대폰·PC 브라우저"]
-  subgraph FB["🔥 Firebase · bugangmatjip (Spark 무료)"]
+  subgraph FB["🔥 Firebase · bugangmatjip (Blaze, 무료 범위 안)"]
     AUTH["Authentication<br/>이메일·비밀번호 + 인증 메일"]
     FS[("Cloud Firestore<br/>컬렉션 24개")]
     RULES{{"보안 규칙<br/>firestore.rules"}}
@@ -449,7 +449,7 @@ flowchart LR
 | 데이터 읽기·쓰기 | `firestore.rules`가 모든 요청을 검사: 인증 메일을 마친 같은 회사 사람만 쓰기, 본인 글만 수정, 글자 수·좌표 범위 검사, 운영자·회사 관리자 권한 구분 |
 | Firebase 웹 키 | 원래 공개되는 키. Google Cloud에서 우리 사이트 주소(github.io, Firebase 인증 주소)와 Firebase 관련 API에서만 쓰이게 제한 |
 | GitHub Actions 인증 | 서비스 계정 키 파일 없이 Workload Identity Federation. 이 저장소의 main에서 실행될 때만 허용 |
-| 비용 | 전부 무료 요금제(Firebase Spark, 공개 저장소 Actions, GitHub Pages). 결제 수단 없음 |
+| 비용 | Firebase Blaze(2026-12-20부터, Google Cloud 무료 체험판 결제 계정·2027-03-21 만료, 지금 사용량은 무료 범위 안·예산 알림 월 ₩500), 공개 저장소 Actions·GitHub Pages 무료 |
 
 데이터 필드, 규칙 세부, 무료 한도, 카카오 정책 대응은 **[앱 구조 자세히(docs/ARCHITECTURE.md)](docs/ARCHITECTURE.md)** 에 있습니다.
 
