@@ -223,15 +223,16 @@
 │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/61">#61</a> 알림 설정(좋아요·댓글), 휴대폰 푸시  <sub>12/17 12:59</sub>
 │     └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/139">#139</a> 알림 버튼 따로 두기, 공유 아이콘 모양  <sub>12/18 09:15</sub>
 │
-├─ <b>🛡️ 보안·데이터</b>  <sub>10</sub>
+├─ <b>🛡️ 보안·데이터</b>  <sub>11</sub>
 │  ├─ <b>저장</b>
 │  │  <i>지금: 맛집·후기는 Firebase에 저장</i>
 │  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/2">#2</a> 맛집·후기를 Firebase에 저장해 동료와 공유  <sub>12/15 23:27</sub>
 │  ├─ <b>정책·신고</b>
-│  │  <i>지금: 카카오 정책에 맞춰 가게 이름은 저장하지 않고 그때그때 불러옴, 가게·후기·사진 신고</i>
+│  │  <i>지금: 카카오 정책에 맞춰 가게 이름은 저장하지 않고 그때그때 불러옴, 가게·후기·사진 신고(관리자에게 앱 알림), 남의 후기 있는 가게는 지울 수 없고 탈퇴해도 가게는 남음</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/30">#30</a> 카카오 정책 맞추기, 가게·후기·사진 신고  <sub>12/16 15:01</sub>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/36">#36</a> 기존 사용자 동의 화면, 없어진 가게 표시  <sub>12/16 22:33</sub>
-│  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/128">#128</a> 개인정보 처리방침 보강, 탈퇴 때 모임·신고 기록도 지우기  <sub>12/18 07:42</sub>
+│  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/128">#128</a> 개인정보 처리방침 보강, 탈퇴 때 모임·신고 기록도 지우기  <sub>12/18 07:42</sub>
+│  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/262">#262</a> 신고 들어오면 관리자에게 앱 알림, 남의 후기 있는 가게 삭제 막기, 탈퇴해도 가게 남기기  <sub>12/20 23:34</sub>
 │  └─ <b>보안 규칙</b>
 │     <i>지금: 규칙은 GitHub에서 자동 게시, PR마다 규칙 시험 자동 실행</i>
 │     ├─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/48">#48</a> 보안 점검 (코드 끼워 넣기·사진 노출 등 막기)  <sub>12/17 07:36</sub>
