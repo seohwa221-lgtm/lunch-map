@@ -1188,7 +1188,7 @@ body.picking.pg-on::after{display:none}
 .nrow{display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer}
 .nrow.unread{background:#eae7e2}
 .nrow p{flex:1;font-size:14px;line-height:1.45;word-break:break-word}.nrow small{color:var(--pg)}
-.aitag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:8px;background:#eef3fb;color:#3b5b8f;font-size:11px;font-style:normal;font-weight:600;vertical-align:1px}.nav2{position:relative;flex:none}.nadm{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#fbe9e7;color:#c0392b;font-weight:800;font-size:20px}.nav2 i{position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;border:2px solid #fff}
+.aitag{display:inline-block;white-space:nowrap;margin-left:6px;padding:1px 6px;border-radius:8px;background:#eef3fb;color:#3b5b8f;font-size:11px;font-style:normal;font-weight:600;vertical-align:1px}.nav2{position:relative;flex:none}.nadm{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#fbe9e7;color:#c0392b;font-weight:800;font-size:20px}.nav2 i{position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;border:2px solid #fff}
 .alist{display:flex;flex-direction:column}
 .arow{padding:14px 16px;border-bottom:1px solid var(--pl);display:flex;flex-direction:column;gap:8px}
 .arow small{color:#b5441a;font-size:12.5px;display:block}.arow p{font-size:14px;color:var(--pk);margin-top:2px;word-break:break-word}
@@ -5130,6 +5130,8 @@ function aiOf(p,k){return !!(p.ai&&Array.isArray(p.ai.f)&&p.ai.f.includes(k))}
 /* 등록·수정 화면 'AI로 빈칸 채우기' (2026-12-21): 서버 기능이 찾은 값을 빈칸에만 넣고, 사람이 보고 고친 뒤 저장.
    draft.aiv = AI가 넣은 값. 저장할 때 그 값 그대로인 칸만 'AI가 찾은 정보'로 표시 */
 const AI_KEYS=['hours','menu','parking','price','rinfo'];
+/* 마지막 글자 받침에 맞춰 을/를 붙이기 */
+function josa(w,a,b){const c=(w||'').charCodeAt(w.length-1);return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?a:b)}
 let aiBusy=false;
 function aiBtnOk(){return !!(cloud&&member()&&!isTesterMe()&&!GM)&&(AI_KEYS.some(k=>!(draft[k]||'').trim())||!draft.reserve)}
 function adAi(k){const a=draft.aiv||{};
@@ -5155,7 +5157,7 @@ async function aiDraft(){
  renderAddKeep();
  if(!got.length)return toast('AI가 확실한 정보를 찾지 못했어요. 아는 만큼 직접 적어 주세요',4000);
  const lab={hours:'영업시간',menu:'대표 메뉴',parking:'주차',price:'가격대',rinfo:'예약 방법',reserve:'예약 가능'};
- toast(`${got.map(k=>lab[k]).join('·')}을(를) AI가 채웠어요. 틀린 곳은 고친 뒤 저장해 주세요`,5000);
+ toast(`${josa(got.map(k=>lab[k]).join('·'),'을','를')} AI가 채웠어요. 틀린 곳은 고친 뒤 저장해 주세요`,5000);
 }
 function aiFill(p,quiet){
  if(!cloud||!cloud.auth||!cloud.auth.currentUser||isTesterMe())return Promise.resolve([]);
@@ -5164,7 +5166,7 @@ function aiFill(p,quiet){
  return cloud.auth.currentUser.getIdToken().then(tk=>fetch('https://asia-northeast3-bugangmatjip.cloudfunctions.net/fillPlace',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({data:{id:p.id,name:p.name,addr}})}))
   .then(x=>x.json()).then(j=>{const f=(j&&j.result&&j.result.filled)||[];if(!f.length||quiet)return f;
    const lab={hours:'영업시간',menu:'대표 메뉴',parking:'주차',price:'가격대',rinfo:'예약 방법',reserve:'예약 가능'};
-   toast(`${p.name}의 ${f.map(k=>lab[k]).join('·')}을(를) AI가 찾아 채웠어요. 틀리면 정보 수정으로 고쳐 주세요`,5000);return f})
+   toast(`${p.name}의 ${josa(f.map(k=>lab[k]).join('·'),'을','를')} AI가 찾아 채웠어요. 틀리면 정보 수정으로 고쳐 주세요`,5000);return f})
   .catch(e=>{console.warn('aiFill',e&&e.message);return []});
 }
 /* 운영자: 지금 회사의 빈칸 있는 가게를 한 번에 AI로 채우기 (같은 가게는 하루 한 번만, 차례로 하나씩) */
