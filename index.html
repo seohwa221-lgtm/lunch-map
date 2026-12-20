@@ -1904,6 +1904,23 @@ a.mtp{color:inherit;text-decoration:none}
 @keyframes smRow{from{opacity:0;transform:translateY(10px)}}
 @media(min-width:860px){@keyframes smUp{from{transform:scale(.92);opacity:0}}}
 .smbox button:active{background:var(--soft)}
+/* ===== 물결 전환 (2026-12-20, 인스타 릴스 _code_and_chill_ "Liquid login form animation" 참고) ===== */
+/* 로그인 창 카드 뒤 모서리에 천천히 모양이 바뀌는 옅은 물방울 */
+.gbox{position:relative;isolation:isolate}
+.gblob{position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none}
+.gblob i{position:absolute;display:block;border-radius:42% 58% 63% 37%/45% 38% 62% 55%;animation:lqblob 14s ease-in-out infinite alternate}
+.gblob i:first-child{width:190px;height:170px;top:-92px;right:-64px;background:linear-gradient(135deg,#ffe3cc,#ffd0b5);opacity:.75}
+.gblob i:last-child{width:120px;height:110px;top:-58px;right:58px;background:#fff1e4;animation-duration:18s;animation-delay:-6s}
+@keyframes lqblob{0%{border-radius:42% 58% 63% 37%/45% 38% 62% 55%;transform:rotate(0) translate(0,0)}50%{border-radius:61% 39% 44% 56%/58% 52% 48% 42%;transform:rotate(14deg) translate(-8px,6px)}100%{border-radius:36% 64% 52% 48%/40% 60% 40% 60%;transform:rotate(-10deg) translate(6px,-4px)}}
+/* 물결이 덮는 동안 카드 높이를 부드럽게 맞추고, 글자는 차례로 사라졌다가 차례로 나타남 */
+.gbox.lqing{overflow:hidden}
+.lqcv{position:absolute;left:0;right:0;bottom:0;z-index:5;pointer-events:none;display:block}
+.lqcv.full{position:fixed;inset:0;z-index:62;width:100%;height:100%}
+.lqout{animation:lqout .24s cubic-bezier(.4,0,1,1) both;animation-delay:var(--d,0s)}
+.lqin{animation:lqin .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+@keyframes lqout{to{opacity:0;transform:translateY(-6px)}}
+@keyframes lqin{from{opacity:0;transform:translateY(10px)}}
+@media(prefers-reduced-motion:reduce){.gblob i{animation:none}.lqout,.lqin{animation:none}}
 </style>
 </head>
 <body>
@@ -1956,7 +1973,7 @@ a.mtp{color:inherit;text-decoration:none}
 <div class="page" id="page" hidden></div>
 <nav class="nav" id="nav"></nav>
 <div class="copick" id="coPick" hidden></div>
-<div class="gate" id="gate" hidden><button class="gx" data-g="close" aria-label="닫고 계속 둘러보기">×</button><div class="gintro" id="gintro"></div><div class="gbox"><h1><span class="gl"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M35.5 32C35.5 32 26 24 26 15.5A9.5 9.5 0 0 1 45 15.5C45 24 35.5 32 35.5 32Z" fill="#ffb400"/><circle cx="35.5" cy="15.5" r="3.6" fill="#fff"/><path d="M17 46.5C17 46.5 3.5 35.5 3.5 25.5A13.5 13.5 0 0 1 30.5 25.5C30.5 35.5 17 46.5 17 46.5Z" fill="#ff4208" stroke="#fff" stroke-width="2.8" paint-order="stroke"/><path d="M9.5 22.5H24.5C24.5 27.7 21.3 30.5 17 30.5S9.5 27.7 9.5 22.5Z" fill="#fff"/><rect x="14.5" y="30" width="5" height="2" rx="1" fill="#fff"/></svg></span>부강면</h1><div id="gbody"></div></div></div>
+<div class="gate" id="gate" hidden><button class="gx" data-g="close" aria-label="닫고 계속 둘러보기">×</button><div class="gintro" id="gintro"></div><div class="gbox"><div class="gblob" aria-hidden="true"><i></i><i></i></div><h1><span class="gl"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M35.5 32C35.5 32 26 24 26 15.5A9.5 9.5 0 0 1 45 15.5C45 24 35.5 32 35.5 32Z" fill="#ffb400"/><circle cx="35.5" cy="15.5" r="3.6" fill="#fff"/><path d="M17 46.5C17 46.5 3.5 35.5 3.5 25.5A13.5 13.5 0 0 1 30.5 25.5C30.5 35.5 17 46.5 17 46.5Z" fill="#ff4208" stroke="#fff" stroke-width="2.8" paint-order="stroke"/><path d="M9.5 22.5H24.5C24.5 27.7 21.3 30.5 17 30.5S9.5 27.7 9.5 22.5Z" fill="#fff"/><rect x="14.5" y="30" width="5" height="2" rx="1" fill="#fff"/></svg></span>부강면</h1><div id="gbody"></div></div></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script data-v>
@@ -4845,7 +4862,59 @@ function authErr(e){
  if(/network-request-failed/.test(c))return '인터넷 연결을 확인해 주세요';
  return '문제가 생겼어요 ('+(c||'알 수 없음')+')';
 }
-function setGate(v,msg,ok){gateView=v;gateMsg=msg||'';gateOk=!!ok;renderGate()}
+function setGate(v,msg,ok){gateView=v;gateMsg=msg||'';gateOk=!!ok;if(LQ){const q=LQ;LQ=null;return q(renderGate)}renderGate()}
+/* 물결 전환: 물결 모양 가장자리(두 사인파를 섞어 이웃한 줄끼리 함께 휘게)가 화면을 덮고, 덮인 순간 내용을 바꾸고, 같은 방향으로 빠져나감.
+   box 안(로그인 창 카드의 탭 아래)이나 화면 전체(full)에. dir: 'l' 오른쪽에서 왼쪽으로, 'r' 왼쪽에서 오른쪽으로, 'up' 아래에서 위로 */
+let LQ=null,lqBusy=false;
+function lqOffs(n){const a=Math.random()*6.283,b=Math.random()*6.283;const r=Array.from({length:n},(_,i)=>Math.sin(i*.62+a)*.65+Math.sin(i*1.45+b)*.35);const lo=Math.min(...r),hi=Math.max(...r);return r.map(v=>hi-lo<1e-6?.5:(v-lo)/(hi-lo))}
+function liquid(o){
+ const swap=o.swap||(()=>{});
+ if(lqBusy||matchMedia('(prefers-reduced-motion: reduce)').matches||!window.requestAnimationFrame){swap();return}
+ lqBusy=true;const full=!o.box,dir=o.dir||'l',tIn=o.tIn||(full?430:330),tOut=o.tOut||(full?560:420);
+ const cv=document.createElement('canvas');cv.className='lqcv'+(full?' full':'');cv.setAttribute('aria-hidden','true');
+ let top=0;if(!full){o.box.classList.add('lqing');top=o.top||0;cv.style.top=top+'px';o.box.append(cv)}else document.body.append(cv);
+ const ctx=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1),N=8;
+ const fade=(els,cls,step,base)=>els.forEach((e,i)=>{e.classList.remove('lqin','lqout');e.style.setProperty('--d',(base+i*step)/1000+'s');void e.offsetWidth;e.classList.add(cls)});
+ if(o.outEls)fade([...o.outEls()],'lqout',30,70);
+ const offA=lqOffs(N),offB=lqOffs(N),offC=lqOffs(N),offD=lqOffs(N);
+ const eIn=t=>t*t*(3-2*t),eOut=t=>1-Math.pow(1-t,3);
+ function size(){const W=full?innerWidth:o.box.clientWidth,H=full?innerHeight:Math.max(0,o.box.clientHeight-top);if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}if(!full){cv.style.width=W+'px';cv.style.height=H+'px'}return[W,H]}
+ /* 한 겹 그리기: cover면 들어오는 쪽(d=0)부터 가장자리까지, 아니면 가장자리부터 끝(d=L)까지 */
+ function layer(W,H,p,off,cover,fill){
+  const L=dir==='up'?H:W,C=dir==='up'?W:H,A=Math.min(L*.4,C*(dir==='up'?.34:.55));
+  const pt=(d,c)=>dir==='l'?[W-d,c]:dir==='r'?[d,c]:[c,H-d];
+  const cs=off.map((_,i)=>-C*.08+i/(N-1)*C*1.16),ds=off.map(v=>p*(L+A)-v*A);
+  ctx.beginPath();let q=pt(cover?-2:L+2,cs[0]);ctx.moveTo(q[0],q[1]);q=pt(ds[0],cs[0]);ctx.lineTo(q[0],q[1]);
+  for(let i=1;i<N-1;i++){const a=pt(ds[i],cs[i]),b=pt((ds[i]+ds[i+1])/2,(cs[i]+cs[i+1])/2);ctx.quadraticCurveTo(a[0],a[1],b[0],b[1])}
+  q=pt(ds[N-1],cs[N-1]);ctx.lineTo(q[0],q[1]);q=pt(cover?-2:L+2,cs[N-1]);ctx.lineTo(q[0],q[1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+ }
+ function grad(W,H){const g=dir==='up'?ctx.createLinearGradient(0,H,0,0):dir==='l'?ctx.createLinearGradient(W,0,0,H):ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#fc860b');g.addColorStop(.55,'#ff4208');g.addColorStop(1,'#ee2d0c');return g}
+ let t0=performance.now(),phase=0;
+ function frame(now){
+  const [W,H]=size();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  if(phase===0){const t=Math.min(1,(now-t0)/tIn),p=eIn(t);
+   layer(W,H,Math.min(1,p*1.12),offA,true,'rgba(255,214,190,.9)');layer(W,H,p,offB,true,grad(W,H));
+   if(t>=1){phase=1;t0=now;const h0=o.box?o.box.offsetHeight:0;try{swap()}catch(e){console.error(e)}
+    if(o.box){const h1=o.box.offsetHeight;if(Math.abs(h1-h0)>2){o.box.style.height=h0+'px';void o.box.offsetHeight;o.box.style.transition='height .38s cubic-bezier(.3,.9,.3,1)';o.box.style.height=h1+'px';setTimeout(()=>{o.box.style.height='';o.box.style.transition=''},400)}}
+    if(o.inEls)Promise.resolve().then(()=>fade([...o.inEls()],'lqin',36,full?160:110));}
+  }else{const t=Math.min(1,(now-t0)/tOut),p=eOut(t);
+   layer(W,H,Math.max(0,p*1.1-.12),offD,false,'rgba(255,214,190,.9)');layer(W,H,p,offC,false,grad(W,H));
+   if(t>=1){cv.remove();if(o.box)o.box.classList.remove('lqing');lqBusy=false;return}}
+  requestAnimationFrame(frame);
+ }
+ requestAnimationFrame(frame);
+}
+/* 로그인 창에서 물결 전환을 쓸 곳: 첫 안내 화면 → 로그인·가입(화면 전체, 아래에서 위로), 로그인 ↔ 회원가입 탭·가입 방식 고르기/바꾸기(카드 안, 앞으로 가면 오른쪽에서) */
+function gateLq(b,g){
+ const way=g==='wayco'||g==='waypers'||g==='way';
+ if(g!=='login'&&g!=='signup'&&!way)return;
+ if(!way&&gate.classList.contains('intro')){LQ=fn=>liquid({dir:'up',swap:fn,inEls:()=>gate.querySelectorAll('.gbox>h1,#gbody>*')});return}
+ const tabs=gbody.querySelector('.gtabs');if(!tabs||gate.classList.contains('intro'))return;
+ if(!way){if(!b.closest('.gtabs')||b.classList.contains('on'))return;tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));segPill(tabs,'gt')}
+ const box=gate.querySelector('.gbox'),top=tabs.getBoundingClientRect().bottom-box.getBoundingClientRect().top+6;
+ /* 회원가입 쪽·가입 방식 고르기는 앞으로(오른쪽에서), 로그인·방식 바꾸기는 뒤로(왼쪽에서) */
+ LQ=fn=>liquid({box,top,dir:g==='login'||g==='way'?'r':'l',swap:fn,outEls:()=>[...gbody.children].filter(x=>!x.classList.contains('gtabs')),inEls:()=>[...gbody.children].filter(x=>!x.classList.contains('gtabs'))});
+}
 /* 쓰기 버튼을 처음 눌렀을 때 보이는 안내: 왜 로그인이 필요한지 */
 const LOGO_SVG=`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M35.5 32C35.5 32 26 24 26 15.5A9.5 9.5 0 0 1 45 15.5C45 24 35.5 32 35.5 32Z" fill="#ffb400"/><circle cx="35.5" cy="15.5" r="3.6" fill="#fff"/><path d="M17 46.5C17 46.5 3.5 35.5 3.5 25.5A13.5 13.5 0 0 1 30.5 25.5C30.5 35.5 17 46.5 17 46.5Z" fill="#ff4208" stroke="#fff" stroke-width="2.8" paint-order="stroke"/><path d="M9.5 22.5H24.5C24.5 27.7 21.3 30.5 17 30.5S9.5 27.7 9.5 22.5Z" fill="#fff"/><rect x="14.5" y="30" width="5" height="2" rx="1" fill="#fff"/></svg>`;
 function introHTML(){
@@ -5040,6 +5109,7 @@ gate.addEventListener('click',async e=>{
  if(b.dataset.g==='privacy'){e.preventDefault();return openPage('privacy')}
  if(!cloud||!cloud.auth)return;
  const g=b.dataset.g,{au,auth}=cloud;
+ gateLq(b,g);setTimeout(()=>{LQ=null});
  /* 첫 안내 화면의 [로그인]·[가입하기]: 미리 등록·초대로 온 사람만 메일 링크 화면으로, 나머지는 비밀번호 화면 */
  if((g==='login'||g==='signup')&&gate.classList.contains('intro')&&linkFor()){gateIntro=false;gateLinkUp=g==='signup';gateMail=gateMail||'';
   return setGate(store.linkMail&&Date.now()-(store.linkTs||0)<15*60000?'linksent':'link')}
@@ -7758,7 +7828,9 @@ $('#coPick').addEventListener('click',e=>{
    ()=>{cpMsg='위치를 알 수 없어요. 회사 이름으로 찾아 주세요';paintCoPick()},{enableHighAccuracy:false,timeout:8000,maximumAge:600000});return}
  if(t.closest('[data-cplook]')){cpSkip=true;closeCoPick();cpLook();return}
  const lg=t.closest('[data-cplogin]');
- if(lg){closeCoPick();if(lg.dataset.cplogin==='signup'){askLogin(null,'',true);gateIntro=false;setGate('signup')}else askLogin(null,'');return}
+ if(lg){const go=()=>{closeCoPick();if(lg.dataset.cplogin==='signup'){askLogin(null,'',true);gateIntro=false;setGate('signup')}else askLogin(null,'')};
+  /* 첫 화면 → 로그인·회원가입 창: 주황 물결이 아래에서 차올랐다가 위로 빠지며 창이 나타남 */
+  if(!cloud||!cloud.auth)return go();return liquid({dir:'up',swap:go,inEls:()=>gate.hidden||gate.classList.contains('intro')?[]:gate.querySelectorAll('.gbox>h1,#gbody>*')})}
 });
 /* 보는 회사 바꾸기: 지도·목록·출발지를 그 회사 것으로 */
 function setCompany(id,pin){
