@@ -474,7 +474,7 @@ input.lock{background:#e6e3dd;color:#5e574c}
 .qkvis button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .qkvis svg{width:14px;height:14px}
 .qk .submit{margin-top:0}
-.kreg2{width:100%;margin-top:12px;height:48px}
+.kregw{margin:14px 0 4px}.kregw .submit{width:100%;margin:0}.kregw small{display:block;margin-top:7px;font-size:12px;color:var(--sub);text-align:center}.qk .qksend{width:100%;height:48px;margin-top:12px;border-radius:999px}
 .aexp{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.2,.8,.2,1)}
 .aexp>.ain{overflow:hidden;min-height:0;opacity:0;transition:opacity .2s}
 .aexp.open,.adrow.open>.aexp{grid-template-rows:1fr}.aexp.open>.ain,.adrow.open>.aexp>.ain{opacity:1;transition-delay:.06s}
@@ -3973,7 +3973,7 @@ function qkCan(){return !GM&&!!cloud}
 function qkHTML(r){
  if(!qkCan()||hidKid(r.id))return '';
  if(!qk||qk.kid!==String(r.id)){qkFree();qk=qkNew(r.id)}
- return `<div class="qk" id="qkBox"><div class="adh"><b>다녀오셨나요?</b><small>별점만 눌러도 맛집으로 등록돼요</small></div>
+ return `<div class="qk" id="qkBox"><div class="adh"><b>다녀오셨나요?</b><small>별점을 누르면 후기와 함께 바로 등록돼요</small></div>
  <div class="stars stbig" id="qkStars">${[1,2,3,4,5].map(i=>`<button type="button" data-qstar="${i}" class="${i<=qk.s?'on':''}" aria-label="${i}점">★</button>`).join('')}</div>
  <div class="qklab" id="qkLab">${qk.s?QK_LAB[qk.s]:'&nbsp;'}</div>
  <div class="aexp ${qk.s?'open':''}" id="qkMore"><div class="ain">
@@ -3981,7 +3981,7 @@ function qkHTML(r){
   <input id="qkText" maxlength="200" placeholder="한 줄 후기 (안 써도 돼요)" value="${esc(qk.t)}" autocomplete="off">
   <div class="qkrow" id="qkPh">${qkPhHTML()}</div>
   <div class="qkvis"><button type="button" data-qvis="all" class="${qk.vis==='all'?'on':''}">${IC_GLOBE} 전체 공개</button><button type="button" data-qvis="co" class="${qk.vis==='co'?'on':''}">${IC_LOCK} 회사 안</button></div>
-  <button class="submit" data-act="qksend" ${qk.busy?'disabled':''}>${qk.busy?'올리는 중…':'다녀왔어요 · 올리기'}</button>
+  <button class="btn pri qksend" data-act="qksend" ${qk.busy?'disabled':''}>${qk.busy?'올리는 중…':'다녀왔어요 · 올리기'}</button>
  </div></div></div>`;
 }
 function qkPhHTML(){return `${qk.rf.length<3?`<button type="button" class="qkcam" data-qph="1">${IC_CAM}<span>사진 한 장${qk.rf.length?' 더':''}</span></button>`:''}${qk.rf.map((f,i)=>`<span class="qkimg"><img src="${f.url}" alt=""><button type="button" data-qphx="${i}" aria-label="빼기">×</button></span>`).join('')}`}
@@ -4038,13 +4038,14 @@ function renderKpoi(){
  <h2>${esc(r.place_name)}</h2>
  <div class="kaddr">${esc(r.road_address_name||r.address_name||'')}${r.phone?` · <a href="tel:${esc(r.phone.replace(/[^0-9+]/g,''))}">${esc(r.phone)}</a>`:''}</div>
  <div class="kdist"><span>${esc(originName())}에서 걸어서<b>${fmtMin(w.min)}</b>${fmtKm(w.km)}</span><span>차로<b>${fmtMin(c.min)}</b>${fmtKm(c.km)}</span></div>
+ ${hidKid(r.id)?`<div class="src">회사 관리자가 비공개로 돌린 가게라 다시 등록할 수 없어요</div>`
+ :GM?`<div class="gnote" style="margin-top:10px">맛집 등록은 ‘우리 회사’ 지도에서 할 수 있어요.</div>`
+ /* 기본은 맛집 등록 (2026-12-21 서화님: 별점 없이도 바로 등록). 별점·후기는 아래에서 함께 남길 수 있음 */
+ :`<div class="kregw"><button class="submit kreg1" data-act="kreg">맛집으로 등록하기</button><small>아직 아무도 등록하지 않은 가게예요 · 이름·주소·전화는 카카오에서 불러와요</small></div>`}
  ${qkHTML(r)}
  <div class="kmini"><h4>이 위치가 맞나요?</h4><div class="mmw"><div class="mm" id="kMini"></div><button class="mmbig" data-act="kbig" type="button">큰 지도로 보기</button></div><div class="mmq">${esc(r.place_name)} · ${esc(shortAddr(r.road_address_name||r.address_name||''))}</div></div>
  ${extLinksHTML(r.place_name,r.road_address_name||r.address_name,r.place_url)}
  ${qkCan()&&!hidKid(r.id)?'':`<div class="kphoto"><span>${IC_CAM}</span><div><b>아직 우리 앱에는 사진이 없어요</b>등록한 뒤 첫 사진을 올려 주세요. 위 지도 앱에서는 다른 사람 사진을 볼 수 있어요.</div></div>`}
- ${hidKid(r.id)?`<div class="src">회사 관리자가 비공개로 돌린 가게라 다시 등록할 수 없어요</div>`
- :`<div class="src">아직 아무도 등록하지 않은 가게예요</div>
- ${GM?`<div class="gnote" style="margin-top:10px">맛집 등록은 ‘우리 회사’ 지도에서 할 수 있어요.</div>`:qkCan()?'<button class="btn kreg2" data-act="kreg">별점 없이 등록 · 위치 직접 맞추기</button>':'<button class="submit" data-act="kreg">맛집으로 등록하기</button>'}`}
  <div class="ksrc">장소 정보: 카카오맵 오픈 API (화면에 보여주기만 하고 저장하지 않음)</div></div>`;
  setTimeout(()=>{if(view==='kpoi'&&kSel===r)miniMapMake([pt.lng,pt.lat])});
 }
@@ -9678,6 +9679,9 @@ function bugAdminClick(e){
    새 기능을 올릴 때마다 맨 위에 항목을 추가하세요 (d: 날짜, 쉬운 말로 화면 중심으로). 개발 용어는 쓰지 않아요.
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
+ {d:'2026-12-21',t:'주변 식당은 [맛집으로 등록하기]가 먼저 보여요',i:[
+  '주변 식당에서 가게를 누르면 맨 위에 [맛집으로 등록하기]가 있어요. 별점 없이 바로 등록할 수 있어요.',
+  '다녀왔다면 아래 별점을 눌러 후기와 함께 등록해도 돼요.']},
  {d:'2026-12-21',t:'[AI로 빈칸 채우기] 버튼이 생겼어요',i:[
   '맛집 등록·정보 수정 화면에서 [AI로 빈칸 채우기]를 누르면 영업시간·메뉴·주차·가격대·예약을 인터넷에서 찾아 빈칸에 넣어요.',
   '저장하기 전에 직접 보고 고칠 수 있어요. 이미 있는 가게는 [정보 수정]에서 누르면 돼요.',
