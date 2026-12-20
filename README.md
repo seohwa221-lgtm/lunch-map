@@ -72,7 +72,7 @@
 │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/99">#99</a> 음식 종류 여러 개 고르기  <sub>12/17 21:54</sub>
 │     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/212">#212</a> 검색하면 결과가 지도 화면에 들어오게  <sub>12/19 17:53</sub>
 │
-├─ <b>🍽️ 맛집</b>  <sub>31</sub>
+├─ <b>🍽️ 맛집</b>  <sub>32</sub>
 │  ├─ <b>등록·검색</b>
 │  │  <i>지금: 카카오 검색으로 등록하면 주소·전화가 자동으로, 등록할 때 사진·첫 후기도 같이</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/1">#1</a> 카카오 장소 검색으로 등록  <sub>12/15 22:48</sub>
@@ -84,7 +84,8 @@
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/100">#100</a> 등록할 때 가게 사진·첫 후기 같이 올리기  <sub>12/17 22:30</sub>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/237">#237</a> 등록할 때 카카오 가게 주소·전화 자동 표시  <sub>12/20 11:51</sub>
 │  │  │  └─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/239">#239</a> 등록 화면 카카오맵 링크 줄바꿈  <sub>12/20 11:56</sub>
-│  │  └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/243">#243</a> 등록 화면 단순하게  <sub>12/20 12:25</sub>
+│  │  ├─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/243">#243</a> 등록 화면 단순하게  <sub>12/20 12:25</sub>
+│  │  └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/276">#276</a> 주변 식당: [맛집으로 등록하기]를 기본 버튼으로, 별점 등록은 보조  <sub>12/21 01:30</sub>
 │  ├─ <b>가게 정보</b>
 │  │  <i>지금: 회사 사람 누구나 정보 수정, 새 맛집 빈칸은 AI가 채움([AI로 빈칸 채우기] 버튼으로 저장 전 확인), 상세에 도보 시간·위치 지도·네이버·구글·카카오 링크, 대표 사진은 관리자가 지정</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/3">#3</a> 중복 등록 막기, 내가 쓴 글 수정·삭제  <sub>12/15 23:57</sub>
