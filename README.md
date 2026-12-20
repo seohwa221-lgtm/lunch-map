@@ -72,7 +72,7 @@
 │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/99">#99</a> 음식 종류 여러 개 고르기  <sub>12/17 21:54</sub>
 │     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/212">#212</a> 검색하면 결과가 지도 화면에 들어오게  <sub>12/19 17:53</sub>
 │
-├─ <b>🍽️ 맛집</b>  <sub>34</sub>
+├─ <b>🍽️ 맛집</b>  <sub>35</sub>
 │  ├─ <b>등록·검색</b>
 │  │  <i>지금: 카카오 검색으로 등록하면 주소·전화가 자동으로, 등록할 때 사진·첫 후기도 같이</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/1">#1</a> 카카오 장소 검색으로 등록  <sub>12/15 22:48</sub>
@@ -107,7 +107,8 @@
 │  │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/272">#272</a> AI가 가격대·예약도 채우기, 운영자가 기존 가게 빈칸 한 번에 채우기  <sub>12/21 00:55</sub>
 │  │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/273">#273</a> 등록·수정 화면에 [AI로 빈칸 채우기] 버튼, 저장 전에 보고 고치기  <sub>12/21 01:06</sub>
 │  │     ├─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/274">#274</a> AI 표시 줄바꿈 막기, 알림 문구 을/를  <sub>12/21 01:20</sub>
-│  │     └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/275">#275</a> AI 버튼은 등록·수정 화면에만, 오늘 남은 횟수, 코코넛 UI 느낌의 파란 AI 버튼·표시  <sub>12/21 01:30</sub>
+│  │     ├─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/275">#275</a> AI 버튼은 등록·수정 화면에만, 오늘 남은 횟수, 코코넛 UI 느낌의 파란 AI 버튼·표시  <sub>12/21 01:30</sub>
+│  │     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/279">#279</a> 메뉴판 사진으로 메뉴·가격대 채우기, 가게 화면 자잘한 글씨 정리  <sub>12/21 02:20</sub>
 │  ├─ <b>예약·공유</b>
 │  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/18">#18</a> 예약·공유 버튼  <sub>12/16 09:41</sub>
 │  ├─ <b>구내식당</b>
