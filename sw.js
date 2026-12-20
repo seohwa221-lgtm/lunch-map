@@ -14,9 +14,9 @@ self.addEventListener('activate',e=>e.waitUntil(Promise.all([
  self.registration.navigationPreload?self.registration.navigationPreload.disable().catch(()=>{}):0
 ]).then(()=>self.clients.claim())));
 
-const OFFLINE=`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ff4208"><title>부강면</title>
-<style>html,body{height:100%;margin:0}body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;background:#fbf1df;color:#16171a;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:center}
-img{width:72px;height:72px;border-radius:18px}b{font-size:18px}p{margin:0;color:#6c6e75}button{margin-top:8px;height:46px;padding:0 22px;border:0;border-radius:14px;background:#ff4208;color:#fff;font:inherit;font-weight:800}</style></head>
+const OFFLINE=`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f3eee3"><title>부강면</title>
+<style>html,body{height:100%;margin:0}body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;background:#f3eee3;color:#111111;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:center}
+img{width:72px;height:72px;border-radius:18px}b{font-size:18px}p{margin:0;color:#5f584e}button{margin-top:8px;height:46px;padding:0 22px;border:0;border-radius:14px;background:#d9541e;color:#fff;font:inherit;font-weight:800}</style></head>
 <body><b>인터넷에 연결되어 있지 않아요</b><p>연결되면 다시 시도해 주세요.</p><button onclick="location.reload()">다시 시도</button></body></html>`;
 
 self.addEventListener('fetch',e=>{
