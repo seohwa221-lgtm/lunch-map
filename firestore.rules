@@ -710,6 +710,11 @@ service cloud.firestore {
       return !('ai' in d) || (aiShape(d.ai) && d.keys().hasAll(d.ai.f.removeAll(['reserve']))
         && (!d.ai.f.hasAny(['reserve']) || d.reserve == true));
     }
+    // AI 채우기 하루 사용 횟수 (서버 기능 fillPlace만 씀). 화면에 '오늘 N번 남음'을 보여 주려고 나만 읽음 (2026-12-21)
+    match /aiuse/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
     match /places/{id} {
       allow read: if true;   // 지도 둘러보기는 로그인 없이
       allow create: if signedIn() && id.matches('^[A-Za-z0-9_-]{1,40}$') && !isCaf(id)
