@@ -257,7 +257,7 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .own span{margin-right:auto;font-weight:600}
 .row .none{color:#a3a6ad}
 .row span:last-child{white-space:pre-line}
-.kname{padding:11px 13px;border-radius:12px;background:var(--soft,#f4f5f7)}.kname b{display:block;font-size:15px}.kname small{display:block;margin-top:2px;font-size:12px;color:var(--sub,#666)}
+.kname{padding:11px 13px;border-radius:12px;background:var(--soft,#f4f5f7)}.kname b{display:block;font-size:15px}.kname small{display:block;margin-top:2px;font-size:12px;color:var(--sub,#666);word-break:keep-all}
 .rpt{background:none;border:0;padding:4px 2px;font-size:12px;color:#9a9ca3;text-decoration:underline}
 .rpt.on{color:#e5484d}
 .hidbar{display:flex;gap:8px;align-items:flex-start;margin:8px 0 2px;padding:10px 12px;border-radius:12px;background:#f1f3f5;color:#495057;font-size:12.5px;line-height:1.45}
@@ -376,7 +376,7 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .kres b{display:block;font-size:14.5px}
 .kres small{display:block;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpicked{margin-top:8px;font-size:12.5px;color:var(--ink);font-weight:600}
-.kpicked a{color:var(--car)}
+.kpicked a{color:var(--car);white-space:nowrap}
 .nmrow{display:flex;gap:8px}.nmrow .field{flex:1;min-width:0}
 input.lock{background:#f3f3f5;color:#555}
 .nmprev{font-size:13px;color:#666;margin:-2px 0 10px;line-height:1.5}.nmprev b{color:var(--ink)}.nmprev small{color:#888}
@@ -409,7 +409,7 @@ input.lock{background:#f3f3f5;color:#555}
 .hold{margin-top:8px;font-size:12.5px;color:var(--sub);line-height:1.5}.hold b{color:var(--ink)}
 .hprev{margin-top:10px;font-size:12.5px;color:var(--sub);line-height:1.5}
 .hours textarea{margin-top:6px;height:116px;line-height:1.5}
-.kauto{margin-top:8px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);font-size:13.5px;line-height:1.5}.kauto>div{display:flex;gap:10px}.kauto span{flex:none;min-width:30px;color:var(--sub);font-weight:600}.kauto b{font-weight:600;word-break:keep-all;overflow-wrap:anywhere}.kauto small{display:block;margin-top:4px;font-size:12px;color:var(--sub)}
+.kauto{margin-top:8px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);font-size:13.5px;line-height:1.5}.kauto>div{display:flex;gap:10px}.kauto span{flex:none;min-width:30px;color:var(--sub);font-weight:600}.kauto b{font-weight:600;word-break:keep-all;overflow-wrap:anywhere}.kauto small{display:block;margin-top:4px;font-size:12px;color:var(--sub);word-break:keep-all}
 .ynrow{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:14px;background:var(--soft);font-weight:600}
 .yn{display:flex;gap:8px}.yn button{height:34px;padding:0 14px;border-radius:10px;background:#fff;font-weight:600;font-size:13.5px;border:0}.yn button.on{background:var(--ink);color:#fff}
 .locbtn{width:100%;min-height:52px;border-radius:14px;border:1.5px dashed #cfd1d6;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;color:var(--sub);padding:8px 12px}
@@ -1879,7 +1879,7 @@ function kautoHTML(){
  const r=draft.kid&&(draft.kinfo||kInfo.get(String(draft.kid)));if(!r)return '';
  const ad=r.road_address_name||r.address_name||'';
  if(!ad&&!r.phone)return '';
- return `<div class="kauto">${ad?`<div><span>주소</span><b>${esc(ad)}</b></div>`:''}${r.phone?`<div><span>전화</span><b>${esc(r.phone)}</b></div>`:''}<small>카카오에서 자동으로 불러왔어요 · 저장하지 않고 볼 때마다 새로 불러와요</small></div>`;
+ return `<div class="kauto">${ad?`<div><span>주소</span><b>${esc(ad)}</b></div>`:''}${r.phone?`<div><span>전화</span><b>${esc(r.phone)}</b></div>`:''}<small>카카오에서 자동으로 불러왔어요</small></div>`;
 }
 function extraFieldHTML(k,l,mx,ph,ed){
  const lab=`<span>${l}${ed?'':' <small>(선택)</small>'}</span>`;
