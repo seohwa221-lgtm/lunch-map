@@ -3851,10 +3851,12 @@ function photosHTML(p){
  if(!canRead())return '';
  /* 상세 화면 위쪽(제목·별점 바로 아래)에 가로로 넘기는 사진 줄. 사진이 없으면 '첫 사진 올리기' 한 칸 */
  if(pho.pid!==p.id||!pho.ready)return `<div class="phstrip">${p.cover?`<span class="ph1">${phBk(p.cover)}<img src="${esc(p.cover)}" alt=""></span>`:'<span class="sk"></span><span class="sk"></span>'}</div>`;
- const n=pho.list.length;
+ const n=pho.list.length,far=gmFar(p);
+ /* 전체 지도의 다른 회사 가게: 사진은 그 회사 사람만 올릴 수 있어서(규칙) 올리기 버튼을 보이지 않음 (2026-12-20) */
+ if(!n&&far)return `<div class="phempty">${IC_CAM}<div><b>아직 사진이 없어요</b><small>사진은 이 가게를 등록한 회사 사람만 올릴 수 있어요</small></div></div>`;
  if(!n)return `<button class="phempty" data-act="phadd" ${phBusy?'disabled':''}>${IC_CAM}<div><b>${phBusy?'올리는 중'+(phProg?' '+phProg:'')+'…':'아직 사진이 없어요'}</b>${phBusy?'':'<small>여러 장을 한 번에 골라도 돼요 · 첫 사진은 목록 그림으로 쓰여요</small>'}</div></button>`;
  const pin=pinPhoto(p),best=pubPhoto(p);
- return `<div class="phhead"><b>사진 <small>${n}장</small></b><button data-act="phadd" ${phBusy?'disabled':''}>${phBusy?'올리는 중'+(phProg?' '+phProg:'')+'…':'+ 사진 올리기'}</button></div>
+ return `<div class="phhead"><b>사진 <small>${n}장</small></b>${far?'':`<button data-act="phadd" ${phBusy?'disabled':''}>${phBusy?'올리는 중'+(phProg?' '+phProg:'')+'…':'+ 사진 올리기'}</button>`}</div>
  <div class="hsw atS"><div class="phstrip hsc ${n===1?'one':''}">${phOrder(p).map(x=>`<button data-ph="${esc(x.id)}" aria-label="사진 크게 보기">${n===1?`${phBk(x.th)}<img data-md="${esc(x.id)}" src="${esc(mdOr(x))}" alt="">`:`<img src="${esc(x.th)}" alt="" loading="lazy">`}${x===best&&(x===pin||x.lc>0)?'<span class="best">대표</span>':x.vis==='me'?`<span class="best">${IC_ME}</span>`:''}<span class="lk ${x.likes.includes(me)?'on':''}">♥ ${x.lc}</span></button>`).join('')}</div>${n>1?hnavs():''}</div>${canPin(p)&&n>1&&!pin?'<p class="phtip">관리자: 사진을 누르면 대표 사진으로 정할 수 있어요</p>':''}`;
 }
 /* 다시 그려도 옆으로 넘겨 보던 사진 위치는 그대로 (좋아요·댓글 등으로 화면을 새로 그릴 때 첫 장으로 안 돌아가게) */
@@ -3906,6 +3908,45 @@ async function setPin(p,x){
  const best=x||pho.list.find(y=>coverOk(y,p.id)&&y.id!==p.cpin)||null;
  await fs.updateDoc(fs.doc(db,isCafId(p.id)?'cafes':'places',p.id),{cpin:x?x.id:'',coverId:best?best.id:'',cover:best?best.th:''});
 }
+/* 사진 고르자마자 읽을 수 있는지 확인 (2026-12-20)
+ 아이폰 HEIC 사진은 PC 크롬·엣지, 갤럭시 크롬이 열지 못함. 예전에는 고를 때는 그냥 넘어가고 올릴 때 '잠시 후 다시 시도해 주세요'만 떠서
+ 다시 해도 계속 안 올라갔음 → HEIC는 고를 때 JPG로 바꾸고, 그래도 못 여는 사진은 바로 빼고 이유를 알려 줌 */
+const imgOk=url=>new Promise(res=>{const i=new Image();i.onload=()=>res(i.naturalWidth>0);i.onerror=()=>res(false);i.src=url});
+async function isHeic(f){try{const b=new Uint8Array(await f.slice(4,12).arrayBuffer());return /^ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)$/.test(String.fromCharCode(...b))}catch(e){return false}}
+let heicLib=null;
+function loadHeic(){return heicLib||(heicLib=new Promise((res,rej)=>{if(window.heic2any)return res(window.heic2any);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+ sc.onload=()=>window.heic2any?res(window.heic2any):rej(new Error('heic lib'));sc.onerror=()=>{heicLib=null;sc.remove();rej(new Error('heic lib'))};document.head.appendChild(sc)}))}
+/* 사진 한 장: 그대로 쓸 수 있으면 그대로, HEIC면 JPG로 바꾼 파일, 못 열면 null */
+async function readyPhoto(f){
+ const url=URL.createObjectURL(f);
+ try{if(await imgOk(url))return f}finally{URL.revokeObjectURL(url)}
+ if(!await isHeic(f))return null;
+ const h=await loadHeic();let out=await h({blob:f,toType:'image/jpeg',quality:.9});if(Array.isArray(out))out=out[0];
+ return new File([out],(f.name||'photo').replace(/\.[^.]*$/,'')+'.jpg',{type:'image/jpeg'});
+}
+/* 고른 사진들 준비: {ok: 쓸 수 있는 파일들, bad: 못 연 장 수}. 못 연 사진이 있으면 이유를 알려 줌 */
+async function readyPhotos(fl){
+ const ok=[];let bad=0,said=false;
+ for(const f of fl){
+  try{
+   if(!said&&await isHeic(f)){said=true;toast('아이폰 사진(HEIC)을 JPG로 바꾸는 중…',8000)}
+   const r=await readyPhoto(f);if(r)ok.push(r);else bad++;
+  }catch(e){console.error(e);bad++}
+ }
+ if(bad)toast(bad===fl.length&&fl.length===1?'이 사진은 이 브라우저에서 열 수 없는 형식이라 올릴 수 없어요. JPG·PNG 사진으로 골라 주세요':`사진 ${bad}장은 이 브라우저에서 열 수 없는 형식이라 뺐어요. JPG·PNG 사진으로 골라 주세요`,5000);
+ else if(said)toast('사진을 JPG로 바꿨어요');
+ return {ok,bad};
+}
+/* 사진을 올리지 못한 이유 (다시 해도 안 되는 경우는 '잠시 후 다시'라고 하지 않음) */
+function photoErr(e){
+ const c=e&&e.code;
+ if(!navigator.onLine||c==='unavailable')return '인터넷 연결이 끊겨서 사진을 올리지 못했어요. 연결을 확인한 뒤 다시 해 주세요';
+ if(c==='permission-denied'||c==='unauthenticated')return cloud&&!cloud.ok?'로그인이 풀려서 사진을 올리지 못했어요. 다시 로그인한 뒤 해 주세요':'이 가게에는 사진을 올릴 수 없어요 (우리 회사 가게에만 올릴 수 있어요)';
+ if(e&&e.message==='too big')return '사진이 너무 커서 줄이지 못했어요. 다른 사진으로 해 주세요';
+ if(e&&e.type==='error')return '이 사진은 이 브라우저에서 열 수 없는 형식이에요. JPG·PNG 사진으로 골라 주세요';
+ return '';
+}
+let phWhy='';/* 마지막으로 사진을 못 올린 이유 (등록·후기 화면 안내용) */
 /* 사진 줄이기: 긴 쪽 max px, JPEG. 너무 크면 품질을 낮춰 limit 글자 안으로 */
 async function shrink(file,max,limit,square){
  const url=URL.createObjectURL(file);
@@ -3937,9 +3978,9 @@ async function uploadPhoto(p,file,rid,vis,kind){
 }
 /* 등록·수정 화면에서 고른 사진 올리기. 실패한 장 수를 돌려줌 */
 async function uploadDraftPhotos(p,pf,rf,rid,vis){
- const all=pf.map(f=>({f,k:'pl'})).concat(rid?rf.map(f=>({f,k:'rv'})):[]);let bad=rid?0:rf.length,i=0;
+ phWhy='';const all=pf.map(f=>({f,k:'pl'})).concat(rid?rf.map(f=>({f,k:'rv'})):[]);let bad=rid?0:rf.length,i=0;
  for(const x of all){i++;if(all.length>1)toast(`사진 올리는 중 ${i}/${all.length}`);
-  try{await(x.k==='pl'?uploadPhoto(p,x.f,null,'all','pl'):uploadPhoto(p,x.f,rid,vis).catch(e=>{if(e&&e.code==='permission-denied')return uploadPhoto(p,x.f,null,vis);throw e}))}catch(e){console.error(e);bad++}}
+  try{await(x.k==='pl'?uploadPhoto(p,x.f,null,'all','pl'):uploadPhoto(p,x.f,rid,vis).catch(e=>{if(e&&e.code==='permission-denied')return uploadPhoto(p,x.f,null,vis);throw e}))}catch(e){console.error(e);bad++;phWhy=photoErr(e)||phWhy}}
  return bad;
 }
 async function toggleLike(x){
@@ -4170,30 +4211,35 @@ lb.addEventListener('wheel',e=>{
  if(ax>ay){if(Date.now()<wLock)return;wAcc+=e.deltaX;if(Math.abs(wAcc)>60){galGo(wAcc>0?1:-1);wAcc=0;wLock=Date.now()+500}return}
  const unit=e.deltaMode===1?33:1;zoomAt(Z.s*Math.exp(-e.deltaY*unit*(e.ctrlKey?.01:.0025)),e.clientX,e.clientY,false);
 },{passive:false});
-$('#rvFile').addEventListener('change',e=>{
- const fl=[...(e.target.files||[])].filter(f=>/^image\//.test(f.type||'image/'));e.target.value='';
+$('#rvFile').addEventListener('change',async e=>{
+ const fl=(await readyPhotos([...(e.target.files||[])].filter(f=>/^image\//.test(f.type||'image/')))).ok;e.target.value='';
  const room=3-rvFiles.length;fl.slice(0,Math.max(0,room)).forEach(f=>rvFiles.push({f,url:URL.createObjectURL(f)}));
  capToast(3,room,fl.length,'리뷰 사진');
  paintRvAttach();
 });
 let fphTo='pl';
-$('#fFile').addEventListener('change',e=>{
- const fl=[...(e.target.files||[])].filter(f=>/^image\//.test(f.type||'image/'));e.target.value='';if(view!=='add')return;
+$('#fFile').addEventListener('change',async e=>{
+ const raw=[...(e.target.files||[])].filter(f=>/^image\//.test(f.type||'image/'));e.target.value='';if(view!=='add')return;
+ const fl=(await readyPhotos(raw)).ok;if(view!=='add')return;
  const l=fphTo==='rv'?draft.rf:draft.pf,room=PH_MAX-l.length;fl.slice(0,room).forEach(f=>l.push({f,url:URL.createObjectURL(f)}));
  capToast(PH_MAX,room,fl.length);renderAddKeep();
 });
 /* 상세 화면 [+ 사진 올리기]: 여러 장을 골라도 한 장씩 차례로 올림 (한 장 = photos·photoMd·photoData 묶음 쓰기 1번) */
 const PH_PICK=10;
 $('#phFile').addEventListener('change',async e=>{
- const all=[...(e.target.files||[])],fl=all.filter(f=>/^image\//.test(f.type||'image/'));e.target.value='';
- const p=selected;if(!p||phBusy)return;if(!fl.length){if(all.length)toast('사진 파일만 올릴 수 있어요');return}
- const l=fl.slice(0,PH_PICK),cut=fl.length-l.length;if(cut>0)toast(`한 번에 ${PH_PICK}장까지 올릴 수 있어요. 앞의 ${PH_PICK}장만 올릴게요`);
- phBusy=true;let ok=0,bad=0;
+ const all=[...(e.target.files||[])],fl0=all.filter(f=>/^image\//.test(f.type||'image/'));e.target.value='';
+ const p=selected;if(!p||phBusy)return;if(!fl0.length){if(all.length)toast('사진 파일만 올릴 수 있어요');return}
+ if(gmFar(p))return toast('다른 회사 가게라 사진은 그 회사 사람만 올릴 수 있어요');
+ phBusy=true;paintPhotos();let rd;
+ try{rd=await readyPhotos(fl0.slice(0,PH_PICK))}finally{phBusy=false;phProg='';paintPhotos()}
+ const fl=rd.ok;if(!fl.length||selected!==p)return;
+ const l=fl,cut=fl0.length-Math.min(fl0.length,PH_PICK);if(cut>0)toast(`한 번에 ${PH_PICK}장까지 올릴 수 있어요. 앞의 ${PH_PICK}장만 올릴게요`);
+ phBusy=true;let ok=0,bad=0,why='';
  try{for(let i=0;i<l.length;i++){phProg=l.length>1?`${i+1}/${l.length}`:'';paintPhotos();
-  try{await uploadPhoto(p,l[i]);ok++}catch(err){console.error(err);bad++}}}
+  try{await uploadPhoto(p,l[i]);ok++}catch(err){console.error(err);bad++;why=why||photoErr(err)}}}
  finally{phBusy=false;phProg='';paintPhotos()}
  const tail=cut>0?` (${cut}장은 빼고)`:'';
- toast(!ok?'사진을 올리지 못했어요. 잠시 후 다시 시도해 주세요':bad?`사진 ${ok}장을 올렸어요 · ${bad}장은 올리지 못했어요${tail}`:(l.length>1?`사진 ${ok}장을 올렸어요${tail}`:'사진을 올렸어요'));
+ toast(!ok?(why||'사진을 올리지 못했어요. 잠시 후 다시 시도해 주세요'):bad?`사진 ${ok}장을 올렸어요 · ${bad}장은 올리지 못했어요${tail}${why?' · '+why:''}`:(l.length>1?`사진 ${ok}장을 올렸어요${tail}`:'사진을 올렸어요'),why?5000:0);
 });
 function select(id){
  if(picking)return;
@@ -4411,8 +4457,8 @@ body.addEventListener('click',e=>{
     if(!files.length)return toast('리뷰가 등록됐어요. 동료들에게도 보여요');
     toast('리뷰가 등록됐어요. 사진 올리는 중…');
     /* 서버 규칙이 아직 리뷰 첨부(rid)를 모르면 일반 사진으로 올림: 그래도 이 사람의 최근 리뷰에 같이 보임 */
-    let ok=0;for(const f of files){try{await uploadPhoto(p0,f,rid).catch(e=>{if(e&&e.code==='permission-denied')return uploadPhoto(p0,f);throw e});ok++}catch(e){console.error(e)}}
-    toast(ok===files.length?'리뷰와 사진이 등록됐어요':'리뷰는 등록됐지만 사진 '+(files.length-ok)+'장을 올리지 못했어요');
+    let ok=0,why='';for(const f of files){try{await uploadPhoto(p0,f,rid).catch(e=>{if(e&&e.code==='permission-denied')return uploadPhoto(p0,f);throw e});ok++}catch(e){console.error(e);why=why||photoErr(e)}}
+    toast(ok===files.length?'리뷰와 사진이 등록됐어요':'리뷰는 등록됐지만 사진 '+(files.length-ok)+'장을 올리지 못했어요'+(why?' · '+why:''),why?5000:0);
    }).catch(e=>{console.error(e);b.disabled=false;const t2=$('#rvText');if(t2)t2.value=txt;rvStar=st;toast('리뷰 등록에 실패했어요. 잠시 후 다시 시도해 주세요')});
    return}
   r.id='r'+Math.random().toString(36).slice(2,10);
@@ -4434,7 +4480,7 @@ body.addEventListener('click',e=>{
    (Object.keys(ch).length?editPlace(p,ch):Promise.resolve()).then(()=>{const id=p.id,nch=Object.keys(ch).length;tmpMk.remove();draft=emptyDraft();select(id);
     if(!pf.length)return toast('가게 정보를 고쳤어요');
     toast(nch?'가게 정보를 고쳤어요. 사진 올리는 중…':'사진 올리는 중…');
-    uploadDraftPhotos(p,pf,[],null,'all').then(bad=>toast(bad?`사진 ${bad}장을 올리지 못했어요. 잠시 후 다시 시도해 주세요`:nch?'가게 정보와 사진을 올렸어요':'가게 사진을 올렸어요'))})
+    uploadDraftPhotos(p,pf,[],null,'all').then(bad=>toast(bad?(phWhy?`사진 ${bad}장을 올리지 못했어요 · ${phWhy}`:`사진 ${bad}장을 올리지 못했어요. 잠시 후 다시 시도해 주세요`):nch?'가게 정보와 사진을 올렸어요':'가게 사진을 올렸어요'))})
     .catch(e=>{console.error(e);b.disabled=false;toast('수정하지 못했어요. 잠시 후 다시 시도해 주세요')});
    return}
   const dup=findDup(draft);
@@ -4455,7 +4501,7 @@ body.addEventListener('click',e=>{
     const msg=first?'맛집과 리뷰가 등록됐어요':'맛집이 등록됐어요. 동료들에게도 보여요';
     if(!pf.length&&!rf.length)return toast(msg);
     toast(msg+' · 사진 올리는 중…');
-    uploadDraftPhotos(p,pf,rf,rid,vis).then(bad=>toast(bad?`등록은 됐지만 사진 ${bad}장을 올리지 못했어요`:first?'맛집·리뷰·사진이 모두 올라갔어요':'맛집과 사진이 올라갔어요'));
+    uploadDraftPhotos(p,pf,rf,rid,vis).then(bad=>toast(bad?`등록은 됐지만 사진 ${bad}장을 올리지 못했어요${phWhy?' · '+phWhy:''}`:first?'맛집·리뷰·사진이 모두 올라갔어요':'맛집과 사진이 올라갔어요'));
    }).catch(e=>{console.error(e);b.disabled=false;
     /* 다른 사람이 방금 같은 카카오 가게를 등록한 경우: 같은 문서 이름이라 규칙에서 막힘 */
     if(draft.kid&&e&&e.code==='permission-denied'&&places.some(x=>x.id===kDocId(draft.kid))){dupWarn={p:places.find(x=>x.id===kDocId(draft.kid)),sure:true};renderAddKeep();body.scrollTop=0;return toast('이미 등록된 가게예요')}
@@ -6872,8 +6918,9 @@ PAGES.compose={title:()=>cmp&&cmp.edit?'후기 고치기':'새 후기',
   if(t.closest('[data-csub]')){submitCompose();return true}
  }};
 const PH_MAX=6;
-$('#cmpFile').addEventListener('change',e=>{
- const fl=[...(e.target.files||[])].filter(f=>/^image\//.test(f.type||'image/'));e.target.value='';if(!cmp)return;
+$('#cmpFile').addEventListener('change',async e=>{
+ const raw=[...(e.target.files||[])].filter(f=>/^image\//.test(f.type||'image/'));e.target.value='';if(!cmp)return;
+ const c0=cmp,fl=(await readyPhotos(raw)).ok;if(!cmp||cmp!==c0)return;
  const room=PH_MAX-cmp.keep.length-cmp.files.length;fl.slice(0,room).forEach(f=>cmp.files.push({f,url:URL.createObjectURL(f)}));
  capToast(PH_MAX,room,fl.length);drawPage(false);
 });
@@ -6913,13 +6960,13 @@ async function submitCompose(){
   }else{
    rid=await cloudAddReview(p.id,{n:author(),s:c.s,t:t.slice(0,3000),d:today(),vis:c.vis});
   }
-  let ok=0,i=0;const add=[];
+  let ok=0,i=0;const add=[];phWhy='';
   for(const f of c.files){i++;c.step=`사진 ${i}/${c.files.length}`;drawPage(false);
-   try{const x=await uploadPhoto(p,f.f,rid,c.vis);mdImg.set(x.id,x.md);add.push({id:x.id,th:x.th,uid:cloud.uid,ts:Date.now(),likes:[],lc:0,pid:p.id,co:cloud.co,rid});ok++}catch(e){console.error(e)}}
+   try{const x=await uploadPhoto(p,f.f,rid,c.vis);mdImg.set(x.id,x.md);add.push({id:x.id,th:x.th,uid:cloud.uid,ts:Date.now(),likes:[],lc:0,pid:p.id,co:cloud.co,rid});ok++}catch(e){console.error(e);phWhy=photoErr(e)||phWhy}}
   rvPh.set(rid,(rvPh.get(rid)||(c.edit?c.keep.slice():[])).concat(add));rvPhTry.add(rid);
   c.files.forEach(f=>URL.revokeObjectURL(f.url));
   cmp=null;
-  toast(ok<i?'후기는 올렸지만 사진 '+(i-ok)+'장을 올리지 못했어요':c.edit?'후기를 고쳤어요':'후기를 올렸어요');
+  toast(ok<i?'후기는 올렸지만 사진 '+(i-ok)+'장을 올리지 못했어요'+(phWhy?' · '+phWhy:''):c.edit?'후기를 고쳤어요':'후기를 올렸어요');
   openPage('post',rid,true);
  }catch(e){console.error(e);c.busy=false;c.step='';drawPage(false);toast('올리지 못했어요. 잠시 후 다시 시도해 주세요')}
 }
