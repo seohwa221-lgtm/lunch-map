@@ -72,7 +72,7 @@
 │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/99">#99</a> 음식 종류 여러 개 고르기  <sub>12/17 21:54</sub>
 │     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/212">#212</a> 검색하면 결과가 지도 화면에 들어오게  <sub>12/19 17:53</sub>
 │
-├─ <b>🍽️ 맛집</b>  <sub>24</sub>
+├─ <b>🍽️ 맛집</b>  <sub>25</sub>
 │  ├─ <b>등록·검색</b>
 │  │  <i>지금: 카카오 검색으로 등록하면 주소·전화가 자동으로, 등록할 때 사진·첫 후기도 같이</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/1">#1</a> 카카오 장소 검색으로 등록  <sub>12/15 22:48</sub>
@@ -86,7 +86,7 @@
 │  │  │  └─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/239">#239</a> 등록 화면 카카오맵 링크 줄바꿈  <sub>12/20 11:56</sub>
 │  │  └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/243">#243</a> 등록 화면 단순하게  <sub>12/20 12:25</sub>
 │  ├─ <b>가게 정보</b>
-│  │  <i>지금: 회사 사람 누구나 정보 수정, 상세에 도보 시간·위치 지도·네이버·구글·카카오 링크, 대표 사진은 관리자가 지정</i>
+│  │  <i>지금: 회사 사람 누구나 정보 수정, 새 맛집 빈칸은 AI가 채움, 상세에 도보 시간·위치 지도·네이버·구글·카카오 링크, 대표 사진은 관리자가 지정</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/3">#3</a> 중복 등록 막기, 내가 쓴 글 수정·삭제  <sub>12/15 23:57</sub>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/20">#20</a> 누구나 가게 정보 수정 (마지막 수정자 표시)  <sub>12/16 09:56</sub>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/33">#33</a> 세부정보 원클릭 입력, 영업시간 시·분 고르기  <sub>12/16 18:50</sub>
@@ -97,7 +97,8 @@
 │  │  ├─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/126">#126</a> 가게 사진이 잘리지 않게  <sub>12/18 01:33</sub>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/148">#148</a> 관리자가 대표 사진 지정·해제  <sub>12/18 11:25</sub>
 │  │  │  └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/150">#150</a> 버튼 문구 '대표사진으로 지정'  <sub>12/18 11:32</sub>
-│  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/253">#253</a> 도보 시간, 위치 확인 지도, 네이버·구글·카카오 링크, 사진 없음 안내  <sub>12/20 19:43</sub>
+│  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/253">#253</a> 도보 시간, 위치 확인 지도, 네이버·구글·카카오 링크, 사진 없음 안내  <sub>12/20 19:43</sub>
+│  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/269">#269</a> 새 맛집 빈칸(영업시간·메뉴·주차)을 AI가 찾아 채우기  <sub>12/21 00:30</sub>
 │  ├─ <b>예약·공유</b>
 │  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/18">#18</a> 예약·공유 버튼  <sub>12/16 09:41</sub>
 │  ├─ <b>구내식당</b>
