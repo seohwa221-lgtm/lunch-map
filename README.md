@@ -72,7 +72,7 @@
 │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/99">#99</a> 음식 종류 여러 개 고르기  <sub>12/17 21:54</sub>
 │     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/212">#212</a> 검색하면 결과가 지도 화면에 들어오게  <sub>12/19 17:53</sub>
 │
-├─ <b>🍽️ 맛집</b>  <sub>28</sub>
+├─ <b>🍽️ 맛집</b>  <sub>29</sub>
 │  ├─ <b>등록·검색</b>
 │  │  <i>지금: 카카오 검색으로 등록하면 주소·전화가 자동으로, 등록할 때 사진·첫 후기도 같이</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/1">#1</a> 카카오 장소 검색으로 등록  <sub>12/15 22:48</sub>
@@ -86,7 +86,7 @@
 │  │  │  └─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/239">#239</a> 등록 화면 카카오맵 링크 줄바꿈  <sub>12/20 11:56</sub>
 │  │  └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/243">#243</a> 등록 화면 단순하게  <sub>12/20 12:25</sub>
 │  ├─ <b>가게 정보</b>
-│  │  <i>지금: 회사 사람 누구나 정보 수정, 새 맛집 빈칸은 AI가 채움, 상세에 도보 시간·위치 지도·네이버·구글·카카오 링크, 대표 사진은 관리자가 지정</i>
+│  │  <i>지금: 회사 사람 누구나 정보 수정, 새 맛집 빈칸은 AI가 채움([AI로 빈칸 채우기] 버튼으로 저장 전 확인), 상세에 도보 시간·위치 지도·네이버·구글·카카오 링크, 대표 사진은 관리자가 지정</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/3">#3</a> 중복 등록 막기, 내가 쓴 글 수정·삭제  <sub>12/15 23:57</sub>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/20">#20</a> 누구나 가게 정보 수정 (마지막 수정자 표시)  <sub>12/16 09:56</sub>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/33">#33</a> 세부정보 원클릭 입력, 영업시간 시·분 고르기  <sub>12/16 18:50</sub>
@@ -101,7 +101,8 @@
 │  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/269">#269</a> 새 맛집 빈칸(영업시간·메뉴·주차)을 AI가 찾아 채우기  <sub>12/21 00:30</sub>
 │  │     ├─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/270">#270</a> AI 모델을 Gemini 3.1 Flash-Lite로 (2.5는 새 프로젝트에서 막힘)  <sub>12/21 00:35</sub>
 │  │     ├─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/271">#271</a> AI가 찾은 영업시간도 앱처럼 한 줄에 하나씩  <sub>12/21 00:45</sub>
-│  │     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/272">#272</a> AI가 가격대·예약도 채우기, 운영자가 기존 가게 빈칸 한 번에 채우기  <sub>12/21 00:55</sub>
+│  │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/272">#272</a> AI가 가격대·예약도 채우기, 운영자가 기존 가게 빈칸 한 번에 채우기  <sub>12/21 00:55</sub>
+│  │     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/273">#273</a> 등록·수정 화면에 [AI로 빈칸 채우기] 버튼, 저장 전에 보고 고치기  <sub>12/21 01:30</sub>
 │  ├─ <b>예약·공유</b>
 │  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/18">#18</a> 예약·공유 버튼  <sub>12/16 09:41</sub>
 │  ├─ <b>구내식당</b>

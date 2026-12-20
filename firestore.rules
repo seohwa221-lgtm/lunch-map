@@ -693,16 +693,28 @@ service cloud.firestore {
         && str(d.get('coverId', ''), 0, 40)
         && str(d.get('cpin', ''), 0, 40);
     }
-    function aiShrink() {
-      let o = resource.data.get('ai', null);
+    // AI가 채운 칸 표시(ai) 모양: {f: 칸 이름 목록, ts: 숫자}. f는 AI가 채울 수 있는 칸만
+    function aiShape(a) {
+      return a.keys().hasOnly(['f', 'ts']) && a.f is list && a.f.size() <= 6 && a.ts is int
+        && ['hours', 'menu', 'parking', 'price', 'rinfo', 'reserve'].hasAll(a.f);
+    }
+    // 등록·수정 화면의 'AI로 빈칸 채우기'로 사람이 확인하고 저장할 때 (2026-12-21):
+    // 이번에 고친 칸만 표시를 붙이거나 뗄 수 있고, 이미 있던 표시의 시각은 못 바꿈
+    function aiEdit() {
+      let o = resource.data.get('ai', {'f': [], 'ts': 0});
       let n = request.resource.data.get('ai', null);
-      return o != null && n != null && n.keys().hasOnly(['f', 'ts']) && n.ts == o.ts
-        && n.f is list && o.f is list && n.f.size() < o.f.size() && o.f.hasAll(n.f);
+      return n != null && aiShape(n) && (!('ai' in resource.data) || n.ts == o.ts)
+        && changed().hasAll(n.f.removeAll(o.f)) && changed().hasAll(o.f.removeAll(n.f));
+    }
+    function aiCreate(d) {
+      return !('ai' in d) || (aiShape(d.ai) && d.keys().hasAll(d.ai.f.removeAll(['reserve']))
+        && (!d.ai.f.hasAny(['reserve']) || d.reserve == true));
     }
     match /places/{id} {
       allow read: if true;   // 지도 둘러보기는 로그인 없이
       allow create: if signedIn() && id.matches('^[A-Za-z0-9_-]{1,40}$') && !isCaf(id)
-        && request.resource.data.keys().hasOnly(['name','cat','lng','lat','price','reserve','by','ts','uid','co','kid','kurl','hours','menu','parking','rinfo','memo','tags'])
+        && request.resource.data.keys().hasOnly(['name','cat','lng','lat','price','reserve','by','ts','uid','co','kid','kurl','hours','menu','parking','rinfo','memo','tags','ai'])
+        && aiCreate(request.resource.data)
         && request.resource.data.keys().hasAll(['cat','lng','lat','price','reserve','by','ts','uid','co'])
         && placeOk(request.resource.data)
         && request.resource.data.co == myCo()
@@ -729,8 +741,8 @@ service cloud.firestore {
         || (signedIn() && resource.data.co == myCo() && placeOk(request.resource.data) && (
           // 1) 같은 회사 누구나: 가게 정보 수정 (마지막 수정자·시각을 반드시 함께)
           (changed().hasOnly(['name','cat','lng','lat','price','reserve','hours','menu','parking','rinfo','memo','tags','eby','euid','ets','ai'])
-            // AI가 채운 칸 표시(ai, 서버 기능 fillPlace가 씀): 사람이 그 칸을 고치면 목록에서 빼는 것만 (늘리거나 시각 바꾸기 안 됨)
-            && (!changed().hasAny(['ai']) || aiShrink())
+            // AI가 채운 칸 표시(ai, 서버 기능 fillPlace가 씀): 이번에 고친 칸의 표시만 붙이거나 뗄 수 있음 (시각 바꾸기 안 됨)
+            && (!changed().hasAny(['ai']) || aiEdit())
             && request.resource.data.eby == myTeam()
             && request.resource.data.euid == request.auth.uid
             && request.resource.data.ets == request.time
