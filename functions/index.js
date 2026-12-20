@@ -11,7 +11,10 @@ const db = getFirestore();
 const PROJECT = process.env.GCLOUD_PROJECT || 'bugangmatjip';
 // 새 프로젝트에서는 Gemini 2.5가 막혀 있어(404) 3.1 Flash-Lite를 씀 (2026-12-21 확인)
 const MODEL = 'gemini-3.1-flash-lite';
-const FIELDS = {hours: 60, menu: 80, parking: 40};
+const FIELDS = {hours: 60, menu: 80, parking: 40, price: 20, rinfo: 40};
+// 앱의 가격대 칩과 예약·대기 칩과 같은 값만 받음 (index.html의 PRICES·RINFOS)
+const PRICES = ['1만원 미만', '1만원대', '2만원대', '3만원 이상'];
+const RINFOS = ['전화 예약', '네이버 예약', '현장 대기', '대기 거의 없음'];
 const DAY = 24 * 3600 * 1000;
 
 const clean = (v, max) => String(v == null ? '' : v).replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, max);
@@ -32,7 +35,7 @@ async function askGemini(name, addr) {
   const prompt = `한국 식당 "${name}" (주소: ${addr || '모름'})의 정보를 구글 검색으로 찾아 주세요.
 이 가게의 정보라고 확실한 것만 적고, 다른 지점·비슷한 이름의 가게 정보는 쓰지 마세요. 모르면 빈 문자열("")로 두세요. 추측하지 마세요.
 아래 JSON 한 개만, 다른 글 없이 답하세요.
-{"hours":"영업시간. 줄마다 하나씩 \\n으로 나눠서. 예: 평일 11:00~21:00\\n브레이크 15:00~17:00\\n일요일 휴무 (60자 이내)","menu":"대표 메뉴와 가격 2~3개. 예: 순두부찌개 9천원, 제육볶음 1만원 (80자 이내)","parking":"주차. 예: 가게 앞 5대, 주차 불가 (40자 이내)"}`;
+{"hours":"영업시간. 줄마다 하나씩 \\n으로 나눠서. 예: 평일 11:00~21:00\\n브레이크 15:00~17:00\\n일요일 휴무 (60자 이내)","menu":"대표 메뉴와 가격 2~3개. 예: 순두부찌개 9천원, 제육볶음 1만원 (80자 이내)","parking":"주차. 예: 가게 앞 5대, 주차 불가 (40자 이내)","price":"점심 1인 가격대. 1만원 미만, 1만원대, 2만원대, 3만원 이상 중 하나만","reserve":"예약을 받으면 true, 안 받으면 false, 모르면 null","rinfo":"예약 방법. 전화 예약, 네이버 예약, 현장 대기 중 해당하는 것만 쉼표로"}`;
   const r = await ai.models.generateContent({
     model: MODEL,
     contents: prompt,
@@ -70,8 +73,14 @@ exports.fillPlace = onCall({region: 'asia-northeast3', maxInstances: 2, memory: 
     if (!s.exists) return {filled: []};
     const cur = s.data(), up = {}, filled = [];
     for (const k of blank) {
-      const v = k === 'hours' ? cleanHours(got[k]) : clean(got[k], FIELDS[k]);
+      let v = k === 'hours' ? cleanHours(got[k]) : clean(got[k], FIELDS[k]);
+      if (k === 'price') { const m = PRICES.find((x) => v.includes(x)); v = m ? '1인 ' + m : ''; }
+      if (k === 'rinfo') v = RINFOS.filter((x) => v.includes(x)).join(', ');
       if (v && !UNSURE.test(v) && !cur[k]) { up[k] = v; filled.push(k); }
+    }
+    // 예약 가능: 지금 '예약 가능'이 꺼져 있고, AI가 예약을 받는다고 확실히 답했을 때만 켬
+    if (got.reserve === true && !cur.reserve && !(cur.ai && Array.isArray(cur.ai.f) && cur.ai.f.includes('reserve'))) {
+      up.reserve = true; filled.push('reserve');
     }
     const prev = (cur.ai && Array.isArray(cur.ai.f)) ? cur.ai.f : [];
     up.ai = {f: [...new Set(prev.concat(filled))], ts: (cur.ai && cur.ai.ts) || Date.now()};
