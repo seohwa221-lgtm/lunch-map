@@ -72,7 +72,7 @@
 │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/99">#99</a> 음식 종류 여러 개 고르기  <sub>12/17 21:54</sub>
 │     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/212">#212</a> 검색하면 결과가 지도 화면에 들어오게  <sub>12/19 17:53</sub>
 │
-├─ <b>🍽️ 맛집</b>  <sub>40</sub>
+├─ <b>🍽️ 맛집</b>  <sub>41</sub>
 │  ├─ <b>등록·검색</b>
 │  │  <i>지금: 카카오 검색으로 등록하면 주소·전화가 자동으로, 등록할 때 사진·첫 후기도 같이</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/1">#1</a> 카카오 장소 검색으로 등록  <sub>12/15 22:48</sub>
@@ -113,7 +113,8 @@
 │  │     ├─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/281">#281</a> AI 표시는 항목 이름 옆 작은 ✦와 아래 안내 한 줄로  <sub>12/21 02:25</sub>
 │  │     ├─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/282">#282</a> 카카오맵 길찾기 버튼을 다른 지도 링크 줄로 합치고 예약·공유·정보 수정 한 줄로  <sub>12/21 02:30</sub>
 │  │     ├─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/283">#283</a> 맨 아래 줄에 같은 사람 이름이 두 번 나오던 것  <sub>12/21 02:35</sub>
-│  │     └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/284">#284</a> 네이버·구글·카카오 버튼 줄 대신 [다른 지도] 하나, 누르면 골라서 이동  <sub>12/21 02:40</sub>
+│  │     ├─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/284">#284</a> 네이버·구글·카카오 버튼 줄 대신 [다른 지도] 하나, 누르면 골라서 이동  <sub>12/21 02:40</sub>
+│  │     └─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/285">#285</a> [다른 지도] 버튼 아이콘이 글자 위로 올라가던 것  <sub>12/21 02:45</sub>
 │  ├─ <b>예약·공유</b>
 │  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/18">#18</a> 예약·공유 버튼  <sub>12/16 09:41</sub>
 │  ├─ <b>구내식당</b>
