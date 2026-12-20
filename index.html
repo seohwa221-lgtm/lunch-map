@@ -418,7 +418,7 @@ input.lock{background:#f3f3f5;color:#555}
 .adk{flex:none;height:30px;padding:0 11px;border-radius:15px;background:var(--soft);font-size:12.5px;font-weight:700;color:var(--ink);display:flex;align-items:center;text-decoration:none}
 .adloc{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 10px 10px 12px;border-radius:12px;background:#fff6f0;color:var(--accent,#ff4208);font-size:13.5px;font-weight:700}
 .adloc>svg{flex:none;width:18px;height:18px}.adloc>span{flex:1;min-width:0;word-break:keep-all}
-.adloc.set{background:#eef3ff;color:var(--car)}
+.adloc.ok{background:#eef3ff;color:var(--car)}
 .adloc button{flex:none;height:32px;padding:0 12px;border-radius:10px;background:#fff;font-size:13px;font-weight:700;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .adsrc{margin-top:8px;font-size:12px;color:var(--sub);word-break:keep-all}
 .adsec{margin-top:22px}
@@ -3489,12 +3489,12 @@ function renderAdd(){
  const t=draft.lng!=null?{c:getT(draft,'car'),w:getT(draft,'walk')}:null,ed=!!draft.editId;
  const r=draft.kid&&(draft.kinfo||kInfo.get(String(draft.kid))),ad=r?(r.road_address_name||r.address_name||''):'';
  const col=CATS[draft.cat]||'#f08a5d',sub=r&&r.category_name?(r.category_name.split(' > ').slice(-1)[0]):'';
- const loc=`<div class="adloc ${t?'set':''}">${IC.pin}<span>${t?`위치 확인됨 · 차 ${fmtMin(t.c.min)} · 도보 ${fmtMin(t.w.min)}`:'지도에서 가게 위치를 찍어 주세요'}</span><button type="button" data-act="pick">${t?'위치 바꾸기':'위치 찍기'}</button></div>`;
+ const loc=`<div class="adloc ${t?'ok':''}">${IC.pin}<span>${t?`위치 확인됨 · 차 ${fmtMin(t.c.min)} · 도보 ${fmtMin(t.w.min)}`:'지도에서 가게 위치를 찍어 주세요'}</span><button type="button" data-act="pick">${t?'위치 바꾸기':'위치 찍기'}</button></div>`;
  const rows=AROWS.filter(k=>k!=='photo'||cloud),done=rows.filter(k=>adSum(k)).length;
  body.innerHTML=`<div class="dtop"><button class="back" data-act="${ed?'editcancel':'back'}" aria-label="닫기">${IC.back}</button><span>${ed?'가게 정보 수정':'맛집 등록'}</span><button class="xb" data-act="closepanel" aria-label="닫고 지도 보기">${IC_X}</button></div>
  ${dupWarn?`<div class="dupbox"><b>${dupWarn.sure?'이미 등록된 가게예요':'비슷한 가게가 이미 있어요'}</b><span>${esc(dupWarn.p.name)}${dupWarn.p.by?` · ${esc(dupWarn.p.by)} 등록`:''}${dupWarn.sure?'':' · 같은 이름이 150m 안에 있습니다. 다른 가게라면 [등록하기]를 한 번 더 누르세요'}</span><button data-act="gotodup">등록된 가게 보기</button></div>`:''}
  <div class="adcard">
-  <div class="adtop"><div class="adico" style="--c:${col}">${ico(draft.cat,col)}</div>
+  <div class="adtop"><div class="adico" style="--c:${col}">${ico(draft.cat)}</div>
   ${draft.kid?`<div class="adnm"><b>${esc(draft.name)}</b><small>${esc([sub,ad].filter(Boolean).join(' · '))}</small>${r&&r.phone?`<small>${esc(r.phone)}</small>`:''}</div>
   ${draft.kurl?`<a class="adk" href="${esc(draft.kurl)}" target="_blank" rel="noopener">카카오맵</a>`:''}`
   :`<label class="adnm"><input id="fName" maxlength="30" placeholder="가게 이름 (예: 부강 손두부)" value="${esc(draft.name)}"></label>`}</div>
