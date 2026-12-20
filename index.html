@@ -2439,7 +2439,11 @@ let GM=false,gmPlaces=[],gmReviews={},gmCo='',gmAt=0,gmState='',gmFull=false;
 /* ---------- 저장소 ---------- */
 let store={places:[],reviews:{},hq:null,hideSamples:false,routes:{},nick:''};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)store=Object.assign(store,s)}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+/* 저장 공간(localStorage, 약 5MB)이 꽉 차면 길찾기 결과(routes)부터 줄여 다시 저장 (2026-12-20: 길 캐시가 5MB를 채워 설정 저장·Firestore가 멈추던 것) */
+const save=()=>{const w=()=>localStorage.setItem(KEY,JSON.stringify(store));try{w()}catch(e){try{trimRoutes(Math.min(20,Object.keys(store.routes||{}).length>>1));w()}catch(_){try{store.routes={};w()}catch(__){}}}};
+/* 길찾기 결과는 최근 ROUTE_MAX개, 전체 1MB 안에서만 보관 (오래 안 쓴 것부터 지움) */
+const ROUTE_MAX=60,ROUTE_BYTES=1e6;
+function trimRoutes(max){const e=Object.entries(store.routes||{});if(e.length<=max)return false;e.sort((a,b)=>(a[1].at||0)-(b[1].at||0));e.slice(0,e.length-max).forEach(([k])=>delete store.routes[k]);return true}
 /* 회사 관리자가 미리 등록한 사람에게 보낸 주소(?reg=1)로 들어온 경우: 이 기기는 메일 링크 로그인 화면을 먼저 보여 줌 */
 if(new URLSearchParams(location.search).get('reg')==='1'){store.reg=Date.now();save();const u=new URL(location.href);u.searchParams.delete('reg');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}
 if(store.inv){delete store.inv;save()}   /* 동료 초대 기능은 없앰 (2026-12-19). 예전 초대 주소는 그냥 첫 화면 */
@@ -2647,13 +2651,20 @@ const hav=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dg=(b.lng-a.lng)
 const rkey=(p,m)=>`${m}|${HQ.lng.toFixed(5)},${HQ.lat.toFixed(5)}|${p.lng.toFixed(5)},${p.lat.toFixed(5)}`;
 function est(p,m){const km=hav(HQ,p)*1.35;return{km,min:m==='car'?Math.max(2,Math.round(km/35*60)+2):Math.max(1,Math.round(km/4.5*60)),real:false}}
 function getT(p,m){return store.routes[rkey(p,m)]||est(p,m)}
+const geomR=g=>g.map(c=>[Math.round(c[0]*1e5)/1e5,Math.round(c[1]*1e5)/1e5]);
 let queue=[],busy=false;
 /* 길찾기 요청은 '요청한 순간의 출발지(h)'로 보냄. 회사를 바꾼 뒤에 남은 요청이 새 회사 출발지로 계산돼
  옛 회사 자리에 저장되던 문제 방지 */
 function want(p,m){const k=rkey(p,m);if(store.routes[k]||queue.some(q=>q.k===k))return;queue.push({p,m,k,h:{lng:HQ.lng,lat:HQ.lat}});pump()}
 /* 예전 버그로 잘못 저장된 길(출발점이 그 출발지와 2km 넘게 떨어진 것)은 지움 → 다시 계산 */
 (()=>{let n=0;for(const [k,v] of Object.entries(store.routes||{})){const a=k.split('|')[1];if(!a||!v||!Array.isArray(v.geom)||!v.geom.length)continue;const [lng,lat]=a.split(',').map(Number);const g=v.geom[0];
- if(!(Math.abs(g[1]-lat)<0.02&&Math.abs(g[0]-lng)<0.025)){delete store.routes[k];n++}}if(n)save()})();
+ if(!(Math.abs(g[1]-lat)<0.02&&Math.abs(g[0]-lng)<0.025)){delete store.routes[k];n++}}
+ /* 길 좌표는 소수 5자리(약 1m)로 줄이고, 개수·크기 한도를 넘는 옛 길은 지움 */
+ const big=JSON.stringify(store.routes||{}).length>ROUTE_BYTES;
+ if(big){for(const v of Object.values(store.routes))if(v&&Array.isArray(v.geom))v.geom=geomR(v.geom);n++}
+ if(trimRoutes(ROUTE_MAX))n++;
+ while(JSON.stringify(store.routes).length>ROUTE_BYTES&&trimRoutes(Math.max(0,Object.keys(store.routes).length-5)))n++;
+ if(n)save()})();
 async function pump(){
  if(busy)return;busy=true;
  while(queue.length){
@@ -2662,7 +2673,7 @@ async function pump(){
   try{
    const r=await fetch(`https://routing.openstreetmap.de/${prof}/${h.lng},${h.lat};${p.lng},${p.lat}?overview=full&geometries=geojson`);
    const j=await r.json();
-   if(j.code==='Ok'&&j.routes[0]){const rt=j.routes[0];store.routes[k]={km:rt.distance/1000,min:Math.max(1,Math.round(rt.duration/60))+(m==='car'?2:0),geom:rt.geometry.coordinates,real:true};save();onRoute(p,m)}
+   if(j.code==='Ok'&&j.routes[0]){const rt=j.routes[0];store.routes[k]={km:rt.distance/1000,min:Math.max(1,Math.round(rt.duration/60))+(m==='car'?2:0),geom:geomR(rt.geometry.coordinates),real:true,at:Date.now()};trimRoutes(ROUTE_MAX);save();onRoute(p,m)}
   }catch(e){}
   await new Promise(r=>setTimeout(r,180));
  }
@@ -9727,7 +9738,9 @@ async function initCloud(){
   /* 휴대폰·PC에 읽은 문서를 남겨 두는 로컬 캐시(2026-12-20): 다시 열 때 바뀐 문서만 서버에서 받아 Firestore 읽기를 줄임.
    자동 로그인을 끈 기기(같이 쓰는 PC 등)는 남기지 않음. 로그아웃하면 다음에 열 때 비움(lm-fsclear). */
   let db;
-  if(store.autoLogin!==false&&fs.initializeFirestore&&fs.persistentLocalCache){
+  /* 여러 탭 캐시는 localStorage도 조금 씀 → 저장 공간이 모자란 기기는 캐시 없이 (예전처럼) */
+  const lsOk=(()=>{try{localStorage.setItem('lm-lstest','x'.repeat(40000));localStorage.removeItem('lm-lstest');return true}catch(_){try{localStorage.removeItem('lm-lstest')}catch(__){}return false}})();
+  if(store.autoLogin!==false&&lsOk&&fs.initializeFirestore&&fs.persistentLocalCache){
    try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}
    catch(e){console.warn('cache',e&&e.code);db=fs.getFirestore(app)}
   }else db=fs.getFirestore(app);

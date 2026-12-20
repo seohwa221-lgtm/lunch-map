@@ -227,7 +227,7 @@
 │  ├─ <b>저장</b>
 │  │  <i>지금: 맛집·후기는 Firebase에 저장. 읽은 문서는 기기에 남겨 두고, 회사 후기는 최근 300개만 실시간으로 받음</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/2">#2</a> 맛집·후기를 Firebase에 저장해 동료와 공유  <sub>12/15 23:27</sub>
-│  │  └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/265">#265</a> Firestore 읽기 줄이기: 기기에 남겨 두기, 후기는 최근 300개만  <sub>12/20 23:45</sub>
+│  │  └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/265">#265</a>·<a href="https://github.com/seohwa221-lgtm/lunch-map/pull/267">#267</a> Firestore 읽기 줄이기: 기기에 남겨 두기, 후기는 최근 300개만, 길찾기 저장이 저장 공간을 채우지 않게  <sub>12/20 23:52</sub>
 │  ├─ <b>정책·신고</b>
 │  │  <i>지금: 카카오 정책에 맞춰 가게 이름은 저장하지 않고 그때그때 불러옴, 가게·후기·사진 신고(관리자에게 앱 알림), 남의 후기 있는 가게는 지울 수 없고 탈퇴해도 가게는 남음</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/30">#30</a> 카카오 정책 맞추기, 가게·후기·사진 신고  <sub>12/16 15:01</sub>
