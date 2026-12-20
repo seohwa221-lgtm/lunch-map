@@ -1633,32 +1633,6 @@ body.kb .upd{display:none!important}
 .cafhint small{display:block;font-size:12px;color:var(--sub);margin-top:2px;line-height:1.4}
 .vis button:disabled{opacity:.38;cursor:not-allowed}
 
-/* 맛집 등급 배지 (S·A·B·N) */
-.grd{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;font:900 12px/1 Pretendard,system-ui,sans-serif;font-style:normal;color:#fff;flex:none;vertical-align:-3px;margin-right:6px;letter-spacing:0}
-.grd.gS{background:linear-gradient(135deg,#d9541e,#d9541e);box-shadow:0 1px 3px rgba(217,84,30,.35)}
-.grd.gA{background:#111111}
-.grd.gB{background:#9f9789}
-.grd.gN{background:var(--card);color:#9f9789;box-shadow:inset 0 0 0 1.5px #cdc6ba}
-.grd.big{width:34px;height:34px;border-radius:10px;font-size:18px;margin:0}
-.grd.onpin{position:absolute;left:24px;top:-8px;z-index:2;width:19px;height:19px;font-size:11.5px;border:2px solid #fff;box-sizing:content-box;margin:0;box-shadow:0 2px 5px rgba(17,17,17,.35)}
-.grcard{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:12px 16px;border:0;border-radius:14px;background:var(--soft,#e8e4df);text-align:left;cursor:pointer;font:inherit;color:inherit}
-.grcard span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.grcard b{font-size:15px}.grcard small{color:var(--sub);font-size:12.5px;line-height:1.4;word-break:keep-all}
-.grcard em{font-style:normal;font-size:12.5px;color:var(--sub);white-space:nowrap}
-.grcard.gS{background:#ece5d7}.grcard.gA{background:#e7e4de}
-.grdoc .grlegend{display:grid;gap:10px;margin:14px 0}
-.grdoc .grlegend>div{display:flex;align-items:center;gap:12px}
-.grdoc .grlegend span{display:flex;flex-direction:column}.grdoc .grlegend small{color:var(--sub)}
-.grt{width:100%;border-collapse:collapse;font-size:13.5px}
-.grt td{padding:8px 6px;border-bottom:1px solid var(--line,#e5e1db);vertical-align:top;line-height:1.5}
-.grt td:first-child{white-space:nowrap;font-weight:700;width:1%;padding-right:12px}
-.grt small{color:var(--sub)}
-.grbox{background:var(--soft,#e8e4df);border-radius:14px;padding:16px;margin-bottom:16px}
-.grhd{display:flex;align-items:center;gap:12px;margin-bottom:6px}.grhd div{display:flex;flex-direction:column}.grhd small{color:var(--sub)}
-.item .nm .grd{margin-right:5px}
-.hcrow{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;color:var(--sub)}
-.hcrow input{width:96px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;color:var(--ink)}
-.hcrow button{padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
 .mtfoot button{display:block;margin:10px auto 0;color:var(--blue);font-weight:700;font-size:13px;padding:6px 10px}
 /* 같이 먹어요 화면 (2026-12-20 서화님 요청으로 다시 그림): 피드처럼 위 탭(모집·초대), '오늘 점심…' 입력 줄,
    흰 바탕 카드 + 가는 구분선, 주요 버튼은 검은 알약. 보낸 초대는 인스타 스토리처럼 얼굴 둘레 색으로 답을 보여 줌 */
@@ -2691,76 +2665,7 @@ const fmtMin=m=>m>=60?Math.floor(m/60)+'시간'+(m%60?' '+m%60+'분':''):m+'분'
 /* 평점·후기 수에는 '나만 보기' 후기를 빼고 셈 (쓴 사람 화면에서도 다른 사람과 같은 숫자) */
 const pubRevs=p=>p.reviews.filter(r=>r.vis!=='me');
 const avg=p=>{const l=pubRevs(p);return l.length?l.reduce((a,r)=>a+r.s,0)/l.length:0};
-/* ---------- 맛집 등급 (S·A·B·N) ----------
- 순위 대신 등급. 브라우저가 이미 불러온 가게·후기·가입자·근무지로 계산(서버·추가 읽기 없음). 공식은 docs/ARCHITECTURE.md '맛집 등급'.
- ① 한 사람은 한 표: 그 가게에 남긴 가장 최근 후기의 별점. 같은 사람이 여러 번 쓰면 '재방문'으로 따로 셈
- ② 최근 의견일수록 무겁게: 1년 지나면 절반, 아무리 오래돼도 0.4
- ③ 평가한 사람이 적으면 회사 평균 쪽으로 당김(베이즈 평균). 당기는 힘 C는 근무자 중 가입한 비율이 낮을수록 큼
- ④ 점수 100점 = 별점 90 + 참여 6 + 재방문 3 + 좋아요 1
- ⑤ 평가한 사람 3명 미만이면 N(아직 판단하기 이름), S는 80점 이상이면서 5명 이상, A는 70점 이상, 나머지 B
- '나만 보기'·숨긴 후기는 빼고, 거리(가까운지)는 등급에 넣지 않음 */
-const GR={MIN:3,S_MIN:5,S:80,A:70,NEAR_KM:5,HALF_D:365,W_MIN:0.4,PRIOR:3.5,PRIOR_N:10,C_LO:3,C_HI:6,C_UNK:4,RHO_OK:0.3,PART:0.15,PART_MIN:5,
- BASE:90,P_PART:6,P_REV:3,P_REV1:1.5,P_LIKE:1,P_LIKE1:0.5};
-/* 가게 하나의 사람별 표: uid → {s(최근 별점), ts(최근 시각), k(후기 수)} */
-function grVotes(revs){
- const m=new Map();
- revs.forEach(r=>{if(!r||r.vis==='me'||r.hid||r.local||!r.uid||!(r.s>=1))return;
-  const v=m.get(r.uid);if(!v)m.set(r.uid,{s:r.s,ts:r.ts||0,k:1});else{v.k++;if((r.ts||0)>v.ts){v.s=r.s;v.ts=r.ts||0}}});
- return m;
-}
-/* sites: [{id,lat,lng,hc(근무자 수, 없으면 0),mem(가입자 수)}] · global: 전체 지도(인원 정보 없음) */
-function gradeCompute(list,sites,now,global){
- const out=new Map(),votes=new Map();let sum=0,cnt=0;
- list.forEach(p=>{const v=grVotes(p.reviews||[]);votes.set(p.id,v);v.forEach(x=>{sum+=x.s;cnt++})});
- /* 사전값: 지금 보는 지도 전체의 1인 1표 평균. 표가 적으면 3.5 쪽으로 */
- const m=(GR.PRIOR*GR.PRIOR_N+sum)/(GR.PRIOR_N+cnt);
- list.forEach(p=>{
-  const v=votes.get(p.id),n=v.size;
-  /* 근처 근무지: 가게에서 5km 안(없으면 가장 가까운 곳) → 가입자 수·근무자 수 */
-  let mem=0,hc=0,hcAll=true,near=[];
-  if(!global&&sites.length){
-   const d=sites.map(s=>({s,km:hav(p,s)})).sort((a,b)=>a.km-b.km);
-   near=d.filter(x=>x.km<=GR.NEAR_KM).map(x=>x.s);if(!near.length)near=[d[0].s];
-   near.forEach(s=>{mem+=s.mem||0;if(s.hc>0)hc+=s.hc;else hcAll=false});
-  }
-  const hcKnown=!global&&near.length&&hcAll&&hc>0;
-  const rho=hcKnown?Math.min(1,mem/hc):null;
-  const C=rho==null?GR.C_UNK:GR.C_HI-(GR.C_HI-GR.C_LO)*Math.min(1,rho/GR.RHO_OK);
-  let ws=0,wss=0,rev=0;
-  v.forEach(x=>{const age=Math.max(0,(now-(x.ts||now))/864e5),w=Math.max(GR.W_MIN,Math.pow(0.5,age/GR.HALF_D));ws+=w;wss+=w*x.s;if(x.k>=2&&x.s>=4)rev++});
-  const Q=(C*m+wss)/(C+ws);
-  /* 좋아요: 4★ 이상 후기에 좋아요를 누른 서로 다른 사람(후기 쓴 본인 빼고) */
-  const likers=new Set();(p.reviews||[]).forEach(r=>{if(!r||r.vis==='me'||r.hid||!(r.s>=4))return;(r.likes||[]).forEach(u=>{if(u&&u!==r.uid)likers.add(u)})});
-  const T=global||!mem?GR.PART_MIN:Math.max(GR.PART_MIN,Math.ceil(GR.PART*mem));
-  const pBase=(Q-1)/4*GR.BASE,pPart=GR.P_PART*Math.min(1,n/T),pRev=Math.min(GR.P_REV,GR.P_REV1*rev),pLike=Math.min(GR.P_LIKE,GR.P_LIKE1*likers.size);
-  const score=Math.min(100,pBase+pPart+pRev+pLike);
-  const g=n<GR.MIN?'N':score>=GR.S&&n>=GR.S_MIN?'S':score>=GR.A?'A':'B';
-  out.set(p.id,{g,score:Math.round(score),n,Q,m,C,rho,mem,hc:hcKnown?hc:0,T,rev,likes:likers.size,near:near.map(s=>s.name||''),
-   pts:{base:pBase,part:pPart,rev:pRev,like:pLike},raw:n?[...v.values()].reduce((a,x)=>a+x.s,0)/n:0});
- });
- return out;
-}
-
-/* 등급 화면 연결: 지금 지도의 가게 목록(places)·가입자(coUsers)·근무지가 바뀔 때만 다시 계산 */
 const isTestUser=u=>!!u&&(u.team==='시험 계정'||testerUids().has(u.uid));
-function grSites(){
- if(GM)return[];
- const L=siteList(CO),ok=new Set(L.map(s=>s.id)),mem=new Map();
- coUsers.forEach(u=>{if(isTestUser(u))return;const id=u.site&&ok.has(u.site)?u.site:CO;mem.set(id,(mem.get(id)||0)+1)});
- return L.map(s=>({id:s.id,name:s.name,lat:s.lat,lng:s.lng,mem:mem.get(s.id)||0,hc:s.main?((companies.get(CO)||{}).hc|0):(s.hc|0)}));
-}
-let grMemo={k:null,r:new Map()};
-function grades(){
- const S=grSites(),sig=(GM?'g':'c')+CO+'|'+S.map(s=>s.id+':'+s.mem+':'+s.hc).join(',');
- if(grMemo.pl===places&&grMemo.k===sig)return grMemo.r;
- grMemo={pl:places,k:sig,r:gradeCompute(places.filter(p=>!p.local&&!p.caf),S,Date.now(),GM)};return grMemo.r;
-}
-/* 등급: 후기를 볼 수 있는 사람에게만(손님은 후기를 못 불러옴). 구내식당은 등급 없음 */
-const grOf=p=>p&&!p.local&&!p.caf&&canRead()?grades().get(p.id)||null:null;
-const GR_NAME={S:'S',A:'A',B:'B',N:'N'};
-const grBadge=(x,cls='')=>x?`<i class="grd g${x.g} ${cls}" title="${x.g==='N'?'평가가 아직 적어요':x.g+'등급 · '+x.score+'점'}">${x.g}</i>`:'';
-/* 가입자·근무지가 바뀌면 등급만 다시 그림 (가게·후기가 바뀔 때는 cloudRefresh가 다시 그림) */
-function grRepaint(){if(!canRead())return;marks.forEach(m=>paintLabel(m.p));if(view==='list')renderListSoft();else if(view==='detail'&&selected){const y=body.scrollTop;renderDetail();body.scrollTop=y}if(pg&&pg.name==='grade')drawPage(false)}
 const starStr=n=>'★★★★★'.slice(0,Math.round(n))+'☆☆☆☆☆'.slice(0,5-Math.round(n));
 const today=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')};
 
@@ -2779,19 +2684,18 @@ function arm(key,btn,label){ /* 삭제는 한 번 더 눌러야 실행 (실수 �
  delT=setTimeout(()=>{delArm=null;if(view==='detail'){const y=body.scrollTop;renderDetail();body.scrollTop=y}},4000);return false}
 let kq='',kres=[],kmsg='';
 let rvStar=0;
-const FILTERS=[['all','전체'],['한식','한식'],['중식','중식'],['일식','일식'],['고기','고기·회식'],['카페','카페'],['분식','분식'],['walk10','걸어서 10분'],['resv','예약 가능'],['top','A등급 이상']];
+const FILTERS=[['all','전체'],['한식','한식'],['중식','중식'],['일식','일식'],['고기','고기·회식'],['카페','카페'],['분식','분식'],['walk10','걸어서 10분'],['resv','예약 가능']];
 function visible(p){
  if(GM&&gmCo&&p.co!==gmCo)return false;
  if(query){const q=query.toLowerCase();if(!(p.name+p.cat+(p.menu||'')+(p.memo||'')).toLowerCase().includes(q))return false}
  if(!fsel.size)return true;
- /* 구내식당은 음식 종류·걸어서 10분과 상관없이 늘 보임 (예약 가능·A등급 이상 조건에서는 빠짐) */
- if(p.caf)return !fsel.has('resv')&&!fsel.has('top');  /* 구내식당은 등급이 없어서 [A등급 이상]에서는 빠짐 */
- /* 음식 종류끼리는 '또는'(한식이나 중식), 조건(걸어서 10분·예약·평점)은 '그리고' */
+ /* 구내식당은 음식 종류·걸어서 10분과 상관없이 늘 보임 (예약 가능 조건에서는 빠짐) */
+ if(p.caf)return !fsel.has('resv');
+ /* 음식 종류끼리는 '또는'(한식이나 중식), 조건(걸어서 10분·예약)은 '그리고' */
  const cats=[...fsel].filter(k=>CATS[k]);
  if(cats.length&&!cats.includes(p.cat))return false;
  if(fsel.has('walk10')&&!GM&&getT(p,'walk').min>10)return false;
  if(fsel.has('resv')&&!p.reserve)return false;
- if(fsel.has('top')){const x=grOf(p);if(!x||!(x.g==='S'||x.g==='A'))return false}
  return true;
 }
 
@@ -3094,8 +2998,8 @@ function makeMarker(p){
 function paintLabel(p){
  /* 늘 지금 목록의 가게로 그림: 길찾기 결과가 늦게 와서 예전 가게(이름 불러오기 전 '카카오 장소')로 덮어쓰지 않게 */
  const m=marks.get(p.id);if(!m)return;p=m.p;const t=getT(p,mode);
- const g=GM&&p.co,gx=grOf(p);m.el.style.setProperty('--c',g?coColor(p.co):CATS[p.cat]);m.el.classList.toggle('caf',!!p.caf);m.el.classList.toggle('phid',!!p.hid);let mt=null;try{mt=meetOfPlace(p)}catch(_){}m.wrap.classList.toggle('hasmt',!!mt);
- m.el.innerHTML=`${mt?`<div class="mtag">${IC_MEET}${esc(hhmm(mt.at))} 같이 먹어요</div>`:''}${gx&&gx.g!=='N'?grBadge(gx,'onpin'):''}${p.cover?`<div class="pin photo"><img src="${esc(p.cover)}" alt=""></div>`:`<div class="pin">${ico(p.cat)}</div>`}<b>${esc(p.name)}${g?`<em class="gcn">${esc(coShort(p.co))}</em>`:''}</b><span>${p.caf?'우리 회사 구내식당':`${mode==='car'?'차':'도보'} ${fmtMin(t.min)}${t.real?'':'~'}`}</span>`;
+ const g=GM&&p.co;m.el.style.setProperty('--c',g?coColor(p.co):CATS[p.cat]);m.el.classList.toggle('caf',!!p.caf);m.el.classList.toggle('phid',!!p.hid);let mt=null;try{mt=meetOfPlace(p)}catch(_){}m.wrap.classList.toggle('hasmt',!!mt);
+ m.el.innerHTML=`${mt?`<div class="mtag">${IC_MEET}${esc(hhmm(mt.at))} 같이 먹어요</div>`:''}${p.cover?`<div class="pin photo"><img src="${esc(p.cover)}" alt=""></div>`:`<div class="pin">${ico(p.cat)}</div>`}<b>${esc(p.name)}${g?`<em class="gcn">${esc(coShort(p.co))}</em>`:''}</b><span>${p.caf?'우리 회사 구내식당':`${mode==='car'?'차':'도보'} ${fmtMin(t.min)}${t.real?'':'~'}`}</span>`;
 }
 function rebuildMarkers(){marks.forEach(m=>m.mk.remove());marks.clear();places.forEach(makeMarker)}
 places.forEach(makeMarker);
@@ -3575,7 +3479,7 @@ const segHTML=()=>`<div class="seg"><button data-mode="car" class="${mode==='car
 function itemHTML(p){const t=getT(p,mode),a=avg(p),far=mode==='walk'&&t.min>40,ns=siteMulti()&&siteAll&&!p.caf?nearSite(p):null;
   if(p.caf)return cafItemHTML(p,a);
   return `<div class="item${p.hid?' phid':''}${wants.has(p.id)?' wnt':''}" data-id="${esc(p.id)}">${p.cover?`<div class="thumb ph"><img src="${esc(p.cover)}" alt="" loading="lazy"></div>`:`<div class="thumb" style="--c:${CATS[p.cat]}">${ico(p.cat,CATS[p.cat])}</div>`}
-  <div class="info"><div class="nm">${grBadge(grOf(p))}${esc(p.name)}${p.hid?'<em class="phtag">비공개</em>':''}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${pubRevs(p).length})</span><span>· ${esc(p.cat)}</span>`:canRead()||p.local?`<span>리뷰 없음</span><span>· ${esc(p.cat)}</span>`:`<span>${esc(p.cat)}</span>${p.price?`<span>· ${esc(p.price)}</span>`:''}`}${p.reserve?'<span class="badge">예약 가능</span>':''}${ns?`<span class="vsn">${esc(ns.name)}</span>`:''}</div></div>
+  <div class="info"><div class="nm">${esc(p.name)}${p.hid?'<em class="phtag">비공개</em>':''}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${pubRevs(p).length})</span><span>· ${esc(p.cat)}</span>`:canRead()||p.local?`<span>리뷰 없음</span><span>· ${esc(p.cat)}</span>`:`<span>${esc(p.cat)}</span>${p.price?`<span>· ${esc(p.price)}</span>`:''}`}${p.reserve?'<span class="badge">예약 가능</span>':''}${ns?`<span class="vsn">${esc(ns.name)}</span>`:''}</div></div>
   ${GM&&p.co?`<div class="gcb" style="--g:${coColor(p.co)}"><i></i>${esc(coShort(p.co))}</div></div>`:`<div class="time ${far?'far':''} ${t.real?'':'est'}"><b>${far?'도보 비추천':fmtMin(t.min)}</b><small>${mode==='car'?'차':'도보'} · ${fmtKm(t.km)}</small></div></div>`}`}
 /* 구내식당 줄: 목록 맨 위, 초록 테두리. 이동 시간 대신 근무지 이름 */
 function cafItemHTML(p,a){const st=siteOf(p.site,p.co);
@@ -3589,8 +3493,7 @@ function cafHintHTML(){if(GM||query||!cloud||!isCoAdmin(CO)||!canSeeCo(CO)||cafs
   return `<div class="cafhint"><button class="cfgo" data-act="cafadd"><span class="ci" style="--c:${CATS[CAF]}">${ico(CAF,CATS[CAF])}</span><span><b>구내식당 등록하기</b><small>${esc((mySite()||mainSite()).name)} 구내식당을 등록하면 목록 맨 위에 보이고, 우리 회사 사람끼리 후기를 남길 수 있어요. 없으면 ‘구내식당이 없어요’를 눌러 주세요</small></span></button><button class="cfno" data-act="cafnone">구내식당이 없어요</button></div>`}
 function renderList(){
  vsPaint();
- const grS=p=>{const x=grOf(p);return x?(x.g==='N'?-1000:0)+x.score:-2000};
- const arr=places.filter(p=>visible(p)&&inHere(p)).sort(GM?(a,b)=>grS(b)-grS(a)||pubRevs(b).length-pubRevs(a).length||a.name.localeCompare(b.name,'ko'):(a,b)=>(b.caf?1:0)-(a.caf?1:0)||getT(a,mode).min-getT(b,mode).min);
+ const arr=places.filter(p=>visible(p)&&inHere(p)).sort(GM?(a,b)=>avg(b)-avg(a)||pubRevs(b).length-pubRevs(a).length||a.name.localeCompare(b.name,'ko'):(a,b)=>(b.caf?1:0)-(a.caf?1:0)||getT(a,mode).min-getT(b,mode).min);
  const fc=$('#foldCnt');if(fc)fc.textContent=arr.length+'곳';
  const allReal=arr.every(p=>getT(p,mode).real),near=!GM&&!query&&ltNear();
  if(near&&NB.key!==nbKey())nearLoad();
@@ -3743,7 +3646,6 @@ function renderDetail(){
  ${p.hid&&!p.local?`<div class="hidbar">${IC_LOCK}<span><b>비공개 맛집이에요</b>회사 사람들의 지도·목록·피드에는 안 보이고 관리자에게만 보여요</span></div>`:''}
  <div class="rate">${!canRead()&&!p.local?'<small>평점·후기는 로그인 후 볼 수 있어요</small>':a?`<span class="star">${starStr(a)}</span><b>${a.toFixed(1)}</b><small>리뷰 ${n}개</small>`:'<small>아직 리뷰가 없어요</small>'}</div>
  ${meetPlaceHTML(p)}
- ${grCardHTML(p)}
  ${p.local?'':`<div id="phBox" class="phbox">${photosHTML(p)}</div>`}
  ${far||p.caf?'':`<div class="trips mini">
   <button class="trip car ${mode==='car'?'on':''}" data-mode="car"><span class="ic">${IC.car}</span><span><small>차로</small><b>${fmtMin(c.min)}${c.real?'':'~'}</b><em>${fmtKm(c.km)} · 주차 포함</em></span></button>
@@ -3787,14 +3689,6 @@ function cafDetailHTML(p){
  return `<div class="rows"><div class="row"><span>운영 시간</span><span class="${p.hours?'':'none'}">${p.hours?esc(p.hours):'아직 없어요'}</span></div><div class="row"><span>한마디</span><span class="${p.memo?'':'none'}">${p.memo?esc(p.memo):'아직 없어요'}</span></div></div>
  <div class="acts"><button class="btn" data-act="share">공유</button></div>
  ${isCoAdmin(p.co)?`<div class="own"><span>관리자만 보이는 메뉴</span><button data-cafedit="${esc(p.id)}">정보 수정</button></div>`:''}`;
-}
-
-/* 가게 상세의 등급 카드 (누르면 등급 기준) */
-function grCardHTML(p){
- const x=grOf(p);if(!x)return'';
- const sub=x.g==='N'?`평가한 사람이 ${x.n}명이라 아직 등급을 매기지 않았어요 · ${GR.MIN}명부터`
-  :`${x.n}명이 평가 · 보정 별점 ${x.Q.toFixed(2)}${x.rev?' · 재방문 '+x.rev+'명':''}${GM?' · 전체 공개 후기 기준':''}`;
- return `<button class="grcard g${x.g}" data-act="grade">${grBadge(x,'big')}<span><b>${x.g==='N'?'등급 전 (N)':x.g+'등급 · '+x.score+'점'}</b><small>${sub}</small></span><em>등급 기준 ›</em></button>`;
 }
 
 /* ---------- 예약 ----------
@@ -3989,7 +3883,7 @@ async function nearLoad(){
  await Promise.all([['FD6',3],['CE7',2]].map(async([code,max])=>{for(let page=1;page<=max;page++){const r=await one(code,page);if(r.st===S.ERROR){fail++;break}r.d.forEach(x=>out.set(String(x.id),x));if(!r.pg||!r.pg.hasNextPage)break}}));
  done([...out.values()],!out.size&&fail?'카카오 검색에 실패했어요. 잠시 후 다시 시도해 주세요':'');
 }
-/* 둘러보기에 보여 줄 가게: 아직 등록 안 된 곳 + 위 칩 조건(종류·걸어서 10분). 예약·등급 칩은 등록된 맛집에만 해당 */
+/* 둘러보기에 보여 줄 가게: 아직 등록 안 된 곳 + 위 칩 조건(종류·걸어서 10분). 예약 칩은 등록된 맛집에만 해당 */
 function nearList(){
  const reg=new Set(places.filter(p=>p.kid).map(p=>String(p.kid))),cats=[...fsel].filter(k=>CATS[k]);
  return NB.res.filter(r=>!reg.has(String(r.id))&&!hidKid(r.id)&&(!cats.length||cats.includes(catFromKakao(r.category_name)))&&(!fsel.has('walk10')||getT({lng:+r.x,lat:+r.y},'walk').min<=10))
@@ -3997,9 +3891,9 @@ function nearList(){
 }
 function nearHTML(){
  if(NB.key!==nbKey())return `<div class="nbhd"><b>회사 근처 음식점·카페</b><small>카카오맵에서 불러오는 중…</small></div>`+SKEL(5,'place');
- const l=nearList(),N=30,show=nbMore?l:l.slice(0,N),cond=fsel.has('resv')||fsel.has('top');
+ const l=nearList(),N=30,show=nbMore?l:l.slice(0,N),cond=fsel.has('resv');
  return `<div class="nbhd"><b>회사 근처 음식점·카페</b><small>이름을 몰라도 돼요 · 눌러서 위치를 보고, 다녀왔다면 별점만 남겨 주세요</small></div>`+
-  (cond?`<div class="khint">‘예약 가능’·‘A등급 이상’은 등록된 맛집에만 있는 정보라 여기선 빼고 보여 드려요</div>`:'')+
+  (cond?`<div class="khint">‘예약 가능’은 등록된 맛집에만 있는 정보라 여기선 빼고 보여 드려요</div>`:'')+
   (NB.err?`<div class="empty">${esc(NB.err)}<br><button class="qclr" data-act="nbretry">다시 불러오기</button></div>`
   :l.length?show.map(kItemHTML).join('')+(show.length<l.length?`<button class="pmore" data-act="nbmore">${l.length-show.length}곳 더 보기</button>`:'')
   :`<div class="empty">${fsel.size?'조건에 맞는 주변 식당이 없어요.':'회사 근처에 등록 안 된 식당이 없어요. 모두 등록돼 있어요!'}</div>`)+
@@ -4814,7 +4708,6 @@ body.addEventListener('click',e=>{
  if(act==='meet')return openMeet();
  if(act==='meetp')return b.dataset.mid?openMeet({id:b.dataset.mid}):openMeet({pid:selected&&selected.id});
  if(act==='dice')return $('#diceBtn').click();
- if(act==='grade')return openPage('grade',selected&&selected.id);
  if(act==='rvphoto')return $('#rvFile').click();
  if(act==='phadd')return $('#phFile').click();
  if(act==='addplace'){$('#q').focus();return toast('가게 이름을 검색하면 바로 등록할 수 있어요')}
@@ -6146,7 +6039,7 @@ function startListen(force){
   fs.onSnapshot(fs.query(col('sites'),W('co','==',co)),snap=>{if(!live())return;
    [...sites.keys()].forEach(k=>{if(sites.get(k).co===co)sites.delete(k)});
    snap.docs.forEach(d=>{const x=d.data();if(x&&typeof x.lat==='number'&&typeof x.lng==='number')sites.set(d.id,{id:d.id,co:x.co,name:x.name||'근무지',addr:x.addr||'',lat:x.lat,lng:x.lng,hc:x.hc|0,nocaf:x.nocaf===true})});
-   syncHQ();pageRefresh('sites');grRepaint();if(!gate.hidden&&/^site/.test(gateView))renderGate();
+   syncHQ();pageRefresh('sites');if(!gate.hidden&&/^site/.test(gateView))renderGate();
   },e=>console.warn('sites',e&&e.code)),
   /* 구내식당: 그 회사 사람·관리자만 읽을 수 있음 (손님·다른 회사는 구독 안 함) */
   (canSeeCo(co)?fs.onSnapshot:()=>{cafMap=new Map();return ()=>{}})(fs.query(col('cafes'),W('co','==',co)),snap=>{if(!live())return;
@@ -6171,7 +6064,7 @@ function startListen(force){
   },e=>console.warn('my reviews',e&&e.code))]:[]),
   /* 이 회사 사람들의 프로필 (이름·사진·소개): 피드·관리자 화면에서 씀 */
   fs.onSnapshot(fs.query(col('users'),W('co','==',co)),snap=>{if(!live())return;
-   coUsers=snap.docs.map(d=>{const u=userOf(d.id,d.data());users.set(d.id,u);return u});pageRefresh('users');grRepaint();
+   coUsers=snap.docs.map(d=>{const u=userOf(d.id,d.data());users.set(d.id,u);return u});pageRefresh('users');
   },e=>console.warn('users',e&&e.code))])];
  if(key.endsWith('|x')){cloudRefresh();pageRefresh('reviews')}
 }
@@ -7149,43 +7042,6 @@ function feedList0(){
  return coReviews.filter(r=>!r.hid||isCoAdmin(CO));
 }
 const PAGES={};
-/* 등급 기준 화면: 공식을 쉬운 말로 + (가게에서 열었으면) 그 가게 점수 내역 + 근무지별 가입 현황 */
-PAGES.grade={title:'맛집 등급 기준',
- render(){
-  const p=pg.arg&&places.find(q=>q.id===pg.arg),x=p&&grOf(p),r1=v=>Math.round(v*10)/10;
-  const all=canRead()?[...grades().values()]:[],cnt=g=>all.filter(y=>y.g===g).length;
-  const S=grSites().filter(s=>s.mem||s.hc);
-  const mine=x?`<div class="grbox"><div class="grhd">${grBadge(x,'big')}<div><b>${esc(p.name)}</b><small>${x.g==='N'?`평가 ${x.n}명 · ${GR.MIN}명이 넘으면 등급이 붙어요`:x.g+'등급 · '+x.score+'점'}</small></div></div>
-   <table class="grt"><tr><td>평가한 사람</td><td>${x.n}명 (한 사람은 최근 후기 한 번만 셈)</td></tr>
-   <tr><td>별점</td><td>단순 평균 ${x.raw?x.raw.toFixed(2):'-'} → 보정 ${x.Q.toFixed(2)} <small>(지도 평균 ${x.m.toFixed(2)} 쪽으로 당김, 세기 ${r1(x.C)})</small></td></tr>
-   <tr><td>별점 점수</td><td>${r1(x.pts.base)} / ${GR.BASE}</td></tr>
-   <tr><td>참여</td><td>${r1(x.pts.part)} / ${GR.P_PART} <small>(${x.n}명 / 목표 ${x.T}명${x.mem?' = 근처 가입자 '+x.mem+'명의 15%':''})</small></td></tr>
-   <tr><td>재방문</td><td>${r1(x.pts.rev)} / ${GR.P_REV} <small>(두 번 이상 쓰고 4★ 이상 ${x.rev}명)</small></td></tr>
-   <tr><td>좋아요</td><td>${r1(x.pts.like)} / ${GR.P_LIKE} <small>(4★ 이상 후기에 공감한 ${x.likes}명)</small></td></tr>
-   ${GM?'':`<tr><td>근처 근무지</td><td>${esc(x.near.join(', ')||'-')} · 가입 ${x.mem}명${x.hc?` / 근무자 ${x.hc}명 (가입률 ${Math.round(x.rho*100)}%)`:' · 근무자 수 미입력'}</td></tr>`}</table></div>`:'';
-  return `<div class="doc grdoc">
-  ${mine}
-  <p class="pintro">순위 대신 <b>S·A·B·N</b> 네 등급으로 나눠요. 별점만 보지 않고, <b>몇 명이 평가했는지</b>와 <b>근무지 사람들 중 얼마나 참여했는지</b>를 같이 봐요. 거리는 등급에 넣지 않아요.</p>
-  <div class="grlegend">
-   <div>${grBadge({g:'S'},'big')}<span><b>S · 80점 이상</b><small>그리고 5명 이상 평가. 여러 사람이 인정한 곳</small></span></div>
-   <div>${grBadge({g:'A'},'big')}<span><b>A · 70점 이상</b><small>믿고 가도 좋은 곳</small></span></div>
-   <div>${grBadge({g:'B'},'big')}<span><b>B · 70점 미만</b><small>평이 갈리거나 무난한 곳</small></span></div>
-   <div>${grBadge({g:'N'},'big')}<span><b>N · 평가 3명 미만</b><small>아직 판단하기 일러요. 후기를 남겨 주세요</small></span></div>
-  </div>
-  <h3>점수 (100점)</h3>
-  <table class="grt">
-   <tr><td>별점 90점</td><td>한 사람은 한 표(그 가게에 쓴 가장 최근 후기). 1년 지난 후기는 절반 무게(가장 낮아도 0.4). 평가한 사람이 적으면 지도 전체 평균 쪽으로 당겨서 한두 명의 5★로 튀지 않게 해요.</td></tr>
-   <tr><td>참여 6점</td><td>근처 근무지(가게에서 5km 안) 가입자의 15%(최소 5명)가 평가하면 만점.</td></tr>
-   <tr><td>재방문 3점</td><td>같은 가게에 후기를 두 번 이상 쓰고 마지막 별점이 4★ 이상인 사람 1명에 1.5점.</td></tr>
-   <tr><td>좋아요 1점</td><td>4★ 이상 후기에 좋아요를 누른 사람(글쓴이 빼고) 1명에 0.5점, 2명이면 만점.</td></tr>
-  </table>
-  <h3>근무자 수는 이렇게 써요</h3>
-  <p>회사 관리자가 근무지마다 근무자 수를 넣으면 <b>가입률</b>(가입자 ÷ 근무자)을 계산해요. 가입률이 30% 이상이면 당기는 세기 3, 낮을수록 세져서 0%에 가까우면 6이에요. 몇 명 안 되는 가입자의 의견만으로 등급이 크게 움직이지 않게 하려는 거예요. 근무자 수를 모르면 세기 4로 계산해요.</p>
-  <p>‘나만 보기’ 후기와 숨겨진 후기는 빼요. 등급은 후기가 바뀌면 바로 다시 계산돼요.</p>
-  ${GM?'<p><b>전체 지도</b>에서는 다른 회사의 ‘우리 회사만’ 후기를 볼 수 없어서 <b>전체 공개 후기만</b>으로 등급을 매겨요. 그래서 우리 회사 지도의 등급과 다를 수 있어요. 근무자 수를 모르는 것으로 보고, 참여 목표는 5명이에요.</p>':''}
-  ${all.length?`<h3>지금 이 지도</h3><p>S ${cnt('S')}곳 · A ${cnt('A')}곳 · B ${cnt('B')}곳 · N ${cnt('N')}곳${!GM&&S.length?'<br>'+S.map(s=>`${esc(s.name)} 가입 ${s.mem}명${s.hc?` / 근무자 ${s.hc}명`:''}`).join('<br>'):''}</p>`:''}
-  </div>`;
- }};
 PAGES.feed={title:()=>'<span class="brand">피드</span>',lock:'피드',lockWhat:'후기 피드',
  acts:()=>coLocked()?'':`<button class="pgic" data-page="companies" title="다른 회사 지도 둘러보기">${esc(coInfo().name)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>`,
  on(){const t=pg.tab||'co';if(t==='all'){if(isSuperMe())loadSuperFeed();else loadExplore()}const l=feedList();if(l){loadRvPhotos(l.slice(0,pg.n+6));ensureUsers(l.slice(0,pg.n+6).map(r=>r.uid))}},
@@ -8418,8 +8274,8 @@ function siteAdminHTML(){
  const req=reqs.length?`<div class="pintro"><b>근무지 추가 요청 ${reqs.length}건</b></div><div class="alist">${reqs.map(r=>`<div class="arow"><div><b>${esc(r.name)}</b><small>${esc(r.addr||'')}</small><small>${esc(nameOf(r.uid,r.email||''))} · ${esc(r.email||'')} · ${esc(fmtWhen(r.ts||0))} 요청</small><small>${esc(r.lat.toFixed(5))}, ${esc(r.lng.toFixed(5))}${(()=>{const n=L.map(s=>({s,km:hav(r,s)})).sort((a,b)=>a.km-b.km)[0];return n?' · 가장 가까운 근무지 '+esc(n.s.name)+' ('+fmtKm(n.km)+')':''})()}</small></div>
   <div class="abtns"><button data-srview="${esc(r.uid)}">지도에서 보기</button><button data-srok="${esc(r.uid)}">승인</button><select data-srwhy="${esc(r.uid)}"><option>이미 있는 근무지예요</option><option>우리 회사 근무지가 아니에요</option><option>위치가 정확하지 않아요</option><option>기타</option></select><button class="red" data-srno="${esc(r.uid)}">거절</button></div></div>`).join('')}</div>`:'';
  return `<div class="pintro">한 회사에 근무지(사옥·연구소·공장 등)가 여러 곳이면 여기서 추가해요. 가입할 때 지금 위치에서 가장 가까운 근무지가 맨 위에 추천되고, 각자 고른 근무지에서 가게까지 거리를 계산해요. 가게와 후기는 근무지와 상관없이 회사 전체가 같이 봐요.</div>${req}
- <div class="pintro"><b>근무지 ${L.length}곳</b><br><small>근무자 수(선택)를 넣으면 맛집 등급을 매길 때 가입률(가입자 ÷ 근무자)을 반영해요. 모르면 비워 두세요.</small></div><div class="alist">${L.map((s,i)=>{const hc=s.main?((companies.get(co)||{}).hc|0):(s.hc|0),c=cnt(s.id);return `<div class="arow"><div><b>${esc(s.name)}${s.main?' · 기본':''}</b><small>${esc(s.addr||'주소 없음')} · 고른 사람 ${c}명${hc?` · 근무자 ${hc}명 (가입률 ${Math.min(100,Math.round(c/hc*100))}%)`:''}</small>
-  <div class="hcrow"><span>근무자 수</span><input id="hcIn${i}" type="number" min="0" max="1000000" step="1" inputmode="numeric" placeholder="모름" value="${hc||''}"><button data-hcsave="${esc(s.id)}" data-hci="${i}">저장</button></div></div><div class="abtns">${s.main?'<button data-tab="co">[회사] 탭에서 고치기</button>':`<button class="red" data-sdel="${esc(s.id)}">${delArm==='s'+s.id?'한 번 더 누르면 삭제 (고른 사람은 기본 근무지로)':'삭제'}</button>`}</div></div>`}).join('')}</div>
+ <div class="pintro"><b>근무지 ${L.length}곳</b><br><small>근무지가 여러 곳이면 가입할 때 각자 가까운 곳을 골라요.</small></div><div class="alist">${L.map((s,i)=>{const c=cnt(s.id);return `<div class="arow"><div><b>${esc(s.name)}${s.main?' · 기본':''}</b><small>${esc(s.addr||'주소 없음')} · 고른 사람 ${c}명</small>
+  </div><div class="abtns">${s.main?'<button data-tab="co">[회사] 탭에서 고치기</button>':`<button class="red" data-sdel="${esc(s.id)}">${delArm==='s'+s.id?'한 번 더 누르면 삭제 (고른 사람은 기본 근무지로)':'삭제'}</button>`}</div></div>`}).join('')}</div>
  <div class="epf" style="margin-top:18px"><div class="field"><span>근무지 직접 추가</span></div>
   ${brHTML(co)}
   <label class="field"><span>이름</span><input id="sdName" maxlength="30" placeholder="예: 판교 R&amp;D센터" value="${esc(siteAdd.name)}"></label>
@@ -8501,11 +8357,6 @@ function siteAdminClick(t){
   b.commit().then(()=>toast(r.name+' 근무지를 추가했어요. 요청한 사람의 근무지도 바뀌어요')).catch(err=>{console.error(err);ok.disabled=false;toast('승인하지 못했어요')});return true}
  const no=t.closest('[data-srno]');if(no){const uid=no.dataset.srno,sel=pageEl.querySelector(`select[data-srwhy="${CSS.escape(uid)}"]`),why=(sel&&sel.value||'기타').slice(0,60);no.disabled=true;
   fs.updateDoc(fs.doc(db,'siteReqs',uid),{st:'no',why}).then(()=>toast('거절했어요')).catch(err=>{console.error(err);no.disabled=false;toast('거절하지 못했어요')});return true}
- const hs=t.closest('[data-hcsave]');if(hs){const id=hs.dataset.hcsave,inp=$('#hcIn'+hs.dataset.hci),raw=String(inp&&inp.value||'').trim(),v=raw===''?0:Math.round(Number(raw));
-  if(!(v>=0&&v<=1000000)){toast('근무자 수는 0부터 1,000,000 사이 숫자로 넣어 주세요');return true}
-  hs.disabled=true;const main=id===co,ref=fs.doc(db,main?'companies':'sites',id);
-  fs.updateDoc(ref,{hc:v}).then(()=>{if(main){const c=companies.get(co);if(c)c.hc=v}else{const x=sites.get(id);if(x)x.hc=v}toast(v?'근무자 수를 저장했어요 · 등급에 바로 반영돼요':'근무자 수를 비웠어요');grRepaint();drawPage(false)})
-   .catch(err=>{console.error(err);hs.disabled=false;toast('저장하지 못했어요')});return true}
  const dl=t.closest('[data-sdel]');if(dl){const id=dl.dataset.sdel;if(delArm!=='s'+id){delArm='s'+id;drawPage(false);return true}dl.disabled=true;
   fs.deleteDoc(fs.doc(db,'sites',id)).then(()=>{delArm=null;sites.delete(id);toast('근무지를 지웠어요');drawPage(false)}).catch(err=>{console.error(err);dl.disabled=false;toast('지우지 못했어요')});return true}
  if(t.closest('[data-sdpick]')){if($('#sdName'))siteAdd.name=$('#sdName').value;if($('#sdAddr'))siteAdd.addr=$('#sdAddr').value;
@@ -9641,7 +9492,7 @@ async function initCloud(){
    snap.docChanges().forEach(ch=>{if(ch.type==='removed'&&ch.doc.id!==DEF_CO.id)companies.delete(ch.doc.id)});   /* 운영자가 지운 시험 회사 등 */
    /* 관리자 여부가 늦게 확인되거나 바뀌면 비공개 가게를 다시 넣고 빼도록 지도를 다시 그림 */
    if(placesIn&&isCoAdmin(CO)!==wasAdm)cloudRefresh();
-   syncHQ();if(view==='list')renderListSoft();pageRefresh('companies');grRepaint();if(cpOpen){paintCoPick();loadCoCounts()}
+   syncHQ();if(view==='list')renderListSoft();pageRefresh('companies');if(cpOpen){paintCoPick();loadCoCounts()}
    reqWatch();if(!gate.hidden&&gateView==='card')renderGate();testerMode();
   },e=>console.warn('companies',e&&e.code));
   startListen();
