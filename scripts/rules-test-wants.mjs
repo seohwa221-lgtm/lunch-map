@@ -1,0 +1,35 @@
+// 가고 싶은 곳(별표) 보안 시험 (2026-12-20): users/{uid}/wants/{가게ID}는 본인만 읽고 씀.
+// 실행: npx firebase emulators:exec --only firestore --project demo-wants 'node scripts/run-rules-tests.mjs wants'
+import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
+import {readFileSync} from 'fs';
+import {doc,setDoc,getDoc,getDocs,deleteDoc,collection} from 'firebase/firestore';
+const env=await initializeTestEnvironment({projectId:'demo-wants',firestore:{rules:readFileSync(new URL('../firestore.rules',import.meta.url),'utf8'),host:'127.0.0.1',port:8080}});
+await env.clearFirestore();
+await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();const S=(p,v)=>setDoc(doc(d,p),v);
+ await S('domains/aumovio.com',{co:'aumovio'});
+ await S('companies/aumovio',{name:'A',origin:'본사',lat:36.5,lng:127.3,domains:['aumovio.com'],uid:'x',ts:1,admins:['adm_a']});
+ await S('users/u_a',{team:'개발 · 김가',nm:'김가',dept:'개발',co:'aumovio',agree:1,ts:1});
+ await S('users/u_b',{team:'품질 · 박나',nm:'박나',dept:'품질',co:'aumovio',agree:1,ts:1});
+ await S('users/adm_a',{team:'총무',nm:'',dept:'총무',co:'aumovio',agree:1,ts:1});
+ await S('users/u_b/wants/k999',{co:'aumovio',ts:1});
+});
+const ctx=(uid,email,v=true)=>env.authenticatedContext(uid,{email,email_verified:v}).firestore();
+let fail=0;const T=async(name,p,ok)=>{try{await (ok?assertSucceeds(p):assertFails(p));console.log('PASS',name)}catch(e){fail++;console.log('FAIL',name,String(e).slice(0,160))}};
+const A=ctx('u_a','a@aumovio.com'),B=ctx('u_b','b@aumovio.com'),ADM=ctx('adm_a','boss@aumovio.com'),UNV=ctx('u_a','a@aumovio.com',false),ANON=env.unauthenticatedContext().firestore();
+await T('본인 담기',setDoc(doc(A,'users/u_a/wants/k123'),{co:'aumovio',ts:5}),true);
+await T('다른 회사 가게도 담기',setDoc(doc(A,'users/u_a/wants/anlab_k77'),{co:'anlab',ts:6}),true);
+await T('본인 목록 읽기',getDocs(collection(A,'users/u_a/wants')),true);
+await T('본인 한 개 읽기',getDoc(doc(A,'users/u_a/wants/k123')),true);
+await T('본인 빼기',deleteDoc(doc(A,'users/u_a/wants/k123')),true);
+await T('남의 목록 읽기 ✗',getDocs(collection(A,'users/u_b/wants')),false);
+await T('남의 한 개 읽기 ✗',getDoc(doc(A,'users/u_b/wants/k999')),false);
+await T('남의 목록에 쓰기 ✗',setDoc(doc(A,'users/u_b/wants/k1'),{co:'aumovio',ts:1}),false);
+await T('남의 것 지우기 ✗',deleteDoc(doc(A,'users/u_b/wants/k999')),false);
+await T('회사 관리자도 남의 목록 못 봄 ✗',getDocs(collection(ADM,'users/u_b/wants')),false);
+await T('로그인 안 한 사람 ✗',getDocs(collection(ANON,'users/u_b/wants')),false);
+await T('메일 인증 전 쓰기 ✗',setDoc(doc(UNV,'users/u_a/wants/k5'),{co:'aumovio',ts:1}),false);
+await T('다른 필드 ✗',setDoc(doc(A,'users/u_a/wants/k6'),{co:'aumovio',ts:1,name:'가게이름'}),false);
+await T('ts 문자 ✗',setDoc(doc(A,'users/u_a/wants/k7'),{co:'aumovio',ts:'1'}),false);
+await T('co 빈 칸 ✗',setDoc(doc(A,'users/u_a/wants/k8'),{co:'',ts:1}),false);
+await T('이상한 문서 이름 ✗',setDoc(doc(A,'users/u_a/wants/a.b'),{co:'aumovio',ts:1}),false);
+console.log(fail?`${fail} FAILED`:'ALL PASS');await env.cleanup();process.exit(fail?1:0);
