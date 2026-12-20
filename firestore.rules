@@ -739,7 +739,8 @@ service cloud.firestore {
           || (isMe(resource.data.uid) && changed().hasOnly(['by']) && request.resource.data.by == '')
           || (resource.data.get('euid', '') == request.auth.uid && changed().hasOnly(['eby']) && request.resource.data.eby == '')
         ));
-      allow delete: if isOwner() || mod(resource.data.co);
+      // (2026-12-20) 등록한 사람은 직접 못 지우고 서버 기능(deletePlace)으로만: 다른 사람 후기가 있으면 서버가 막음. 관리자는 그대로
+      allow delete: if mod(resource.data.co);
     }
 
     // ---------- 구내식당 (2026-12-17) ----------
