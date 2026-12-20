@@ -3733,7 +3733,7 @@ function renderDetail(){
   return `<div class="pact">${p.reserve?`<button data-act="book" class="${bookOpen?'pri':''}">예약</button>`:''}<button data-act="share">공유</button>${ed?'<button data-act="editplace">정보 수정</button>':''}${del?`<button data-act="delplace" class="${delArm==='p'+p.id?'danger on':'danger'}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}</div>`})()}
  ${bookOpen&&p.reserve?bookHTML(p,kl,kinfo):''}`}
  ${!p.local&&!p.caf&&isCoAdmin(p.co)?`<div class="pact adm"><button data-act="phide" class="${p.hid?'pri':''}">${p.hid?'다시 공개하기':'관리자 · 비공개로 돌리기'}</button></div>`:''}
- ${p.local||p.caf?'':`<div class="edited">${canRead()&&!far?[p.by?esc(p.by)+' 등록':'',p.eby?esc(p.eby)+' 수정'+(p.ets?' '+esc(fmtWhen(p.ets)):''):''].filter(Boolean).map(x=>x+' · ').join(''):''}${rptBtn('place',p.id,'정보 신고')}</div>`}
+ ${p.local||p.caf?'':`<div class="edited">${canRead()&&!far?(p.by&&p.by===p.eby?[esc(p.by)+' 등록·수정'+(p.ets?' '+esc(fmtWhen(p.ets)):'')]:[p.by?esc(p.by)+' 등록':'',p.eby?esc(p.eby)+' 수정'+(p.ets?' '+esc(fmtWhen(p.ets)):''):'']).filter(Boolean).map(x=>x+' · ').join(''):''}${rptBtn('place',p.id,'정보 신고')}</div>`}
  ${!p.local&&rptCount('place',p.id)>=RPT_HIDE?`<div class="rptbar">신고가 ${rptCount('place',p.id)}건 들어온 가게예요. 정보가 맞지 않을 수 있으니 [정보 수정]으로 바로잡아 주세요</div>`:''}
  ${!p.local&&!canRead()?`<h3>후기·사진</h3>${lockHTML('후기·사진')}`:`<h3>리뷰 <small>${n}개</small></h3>
  ${n?`<div class="sum"><div class="big"><b>${a.toFixed(1)}</b><div>${starStr(a)}</div></div><div class="bars">${dist.map(([s,k])=>`<div>${s}<p><i style="width:${k/n*100}%"></i></p></div>`).join('')}</div></div>`:''}
