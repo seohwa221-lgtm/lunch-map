@@ -6933,7 +6933,7 @@ function paintMtBan(){
 function meetBarHTML(){
  if(!member()||!inCo()||GM)return '';
  const l=meetsLive();
- if(!l.length)return isDesk()?`<button class="mtbar" data-act="meet">${IC_MEET}<span><b>점심 같이 먹을 사람?</b> 모집 글 올리기</span><i>›</i></button>`:'';
+ if(!l.length)return '';
  const m=l[0],n=Object.keys(m.ms).length;
  return `<button class="mtbar on" data-act="meet">${IC_MEET}<span><b>같이 먹어요${l.length>1?' '+l.length:''}</b> ${esc(hhmm(m.at))} ${esc(meetPlace(m).name)} · ${esc(meetShort(m))}${meetMine(m)?'(나)':''} ${n}/${m.max}명${l.length>1?' 외':''}</span><i>›</i></button>`;
 }
