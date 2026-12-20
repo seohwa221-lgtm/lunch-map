@@ -4075,6 +4075,7 @@ function photosOn(p){
  photosOff();if(!p||p.local||!cloud)return;
  const {db,fs}=cloud;pho.pid=p.id;
  if(!canRead()){pho.ready=true;return}
+ if(!GM&&revOld.place)revOld.place(p.id);
  const col=fs.collection(db,'photos'),part={pub:[],me:[]};
  const build=()=>{
   const seen=new Set();
@@ -4713,7 +4714,7 @@ body.addEventListener('click',e=>{
   removePlace(p).then(()=>{toast(p.name+' 을(를) 삭제했어요');back()}).catch(e=>{console.error(e);b.disabled=false;toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
  if(act==='rvcancel'){rvEdit=null;rvStar=0;const y=body.scrollTop;renderDetail();body.scrollTop=y;return}
  if(b.dataset.goplace)return select(b.dataset.goplace);
- if(act==='logout'){if(isTesterMe())return testerLogout();if(store.admAs){delete store.admAs;save()}if(cloud&&cloud.auth)cloud.au.signOut(cloud.auth).catch(console.error);return}
+ if(act==='logout'){if(isTesterMe())return testerLogout();if(store.admAs){delete store.admAs;save()}fsClearNext();if(cloud&&cloud.auth)cloud.au.signOut(cloud.auth).catch(console.error);return}
  if(act==='autologin'){const on=!b.classList.contains('on');setAutoLogin(on).then(()=>{b.classList.toggle('on',on);toast(on?'자동 로그인을 켰어요':'자동 로그인을 껐어요. 브라우저를 닫으면 로그아웃돼요')}).catch(console.error);return}
  if(act==='pwreset'){b.disabled=true;cloud.au.sendPasswordResetEmail(cloud.auth,cloud.auth.currentUser.email).then(()=>toast('비밀번호 변경 메일을 보냈어요. 새 비밀번호는 회사 메일 비밀번호와 다르게 정해 주세요',5000)).catch(e=>{console.error(e);toast(authErr(e))}).finally(()=>b.disabled=false);return}
  if(act==='withdraw'){if(!arm('withdraw',b,'한 번 더 누르면 탈퇴 (내 후기·사진도 모두 삭제)'))return;b.disabled=true;
@@ -5553,7 +5554,7 @@ gate.addEventListener('click',async e=>{
   try{await au.sendPasswordResetEmail(auth,m);evTaken=false;return setGate('ev','재설정 메일을 보냈어요. 메일에서 새 비밀번호를 정한 뒤 여기서 그 비밀번호로 들어와 주세요',true)}catch(err){return setGate('ev',authErr(err))}}
  if(g==='lkqr')return lkQrMine();
  if(g==='lkcancel'){LK=null;LK_PEND=false;gateWant=false;gate.hidden=true;return}
- if(g==='logout'){gatePw='';au.signOut(auth).catch(console.error);return}
+ if(g==='logout'){gatePw='';fsClearNext();au.signOut(auth).catch(console.error);return}
  /* 소속이 정해진 계정은 초대·명함·회사 등록 화면으로 갈 수 없음 (회사 메일 계정은 그 회사로 고정, 바꾸기는 운영자만) */
  if(/^(join|conew|card|cardpick|doinv|docard|docoreg|copick)$/.test(g)&&cloud.co&&cloud.co0!==undefined){gateView='team';return checkAccess()}
  if(g==='join'||g==='conew')return setGate(g);
@@ -6174,7 +6175,11 @@ function loginChanged(){
 /* 보고 있는 회사(CO)의 맛집·후기·신고·사람들을 불러옴. 로그인과 상관없이 (읽기는 공개).
  후기·사진·댓글 중 '우리 회사만' 공개 글은 그 회사 사람이 로그인했을 때만 같이 옴 */
 const inCo=()=>!!(cloud&&cloud.ok&&cloud.co&&cloud.co===CO);
-function stopListen(){if(cloud&&cloud.unsub){cloud.unsub.forEach(f=>{try{f()}catch(e){}});cloud.unsub=[]}}
+/* 로그아웃하면 이 기기의 Firestore 로컬 캐시를 다음에 열 때 지움 (initCloud) */
+function fsClearNext(){try{localStorage.setItem('lm-fsclear','1')}catch(_){}}
+/* 회사 후기는 최근 REV_LIM개만 실시간으로 받고, 그보다 옛 후기는 피드 끝·가게 상세를 열 때 불러옴 (2026-12-20, Firestore 읽기 줄이기) */
+const REV_LIM=300,revOld={more:false,busy:false,load:null,place:null};
+function stopListen(){revOld.more=false;revOld.load=revOld.place=null;if(cloud&&cloud.unsub){cloud.unsub.forEach(f=>{try{f()}catch(e){}});cloud.unsub=[]}}
 let listenKey='';
 /* 가게 문서 → 화면용 (내 회사 지도·전체 지도 공통) */
 function placeOfDoc(d){const x=d.data({serverTimestamps:'estimate'});return{id:d.id,name:typeof x.name==='string'?x.name:'',sname:typeof x.name==='string'?x.name:'',cat:CATS[x.cat]?x.cat:'한식',lng:x.lng,lat:x.lat,price:x.price||'',reserve:!!x.reserve,
@@ -6192,11 +6197,27 @@ function startListen(force){
  /* 같은 회사 사람: 그 회사 글 전부 / 그 외: 전체 공개 글만 */
  const vq=n=>canSeeCo(CO)?fs.query(col(n),W('co','==',co),W('vis','in',VIS_PUB)):fs.query(col(n),W('co','==',co),W('vis','==','all'));
  /* 내 '나만 보기' 후기 (내 회사 지도를 볼 때만) */
- const myUid=canSeeCo(CO)&&cloud.co===co?cloud.uid:null,rs={pub:[],me:[]};
+ const myUid=canSeeCo(CO)&&cloud.co===co?cloud.uid:null,rs={pub:[],me:[],pg:[],pl:[]},oldPids=new Set();
  const revBuild=()=>{
    const m={},all=[],seen=new Set();
-   rs.pub.concat(rs.me).filter(x=>!seen.has(x.id)&&seen.add(x.id)).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(x=>{const r=revOf(x);all.push(r);if(r.hid&&!isCoAdmin(co))return;(m[x.pid]=m[x.pid]||[]).push(r)});
+   rs.pub.concat(rs.me,rs.pg,rs.pl).filter(x=>!seen.has(x.id)&&seen.add(x.id)).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(x=>{const r=revOf(x);all.push(r);if(r.hid&&!isCoAdmin(co))return;(m[x.pid]=m[x.pid]||[]).push(r)});
    cloudReviews=m;coReviews=all;cloudState='on';cloudRefresh();pageRefresh('reviews');
+ };
+ /* rs.pg: 최근 REV_LIM개 바로 아래로 이어 받은 옛 후기(피드 끝에서 더 받음 + 새 후기에 밀려난 것), rs.pl: 가게 상세에서 받은 그 가게 후기 */
+ const revAdd=(docs,to)=>{const have=new Set(rs.pub.concat(rs.pg,rs.pl).map(x=>x.id));let n=0;docs.forEach(d=>{if(!have.has(d.id)){have.add(d.id);to.push({...d.data(),id:d.id});n++}});return n};
+ /* 피드 끝: 지금 이어 가진 것보다 옛 후기 REV_LIM개 더 */
+ const revLoad=async()=>{
+  if(revOld.busy||!revOld.more||!live())return;revOld.busy=true;
+  const last=Math.min(...rs.pub.concat(rs.pg).map(x=>x.ts||0));
+  try{const s=await fs.getDocs(fs.query(vq('reviews'),fs.orderBy('ts','desc'),fs.startAfter(last),fs.limit(REV_LIM)));if(!live())return;
+   revAdd(s.docs,rs.pg);revOld.more=s.size>=REV_LIM;revBuild()}
+  catch(e){console.warn('older reviews',e&&e.code);revOld.more=false;pageRefresh('reviews')}
+  finally{revOld.busy=false}
+ };
+ /* 가게 상세: 옛 후기가 남아 있을 수 있으면 그 가게 후기를 전부 한 번 받아 둠 */
+ const revPlace=pid=>{
+  if(!revOld.more||oldPids.has(pid)||!live())return;oldPids.add(pid);
+  fs.getDocs(fs.query(vq('reviews'),W('pid','==',pid))).then(s=>{if(live()&&revAdd(s.docs,rs.pl))revBuild()}).catch(e=>{oldPids.delete(pid);console.warn('place reviews',e&&e.code)});
  };
  cloudState='connecting';
  /* 로그아웃 직후에는 '회사 사람용' 구독이 권한 오류로 끊길 수 있음 → 손님용으로 다시 구독 */
@@ -6229,9 +6250,19 @@ function startListen(force){
   },fail),
   /* 손님(로그인 전): 후기·프로필은 아예 불러오지 않음 (규칙에서도 막힘) */
   ...(key.endsWith('|x')?(cloudReviews={},coReviews=[],coUsers=[],[]):[
-  fs.onSnapshot(vq('reviews'),snap=>{if(!live())return;
-   rs.pub=snap.docs.map(d=>({...d.data(),id:d.id}));revBuild();
-  },fail),
+  (()=>{
+   const got=(snap,lim)=>{if(!live())return;
+    /* 새 후기가 들어와 최근 REV_LIM개 밖으로 밀려난 후기는 버리지 않고 rs.pg에 둠 (지운 후기는 보통 가운데서 빠지므로 남기지 않음) */
+    if(lim&&snap.size>=REV_LIM&&!snap.metadata.fromCache){const mn=Math.min(...snap.docs.map(d=>d.data().ts||0));
+     snap.docChanges().forEach(ch=>{if(ch.type==='removed'&&(ch.doc.data().ts||0)<=mn&&!rs.pg.some(x=>x.id===ch.doc.id))rs.pg.push({...ch.doc.data(),id:ch.doc.id})})}
+    rs.pub=snap.docs.map(d=>({...d.data(),id:d.id}));
+    revOld.more=lim&&snap.size>=REV_LIM;revOld.load=revOld.more?revLoad:null;revOld.place=revOld.more?revPlace:null;revBuild()};
+   let un=fs.onSnapshot(fs.query(vq('reviews'),fs.orderBy('ts','desc'),fs.limit(REV_LIM)),snap=>got(snap,true),e=>{
+    /* 색인(co·vis·ts)이 아직 없으면 예전처럼 전부 받음 */
+    if(key===listenKey&&e&&e.code==='failed-precondition'){console.warn('reviews index',e.code);un=fs.onSnapshot(vq('reviews'),snap=>got(snap,false),fail);return}
+    fail(e)});
+   return ()=>un();
+  })(),
   ...(myUid?[fs.onSnapshot(fs.query(col('reviews'),W('co','==',co),...meW(fs)),snap=>{if(!live())return;
    rs.me=snap.docs.map(d=>({...d.data(),id:d.id}));revBuild();
   },e=>console.warn('my reviews',e&&e.code))]:[]),
@@ -6417,9 +6448,16 @@ async function saveProfile(ch){
  if(prev.team&&t!==prev.team){
   const {ps,rs}=myItems();
   await Promise.all(ps.map(p=>fs.updateDoc(fs.doc(db,'places',p.id),{by:t}).catch(console.error))
-   .concat(coReviews.filter(r=>r.uid===uid&&r.n!==t).map(r=>fs.updateDoc(fs.doc(db,'reviews',r.id),{n:t}).catch(console.error)))
+   .concat((await myRevsAll(uid)).filter(r=>r.n!==t).map(r=>fs.updateDoc(fs.doc(db,'reviews',r.id),{n:t}).catch(console.error)))
    .concat(places.filter(p=>!p.local&&p.euid===uid&&p.eby!==t).map(p=>fs.updateDoc(fs.doc(db,'places',p.id),{eby:t}).catch(console.error))));
  }
+}
+/* 내 후기 전부 (최근 것만 받아 둔 경우 옛 후기도 서버에서 찾음) */
+async function myRevsAll(uid){
+ const mine=coReviews.filter(r=>r.uid===uid);if(!revOld.more||!cloud)return mine;
+ const {db,fs}=cloud;
+ const s=await fs.getDocs(fs.query(fs.collection(db,'reviews'),fs.where('co','==',cloud.co),fs.where('uid','==',uid),fs.where('vis','in',VIS_PUB))).catch(e=>{console.warn('my reviews',e&&e.code);return{docs:[]}});
+ const have=new Set(mine.map(r=>r.id));return mine.concat(s.docs.filter(d=>!have.has(d.id)).map(d=>({id:d.id,...d.data()})));
 }
 async function setAutoLogin(on){
  store.autoLogin=on;save();
@@ -7232,7 +7270,7 @@ function feedList0(){
 const PAGES={};
 PAGES.feed={title:()=>'<span class="brand">피드</span>',lock:'피드',lockWhat:'후기 피드',
  acts:()=>coLocked()?'':`<button class="pgic" data-page="companies" title="다른 회사 지도 둘러보기">${esc(coInfo().name)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>`,
- on(){const t=pg.tab||'co';if(t==='all'){if(isSuperMe())loadSuperFeed();else loadExplore()}const l=feedList();if(l){loadRvPhotos(l.slice(0,pg.n+6));ensureUsers(l.slice(0,pg.n+6).map(r=>r.uid))}},
+ on(){const t=pg.tab||'co';if(t==='all'){if(isSuperMe())loadSuperFeed();else loadExplore()}const l=feedList();if(l){loadRvPhotos(l.slice(0,pg.n+6));ensureUsers(l.slice(0,pg.n+6).map(r=>r.uid));if(t==='co'&&l.length<=pg.n+6&&revOld.load)revOld.load()}},
  render(){
   /* 운영자 화면에서 [후기 보기]로 왔거나, 후기를 보고 돌아왔으면 보던 탭·회사 그대로 */
   if(feedPreset){pg.tab=feedPreset.tab;pg.cof=feedPreset.cof;feedPreset=null}
@@ -7247,7 +7285,7 @@ PAGES.feed={title:()=>'<span class="brand">피드</span>',lock:'피드',lockWhat
   if(t==='all'&&isSuperMe()&&supFeed.err&&!l.length)return tabs+cta+'<div class="pempty"><b>후기를 불러오지 못했어요</b><span>잠시 뒤 다시 시도해 주세요</span><button class="pill" data-supre="1">다시 불러오기</button></div>';
   if(!l.length)return tabs+cta+`<div class="pempty"><b>${t==='all'?'아직 전체 공개 후기가 없어요':'아직 후기가 없어요'}</b><span>지도에서 가게를 골라 첫 후기를 남겨 주세요</span></div>`;
   const shown=l.slice(0,pg.n);
-  return tabs+cta+`<div class="feed">${shown.map(r=>cardHTML(r,false)).join('')}</div>${l.length>pg.n?'<button class="morebtn" data-more="1">더 보기</button>':'<div class="fend">모두 봤어요</div>'}`;
+  return tabs+cta+`<div class="feed">${shown.map(r=>cardHTML(r,false)).join('')}</div>${l.length>pg.n||(pg.tab||'co')==='co'&&revOld.more?'<button class="morebtn" data-more="1">더 보기</button>':'<div class="fend">모두 봤어요</div>'}`;
  },
  after(){const b=pageEl.querySelector('.morebtn');if(b&&'IntersectionObserver' in window){const o=new IntersectionObserver(es=>{if(es[0].isIntersecting){o.disconnect();b.click()}},{root:pageEl.querySelector('.pgbody'),rootMargin:'400px'});o.observe(b)}},
  click(e){
@@ -8300,7 +8338,7 @@ PAGES.settings={title:'설정',
     .catch(err=>{console.error(err);toast(/quota-exceeded/.test((err&&err.code)||'')?'오늘 보낼 수 있는 로그인 링크 메일이 다 나갔어요. 내일 다시 해 주세요':authErr(err))}).finally(()=>b.disabled=false);return true}
   if(a==='pwreset'){b.disabled=true;cloud.au.sendPasswordResetEmail(cloud.auth,cloud.auth.currentUser.email).then(()=>toast('비밀번호 변경 메일을 보냈어요. 새 비밀번호는 회사 메일 비밀번호와 다르게 정해 주세요',5000)).catch(err=>toast(authErr(err))).finally(()=>b.disabled=false);return true}
   if(a==='logout'&&isTesterMe()){testerLogout();return true}
-  if(a==='logout'){b.disabled=true;if(store.admAs){delete store.admAs;save()}pushOff().catch(()=>{}).finally(()=>cloud.au.signOut(cloud.auth).then(()=>{closePage();const x=$('#pwnag');if(x)x.remove();toast('로그아웃했어요')}).catch(console.error));return true}
+  if(a==='logout'){b.disabled=true;if(store.admAs){delete store.admAs;save()}fsClearNext();pushOff().catch(()=>{}).finally(()=>cloud.au.signOut(cloud.auth).then(()=>{closePage();const x=$('#pwnag');if(x)x.remove();toast('로그아웃했어요')}).catch(console.error));return true}
   if(a==='withdraw'){if(delArm!=='withdraw'){delArm='withdraw';drawPage(false);clearTimeout(delT);delT=setTimeout(()=>{delArm=null;if(pg&&pg.name==='settings')drawPage(false)},4000);return true}
    b.disabled=true;withdraw().catch(err=>{b.disabled=false;withdrawFail(err)});return true}
   if(a==='reauth'){const pw=($('#reauthPw')||{}).value||'';if(!pw){toast('비밀번호를 적어 주세요');return true}b.disabled=true;
@@ -9686,7 +9724,15 @@ async function initCloud(){
   const base='https://www.gstatic.com/firebasejs/'+FB_VER+'/';
   const [appM,fs,au]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-firestore.js'),import(base+'firebase-auth.js')]);
   const app=appM.initializeApp(FIREBASE_CONFIG);
-  const db=fs.getFirestore(app);
+  /* 휴대폰·PC에 읽은 문서를 남겨 두는 로컬 캐시(2026-12-20): 다시 열 때 바뀐 문서만 서버에서 받아 Firestore 읽기를 줄임.
+   자동 로그인을 끈 기기(같이 쓰는 PC 등)는 남기지 않음. 로그아웃하면 다음에 열 때 비움(lm-fsclear). */
+  let db;
+  if(store.autoLogin!==false&&fs.initializeFirestore&&fs.persistentLocalCache){
+   try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}
+   catch(e){console.warn('cache',e&&e.code);db=fs.getFirestore(app)}
+  }else db=fs.getFirestore(app);
+  let fsClear=store.autoLogin===false;try{if(localStorage.getItem('lm-fsclear')){fsClear=true;localStorage.removeItem('lm-fsclear')}}catch(_){}
+  if(fsClear&&fs.clearIndexedDbPersistence)await fs.clearIndexedDbPersistence(db).catch(e=>console.warn('cache clear',e&&e.code));
   const auth=au.getAuth(app);
   auth.languageCode='ko';              /* 인증·재설정 메일을 한국어로 */
   if(store.autoLogin===false)au.setPersistence(auth,au.browserSessionPersistence).catch(console.error);
