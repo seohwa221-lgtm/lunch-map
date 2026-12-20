@@ -775,6 +775,15 @@ textarea,.field input{border:1px solid var(--line)}
 .lkst{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;margin-left:4px;background:#e5e1db;color:#676054}
 .lkst.ok{background:#d7e4d4;color:#2d6540}.lkst.wait{background:#e8e0cf;color:#b5441a}.lkst.late{background:#eed5d3;color:#b3261e}
 .lkbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+/* 행사 QR (2026-12-20) */
+.evtag{display:inline-block;margin:2px 0 6px;padding:4px 12px;border-radius:999px;background:var(--ink);color:var(--cream);font-weight:700;font-size:12.5px;letter-spacing:.02em}
+.gsub.evlead{font-size:15px;color:var(--ink);line-height:1.55;margin:4px 0 16px}.gsub.evfine{font-size:12.5px;margin-top:12px}
+.evbox{margin:12px 0;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--paper);display:flex;flex-direction:column;gap:8px}
+.evbox small{color:var(--sub);line-height:1.5}.evh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.evst{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--sub)}.evst.on{background:var(--ink);color:var(--cream)}
+.evf{display:flex;gap:8px;flex-wrap:wrap}.evf label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--sub);flex:1 1 160px}
+.evf input{font:inherit;font-size:15px;color:var(--ink);padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.evqr{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:4px}.evqr img{width:min(100%,300px);border-radius:12px;border:1px solid var(--line)}
 .lkfb{margin:14px 0 4px;padding:12px;border:1px solid var(--line,#ded9d1);border-radius:12px}.lkfb small{display:block;margin-top:4px;line-height:1.5}
 .ghelp ul,.ghelp ol{margin:8px 0 0 18px;display:grid;gap:6px;line-height:1.5}
 .lkmerge p{margin:8px 0;line-height:1.5}.lkmerge .btn{margin-top:4px}
@@ -2493,6 +2502,10 @@ const DEF_CO={id:'aumovio',name:'아우모비오 일렉트로닉스',origin:'아
 const companies=new Map([[DEF_CO.id,DEF_CO]]);
 const urlCo=(new URLSearchParams(location.search).get('c')||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,30);
 let CO=urlCo||store.co||DEF_CO.id,coPinned=!!urlCo;
+/* 행사 QR 가입 (2026-12-20): 주소 ?c=회사#ev=코드. 운영자가 켜 둔 기간·인원 안에서 메일 인증 없이 메일·비밀번호만으로 그 회사에 들어옴.
+ 코드는 # 뒤라 서버로 가지 않고, 읽자마자 주소창에서 지움. 실제 확인(켜짐·기간·인원·코드)은 Firestore 규칙(evJoin)이 함 */
+let EV=(()=>{try{const m=/^#ev=([A-Za-z0-9]{12,40})$/.exec(location.hash);if(!m)return null;history.replaceState(history.state,'',location.pathname+location.search);return {k:m[1],co:urlCo||DEF_CO.id}}catch(e){return null}})();
+let EV_PEND=!!EV;
 const coInfo=(id=CO)=>companies.get(id)||{...DEF_CO,id,name:id==='aumovio'?DEF_CO.name:'회사 지도',origin:'출발지'};
 /* ---------- 근무지 (2026-12-17) ----------
  회사(=메일 도메인, 같은 도메인을 쓰는 계열사 포함) 안에 근무지(지도 위치)가 여러 개 있을 수 있음.
@@ -5148,7 +5161,7 @@ function askLogin(then,why,force){
  if(store.tview&&!hasAccount()&&!LINK_PEND){gateView='login';gateIntro=false;testerFill()}
  checkAccess();
 }
-function closeGate(){setTimeout(()=>{if(typeof pwNagMaybe==='function')pwNagMaybe()},1200);if(LINK_PEND){linkQRStop();LINK_PEND=''}gateWant=false;pendingAct=null;gate.hidden=true;siteMode='';if(coPickNeed()&&!member()&&!hasAccount())openCoPick()}
+function closeGate(){setTimeout(()=>{if(typeof pwNagMaybe==='function')pwNagMaybe()},1200);if(LINK_PEND){linkQRStop();LINK_PEND=''}if(EV_PEND)evDone();gateWant=false;pendingAct=null;gate.hidden=true;siteMode='';if(coPickNeed()&&!member()&&!hasAccount())openCoPick()}
 /* 로그인한 메일 계정이 있는지 (인증 전 포함). 이런 사람에게는 손님용 회사 고르기 화면을 띄우지 않음 */
 function hasAccount(){const u=cloud&&cloud.auth&&cloud.auth.currentUser;return !!(u&&!u.isAnonymous&&u.email)}
 /* 회사 메일 계정: 인증 전이라도 그 메일 도메인 회사 지도를 바로 보여 줌 */
@@ -5354,6 +5367,20 @@ function renderGate(){
    <div class="field"><span>증빙 사진 <small>(명함·사원증 등)</small></span><button class="locbtn ${gateCard.img?'set':''}" data-g="cardpick">${gateCard.img?'다른 사진으로 바꾸기':'사진 찍기 · 고르기'}</button>${gateCard.img?`<img class="cardpv" src="${esc(gateCard.img)}" alt="증빙 사진 미리보기">`:''}</div>${msg}
    <button class="btn pri" data-g="docard" ${gateBusy?'disabled':''}>승인 요청</button>${foot}`;return}
  if(gateView==='lkwait'){gbody.innerHTML='<p class="gsub">들어가는 중…</p>';return}
+ if(gateView==='evwait'){gbody.innerHTML='<p class="gsub">확인하는 중…</p>';return}
+ if(gateView==='everr'){
+  gbody.innerHTML=`<div class="evtag">행사 QR</div><p class="gsub">${esc(gateMsg)}</p>
+  <button class="btn" data-g="evcancel">둘러보기</button><div class="glinks"><button data-g="evlogin">로그인</button><button data-g="evsignup">회원가입</button></div>`;return}
+ if(gateView==='ev'&&EV){
+  const cu=u&&!u.isAnonymous&&u.email?u.email:'';
+  gbody.innerHTML=`<div class="evtag">행사 QR</div><p class="gsub evlead"><b>${esc(coInfo(EV.co).name)}</b> 지도로 바로 들어가요.<br>메일 인증 없이, 메일과 비밀번호만 정하면 돼요.</p>
+  ${cu?`<p class="gsub">지금 <b>${esc(cu)}</b>로 로그인돼 있어요.</p>${msg}<button class="btn pri" data-g="evcur" ${gateBusy?'disabled':''}>이 계정으로 들어가기</button>
+  <div class="glinks"><button data-g="evout">다른 메일로</button><button data-g="evcancel">둘러보기</button></div>`
+  :`${mailF}<label class="field"><span>비밀번호</span><input id="gPw" type="password" autocomplete="new-password" placeholder="6자 이상 · 회사 메일 비밀번호 말고" value="${esc(gatePw)}"></label>${msg}
+  ${gateMsg&&evTaken?'<div class="glinks"><button data-g="evreset">비밀번호 재설정 메일 받기</button><span></span></div>':''}
+  <button class="btn pri" data-g="evgo" ${gateBusy?'disabled':''}>${gateBusy?'들어가는 중…':'동의하고 시작하기'}</button>
+  <p class="gsub evfine">이미 가입했다면 같은 메일·비밀번호로 들어와요. 다음 화면에서 팀만 적으면 끝이에요.</p>
+  <div class="glinks"><button data-g="privacy">개인정보 처리방침</button><button data-g="evcancel">둘러보기</button></div>`}`;return}
  if(gateView==='lkpick'){
   gbody.innerHTML=`<p class="gsub">어디에서 들어갈까요?</p>${msg}
   <button class="btn pri" data-g="lkgo">이 컴퓨터에서 들어가기</button>
@@ -5473,7 +5500,7 @@ function mailHint(m){
  return '개인 메일이에요. 가입한 뒤 회사 관리자 승인이나 동료 초대 링크로 들어가요.';
 }
 let gateLinkUp=false,gateTeam='',gateNmKeep='',gateAgree=false,gateInv='',gateCard={co:'',nm:'',team:'',img:''},invInfo=null;
-const VIA_NAME={mail:'회사 메일 인증',card:'관리자 승인',invite:'동료 초대',roster:'미리 등록',link:'입장 링크',admin:'운영자 지정'};
+const VIA_NAME={mail:'회사 메일 인증',card:'관리자 승인',invite:'동료 초대',roster:'미리 등록',link:'입장 링크',admin:'운영자 지정',event:'행사 QR 가입'};
 /* 화면을 다시 그려도(로그인 중·오류 표시) 입력한 값이 지워지지 않게 따로 기억 */
 /* 입력하는 동안 바로 확인 표시: 메일 형식이 맞으면 초록 체크, 새 비밀번호가 6자를 넘으면 '6자 이상'이 초록으로 */
 function fck(){return '<i class="fck" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></i>'}
@@ -5515,6 +5542,13 @@ gate.addEventListener('click',async e=>{
  if(g==='paste'){gateIntro=false;return setGate('paste')}
  if(g==='dopaste'){const v=($('#gLink')||{}).value||'';if(!appOpenUrl(v))return setGate('paste','부강면 링크가 아니에요. 받은 링크 전체를 다시 복사해 주세요');return}
  if(g==='lkgo')return lkEnter();
+ if(g==='evgo')return evGo(false);
+ if(g==='evcur')return evGo(true);
+ if(g==='evout'){gatePw='';au.signOut(auth).then(()=>setGate('ev')).catch(console.error);return}
+ if(g==='evcancel'){evDone();gateWant=false;gate.hidden=true;return}
+ if(g==='evlogin'||g==='evsignup'){evDone();gateIntro=false;gateWay='';return setGate(g==='evlogin'?'login':'signup')}
+ if(g==='evreset'){const m=(gateMail||'').trim().toLowerCase();if(!mailDom(m))return setGate('ev','메일 주소를 다시 확인해 주세요');
+  try{await au.sendPasswordResetEmail(auth,m);evTaken=false;return setGate('ev','재설정 메일을 보냈어요. 메일에서 새 비밀번호를 정한 뒤 여기서 그 비밀번호로 들어와 주세요',true)}catch(err){return setGate('ev',authErr(err))}}
  if(g==='lkqr')return lkQrMine();
  if(g==='lkcancel'){LK=null;LK_PEND=false;gateWant=false;gate.hidden=true;return}
  if(g==='logout'){gatePw='';au.signOut(auth).catch(console.error);return}
@@ -5586,6 +5620,142 @@ gate.addEventListener('click',async e=>{
    return checkAccess(auth.currentUser.emailVerified?'':'아직 인증이 확인되지 않았어요. 메일의 링크를 누른 뒤 다시 눌러 주세요')}
  }catch(err){console.error(err);gateBusy=false;setGate(gateView,authErr(err))}
 });
+/* ---------- 행사 QR 가입 (2026-12-20) ----------
+ 발표·행사 화면의 QR(?c=회사#ev=코드)을 찍은 사람: 메일·비밀번호 → (근무지) → 팀·이름 → 시작.
+ members/{내 계정}(via 'event') 만들기 + evq/{회사}.used +1 을 한 묶음으로. 켜짐·기간·인원·코드는 규칙이 서버에서 다시 확인.
+ 메일 주인 확인이 없어서, 이 경로로 들어온 사람은 일반 이용(맛집·후기·사진·댓글)만 되고 회사 관리자로 지정할 수 없음(규칙 coMemberOf).
+ 운영자는 관리자 화면 [전체] 탭의 '행사 QR 가입'에서 켜기·끄기·기간·인원·새 코드를 정함 */
+let evTaken=false,usrEvOnly=false;
+const evState=v=>!v||v.on!==true?'off':!v.exp||v.exp.toMillis()<=Date.now()?'exp':(v.used|0)>=(v.max|0)?'full':'';
+const EV_MSG={off:'지금은 행사 QR 가입이 꺼져 있어요. 회원가입으로 들어와 주세요.',exp:'행사 QR 가입 기간이 끝났어요. 회원가입으로 들어와 주세요.',full:'행사 QR 가입 인원이 다 찼어요. 회원가입으로 들어와 주세요.',
+ err:'행사 QR을 확인하지 못했어요. 인터넷 연결을 확인하고 QR을 다시 찍어 주세요.',bad:'QR이 바뀌었거나 끝난 행사예요. 회원가입으로 들어와 주세요.'};
+function evDone(){EV=null;EV_PEND=false;evTaken=false}
+async function evStart(){
+ const {auth,fs,db}=cloud;if(!EV)return;
+ EV_PEND=true;gateWant=true;gateIntro=false;gate.hidden=false;if(cpOpen)closeCoPick();if(EV.co!==CO)setCompany(EV.co);setGate('evwait');
+ try{await auth.authStateReady()}catch(e){}
+ let st='';try{const s=await fs.getDoc(fs.doc(db,'evq',EV.co));st=evState(s.exists()?s.data():null)}catch(e){console.warn('evq',e&&e.code);st='err'}
+ if(!EV)return;
+ if(st){const m=EV_MSG[st];evDone();EV_PEND=true;return setGate('everr',m)}
+ setGate('ev');
+}
+async function evGo(cur){
+ const {au,auth,fs,db}=cloud,E=EV;if(!E)return;
+ const mail=(gateMail||'').trim().toLowerCase(),pw=(($('#gPw')||{}).value)||gatePw||'';if($('#gPw'))gatePw=pw;
+ let u=cur?auth.currentUser:null;evTaken=false;
+ if(!u){
+  if(!mailDom(mail))return setGate('ev','메일 주소를 다시 확인해 주세요');
+  if(isDisposable(mail))return setGate('ev','일회용 메일로는 가입할 수 없어요. 회사 메일이나 평소 쓰는 메일을 적어 주세요');
+  if(pw.length<6)return setGate('ev','비밀번호는 6자 이상으로 정해 주세요');
+ }
+ gateBusy=true;renderGate();
+ try{
+  if(!u){
+   await au.setPersistence(auth,au.browserLocalPersistence);
+   try{u=(await au.createUserWithEmailAndPassword(auth,mail,pw)).user}
+   catch(e){if(!(e&&e.code==='auth/email-already-in-use'))throw e;
+    /* 이미 있는 계정: 같은 비밀번호면 그대로 로그인해서 들어감 */
+    try{u=(await au.signInWithEmailAndPassword(auth,mail,pw)).user;lkClose(u)}catch(e2){throw {code:'ev/taken'}}}
+  }
+  const ref=fs.doc(db,'members',u.uid),m=await fs.getDoc(ref);
+  /* 이미 소속이 있거나(승인·명단 등) 회사 메일 인증을 마친 사람은 그대로 들어감 (QR 인원은 안 씀) */
+  const dco=u.emailVerified&&isCompanyMail(u.email)&&coOfDom(mailDom(u.email));
+  let joined=false;
+  if(!m.exists()&&!dco){
+   await fs.runTransaction(db,async tx=>{const r=fs.doc(db,'evq',E.co),s=await tx.get(r),v=s.exists()?s.data():null,st=evState(v);if(st)throw {code:'ev/'+st};
+    tx.set(ref,{co:E.co,via:'event',by:'qr',k:E.k,ts:Date.now()});tx.update(r,{used:(v.used|0)+1})});
+   joined=true;fs.deleteDoc(fs.doc(db,'cardReqs',u.uid)).catch(()=>{});
+  }
+  if(joined||(m.exists()&&m.data().via==='event'))cloud.lkOk=u.uid;
+  store.agreeMail=String(u.email||'').toLowerCase();gateAgree=true;save();
+  gateBusy=false;gatePw='';gateMail='';evDone();gateWant=true;gateView='team';
+  if(joined)toast(coInfo(E.co).name+' 지도에 들어왔어요. 팀만 적으면 끝이에요');
+  cloud.ok=false;checkAccess();
+ }catch(err){
+  console.error(err);gateBusy=false;const c=(err&&err.code)||'';
+  if(c==='ev/taken'){evTaken=true;return setGate('ev','이미 가입된 메일이에요. 그 계정의 비밀번호를 넣어 주세요')}
+  if(/^ev\//.test(c)||/permission-denied/.test(c)){const m=EV_MSG[c.slice(3)]||EV_MSG.bad;evDone();EV_PEND=true;return setGate('everr',m)}
+  setGate('ev',authErr(err));
+ }
+}
+/* 운영자 화면: 행사 QR 켜기·끄기·기간·인원·새 코드 (지금 관리하는 회사 CO 기준) */
+let evAdm={co:'',v:undefined};
+const evUrl=(co,k)=>APP_BASE+'?c='+encodeURIComponent(co)+'#ev='+k;
+async function evLoad(){
+ const {fs,db}=cloud,co=CO;evAdm={co,v:undefined,key:'',qr:'',busy:false,loading:true};
+ let v=null,key='';
+ try{const [a,b]=await Promise.all([fs.getDoc(fs.doc(db,'evq',co)),fs.getDoc(fs.doc(db,'evqKey',co))]);v=a.exists()?a.data():null;key=b.exists()?b.data().code:''}
+ catch(e){console.warn('evq load',e&&e.code)}
+ if(evAdm.co!==co)return;evAdm.v=v;evAdm.key=key;evAdm.loading=false;
+ if(pg&&pg.name==='admin')drawPage(false);
+}
+const dtLocal=ms=>{const d=new Date(ms),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())};
+function evAdminHTML(){
+ if(evAdm.co!==CO||evAdm.v===undefined){if(evAdm.co!==CO||!evAdm.loading)evLoad();return '<div class="evbox"><b>행사 QR 가입</b><small>불러오는 중…</small></div>'}
+ const v=evAdm.v,st=evState(v),on=!!(v&&v.on);
+ const stTxt=!v?'꺼짐 · 아직 켠 적 없음':!on?'꺼짐':st==='exp'?'켜짐 · 하지만 기간이 끝났어요':st==='full'?'켜짐 · 하지만 인원이 다 찼어요':'켜짐 · 지금 QR로 가입돼요';
+ const expMs=v&&v.exp&&v.exp.toMillis()>Date.now()?v.exp.toMillis():Date.now()+864e5;
+ return `<div class="evbox"><div class="evh"><b>행사 QR 가입 · ${esc(coInfo(CO).name)}</b><span class="evst ${on&&!st?'on':''}">${stTxt}</span></div>
+ <small>QR을 찍은 사람은 메일 인증 없이 메일·비밀번호만 정하고 이 회사로 바로 들어와요. 메일 주인 확인이 없으니 행사 때만 켜 두세요. 이렇게 들어온 사람은 가입자 탭에 '행사 QR 가입'으로 보이고, 회사 관리자로 지정할 수 없어요.</small>
+ <div class="evf"><label><span>끝나는 때</span><input id="evExp" type="datetime-local" value="${dtLocal(expMs)}"></label><label><span>최대 인원</span><input id="evMax" type="number" min="1" max="1000" inputmode="numeric" value="${v?v.max|0:100}"></label></div>
+ <small>QR로 가입한 사람 <b>${v?v.used|0:0}명</b>${v?` / 최대 ${v.max|0}명`:''}${v&&v.exp?' · 끝나는 때 '+esc(new Date(v.exp.toMillis()).toLocaleString('ko-KR',{month:'numeric',day:'numeric',weekday:'short',hour:'numeric',minute:'2-digit'})):''}</small>
+ <div class="abtns"><button data-evsave="on" ${evAdm.busy?'disabled':''}>${on?'기간·인원 저장':'켜기'}</button>${on?`<button class="red" data-evsave="off" ${evAdm.busy?'disabled':''}>끄기</button>`:''}<button data-evqr="1">QR 보기·저장</button><button data-evnew="1" ${evAdm.busy?'disabled':''}>${delArm==='evnew'?'한 번 더 누르면 새 코드 (지금 QR은 막혀요)':'새 코드로 바꾸기'}</button></div>
+ ${evAdm.qr?`<div class="evqr"><img src="${evAdm.qr}" alt="행사 QR 이미지"><div class="abtns"><a class="pill" download="부강면_행사QR.png" href="${evAdm.qr}">이미지 저장</a><button data-evcopy="1">링크 복사</button></div></div>`
+  :evAdm.nokey?'<small class="nmbad">지금 코드는 처음 코드예요. 이 코드의 QR 이미지는 발표 자료용으로 따로 드렸어요. 앱에서 QR을 보려면 [새 코드로 바꾸기]를 눌러 주세요 (그러면 발표 자료의 QR은 더 이상 안 돼요).</small>':''}
+ </div>`;
+}
+const sha256Hex=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function evAdminClick(t){
+ if(!isSuperMe())return false;const {fs,db}=cloud,co=CO;
+ const sv=t.closest('[data-evsave]');
+ if(sv){const on=sv.dataset.evsave==='on',v=evAdm.v;
+  const ex=new Date(($('#evExp')||{}).value||'').getTime(),mx=parseInt(($('#evMax')||{}).value,10);
+  if(on&&!(ex>Date.now()+60000)){toast('끝나는 때를 지금보다 뒤로 정해 주세요');return true}
+  if(on&&ex>Date.now()+31*864e5){toast('끝나는 때는 31일 안으로 정해 주세요');return true}
+  if(on&&!(mx>=1&&mx<=1000)){toast('최대 인원은 1~1000명으로 정해 주세요');return true}
+  evAdm.busy=true;drawPage(false);
+  try{const ref=fs.doc(db,'evq',co),base={by:cloud.uid,ts:Date.now()};
+   if(!on)await fs.updateDoc(ref,{on:false,...base});
+   else if(v)await fs.updateDoc(ref,{on:true,exp:fs.Timestamp.fromMillis(ex),max:mx,...base});
+   else await fs.setDoc(ref,{on:true,exp:fs.Timestamp.fromMillis(ex),max:mx,used:0,...base});
+   toast(on?'행사 QR 가입을 켰어요':'행사 QR 가입을 껐어요. 이제 QR로는 가입할 수 없어요')}
+  catch(err){console.error(err);toast('저장하지 못했어요')}
+  await evLoad();drawPage(false);return true}
+ if(t.closest('[data-evnew]')){
+  if(delArm!=='evnew'){delArm='evnew';drawPage(false);return true}delArm=null;evAdm.busy=true;drawPage(false);
+  try{const code=rndStr(20),h=await sha256Hex(code),ref=fs.doc(db,'evq',co),b=fs.writeBatch(db),base={h,by:cloud.uid,ts:Date.now()};
+   if(evAdm.v)b.update(ref,base);else b.set(ref,{on:false,exp:fs.Timestamp.fromMillis(Date.now()+864e5),max:100,used:0,...base});
+   b.set(fs.doc(db,'evqKey',co),{code,ts:Date.now()});await b.commit();
+   await evLoad();evAdm.qr=await evQrPng(evUrl(co,code),coInfo(co).name);toast('새 코드로 바꿨어요. 예전 QR은 이제 안 돼요');drawPage(false)}
+  catch(err){console.error(err);evAdm.busy=false;toast('바꾸지 못했어요');drawPage(false)}return true}
+ if(t.closest('[data-evqr]')){
+  if(!evAdm.key){evAdm.nokey=true;drawPage(false);return true}
+  try{evAdm.qr=await evQrPng(evUrl(co,evAdm.key),coInfo(co).name);drawPage(false)}catch(e){console.error(e);toast('QR을 만들지 못했어요. 인터넷 연결을 확인해 주세요')}return true}
+ if(t.closest('[data-evcopy]')){if(evAdm.key&&await copyText(evUrl(co,evAdm.key)))toast('링크를 복사했어요');return true}
+ return false;
+}
+/* 행사 QR 이미지 (발표 화면·인쇄용 1200×1500): 앱 색 크림·잉크·번트오렌지 */
+async function evQrPng(url,coName){
+ const q=await loadQR(),qr=q(0,'M');qr.addData(url);qr.make();
+ try{await Promise.all(['800','700','600'].map(w=>document.fonts.load(w+' 40px Pretendard')))}catch(e){}
+ return evQrDraw(qr,coName).toDataURL('image/png');
+}
+function evQrDraw(qr,coName){
+ const W=1200,H=1500,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const F='Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif',INK='#111111',CREAM='#F3EEE3',OR='#D9541E',SUB='#5F584E';
+ const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
+ x.fillStyle=CREAM;x.fillRect(0,0,W,H);x.textAlign='center';x.textBaseline='alphabetic';
+ x.font='700 34px '+F;const tg='행사 QR',tw=x.measureText(tg).width+56;rr((W-tw)/2,92,tw,62,31);x.fillStyle=OR;x.fill();x.fillStyle='#fff';x.fillText(tg,W/2,135);
+ x.fillStyle=INK;x.font='800 104px '+F;x.fillText('찍고 바로 시작',W/2,290);
+ x.fillStyle=SUB;x.font='600 40px '+F;x.fillText('메일 · 비밀번호만 정하면 끝',W/2,360);
+ const n=qr.getModuleCount(),box=820,pad=56,cell=Math.floor((box-pad*2)/n),qs=cell*n,bx=(W-box)/2,by=430;
+ x.fillStyle='#FFFFFF';rr(bx,by,box,box,48);x.fill();x.lineWidth=4;x.strokeStyle=INK;x.stroke();
+ const ox=Math.round(bx+(box-qs)/2),oy=Math.round(by+(box-qs)/2);x.fillStyle=INK;
+ for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(qr.isDark(r,k))x.fillRect(ox+k*cell,oy+r*cell,cell,cell);
+ x.fillStyle=INK;x.font='700 44px '+F;x.fillText(coName+' 맛집 지도',W/2,1350);
+ x.fillStyle=OR;x.font='800 40px '+F;x.fillText('부강면',W/2,1416);
+ return c;
+}
 /* ---------- 입장 링크·QR (2026-12-18, 여러 번 쓰기 2026-12-19) ----------
  회사 관리자가 명단(roster)의 메일로 만들어 둔 계정에, 링크(#lk=메일·링크 비밀번호)로 로그인 없이 바로 들어옴.
  ① 로그인 ② members.on=true로 '입장함' 표시(규칙: 처음 입장은 기간 안에서만)
@@ -5958,6 +6128,7 @@ function checkAccess(msg,ok){
  if(siteMode==='set'&&!gate.hidden)return;   /* 설정에서 연 근무지 바꾸기 창은 그대로 둠 */
  if(LINK_PEND&&/^(wait|linkpick|linkqr|linkmail)$/.test(gateView)){gate.hidden=false;return renderGate()}   /* 메일 링크로 로그인하는 중·QR 보여 주는 중 */
  if(LK_PEND&&/^lk/.test(gateView)){gate.hidden=false;return renderGate()}   /* 초대 링크로 들어가는 중 */
+ if(EV_PEND&&/^ev/.test(gateView)){gate.hidden=false;return renderGate()}   /* 행사 QR로 들어가는 중 */
  if(!gateWant){gate.hidden=true;return}
  if(m){                       /* 로그인 끝: 창을 닫고 하던 동작 이어가기 */
   gateWant=false;gate.hidden=true;const f=pendingAct;pendingAct=null;
@@ -8376,7 +8547,8 @@ function siteAdminClick(t){
 function canPromote(uid){
  if(!isCoAdmin(CO)||!uid||uid===cloud.uid||SUPER.includes(uid)||testerUids().has(uid))return false;
  const c=companies.get(CO)||{},ad=Array.isArray(c.admins)?c.admins:[];
- const u=users.get(uid);return !ad.includes(uid)&&ad.length<10&&(!u||!u.co||u.co===CO);
+ const u=users.get(uid),mb=coMembers&&coMembers.get(uid);if(mb&&mb.via==='event')return false;   /* 행사 QR 가입자는 관리자 불가(규칙도 막음) */
+ return !ad.includes(uid)&&ad.length<10&&(!u||!u.co||u.co===CO);
 }
 function promoteAdmin(uid,btn){
  const {db,fs}=cloud,c=companies.get(CO)||{},ad=Array.isArray(c.admins)?c.admins:[];
@@ -8438,10 +8610,11 @@ PAGES.admin={title:()=>admView()?esc(coInfo().name)+' 관리자':'관리자',
   }
   if(t==='users'){
    const cnt=uid=>({p:places.filter(x=>x.uid===uid).length,r:coReviews.filter(x=>x.uid===uid).length,l:coReviews.filter(x=>x.uid===uid).reduce((n,x)=>n+x.lc,0),last:Math.max(0,...coReviews.filter(x=>x.uid===uid).map(x=>x.ts))});
-   const l=coUsers.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
-   return tabs+`<div class="pintro">가입자 ${l.length}명 · 메일은 관리자만 볼 수 있어요</div><div class="ulist">${l.map(u=>{const c=cnt(u.uid),pv=adminEmails&&adminEmails.get(u.uid)||allAdm.priv.get(u.uid);
+   const evN=coMembers?coUsers.filter(u=>(coMembers.get(u.uid)||{}).via==='event').length:0;if(!evN)usrEvOnly=false;
+   const l=coUsers.filter(u=>!usrEvOnly||(coMembers&&(coMembers.get(u.uid)||{}).via==='event')).sort((a,b)=>(b.ts||0)-(a.ts||0));
+   return tabs+`<div class="pintro">가입자 ${coUsers.length}명 · 메일은 관리자만 볼 수 있어요${evN?`<br><button class="pill sm ${usrEvOnly?'':'ghost'}" data-evonly="1">${usrEvOnly?'전체 보기':`행사 QR 가입 ${evN}명만 보기`}</button> <small>행사 QR 가입은 메일 주인 확인 없이 들어온 사람이에요. 모르는 사람이면 [회사에서 내보내기]를 눌러 주세요</small>`:''}</div><div class="ulist">${l.map(u=>{const c=cnt(u.uid),pv=adminEmails&&adminEmails.get(u.uid)||allAdm.priv.get(u.uid);
     const mb=coMembers&&coMembers.get(u.uid);
-    return `<div class="urow" data-user="${esc(u.uid)}">${avHTML(u.uid,44)}<div><b>${esc(u.team)}${SUPER.includes(u.uid)?' <em class="admtag">운영자</em>':testerUids().has(u.uid)?' <em class="admtag">시험 계정</em>':(companies.get(CO)||{}).admins&&companies.get(CO).admins.includes(u.uid)?' <em class="admtag">관리자</em>':''}${mb?`<span class="vlab">${esc(VIA_NAME[mb.via]||'')}</span>`:''}</b><small>${esc(pv?pv.email:'메일 정보 없음')} · 가입 ${u.ts?esc(fmtWhen(u.ts)):'-'}${mb?' · '+(mb.via==='invite'?esc(nameOf(mb.by,'동료'))+' 초대':mb.via==='roster'?esc(nameOf(mb.by,'관리자'))+' 미리 등록':mb.via==='admin'?'운영자가 소속 지정':esc(nameOf(mb.by,'관리자'))+' 승인'):''}</small><small>가게 ${c.p} · 후기 ${c.r} · 받은 좋아요 ${c.l}${c.last?' · 최근 후기 '+esc(fmtWhen(c.last)):''}</small>${!nameGood2(u)&&!testerUids().has(u.uid)?`<small class="nmbad">팀이 따로 적혀 있지 않아요 · 다음 접속 때 다시 적게 돼요</small>`:''}${isSuperMe()||isCoAdmin(CO)?`<div class="abtns" style="margin-top:6px">${sup?`<button data-uedit="${esc(u.uid)}">정보 바꾸기</button>`:isCoAdmin(CO)&&!SUPER.includes(u.uid)?`<button data-uedit="${esc(u.uid)}">이름·팀 고치기</button>`:''}${canPromote(u.uid)?`<button data-apromo="${esc(u.uid)}">${delArm==='m'+u.uid?'한 번 더 누르면 관리자로 지정':'관리자로 지정'}</button>`:''}${mb&&u.uid!==cloud.uid?`<button class="red" data-akick="${esc(u.uid)}">${delArm==='k'+u.uid?'한 번 더 누르면 내보내기':'회사에서 내보내기'}</button>`:''}</div>`:''}</div></div>`}).join('')}</div>`;
+    return `<div class="urow" data-user="${esc(u.uid)}">${avHTML(u.uid,44)}<div><b>${esc(u.team)}${SUPER.includes(u.uid)?' <em class="admtag">운영자</em>':testerUids().has(u.uid)?' <em class="admtag">시험 계정</em>':(companies.get(CO)||{}).admins&&companies.get(CO).admins.includes(u.uid)?' <em class="admtag">관리자</em>':''}${mb?`<span class="vlab">${esc(VIA_NAME[mb.via]||'')}</span>`:''}</b><small>${esc(pv?pv.email:'메일 정보 없음')} · 가입 ${u.ts?esc(fmtWhen(u.ts)):'-'}${mb?' · '+(mb.via==='invite'?esc(nameOf(mb.by,'동료'))+' 초대':mb.via==='roster'?esc(nameOf(mb.by,'관리자'))+' 미리 등록':mb.via==='admin'?'운영자가 소속 지정':mb.via==='event'?'행사 QR로 가입 · 메일 주인 확인 안 됨':esc(nameOf(mb.by,'관리자'))+' 승인'):''}</small><small>가게 ${c.p} · 후기 ${c.r} · 받은 좋아요 ${c.l}${c.last?' · 최근 후기 '+esc(fmtWhen(c.last)):''}</small>${!nameGood2(u)&&!testerUids().has(u.uid)?`<small class="nmbad">팀이 따로 적혀 있지 않아요 · 다음 접속 때 다시 적게 돼요</small>`:''}${isSuperMe()||isCoAdmin(CO)?`<div class="abtns" style="margin-top:6px">${sup?`<button data-uedit="${esc(u.uid)}">정보 바꾸기</button>`:isCoAdmin(CO)&&!SUPER.includes(u.uid)?`<button data-uedit="${esc(u.uid)}">이름·팀 고치기</button>`:''}${canPromote(u.uid)?`<button data-apromo="${esc(u.uid)}">${delArm==='m'+u.uid?'한 번 더 누르면 관리자로 지정':'관리자로 지정'}</button>`:''}${mb&&u.uid!==cloud.uid?`<button class="red" data-akick="${esc(u.uid)}">${delArm==='k'+u.uid?'한 번 더 누르면 내보내기':'회사에서 내보내기'}</button>`:''}</div>`:''}</div></div>`}).join('')}</div>`;
   }
   if(t==='roster')return tabs+'<div class="epf">'+rosterHTML()+'</div>';
   if(t==='site')return tabs+siteAdminHTML();
@@ -8496,6 +8669,7 @@ PAGES.admin={title:()=>admView()?esc(coInfo().name)+' 관리자':'관리자',
    const em=((adminEmails&&adminEmails.get(uid))||allAdm.priv.get(uid)||{}).email;
    fs.deleteDoc(fs.doc(db,'members',uid)).then(()=>{delArm=null;toast('회사에서 내보냈어요');loadMembers();
     if(em&&rosterList&&rosterList.some(r=>r.em===String(em).toLowerCase()))fs.deleteDoc(fs.doc(db,'roster',String(em).toLowerCase())).then(loadRoster).catch(console.warn)}).catch(err=>{console.error(err);kk.disabled=false;toast('내보내지 못했어요')});return true}
+  if(t.closest('[data-evonly]')){usrEvOnly=!usrEvOnly;drawPage(false);return true}
   const ok=t.closest('[data-aok]');if(ok){const [k,id]=ok.dataset.aok.split('|');clearRpt(k,id).then(()=>toast('신고를 정리했어요'));return true}
   const cfd=t.closest('[data-cofeed]');if(cfd){feedPreset={tab:'all',cof:cfd.dataset.cofeed};openPage('feed');return true}
   const ats=t.closest('[data-atest]');if(ats){testerSwitch(ats.dataset.atest,ats);return true}
@@ -8513,6 +8687,7 @@ PAGES.admin={title:()=>admView()?esc(coInfo().name)+' 관리자':'관리자',
   const rtc=t.closest('[data-rmtest]');if(rtc&&isSuperMe()){const id=rtc.dataset.rmtest;if(!/^test-/.test(id))return true;if(delArm!=='t'+id){delArm='t'+id;drawPage(false);return true}rtc.disabled=true;delArm=null;
    (async()=>{for(const c of ['roster','rosterKeys','members','users','private','cardReqs']){const q=await fs.getDocs(fs.query(fs.collection(db,c),fs.where('co','==',id)));await Promise.all(q.docs.map(d=>fs.deleteDoc(d.ref).catch(console.warn)))}
     await fs.deleteDoc(fs.doc(db,'companies',id));if(CO===id){CO=DEF_CO.id}toast('시험 회사와 그 안의 시험 데이터를 지웠어요');allAdm.at=0;loadAllAdmin(true)})().catch(err=>{console.error(err);toast('다 지우지 못했어요. 다시 눌러 주세요');rtc.disabled=false});return true}
+  if(t.closest('[data-evsave],[data-evnew],[data-evqr],[data-evcopy]')){evAdminClick(t);return true}
   if(rosterClick(t))return true;
   if(siteAdminClick(t))return true;
   if(t.closest('[data-areload]')){allAdm.at=0;loadAllAdmin(true);return true}
@@ -9114,6 +9289,7 @@ function superAllHTML(){
  const row=u=>{const pv=allAdm.priv.get(u.uid);return `<div class="urow" data-user="${esc(u.uid)}">${avHTML(u.uid,36)}<div><b>${esc(u.team||'(이름 없음)')}${SUPER.includes(u.uid)?' <em class="admtag">운영자</em>':''}</b><small>${esc(pv&&pv.email?pv.email:'메일 정보 없음')} · 가입 ${u.ts?esc(fmtWhen(u.ts)):'-'}${u.agree?'':' · 동의 전'}</small><div class="abtns" style="margin-top:4px"><button data-uedit="${esc(u.uid)}">정보 바꾸기</button></div></div></div>`};
  const none=byCo.get('')||[];
  return `<div class="pintro">앱 전체: 회사 ${companies.size}곳 · 가입자 ${allAdm.users.filter(u=>!tu.has(u.uid)).length}명 · 신고 ${allAdm.reports.length}건 <button class="pill sm ghost" data-areload="1">새로고침</button><br><small>[후기 보기]는 그 회사 후기를 '우리 회사만' 글까지 모아 보고, [관리자 화면 보기]는 그 회사 지도로 바꿔 그 회사 관리자가 보는 화면을 그대로 보여 줘요(운영자 계정 그대로라 관리도 돼요). 운영자 전용 기능은 맨 위 [운영자 화면으로]를 누르거나 위 '관리할 회사'에서 회사를 고르면 돼요. [일반 화면 보기]는 그 회사의 시험 계정(보기 전용 일반 계정)으로 바꿔 일반 사용자가 보는 화면을 보여 줘요. 맨 위 [관리자로 돌아가기]로 바로 돌아와요</small></div>
+ ${evAdminHTML()}
  <div class="lkbar"><button class="btn" data-mktest="1">시험 회사 만들기</button><button class="btn" data-testcsv="1">시험용 멤버 CSV 받기</button></div>
  <div class="alist">${cos.map(c=>{const us=byCo.get(c.id)||[];return `<div class="arow"><div><b>${esc(c.name)}${c.hidden?' · 숨김':''}${c.id===CO?' · 보는 중':''}</b><small>@${esc((c.domains||[]).join(', @'))} · 가입자 ${us.length}명 · 신고 ${rp.get(c.id)||0}건 · 관리자 ${(c.admins||[]).length}명${cardReqs.filter(r=>r.co===c.id).length?` · <b>가입 요청 ${cardReqs.filter(r=>r.co===c.id).length}건</b>`:''}</small>
   <details><summary>가입자 보기</summary><div class="ulist">${us.map(row).join('')||'<small>아직 없어요</small>'}</div></details></div>
@@ -9499,7 +9675,7 @@ async function initCloud(){
   /* 메일의 로그인 링크로 들어왔으면 바로 로그인 */
   if(LINK_HREF&&au.isSignInWithEmailLink(auth,LINK_HREF))linkStart();
   /* 초대 링크·QR로 들어왔으면 로그인 없이 바로 입장 */
-  if(LK)lkStart();
+  if(LK)lkStart();else if(EV)evStart();
   /* 로그인·로그아웃할 때마다 다시 판단. 익명 로그인은 더 이상 하지 않음(예전 익명 계정은 가입 때 이어받음) */
   let authFirst=true;
   au.onAuthStateChanged(auth,async u=>{
@@ -9512,13 +9688,13 @@ async function initCloud(){
    cloud.lkOk=null;
    if(u&&!u.isAnonymous&&!u.emailVerified&&QA_UIDS.includes(u.uid)&&QA_RE.test((u.email||'').toLowerCase()))cloud.lkOk=u.uid;
    else if(u&&!u.isAnonymous&&!u.emailVerified&&!cloud.tester&&u.email){
-    try{const m=await fs.getDoc(fs.doc(db,'members',u.uid));if(auth.currentUser!==u)return;const x=m.exists()?m.data():null;if(x&&x.via==='link'&&String(x.em||'')===u.email.toLowerCase())cloud.lkOk=u.uid}catch(e){console.warn('lk',e&&e.code)}
+    try{const m=await fs.getDoc(fs.doc(db,'members',u.uid));if(auth.currentUser!==u)return;const x=m.exists()?m.data():null;if(x&&((x.via==='link'&&String(x.em||'')===u.email.toLowerCase())||x.via==='event'))cloud.lkOk=u.uid}catch(e){console.warn('lk',e&&e.code)}
    }
    testerMode();
    if(authFirst){authFirst=false;
    if(!hasAccount())linkProbe();
    /* 로그인 안 했거나, 예전 익명·인증 전 계정만 남아 있으면 손님 (메일 링크로 로그인하는 중이면 띄우지 않음) */
-   if(!hasAccount()&&!LINK_PEND&&!LK_PEND&&coPickNeed())openCoPick();
+   if(!hasAccount()&&!LINK_PEND&&!LK_PEND&&!EV_PEND&&coPickNeed())openCoPick();
    /* 가입만 하고 인증 전인 계정: 이 기기에 남은 정보가 '인증 전'일 수 있어 서버에서 다시 확인 */
    if(hasAccount()){finishAsk=true;showMailCo();if(!u.emailVerified&&cloud.lkOk!==u.uid)recheckVerify()}}checkAccess()});
  }catch(e){console.error(e);cloud=null;cloudState='error';render()}
