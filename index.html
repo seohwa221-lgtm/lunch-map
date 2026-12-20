@@ -342,7 +342,7 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .kmini .mmbig{position:absolute;right:8px;bottom:8px;z-index:2;min-height:36px;padding:0 12px;border-radius:999px;background:var(--ink);color:#fff;font-size:12.5px;font-weight:700}
 .kmini .mmq{margin-top:6px;font-size:12.5px;color:var(--sub,#5F584E)}
 .xlinks{margin-top:16px}
-.xlinks h4{margin:0 0 4px;font-size:15px}
+.xlinks h4{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--sub)}
 .xlinks p{margin:0 0 8px;font-size:12.5px;color:var(--sub,#5F584E)}
 .xlinks div{display:flex;gap:8px}
 .xlinks a{text-decoration:none;flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:700;text-align:center}
@@ -369,7 +369,14 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .pmore{width:100%;height:36px;margin:2px 0 4px;border-radius:10px;background:var(--soft);font-size:13px;font-weight:700;color:var(--sub)}
 .storesec{margin:12px 0 8px}
 .manual{display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;background:var(--soft,#e8e4df);font-size:13px;font-weight:600;color:var(--ink)}
-.edited{margin-top:6px;font-size:12px;color:var(--sub,#70695c);text-align:right}
+.edited{margin-top:8px;font-size:12px;color:var(--mute,#968E80);text-align:right}
+/* 가게 관리 버튼 한 줄 (2026-12-21): 안내 문구 없이 버튼만 */
+.pact{display:flex;gap:8px;margin-top:12px}
+.pact button{flex:1 1 0;height:42px;border-radius:999px;border:0;background:var(--paper);box-shadow:inset 0 0 0 1px #d6cdbd,0 1px 2px rgba(17,17,17,.06);font-size:13.5px;font-weight:700;color:var(--ink)}
+.pact button.danger{flex:0 0 auto;padding:0 18px;color:#B3261E}
+.pact button.danger.on{background:#B3261E;color:#fff;box-shadow:none}
+.pact button.pri{background:var(--ink);color:#fff;box-shadow:none}
+.pact.adm{margin-top:8px}.pact.adm button{color:var(--sub);font-weight:600}
 .own button,.rvown button{padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:600;color:var(--ink)}
 .own button.danger,.rvown button.danger{background:#b3261e;border-color:#b3261e;color:#fff}
 .rvown{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
@@ -1996,6 +2003,10 @@ a.mtp{color:inherit;text-decoration:none}
 @keyframes aiShim{from{background-position:125% 0}to{background-position:-125% 0}}
 @keyframes aiTwinkle{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(18deg) scale(.86)}}
 @keyframes aiTwinkle2{0%,100%{opacity:.2}50%{opacity:1}}
+.amenu .aisp{fill:none;color:var(--ai)}
+.aimph{flex:1 1 100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:var(--aiT);box-shadow:inset 0 0 0 1px rgba(63,104,216,.16);font-size:12.5px;color:var(--aiD)}
+.aimph img{width:40px;height:40px;object-fit:cover;border-radius:9px;flex:none}.aimph span{flex:1}
+.aimph button{flex:none;padding:7px 14px;border-radius:999px;border:0;background:var(--ai);color:#fff;font-size:12.5px;font-weight:700}
 .aiq{display:inline-flex;align-items:center;gap:0;white-space:pre;padding:4px 10px;border-radius:999px;background:var(--aiT);color:var(--aiD);font-size:12px;font-weight:600;box-shadow:inset 0 0 0 1px rgba(63,104,216,.16)}
 .aiq b{font-weight:800}
 .aiq.zero{background:var(--soft);color:var(--sub);box-shadow:none}
@@ -3700,7 +3711,7 @@ function renderDetail(){
  const kinfo=p.kurl&&/^https?:\/\/place\.map\.kakao\.com\//.test(p.kurl)?p.kurl:null;
  const hsm=body.dataset.pid===p.id?hsSave(body):{};body.dataset.pid=p.id;
  body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span><button class="xb" data-act="closepanel" aria-label="닫고 지도 보기">${IC_X}</button></div>
- ${p.caf?`<div class="catl"><i style="background:${CATS[CAF]}"></i>구내식당 · ${esc((siteOf(p.site,p.co)||{}).name||'')} · ${IC_LOCK}우리 회사만</div>`:`<div class="catl"><i style="background:${CATS[p.cat]}"></i>${esc(p.cat)} · ${esc(p.price||'가격 정보 없음')}${p.price&&aiOf(p,'price')?'<em class="aitag" title="인터넷에서 찾은 정보라 틀릴 수 있어요. 정보 수정으로 고쳐 주세요">AI가 찾은 정보</em>':''}${siteMulti()&&!p.local&&nearSite(p)?` · ${esc(nearSite(p).name)} 근처`:''}${p.by&&canRead()&&!far?` · ${esc(p.by)} 등록`:''}</div>`}
+ ${p.caf?`<div class="catl"><i style="background:${CATS[CAF]}"></i>구내식당 · ${esc((siteOf(p.site,p.co)||{}).name||'')} · ${IC_LOCK}우리 회사만</div>`:`<div class="catl"><i style="background:${CATS[p.cat]}"></i>${esc(p.cat)}${p.price?` · ${esc(p.price)}`:''}${p.price&&aiOf(p,'price')?AI_TAG:''}</div>`}
  ${GM&&p.co?`<div class="gcrow"><span class="gcb" style="--g:${coColor(p.co)}"><i></i>${esc((companies.get(p.co)||{}).name||p.co)}</span><small>${far?'다른 회사가 등록한 맛집 · 전체 공개 후기만 보여요':'우리 회사가 등록한 맛집 · 전체 공개 후기만 보여요'}</small></div>`:''}
  ${p.local||p.caf?`<h2>${esc(p.name)}</h2>`:`<div class="dhrow"><h2>${esc(p.name)}</h2>${wantBtn(p)}</div>`}
  ${p.hid&&!p.local?`<div class="hidbar">${IC_LOCK}<span><b>비공개 맛집이에요</b>회사 사람들의 지도·목록·피드에는 안 보이고 관리자에게만 보여요</span></div>`:''}
@@ -3708,33 +3719,33 @@ function renderDetail(){
  ${meetPlaceHTML(p)}
  ${p.local?'':`<div id="phBox" class="phbox">${photosHTML(p)}</div>`}
  ${far||p.caf?'':`<div class="trips mini">
-  <button class="trip car ${mode==='car'?'on':''}" data-mode="car"><span class="ic">${IC.car}</span><span><small>차로</small><b>${fmtMin(c.min)}${c.real?'':'~'}</b><em>${fmtKm(c.km)} · 주차 포함</em></span></button>
+  <button class="trip car ${mode==='car'?'on':''}" data-mode="car"><span class="ic">${IC.car}</span><span><small>차로</small><b>${fmtMin(c.min)}${c.real?'':'~'}</b><em>${fmtKm(c.km)}</em></span></button>
   <button class="trip walk ${mode==='walk'?'on':''}" data-mode="walk"><span class="ic">${IC.walk}</span><span><small>걸어서</small><b>${fmtMin(w.min)}${w.real?'':'~'}</b><em>${w.min>40?'걷기엔 멀어요':fmtKm(w.km)}</em></span></button>
- </div>
- <div class="src">${c.real&&w.real?'OSM 도로망 길찾기 기준 · 실시간 교통 미반영':'길찾기 결과를 받는 중 · ~ 표시는 직선거리 추정'}</div>`}
+ </div>`}
  ${p.caf?cafDetailHTML(p):`
- <div class="resv ${p.reserve?'ok':'no'}">${p.reserve?'<b>예약 가능</b>':'<b>예약 불가</b>'}<span>${esc(p.rinfo||(p.reserve?'예약 방법 정보 없음':'현장 대기'))}${aiOf(p,'reserve')||(p.rinfo&&aiOf(p,'rinfo'))?'<em class="aitag" title="인터넷에서 찾은 정보라 틀릴 수 있어요. 정보 수정으로 고쳐 주세요">AI가 찾은 정보</em>':''}</span></div>
+ <div class="resv ${p.reserve?'ok':'no'}">${p.reserve?'<b>예약 가능</b>':'<b>예약 불가</b>'}<span>${esc(p.rinfo||(p.reserve?'예약 방법 정보 없음':'현장 대기'))}${aiOf(p,'reserve')||(p.rinfo&&aiOf(p,'rinfo'))?AI_TAG:''}</span></div>
  <div class="rows">
-  ${EXTRA.filter(([k])=>k!=='rinfo').map(([k,l])=>`<div class="row"><span>${l}</span><span class="${p[k]?'':'none'}">${p[k]?esc(k==='tags'?tagList(p[k]).map(v=>(TAGS.find(x=>x[0]===v)||[v,v])[1]).join(' · '):k==='parking'?parkView(p[k]):p[k]):'아직 없어요'}${p[k]&&aiOf(p,k)?'<em class="aitag" title="인터넷에서 찾은 정보라 틀릴 수 있어요. 정보 수정으로 고쳐 주세요">AI가 찾은 정보</em>':''}</span></div>`).join('')}
+  ${EXTRA.filter(([k])=>k!=='rinfo'&&p[k]).map(([k,l])=>`<div class="row"><span>${l}</span><span>${esc(k==='tags'?tagList(p[k]).map(v=>(TAGS.find(x=>x[0]===v)||[v,v])[1]).join(' · '):k==='parking'?parkView(p[k]):p[k])}${aiOf(p,k)?AI_TAG:''}</span></div>`).join('')}
  </div>
  ${kl&&kl.r?`<div class="rows klive">
   ${kl.r.road_address_name||kl.r.address_name?`<div class="row"><span>주소</span><span>${esc(kl.r.road_address_name||kl.r.address_name)}</span></div>`:''}
   ${kl.r.phone?`<div class="row"><span>전화</span><span><a href="tel:${esc(kl.r.phone.replace(/[^0-9+]/g,''))}">${esc(kl.r.phone)}</a></span></div>`:''}
-  ${kl.r.category_name?`<div class="row"><span>분류</span><span>${esc(kl.r.category_name.split(' > ').slice(1).join(' · ')||kl.r.category_name)}</span></div>`:''}
-  <div class="ksrc">장소 정보: 카카오맵 오픈 API (화면을 열 때마다 새로 불러오고 저장하지 않음)</div></div>`:''}
+  </div>`:''}
  ${extLinksHTML(p.name,kl&&kl.r?(kl.r.road_address_name||kl.r.address_name):'세종',kinfo)}
  <div class="acts"><a class="btn pri" href="${kakao}" target="_blank" rel="noopener">${IC.pin}${far?'카카오맵에서 보기':'카카오맵 길찾기'}</a><button class="btn ${bookOpen?'on':''}" data-act="book" ${p.reserve?'':'disabled'}>예약</button><button class="btn" data-act="share">공유</button></div>
  ${bookOpen&&p.reserve?bookHTML(p,kl,kinfo):''}
- ${mine(p)?(othersRv(p)?`<div class="own"><span>내가 등록한 가게 · 다른 사람 후기가 있어서 지울 수 없어요</span><button data-act="editplace">정보 수정</button></div>`:`<div class="own"><span>내가 등록한 가게</span><button data-act="editplace">정보 수정</button><button data-act="delplace" class="${delArm==='p'+p.id?'danger':''}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`):canEdit(p)?`<div class="own"><span>정보가 틀렸나요? 누구나 고칠 수 있어요</span><button data-act="editplace">정보 수정</button></div>`:''}`}
- ${!p.local&&!p.caf&&isCoAdmin(p.co)?`<div class="own padm2"><span>관리자 메뉴 · ${p.hid?'지금 비공개':'지금 공개 중'}</span><button data-act="phide" class="${p.hid?'pri':''}">${p.hid?'다시 공개하기':'비공개로 돌리기'}</button></div>`:''}
- ${p.local||p.caf?'':`<div class="edited">${p.eby&&canRead()&&!far?`마지막 수정 · ${esc(p.eby)}${p.ets?` · ${esc(fmtWhen(p.ets))}`:''} · `:''}${rptBtn('place',p.id,'정보 신고')}</div>`}
+ ${(()=>{/* 가게 관리 버튼은 한 줄로 (2026-12-21 서화님: 자잘한 안내 줄이기). 지울 수 없을 때는 삭제 버튼만 안 보임 */
+  const ed=mine(p)||canEdit(p),del=mine(p)&&!othersRv(p);
+  return ed||del?`<div class="pact">${ed?'<button data-act="editplace">정보 수정</button>':''}${del?`<button data-act="delplace" class="${delArm==='p'+p.id?'danger on':'danger'}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}</div>`:''})()}`}
+ ${!p.local&&!p.caf&&isCoAdmin(p.co)?`<div class="pact adm"><button data-act="phide" class="${p.hid?'pri':''}">${p.hid?'다시 공개하기':'관리자 · 비공개로 돌리기'}</button></div>`:''}
+ ${p.local||p.caf?'':`<div class="edited">${canRead()&&!far?[p.by?esc(p.by)+' 등록':'',p.eby?esc(p.eby)+' 수정'+(p.ets?' '+esc(fmtWhen(p.ets)):''):''].filter(Boolean).map(x=>x+' · ').join(''):''}${rptBtn('place',p.id,'정보 신고')}</div>`}
  ${!p.local&&rptCount('place',p.id)>=RPT_HIDE?`<div class="rptbar">신고가 ${rptCount('place',p.id)}건 들어온 가게예요. 정보가 맞지 않을 수 있으니 [정보 수정]으로 바로잡아 주세요</div>`:''}
  ${!p.local&&!canRead()?`<h3>후기·사진</h3>${lockHTML('후기·사진')}`:`<h3>리뷰 <small>${n}개</small></h3>
  ${n?`<div class="sum"><div class="big"><b>${a.toFixed(1)}</b><div>${starStr(a)}</div></div><div class="bars">${dist.map(([s,k])=>`<div>${s}<p><i style="width:${k/n*100}%"></i></p></div>`).join('')}</div></div>`:''}
  ${p.local?`<div class="write">${nickHTML()}<div class="stars" id="rvStars">${[1,2,3,4,5].map(i=>`<button data-star="${i}" class="${i<=rvStar?'on':''}" aria-label="${i}점">★</button>`).join('')}</div>
  <textarea id="rvText" placeholder="메뉴, 대기 시간, 주차 팁 등을 남겨 주세요">${rvEdit?esc(rvEdit.t):''}</textarea>
  ${rvEdit?'<div class="rvbtns"><button class="btn" data-act="rvcancel">취소</button><button class="btn pri" data-act="post">리뷰 수정 완료</button></div>':'<button class="btn pri" data-act="post">리뷰 등록</button>'}</div>`
- :far?'':`<button class="wbtn" data-act="compose"><span class="av sm">${avHTML(cloud&&cloud.uid,28)}</span><span>${member()&&inCo()?(p.caf?'구내식당 후기를 남겨 주세요 · 우리 회사 사람만 봐요':'이 가게 후기를 남겨 주세요 · 사진 여러 장, 긴 글 OK'):'로그인하고 이 가게 후기 쓰기'}</span><b>후기 쓰기</b></button>`}
+ :far?'':`<button class="wbtn" data-act="compose"><span class="av sm">${avHTML(cloud&&cloud.uid,28)}</span><span>${member()&&inCo()?(p.caf?'구내식당 후기를 남겨 주세요':'후기를 남겨 주세요'):'로그인하고 후기 쓰기'}</span><b>후기 쓰기</b></button>`}
  ${p.reviews.map(r=>!r.local&&rptHidden('review',r.id)?`<div class="rv rvhid">신고가 쌓여 가려진 후기예요<button data-show="${esc(rptKey('review',r.id))}">보기</button></div>`:r.local?`<div class="rv"><header><span class="av" style="background:${CATS[p.cat]}">${esc(r.n[0])}</span><b>${esc(r.n)}</b><span class="s">${starStr(r.s)}</span><small>${esc(r.d)}</small></header><p>${esc(r.t)}</p>${mine(r)&&r.id?`<div class="rvown"><button data-rvedit="${esc(r.id)}">수정</button><button data-rvdel="${esc(r.id)}" class="${delArm==='r'+r.id?'danger':''}">${delArm==='r'+r.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:''}</div>`
   :`<div class="rv rvs ${r.hid?'ishid':''}" data-post="${esc(r.id)}"><header><button class="avbtn" data-user="${esc(r.uid||'')}">${avHTML(r.uid,34,r.n)}</button><div class="who"><b>${esc(nameOf(r.uid,r.n))}${badgeHTML(r.uid,r.co)}</b><small><span class="s">${starStr(r.s)}</span> · ${esc(r.ts?fmtWhen(r.ts):r.d)}${r.vis==='co'?' · '+IC_LOCK+'우리 회사만':r.vis==='me'?' · '+IC_ME+'나만 보기':''}${r.hid?' · 숨김':''}</small></div></header>
   <p class="clamp">${esc(r.t)}</p><div class="rvphs" data-rid="${esc(r.id)}">${rvPhotosHTML(r)}</div>
@@ -3899,7 +3910,7 @@ function openKclu(ids,ll){
 function shortAddr(a){return (a||'').split(' ').slice(0,3).join(' ')}
 function extLinksHTML(name,addr,kurl){
  const q=encodeURIComponent((name+' '+shortAddr(addr)).trim()),ku=kurl&&/^https?:\/\/place\.map\.kakao\.com\//.test(kurl)?kurl:'https://map.kakao.com/?q='+q;
- return `<div class="xlinks"><h4>사진·후기는 여기서 볼 수 있어요</h4><p>가게 이름과 주소로 바로 찾아 줘요</p><div>
+ return `<div class="xlinks"><h4>다른 지도에서 사진·후기 보기</h4><div>
  <a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버</a>
  <a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">구글맵</a>
  <a href="${esc(ku)}" target="_blank" rel="noopener">카카오맵</a></div></div>`;
@@ -4146,7 +4157,7 @@ function photosHTML(p){
  const n=pho.list.length,far=gmFar(p);
  /* 전체 지도의 다른 회사 가게: 사진은 그 회사 사람만 올릴 수 있어서(규칙) 올리기 버튼을 보이지 않음 (2026-12-20) */
  if(!n&&far)return `<div class="phempty">${IC_CAM}<div><b>아직 사진이 없어요</b><small>사진은 이 가게를 등록한 회사 사람만 올릴 수 있어요</small></div></div>`;
- if(!n)return `<button class="phempty" data-act="phadd" ${phBusy?'disabled':''}>${IC_CAM}<div><b>${phBusy?'올리는 중'+(phProg?' '+phProg:'')+'…':'첫 사진을 올려 주세요'}</b>${phBusy?'':'<small>다녀오셨다면 한 장만 올려도 큰 도움이 돼요 · 첫 사진은 목록 그림이 돼요</small>'}</div></button>`;
+ if(!n)return `<button class="phempty" data-act="phadd" ${phBusy?'disabled':''}>${IC_CAM}<div><b>${phBusy?'올리는 중'+(phProg?' '+phProg:'')+'…':'첫 사진 올리기'}</b></div></button>`;
  const pin=pinPhoto(p),best=pubPhoto(p);
  return `<div class="phhead"><b>사진 <small>${n}장</small></b>${far?'':`<button data-act="phadd" ${phBusy?'disabled':''}>${phBusy?'올리는 중'+(phProg?' '+phProg:'')+'…':'+ 사진 올리기'}</button>`}</div>
  <div class="hsw atS"><div class="phstrip hsc ${n===1?'one':''}">${phOrder(p).map(x=>`<button data-ph="${esc(x.id)}" aria-label="사진 크게 보기">${n===1?`${phBk(x.th)}<img data-md="${esc(x.id)}" src="${esc(mdOr(x))}" alt="">`:`<img src="${esc(x.th)}" alt="" loading="lazy">`}${x===best&&(x===pin||x.lc>0)?'<span class="best">대표</span>':x.vis==='me'?`<span class="best">${IC_ME}</span>`:''}<span class="lk ${x.likes.includes(me)?'on':''}">♥ ${x.lc}</span></button>`).join('')}</div>${n>1?hnavs():''}</div>${canPin(p)&&n>1&&!pin?'<p class="phtip">관리자: 사진을 누르면 대표 사진으로 정할 수 있어요</p>':''}`;
@@ -4745,6 +4756,8 @@ body.addEventListener('click',e=>{
  if(act==='editplace'){const p=selected;draft={...emptyDraft(),name:p.name,cat:p.cat,price:p.price||'',reserve:!!p.reserve,lng:p.lng,lat:p.lat,kid:p.kid||null,kurl:p.kurl||null,editId:p.id,...extraOf(p)};draft.aiv=aiMarks(p);dupWarn=null;
   clearRoute();view='add';setSheet(isDesk()?'mid':'full');render();tmpMk.setLngLat([p.lng,p.lat]).addTo(map);highlightBuilding([p.lng,p.lat]);return}
  if(act==='aidraft'){aiDraft();return}
+ if(act==='aimenu'){const f=$('#aiMenuFile');if(f){f.value='';f.click()}return}
+ if(act==='aimphadd'){const m=draft.mph;if(!m||m.added)return;if(draft.pf.length>=PH_MAX)return toast(`가게 사진은 ${PH_MAX}장까지 올릴 수 있어요`);draft.pf.push({f:m.f,url:URL.createObjectURL(m.f)});m.added=true;renderAddKeep();return toast('가게 사진에 넣었어요. 저장할 때 같이 올라가요')}
  if(act==='editcancel'){const id=draft.editId;tmpMk.remove();draft=emptyDraft();dupWarn=null;return select(id)}
  if(act==='phide'){
   const p=selected;if(!p||p.local||p.caf||!cloud||!isCoAdmin(p.co))return;
@@ -4879,6 +4892,7 @@ async function kakaoLive(p){
  redraw();
 }
 function renderAddKeep(){if(view!=='add')return;const y=body.scrollTop;renderAdd();body.scrollTop=y}
+body.addEventListener('change',e=>{if(e.target&&e.target.id==='aiMenuFile'){const f=e.target.files&&e.target.files[0];if(f)aiMenu(f)}});
 body.addEventListener('input',e=>{const id=e.target.id;if(id==='nick'){store.nick=e.target.value.slice(0,20);save()}if(id&&id.startsWith('x_')&&id.slice(2) in draft)draft[id.slice(2)]=e.target.value;if(id==='fName')draft.name=e.target.value;if(id==='fPrice')draft.price=e.target.value;if(id==='fText')draft.t=e.target.value;const hp=e.target.dataset&&e.target.dataset.hp;if(hp&&draft.hp){draft.hp[hp]=e.target.value;const k=hp[0];if(hp[1]==='h'&&e.target.value!==''&&draft.hp[k+'m']===''){draft.hp[k+'m']='0';const m=body.querySelector(`[data-hp="${k}m"]`);if(m)m.value='0'}hoursChanged()}if(id==='fPrice')body.querySelectorAll('[data-price]').forEach(x=>x.classList.toggle('on',draft.price==='1인 '+x.dataset.price));if(id==='x_rinfo')body.querySelectorAll('[data-rinfo]').forEach(x=>x.classList.toggle('on',tagList(draft.rinfo).includes(x.dataset.rinfo)))});
 /* 등록 화면 줄 요약 새로 고침 */
 body.addEventListener('input',e=>{if(e.target.id==='qkText'&&qk)qk.t=e.target.value;adSums()});body.addEventListener('click',()=>setTimeout(adSums,0));
@@ -5163,6 +5177,7 @@ function aiOf(p,k){return !!(p.ai&&Array.isArray(p.ai.f)&&p.ai.f.includes(k))}
 /* 등록·수정 화면 'AI로 빈칸 채우기' (2026-12-21): 서버 기능이 찾은 값을 빈칸에만 넣고, 사람이 보고 고친 뒤 저장.
    draft.aiv = AI가 넣은 값. 저장할 때 그 값 그대로인 칸만 'AI가 찾은 정보'로 표시 */
 const AI_KEYS=['hours','menu','parking','price','rinfo'];
+const AI_TAG='<em class="aitag" title="인터넷에서 찾은 정보라 틀릴 수 있어요. 정보 수정으로 고쳐 주세요">AI</em>';
 /* 마지막 글자 받침에 맞춰 을/를 붙이기 */
 function josa(w,a,b){const c=(w||'').charCodeAt(w.length-1);return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?a:b)}
 let aiBusy=false,aiLeft=null,aiLeftUid='';
@@ -5178,14 +5193,21 @@ function aiQuota(){
   .catch(e=>{console.warn('aiQuota',e&&e.code);aiLeftUid=''});
 }
 function aiQHTML(){return aiLeft==null?'<span class="aiq" id="aiQ">&nbsp;</span>':`<span class="aiq ${aiLeft?'':'zero'}" id="aiQ">오늘 <b>${aiLeft}</b>/${AI_DAY_MAX}번 남음</span>`}
-function aiFillHTML(){aiQuota();const out=aiLeft===0;
- return `<div class="aifill"><button type="button" class="aibtn ${aiBusy?'busy':''}" data-act="aidraft" ${aiBusy||out?'disabled':''}>${IC_SPARK}<span class="ait" id="aiT">${aiBusy?AI_STEPS[0]:out?'오늘은 다 썼어요':'AI로 빈칸 채우기'}</span></button>${aiQHTML()}
-  <small>${aiBusy?'10초쯤 걸려요. 다 찾으면 파란 칸으로 알려 드려요':out?'내일 다시 쓸 수 있어요':'영업시간·메뉴·주차·가격대·예약을 인터넷에서 찾아 빈칸에만 넣어요. 저장 전에 확인해 주세요'}</small></div>`}
+const IC_MENU='<svg class="aisp" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9.5L19 7v13.5H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 10h7M9 13.5h7M9 17h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+function aiFillHTML(){aiQuota();const out=aiLeft===0,web=aiBusy==='web',mn=aiBusy==='menu',blank=AI_KEYS.some(k=>!(draft[k]||'').trim())||!draft.reserve,m=draft.mph;
+ return `<div class="aifill">
+  <button type="button" class="aibtn ${web?'busy':''}" data-act="aidraft" ${aiBusy||out||!blank?'disabled':''}>${IC_SPARK}<span class="ait" id="aiT">${web?AI_STEPS[0]:'AI로 빈칸 채우기'}</span></button>
+  <button type="button" class="aibtn amenu ${mn?'busy':''}" data-act="aimenu" ${aiBusy||out?'disabled':''}>${IC_MENU}<span class="ait">${mn?'메뉴판 읽는 중…':'메뉴판 사진으로 채우기'}</span></button>
+  <input type="file" id="aiMenuFile" accept="image/*" hidden>
+  ${aiQHTML()}
+  <small>${out?'오늘은 다 썼어요. 내일 다시 쓸 수 있어요':web?'10초쯤 걸려요. 다 찾으면 파란 줄로 알려 드려요':mn?'메뉴와 가격을 읽고 있어요':'인터넷에서 찾거나 메뉴판 사진을 읽어 빈칸에 넣어요. 저장 전에 확인해 주세요'}</small>
+  ${m?`<div class="aimph"><img src="${m.url}" alt=""><span>${m.added?'이 메뉴판 사진을 가게 사진에 넣었어요':'이 메뉴판 사진을 가게 사진으로도 올릴까요?'}</span>${m.added?'':'<button type="button" data-act="aimphadd">올리기</button>'}</div>`:''}
+ </div>`}
 /* 방금 AI가 채운 줄은 파란 빛이 한 번 지나감 */
 function aiJust(k){const j=draft.aiNew;if(!j||Date.now()-j.t>1500)return false;return k==='resv'?j.f.includes('rinfo')||j.f.includes('reserve'):j.f.includes(k)}
 let aiStepT=null;
 function aiStepRun(){clearInterval(aiStepT);let i=0;aiStepT=setInterval(()=>{const t=$('#aiT');if(!aiBusy||!t)return clearInterval(aiStepT);i=Math.min(i+1,AI_STEPS.length-1);t.textContent=AI_STEPS[i];if(i===AI_STEPS.length-1)clearInterval(aiStepT)},3200)}
-function aiBtnOk(){return !!(cloud&&member()&&!isTesterMe()&&!GM)&&(AI_KEYS.some(k=>!(draft[k]||'').trim())||!draft.reserve)}
+function aiBtnOk(){return !!(cloud&&member()&&!isTesterMe()&&!GM)}
 function adAi(k){const a=draft.aiv||{};
  if(k==='resv')return (a.reserve&&draft.reserve)||(!!a.rinfo&&draft.rinfo===a.rinfo);
  return !!a[k]&&draft[k]===a[k];}
@@ -5196,7 +5218,7 @@ async function aiDraft(){
  if(aiBusy||!aiBtnOk())return;
  const d=draft,name=(d.name||'').trim();if(!name){const f=$('#fName');if(f)f.focus();return toast('가게 이름을 먼저 적어 주세요')}
  const r=d.kid&&(d.kinfo||kInfo.get(String(d.kid))),addr=r?(r.road_address_name||r.address_name||''):'';
- aiBusy=true;renderAddKeep();aiStepRun();let j=null;
+ aiBusy='web';renderAddKeep();aiStepRun();let j=null;
  try{const tk=await cloud.auth.currentUser.getIdToken();
   j=await fetch('https://asia-northeast3-bugangmatjip.cloudfunctions.net/fillPlace',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({data:{preview:true,name,addr}})}).then(x=>x.json())}
  catch(e){console.warn('aiDraft',e&&e.message)}
@@ -5212,6 +5234,36 @@ async function aiDraft(){
  if(!got.length)return toast('AI가 확실한 정보를 찾지 못했어요. 아는 만큼 직접 적어 주세요',4000);
  const lab={hours:'영업시간',menu:'대표 메뉴',parking:'주차',price:'가격대',rinfo:'예약 방법',reserve:'예약 가능'};
  toast(`${josa(got.map(k=>lab[k]).join('·'),'을','를')} AI가 채웠어요. 틀린 곳은 고친 뒤 저장해 주세요`,5000);
+}
+/* 메뉴판 사진으로 채우기 (2026-12-21): 사진을 줄여(긴 변 1600px) 서버 기능에 보내면 대표 메뉴 3개·가격대를 돌려줌.
+   빈칸은 바로 넣고, 이미 적힌 칸은 '메뉴판 기준으로 바꿀까요?'를 한 번 물음. 하루 횟수에 같이 셈 */
+function aiImgB64(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+ im.onload=()=>{const M=1600,k=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85).split(',')[1])};
+ im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+async function aiMenu(file){
+ if(aiBusy||!aiBtnOk()||!file)return;if(!/^image\//.test(file.type||'image/'))return toast('사진 파일을 골라 주세요');
+ const d=draft,name=(d.name||'').trim()||'식당';
+ aiBusy='menu';d.mph={f:file,url:URL.createObjectURL(file),added:false};renderAddKeep();let j=null;
+ try{const img=await aiImgB64(file),tk=await cloud.auth.currentUser.getIdToken();
+  j=await fetch('https://asia-northeast3-bugangmatjip.cloudfunctions.net/fillPlace',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({data:{menuPhoto:true,name,img}})}).then(x=>x.json())}
+ catch(e){console.warn('aiMenu',e&&e.message)}
+ aiBusy=false;
+ if(j&&j.result&&typeof j.result.left==='number')aiLeft=j.result.left;
+ if(j&&j.error&&j.error.status==='RESOURCE_EXHAUSTED')aiLeft=0;
+ if(j&&j.result&&j.result.tok)console.log('aiMenu tokens',JSON.stringify(j.result.tok));
+ if(draft!==d)return;
+ const v=(j&&j.result&&j.result.vals)||{};
+ if(!j||j.error||!v.menu){d.mph=null;renderAddKeep();return toast(aiLeft===0?'오늘은 AI 채우기를 다 썼어요. 내일 다시 쓸 수 있어요':j&&!j.error?'메뉴판을 읽지 못했어요. 글씨가 잘 보이게 다시 찍어 주세요':'메뉴판을 읽지 못했어요. 잠시 후 다시 눌러 주세요',4000)}
+ const got=[],diff=[];
+ ['menu','price'].forEach(k=>{if(!v[k])return;const cur=(d[k]||'').trim();if(!cur){d[k]=v[k];d.aiv[k]=v[k];got.push(k)}else if(cur!==v[k])diff.push(k)});
+ d.aiNew={f:got,t:Date.now()};renderAddKeep();
+ const lab={menu:'대표 메뉴',price:'가격대'};
+ if(diff.length){
+  const apply=()=>{if(draft!==d)return;diff.forEach(k=>{d[k]=v[k];d.aiv[k]=v[k]});d.aiNew={f:diff,t:Date.now()};renderAddKeep();toast(`${josa(diff.map(k=>lab[k]).join('·'),'을','를')} 메뉴판 기준으로 바꿨어요`)};
+  return toastAct(`${got.length?josa(got.map(k=>lab[k]).join('·'),'을','를')+' 채웠어요. ':''}메뉴판엔 "${diff.map(k=>v[k]).join(' / ')}"라고 적혀 있어요. 메뉴판 기준으로 바꿀까요?`,'바꾸기',apply,12000);
+ }
+ toast(got.length?`${josa(got.map(k=>lab[k]).join('·'),'을','를')} 메뉴판에서 읽어 채웠어요. 틀린 곳은 고친 뒤 저장해 주세요`:'메뉴판 내용이 지금 적힌 것과 같아요',5000);
 }
 function aiFill(p,quiet){
  if(!cloud||!cloud.auth||!cloud.auth.currentUser||isTesterMe())return Promise.resolve([]);
@@ -9678,6 +9730,10 @@ function bugAdminClick(e){
    새 기능을 올릴 때마다 맨 위에 항목을 추가하세요 (d: 날짜, 쉬운 말로 화면 중심으로). 개발 용어는 쓰지 않아요.
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
+ {d:'2026-12-21',t:'메뉴판 사진으로 메뉴를 채울 수 있어요',i:[
+  '등록·정보 수정 화면에서 [메뉴판 사진으로 채우기]를 누르고 메뉴판을 찍거나 고르면 AI가 대표 메뉴 3개와 가격대를 채워요.',
+  '이미 적힌 메뉴가 있으면 메뉴판 기준으로 바꿀지 한 번 물어봐요. 그 사진을 가게 사진으로도 올릴 수 있어요.',
+  '가게 화면도 자잘한 안내 글을 줄여 깔끔하게 정리했어요.']},
  {d:'2026-12-21',t:'주변 식당은 [맛집으로 등록하기]가 먼저 보여요',i:[
   '주변 식당에서 가게를 누르면 맨 위에 [맛집으로 등록하기]가 있어요. 별점 없이 바로 등록할 수 있어요.',
   '카카오 가게는 위치 확인 없이 바로 등록 화면이 열려요. 입구가 다르면 [위치 바꾸기]로 옮기면 돼요.',

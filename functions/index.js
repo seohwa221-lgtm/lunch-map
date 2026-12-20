@@ -47,6 +47,49 @@ async function askGemini(name, addr) {
   try { return JSON.parse(m[0]); } catch (e) { return {}; }
 }
 
+// 메뉴판 사진 읽기 (2026-12-21): 사진 한 장을 Gemini에 보여 주고 대표 메뉴 3개와 가격을 받음. 검색은 안 씀
+async function readMenu(b64, name) {
+  if (process.env.FUNCTIONS_EMULATOR === 'true' && process.env.FAKE_MENU) return JSON.parse(process.env.FAKE_MENU);
+  const {GoogleGenAI} = require('@google/genai');
+  const ai = new GoogleGenAI({vertexai: true, project: PROJECT, location: 'global'});
+  const prompt = `이 사진은 한국 식당 "${name}"의 메뉴판입니다. 메뉴판에 적힌 것만 읽어 주세요. 추측하지 마세요.
+식사 메뉴 중 대표 메뉴 3개(사이드·음료·추가 사리는 빼고)를 이름과 1인분 가격(원, 숫자만)으로 적어 주세요.
+메뉴판이 아니거나 글씨를 읽을 수 없으면 items를 빈 배열로 두세요.
+아래 JSON 한 개만, 다른 글 없이 답하세요.
+{"menu":true,"items":[{"n":"순두부찌개","p":9000}]}`;
+  const r = await ai.models.generateContent({
+    model: MODEL,
+    contents: [{role: 'user', parts: [{inlineData: {mimeType: 'image/jpeg', data: b64}}, {text: prompt}]}],
+    config: {temperature: 0, maxOutputTokens: 400},
+  });
+  const u = r.usageMetadata || {};
+  console.log('menu tokens', JSON.stringify({in: u.promptTokenCount, out: u.candidatesTokenCount, think: u.thoughtsTokenCount}));
+  const t = (r.text || '').replace(/```(json)?/g, '');
+  const m = t.match(/\{[\s\S]*\}/);
+  let j = {};
+  if (m) { try { j = JSON.parse(m[0]); } catch (e) { j = {}; } }
+  j.tok = {in: u.promptTokenCount || 0, out: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0)};
+  return j;
+}
+// 9000 → 9천원, 11000 → 1만 1천원, 9500 → 9,500원
+function won(p) {
+  if (p % 1000) return p.toLocaleString('ko-KR') + '원';
+  const man = Math.floor(p / 10000), ch = (p % 10000) / 1000;
+  return (man ? man + '만' + (ch ? ' ' : '원') : '') + (ch ? ch + '천원' : '');
+}
+function menuShape(j) {
+  const items = (Array.isArray(j.items) ? j.items : [])
+    .map((x) => ({n: clean(x && x.n, 20), p: Math.round(Number(x && x.p))}))
+    .filter((x) => x.n && !UNSURE.test(x.n) && Number.isFinite(x.p) && x.p >= 1000 && x.p <= 300000)
+    .slice(0, 3);
+  if (!items.length) return {};
+  let menu = '';
+  for (const x of items) { const add = x.n + ' ' + won(x.p); const n = menu ? menu + ', ' + add : add; if (n.length > FIELDS.menu) break; menu = n; }
+  const ps = items.map((x) => x.p).sort((a, b) => a - b), mid = ps[Math.floor((ps.length - 1) / 2)];
+  const price = '1인 ' + (mid < 10000 ? PRICES[0] : mid < 20000 ? PRICES[1] : mid < 30000 ? PRICES[2] : PRICES[3]);
+  return {menu, price};
+}
+
 // AI 답을 앱 칸 모양으로 다듬음 (모르는 값·앱 칩에 없는 값은 버림)
 function shape(got) {
   const out = {};
@@ -80,6 +123,17 @@ exports.fillPlace = onCall({region: 'asia-northeast3', maxInstances: 2, memory: 
   const name = clean(d.name, 30), addr = clean(d.addr, 80);
   if (!name) throw new HttpsError('invalid-argument', '가게 이름이 없어요');
   const me = await db.doc('users/' + uid).get();
+  // 메뉴판 사진: 가게에 쓰지 않고 읽은 메뉴·가격대만 돌려줌. 하루 횟수에 같이 셈
+  if (d.menuPhoto === true) {
+    if (!me.exists || !me.get('co')) throw new HttpsError('permission-denied', '회사 로그인이 필요해요');
+    const img = String(d.img || '');
+    if (!/^[A-Za-z0-9+/=]{100,}$/.test(img) || img.length > 3000000) throw new HttpsError('invalid-argument', '사진이 맞지 않아요');
+    const left = await useQuota(uid);
+    if (left < 0) throw new HttpsError('resource-exhausted', '오늘은 AI 채우기를 다 썼어요');
+    let j = {};
+    try { j = await readMenu(img, name); } catch (e) { console.error('menu', e && e.message); return {vals: {}, left, skipped: 'error'}; }
+    return {vals: menuShape(j), left, tok: j.tok || null};
+  }
   // 미리보기: 가게에 쓰지 않고 찾은 값만 돌려줌. 사람이 화면에서 보고 고친 뒤 저장 (2026-12-21)
   if (d.preview === true) {
     if (!me.exists || !me.get('co')) throw new HttpsError('permission-denied', '회사 로그인이 필요해요');
