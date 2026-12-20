@@ -223,10 +223,11 @@
 │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/61">#61</a> 알림 설정(좋아요·댓글), 휴대폰 푸시  <sub>12/17 12:59</sub>
 │     └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/139">#139</a> 알림 버튼 따로 두기, 공유 아이콘 모양  <sub>12/18 09:15</sub>
 │
-├─ <b>🛡️ 보안·데이터</b>  <sub>11</sub>
+├─ <b>🛡️ 보안·데이터</b>  <sub>12</sub>
 │  ├─ <b>저장</b>
-│  │  <i>지금: 맛집·후기는 Firebase에 저장</i>
-│  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/2">#2</a> 맛집·후기를 Firebase에 저장해 동료와 공유  <sub>12/15 23:27</sub>
+│  │  <i>지금: 맛집·후기는 Firebase에 저장. 읽은 문서는 기기에 남겨 두고, 회사 후기는 최근 300개만 실시간으로 받음</i>
+│  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/2">#2</a> 맛집·후기를 Firebase에 저장해 동료와 공유  <sub>12/15 23:27</sub>
+│  │  └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/265">#265</a> Firestore 읽기 줄이기: 기기에 남겨 두기, 후기는 최근 300개만  <sub>12/20 23:45</sub>
 │  ├─ <b>정책·신고</b>
 │  │  <i>지금: 카카오 정책에 맞춰 가게 이름은 저장하지 않고 그때그때 불러옴, 가게·후기·사진 신고(관리자에게 앱 알림), 남의 후기 있는 가게는 지울 수 없고 탈퇴해도 가게는 남음</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/30">#30</a> 카카오 정책 맞추기, 가게·후기·사진 신고  <sub>12/16 15:01</sub>
