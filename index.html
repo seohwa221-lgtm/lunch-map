@@ -4710,7 +4710,7 @@ body.addEventListener('click',e=>{
  if(act==='delplace'){
   const p=selected;if(othersRv(p)){toast('다른 사람 후기가 있는 가게는 지울 수 없어요');return}if(!arm('p'+p.id,b,'한 번 더 누르면 삭제'))return;
   b.disabled=true;
-  removePlace(p).then(()=>{toast(p.name+' 을(를) 삭제했어요');back()}).catch(e=>{console.error(e);b.disabled=false;toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
+  removePlace(p).then(()=>{toast(p.name+' 을(를) 삭제했어요');back()}).catch(e=>{console.error(e);b.disabled=false;toast(e&&e.code==='FAILED_PRECONDITION'?'다른 사람 후기가 있는 가게는 지울 수 없어요':'삭제하지 못했어요. 잠시 후 다시 시도해 주세요')});return}
  if(act==='rvcancel'){rvEdit=null;rvStar=0;const y=body.scrollTop;renderDetail();body.scrollTop=y;return}
  if(b.dataset.goplace)return select(b.dataset.goplace);
  if(act==='logout'){if(isTesterMe())return testerLogout();if(store.admAs){delete store.admAs;save()}if(cloud&&cloud.auth)cloud.au.signOut(cloud.auth).catch(console.error);return}
@@ -5127,7 +5127,12 @@ function othersRv(p){return !p.local&&(p.reviews||[]).some(r=>!r.local&&r.uid&&!
 async function removePlace(p){
  if(p.local){store.places=store.places.filter(q=>q.id!==p.id);delete store.reviews[p.id];save();localRefresh();return}
  const {db,fs}=cloud;await cloudUid();
- await fs.deleteDoc(fs.doc(db,'places',p.id));
+ /* 관리자는 바로 지우고, 등록한 사람은 서버 기능으로: 다른 사람 후기('나만 보기' 포함)가 있으면 서버가 막음 (2026-12-20) */
+ if(isCoAdmin(p.co))await fs.deleteDoc(fs.doc(db,'places',p.id));
+ else{const tk=await cloud.auth.currentUser.getIdToken();
+  const r=await fetch('https://asia-northeast3-bugangmatjip.cloudfunctions.net/deletePlace',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({data:{id:p.id}})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||j.error)throw Object.assign(new Error((j.error&&j.error.message)||'delete failed'),{code:j.error&&j.error.status,msg:j.error&&j.error.message})}
  /* 그 가게에 내가 쓴 리뷰도 같이 정리 (남의 리뷰는 권한이 없어 그대로 남지만 화면에는 안 보임) */
  await Promise.all(p.reviews.filter(r=>!r.local&&mine(r)&&r.id).map(r=>fs.deleteDoc(fs.doc(db,'reviews',r.id)).catch(()=>{})));
 }

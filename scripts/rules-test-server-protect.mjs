@@ -47,4 +47,13 @@ await T('bug sender → company admin ✗',setDoc(doc(A2,'notifs/b_bg1_adm_a'),b
 await T('someone else\'s bug ✗',setDoc(doc(A,'notifs/b_bg1_'+SUPER),bn('u_a',SUPER,'bg1')),false);
 await T('operator reads own notice',(async()=>{const {getDoc}=await import('firebase/firestore');return getDoc(doc(SU,'notifs/b_bg1_'+SUPER))})(),true);
 await T('others cannot read operator notice ✗',(async()=>{const {getDoc}=await import('firebase/firestore');return getDoc(doc(AD,'notifs/b_bg1_'+SUPER))})(),false);
+// 가게 지우기: 등록한 사람은 직접 못 지우고(서버 기능 deletePlace로만), 회사 관리자·운영자는 바로 지움
+await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
+ await setDoc(doc(d,'places/p2'),{name:'분식집',co:'aumovio',cat:'분식',lat:36.5,lng:127.3,price:'',reserve:false,by:U.u_a,ts:1,uid:'u_a'});
+ await setDoc(doc(d,'places/p3'),{name:'카페',co:'aumovio',cat:'카페',lat:36.5,lng:127.3,price:'',reserve:false,by:U.u_a,ts:1,uid:'u_a'})});
+await T('owner deletes place directly ✗',deleteDoc(doc(A,'places/p2')),false);
+await T('other member deletes place ✗',deleteDoc(doc(A2,'places/p2')),false);
+await T('other company admin deletes place ✗',deleteDoc(doc(ctx('adm_b','boss@ahnlab.com'),'places/p2')),false);
+await T('company admin deletes place',deleteDoc(doc(AD,'places/p2')),true);
+await T('operator deletes place',deleteDoc(doc(SU,'places/p3')),true);
 console.log(fail?`실패 ${fail}`:'모두 통과');await env.cleanup();process.exit(fail?1:0);
