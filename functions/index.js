@@ -1,0 +1,73 @@
+// 부강면 서버 기능 (Cloud Functions, 서울 지역). 배포: Cloud Shell에서 npx firebase-tools deploy --only functions --project bugangmatjip
+// fillPlace: 새로 등록한 가게의 빈칸(영업시간·대표 메뉴·주차)을 Gemini 2.5 Flash-Lite + 구글 검색으로 찾아 채움 (2026-12-20)
+//  - API 키 없이 Vertex AI를 이 프로젝트 서비스 계정 권한으로 부름 (키를 숨길 곳이 필요 없음)
+//  - 사람이 적은 칸은 절대 덮어쓰지 않고, 채운 칸은 places.ai.f 에 적어 화면에 'AI가 찾은 정보' 표시
+//  - 같은 가게는 하루 한 번만, 같은 회사 사람만 부를 수 있음 (비용 지키기)
+const {onCall, HttpsError} = require('firebase-functions/v2/https');
+const {initializeApp} = require('firebase-admin/app');
+const {getFirestore} = require('firebase-admin/firestore');
+initializeApp();
+const db = getFirestore();
+const PROJECT = process.env.GCLOUD_PROJECT || 'bugangmatjip';
+const MODEL = 'gemini-2.5-flash-lite';
+const FIELDS = {hours: 60, menu: 80, parking: 40};
+const DAY = 24 * 3600 * 1000;
+
+const clean = (v, max) => String(v == null ? '' : v).replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, max);
+const UNSURE = /^(없음|모름|정보 ?없음|알 ?수 ?없음|확인 ?불가|unknown|n\/a|none|-)$/i;
+
+async function askGemini(name, addr) {
+  // 에뮬레이터 시험용: 가짜 답 (실제 배포에서는 FUNCTIONS_EMULATOR가 없어 쓰이지 않음)
+  if (process.env.FUNCTIONS_EMULATOR === 'true' && process.env.FAKE_GEMINI) return JSON.parse(process.env.FAKE_GEMINI);
+  const {GoogleGenAI} = require('@google/genai');
+  const ai = new GoogleGenAI({vertexai: true, project: PROJECT, location: 'global'});
+  const prompt = `한국 식당 "${name}" (주소: ${addr || '모름'})의 정보를 구글 검색으로 찾아 주세요.
+이 가게의 정보라고 확실한 것만 적고, 다른 지점·비슷한 이름의 가게 정보는 쓰지 마세요. 모르면 빈 문자열("")로 두세요. 추측하지 마세요.
+아래 JSON 한 개만, 다른 글 없이 답하세요.
+{"hours":"영업시간. 예: 11:00~21:00, 브레이크 15:00~17:00, 일 휴무 (60자 이내)","menu":"대표 메뉴와 가격 2~3개. 예: 순두부찌개 9천원, 제육볶음 1만원 (80자 이내)","parking":"주차. 예: 가게 앞 5대, 주차 불가 (40자 이내)"}`;
+  const r = await ai.models.generateContent({
+    model: MODEL,
+    contents: prompt,
+    config: {tools: [{googleSearch: {}}], temperature: 0, maxOutputTokens: 400},
+  });
+  const t = (r.text || '').replace(/```(json)?/g, '');
+  const m = t.match(/\{[\s\S]*\}/);
+  if (!m) return {};
+  try { return JSON.parse(m[0]); } catch (e) { return {}; }
+}
+
+exports.fillPlace = onCall({region: 'asia-northeast3', maxInstances: 2, memory: '256MiB', timeoutSeconds: 60}, async (req) => {
+  const uid = req.auth && req.auth.uid;
+  if (!uid) throw new HttpsError('unauthenticated', '로그인이 필요해요');
+  const d = req.data || {};
+  const id = String(d.id || '');
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) throw new HttpsError('invalid-argument', '가게 번호가 맞지 않아요');
+  const name = clean(d.name, 30), addr = clean(d.addr, 80);
+  if (!name) throw new HttpsError('invalid-argument', '가게 이름이 없어요');
+  const ref = db.doc('places/' + id);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', '없는 가게예요');
+  const p = snap.data();
+  const me = await db.doc('users/' + uid).get();
+  if (!me.exists || me.get('co') !== p.co) throw new HttpsError('permission-denied', '같은 회사 사람만 쓸 수 있어요');
+  if (p.ai && typeof p.ai.ts === 'number' && Date.now() - p.ai.ts < DAY) return {filled: [], skipped: 'recent'};
+  const blank = Object.keys(FIELDS).filter((k) => !p[k]);
+  if (!blank.length) return {filled: [], skipped: 'full'};
+  // 하루 한 번 표시를 먼저 남겨 두 번 눌러도 두 번 부르지 않게
+  await ref.update({ai: {f: (p.ai && Array.isArray(p.ai.f)) ? p.ai.f : [], ts: Date.now()}});
+  let got = {};
+  try { got = await askGemini(name, addr); } catch (e) { console.error('gemini', e && e.message); return {filled: [], skipped: 'error'}; }
+  return db.runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    if (!s.exists) return {filled: []};
+    const cur = s.data(), up = {}, filled = [];
+    for (const k of blank) {
+      const v = clean(got[k], FIELDS[k]);
+      if (v && !UNSURE.test(v) && !cur[k]) { up[k] = v; filled.push(k); }
+    }
+    const prev = (cur.ai && Array.isArray(cur.ai.f)) ? cur.ai.f : [];
+    up.ai = {f: [...new Set(prev.concat(filled))], ts: (cur.ai && cur.ai.ts) || Date.now()};
+    tx.update(ref, up);
+    return {filled};
+  });
+});
