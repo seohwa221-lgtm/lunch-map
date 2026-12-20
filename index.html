@@ -1370,12 +1370,18 @@ body.kb .upd{display:none!important}
 .nmerr{min-height:18px;margin:8px 2px 0;font-size:12.5px;color:var(--mute)}
 .nmerr.bad{color:#e0245e;font-weight:700}
 /* 같이 먹을 사람 초대 (2026-12-20): 주황 그라데이션 모집 버튼 아래 흰 버튼, 폼 위 모집/초대 탭, 받은·보낸 초대 카드 */
-.mtnew.ivnew{margin-top:8px;padding:11px 14px;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px #ffc2a8}
-.mtnew.ivnew .mti{width:22px;height:22px;color:var(--accent)}
-.mtnew.ivnew b{font-size:15px}
-.mtnew.ivnew small{color:var(--pg);opacity:1}
-.mtnew.ivnew>span{flex:1;min-width:0}
-.mtnew.ivnew>i{font-style:normal;color:var(--mute);font-size:20px;line-height:1}
+.mtnew.ivnew{position:relative;margin-top:10px;padding:12px 12px 12px 14px;gap:12px;color:var(--ink);background:linear-gradient(120deg,#fff4ec 0%,#fffaf6 45%,#fff 100%);box-shadow:inset 0 0 0 1px #ffd6c2,0 6px 18px rgba(255,90,30,.10);transition:transform .12s ease,box-shadow .2s ease}
+.mtnew.ivnew:hover{box-shadow:inset 0 0 0 1px #ffc2a6,0 8px 22px rgba(255,90,30,.16)}
+.mtnew.ivnew:active{transform:scale(.985)}
+.ivnew .ivic{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--brandG);box-shadow:0 5px 12px rgba(255,66,8,.28)}
+.ivnew .ivic .mti{width:22px;height:22px;color:#fff}
+.ivnew .ivtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ivnew .ivtx b{font-size:15.5px;font-weight:800;letter-spacing:-.2px}
+.ivnew .ivtx small{font-size:12.5px;color:var(--sub);opacity:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtnew.ivnew .ivav{flex:none;display:flex;flex-direction:row;align-items:center;padding-left:8px}
+.mtnew.ivnew .ivav .avi{display:inline-grid;place-items:center;flex-direction:row;margin-left:-8px;box-shadow:0 0 0 2px #fff;font-size:11px}
+.ivnew .ivgo{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--accent);font-style:normal;font-size:19px;font-weight:700;line-height:1;box-shadow:inset 0 0 0 1px #ffd3bd}
+@media(max-width:349px){.mtnew.ivnew .ivav{display:none}}
 .mth4 small{font-weight:600;color:#a0a9b1;margin-left:4px}
 .mtmode{display:flex;gap:6px;margin:10px 14px 2px;padding:4px;border-radius:14px;background:var(--soft)}
 .mtmode button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 6px;border-radius:11px;font-weight:800;font-size:14px;color:var(--sub)}
@@ -6651,7 +6657,7 @@ PAGES.notiset={title:'알림 설정',
  지난 모임은 이 화면에 보여 주지 않고 마이페이지(프로필) > 지난 점심 모임에서 봄 */
 const IC_MEET='<svg class="mti" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 19.5c.8-3.3 3.1-5.2 6-5.2s5.2 1.9 6 5.2M15.2 14.6c.6-.2 1.2-.3 1.8-.3 2.3 0 4 1.5 4.6 4.2"/></svg>';
 /* 콕 집어 초대: 편지 봉투 */
-const IC_INV='<svg class="mti" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m3.8 7 8.2 6 8.2-6"/></svg>';
+const IC_INV='<svg class="mti" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.6"/><path d="m3.9 7.2 8.1 5.9 8.1-5.9"/><path d="M15.6 17.3c-.9-.6-2.1-1.5-2.1-2.6 0-.7.5-1.2 1.1-1.2.4 0 .8.2 1 .6.2-.4.6-.6 1-.6.6 0 1.1.5 1.1 1.2 0 1.1-1.2 2-2.1 2.6z" fill="currentColor" stroke="none"/></svg>';
 let meets=[],meetKey='',meetUnsub=null,meetAll=false,mf=null,meetBusy=new Set();
 const MEET_GRACE=600000,MEET_TIMES=['11:30','11:40','11:50','12:00','12:10','12:20','12:30','13:00'];
 const dayStr=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -6923,7 +6929,7 @@ PAGES.meet={title:'같이 먹어요',lock:'같이 먹어요',lockWhat:'점심 �
   if(ma&&!tg&&!live.some(m=>m.id===ma))meetFetchOne(ma);
   const other=meetAll?0:meets.length-here.length;
   const head=mf?meetFormHTML():`<button class="mtnew" data-mnew="1">${IC_MEET}<span><b>같이 먹을 사람 모으기</b><small>시간·가게만 고르면 돼요 · 우리 회사 사람만 봐요</small></span></button>`
-   +`<button class="mtnew ivnew" data-mnew="inv">${IC_INV}<span><b>콕 집어 초대하기</b><small>동료를 골라 초대해요 · 받은 사람만 봐요</small></span><i>›</i></button>`;
+   +ivNewBtnHTML();
   const ivh=ivSectionsHTML();
   const sw=meetSitesN()?`<div class="mtsw"><button data-mall="0" class="${meetAll?'':'on'}">${esc(originName())}</button><button data-mall="1" class="${meetAll?'on':''}">모든 근무지</button>${other?`<small>다른 근무지 ${other}개</small>`:''}</div>`:'';
   const list=live.length?live.map(m=>meetCardHTML(m)).join(''):`<div class="mtempty">오늘 올라온 모집이 아직 없어요.<br>먼저 올려 보세요.</div>`;
@@ -7149,6 +7155,11 @@ function ivFormPaint(){
  if(!mf)return;const a=$('#ivPk'),b=$('#ivPl'),c=$('#ivCnt'),d=document.querySelector('[data-ivsend]');
  if(a)a.innerHTML=ivPickedHTML();if(b)b.innerHTML=ivPeopleHTML();if(c)c.textContent=`${mf.inv.length}/${IV_MAX}명`;
  if(d)d.textContent=mf.busy?'보내는 중…':mf.inv.length?`${mf.inv.length}명에게 초대 보내기`:'초대 보내기';
+}
+/* [콕 집어 초대하기] 버튼 (2026-12-20 서화님 요청으로 다듬음): 주황 동그라미 아이콘 + 글 + 동료 얼굴 3개 + 화살표 */
+function ivNewBtnHTML(){
+ let av='';try{av=ivCands('').slice(0,3).map(u=>avHTML(u.uid,26)).join('')}catch(_){}
+ return `<button class="mtnew ivnew" data-mnew="inv"><span class="ivic" aria-hidden="true">${IC_INV}</span><span class="ivtx"><b>콕 집어 초대하기</b><small>고른 동료에게만 보여요</small></span>${av?`<span class="ivav" aria-hidden="true">${av}</span>`:''}<i class="ivgo" aria-hidden="true">›</i></button>`;
 }
 /* 받은 초대 카드 */
 function ivInHTML(x){
