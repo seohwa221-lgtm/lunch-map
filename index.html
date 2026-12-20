@@ -5790,9 +5790,9 @@ let following=new Set(),notifs=[];
 function socialOn(){
  socialOff();if(!cloud||!cloud.uid)return;const {db,fs}=cloud,uid=cloud.uid;
  cloud.unsoc=[
-  fs.onSnapshot(fs.query(fs.collection(db,'follows'),fs.where('a','==',uid)),s=>{following=new Set(s.docs.map(d=>d.data().b));const c=profCount.get(uid);if(c&&!s.metadata.hasPendingWrites)profCount.set(uid,{...c,fg:following.size});pageRefresh('follow')},e=>console.warn('follows',e&&e.code)),
+  /* 팔로우 기능은 없앰(2026-12-20, 서화님: 우리 회사 사람들끼리 후기를 나누는 앱이라). 팔로우 목록은 더 받지 않고, 예전 팔로우 알림도 목록에서 뺌 */
   fs.onSnapshot(fs.query(fs.collection(db,'notifs'),fs.where('to','==',uid)),s=>{
-   notifs=dedupeFollowNotifs(s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0)));ensureUsers(notifs.map(n=>n.from));navPaint();pageRefresh('notifs');
+   notifs=dedupeFollowNotifs(s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0))).filter(n=>n.k!=='follow');ensureUsers(notifs.map(n=>n.from));navPaint();pageRefresh('notifs');
   },e=>console.warn('notifs',e&&e.code))];
  meetWatch();
 }
@@ -6442,7 +6442,6 @@ function feedList0(){
  if(t==='all'&&isSuperMe())return supFeed.key===(pg.cof||'')?supFeed.list:null;
  /* 전체 회사: 모든 회사의 '전체 공개' 후기만 (쿼리도 vis==all, 화면에서도 한 번 더 거름) */
  if(t==='all')return exploreList&&exploreList.filter(r=>r.vis==='all');
- if(t==='follow')return member()?(followList&&coLocked()?followList.filter(r=>r.co===cloud.co):followList):[];
  return coReviews.filter(r=>!r.hid||isCoAdmin(CO));
 }
 const PAGES={};
@@ -6485,20 +6484,20 @@ PAGES.grade={title:'맛집 등급 기준',
  }};
 PAGES.feed={title:()=>'<span class="brand">피드</span>',lock:'피드',lockWhat:'후기 피드',
  acts:()=>coLocked()?'':`<button class="pgic" data-page="companies" title="다른 회사 지도 둘러보기">${esc(coInfo().name)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>`,
- on(){const t=pg.tab||'co';if(t==='all'){if(isSuperMe())loadSuperFeed();else loadExplore()}if(t==='follow')loadFollowFeed();const l=feedList();if(l){loadRvPhotos(l.slice(0,pg.n+6));ensureUsers(l.slice(0,pg.n+6).map(r=>r.uid))}},
+ on(){const t=pg.tab||'co';if(t==='all'){if(isSuperMe())loadSuperFeed();else loadExplore()}const l=feedList();if(l){loadRvPhotos(l.slice(0,pg.n+6));ensureUsers(l.slice(0,pg.n+6).map(r=>r.uid))}},
  render(){
   /* 운영자 화면에서 [후기 보기]로 왔거나, 후기를 보고 돌아왔으면 보던 탭·회사 그대로 */
   if(feedPreset){pg.tab=feedPreset.tab;pg.cof=feedPreset.cof;feedPreset=null}
   else if(pg.tab==null&&feedLast){pg.tab=feedLast.tab;pg.cof=feedLast.cof}
+  if(pg.tab==='follow')pg.tab='co';/* 팔로잉 탭은 없앰(2026-12-20) */
   feedLast={tab:pg.tab||'co',cof:pg.cof||''};
   const t=pg.tab||'co',l=feedList();
-  const tabs0=`<div class="ftabs"><button data-tab="co" class="${t==='co'?'on':''}">${esc(coInfo().name.split(' ')[0].slice(0,10))}</button><button data-tab="follow" class="${t==='follow'?'on':''}">팔로잉</button><button data-tab="all" class="${t==='all'?'on':''}">전체 회사</button></div>`;
+  const tabs0=`<div class="ftabs"><button data-tab="co" class="${t==='co'?'on':''}">${esc(coInfo().name.split(' ')[0].slice(0,10))}</button><button data-tab="all" class="${t==='all'?'on':''}">전체 회사</button></div>`;
   const tabs=tabs0+(t==='all'?(isSuperMe()?supBar():'<div class="cofnote">모든 회사의 전체 공개 후기 · 다른 회사 글엔 좋아요만 돼요</div>'):'');
   const cta=(t==='co'?meetFeedHTML():'')+`<button class="fcta" data-nav2="compose"><span>${avHTML(cloud&&cloud.uid,36)}</span><span class="ph">${member()?'오늘 점심 어땠나요?':'로그인하고 후기를 남겨 보세요'}</span><b>후기 쓰기</b></button>`;
-  if(t==='follow'&&!member())return tabs+`<div class="pempty"><b>팔로우한 사람의 후기를 모아 봐요</b><span>로그인하면 마음에 드는 동료를 팔로우할 수 있어요</span><button class="pill" data-login="1">로그인</button></div>`;
   if(!l)return tabs+cta+SKEL(2,'feed');
   if(t==='all'&&isSuperMe()&&supFeed.err&&!l.length)return tabs+cta+'<div class="pempty"><b>후기를 불러오지 못했어요</b><span>잠시 뒤 다시 시도해 주세요</span><button class="pill" data-supre="1">다시 불러오기</button></div>';
-  if(!l.length)return tabs+cta+`<div class="pempty"><b>${t==='follow'?(following.size?'팔로우한 사람의 후기가 아직 없어요':'아직 팔로우한 사람이 없어요'):t==='all'?'아직 전체 공개 후기가 없어요':'아직 후기가 없어요'}</b><span>${t==='follow'?(coLocked()?'우리 회사 탭에서 마음에 드는 동료를 찾아 팔로우해 보세요':'전체 회사 탭에서 마음에 드는 사람을 찾아 팔로우해 보세요'):'지도에서 가게를 골라 첫 후기를 남겨 주세요'}</span></div>`;
+  if(!l.length)return tabs+cta+`<div class="pempty"><b>${t==='all'?'아직 전체 공개 후기가 없어요':'아직 후기가 없어요'}</b><span>지도에서 가게를 골라 첫 후기를 남겨 주세요</span></div>`;
   const shown=l.slice(0,pg.n);
   return tabs+cta+`<div class="feed">${shown.map(r=>cardHTML(r,false)).join('')}</div>${l.length>pg.n?'<button class="morebtn" data-more="1">더 보기</button>':'<div class="fend">모두 봤어요</div>'}`;
  },
@@ -6685,7 +6684,6 @@ async function profOn(){
  const uid=pg.arg;if(!uid||!cloud)return;
  if(!users.has(uid)){userTry.delete(uid);await ensureUsers([uid]);if(!users.has(uid)){pg.gone=true;drawPage(false);return}}
  const u=users.get(uid),{db,fs}=cloud;
- loadCount(uid);  /* 프로필을 열 때마다 최신 숫자로 (전에 본 숫자는 그동안 그대로 보여 줌) */
  /* 이 사람의 후기: 같은 회사면 이미 불러온 것, 아니면 전체 공개 글을 따로 */
  if(!(u.co===CO&&(inCo()||!cloud.co||true))||!profPosts.has(uid)){
   const rc=fs.collection(db,'reviews'),q=fs.query(rc,fs.where('uid','==',uid),...pubW(fs,u.co));
@@ -6711,12 +6709,12 @@ PAGES.profile={title:()=>{const u=users.get(pg.arg);return u?esc(u.team):'프로
   if(posts)loadRvPhotos(posts);
   const ph=posts?posts.reduce((n,r)=>n+photosOfRev(r).length,0):0;
   return `<section class="prof">
-  <div class="ptop">${avHTML(uid,86,u.team)}<div class="pstats"><div><b>${posts?posts.length:'-'}</b><span>후기</span></div><button data-page="follows" data-arg="${esc(uid)}|fr"><b>${cnt?cnt.fr:'-'}</b><span>팔로워</span></button><button data-page="follows" data-arg="${esc(uid)}|fg"><b>${cnt?cnt.fg:'-'}</b><span>팔로잉</span></button></div></div>
+  <div class="ptop">${avHTML(uid,86,u.team)}<div class="pstats"><div><b>${posts?posts.length:'-'}</b><span>후기</span></div></div></div>
   <div class="pname"><b>${esc(u.team)}</b>${badgeHTML(uid,u.co)}</div>
   <button class="pco" data-cosel="${esc(u.co)}">${esc(c.name)} · 회사 인증</button>
   ${u.bio?`<p class="pbio">${esc(u.bio)}</p>`:uid===me?'<p class="pbio none">소개를 적어 보세요</p>':''}
   <div class="pbtns">${uid===me?`<button class="pill ghost" data-page="editprofile">프로필 편집</button>`
-   :`<button class="pill ${following.has(uid)?'ghost':''}" data-follow="${esc(uid)}">${following.has(uid)?'팔로잉':'팔로우'}</button><button class="pill ghost" data-pshare="1">공유</button>`}</div>
+   :`<button class="pill ghost" data-pshare="1">공유</button>`}</div>
   ${uid===me&&member()&&cloud.co===u.co?`<button class="mtrow pmh" data-page="meethist">${IC_MEET}<span><b>지난 점심 모임</b> 내가 모으거나 참여한 모임</span><i>›</i></button>`:''}
   ${isCoAdmin(u.co)&&uid!==me?`<div class="padm">관리자에게만 보이는 정보 · 이 사람의 가게 ${places.filter(p=>p.uid===uid).length} · 후기 ${posts?posts.length:'-'} · 사진 ${ph}</div>`:''}
   </section>
@@ -6774,7 +6772,7 @@ PAGES.likers={title:'좋아요',lock:'좋아요',lockWhat:'좋아요 누른 사�
   if(!ids.length)return '<div class="pempty"><b>아직 좋아요가 없어요</b><span>후기 사진을 두 번 누르거나 하트를 누르면 좋아요가 돼요</span></div>';
   if(sup?!pg.ready:!coUsers.length)return SKEL();
   const show=[],rest=[];ids.forEach(uid=>{const u=users.get(uid);(u&&(sup||cloud&&cloud.co&&u.co===cloud.co)?show:rest).push(uid)});
-  const row=uid=>{const u=users.get(uid);return `<div class="urow" data-user="${esc(uid)}">${avHTML(uid,44)}<div><b>${esc(u.team)}${uid===me?' (나)':''}${badgeHTML(uid,u.co)}</b><small>${esc(coInfo(u.co).name)}${u.bio?' · '+esc(u.bio.slice(0,30)):''}</small></div>${member()&&uid!==me?`<button class="pill sm ${following.has(uid)?'ghost':''}" data-follow="${esc(uid)}">${following.has(uid)?'팔로잉':'팔로우'}</button>`:''}</div>`};
+  const row=uid=>{const u=users.get(uid);return `<div class="urow" data-user="${esc(uid)}">${avHTML(uid,44)}<div><b>${esc(u.team)}${uid===me?' (나)':''}${badgeHTML(uid,u.co)}</b><small>${esc(coInfo(u.co).name)}${u.bio?' · '+esc(u.bio.slice(0,30)):''}</small></div></div>`};
   const note=rest.length?`<div class="lkrest"><i>+${rest.length}</i><span>${sup?`탈퇴했거나 프로필이 없는 계정 ${rest.length}명`:`그 밖에 ${rest.length}명 · 다른 회사 사람이거나 탈퇴한 계정이라 이름은 보이지 않아요`}</span></div>`:'';
   return `<div class="pintro">${ids.length}명이 이 후기를 좋아해요${!sup&&rest.length?' · 같은 회사 사람만 이름이 보여요':''}</div><div class="ulist">${show.map(row).join('')}</div>${note}`;
  }};
@@ -6784,7 +6782,7 @@ PAGES.follows={lock:'팔로우',lockWhat:'팔로우 목록',title:()=>{const [ui
  render(){
   if(!pg.list)return SKEL();
   const l=pg.list.filter(u=>users.has(u));if(!l.length)return '<div class="pempty"><span>아직 없어요</span></div>';
-  return `<div class="ulist">${l.map(uid=>{const u=users.get(uid);return `<div class="urow" data-user="${esc(uid)}">${avHTML(uid,44)}<div><b>${esc(u.team)}${badgeHTML(uid,u.co)}</b><small>${esc(coInfo(u.co).name)}${u.bio?' · '+esc(u.bio.slice(0,30)):''}</small></div>${member()&&uid!==cloud.uid?`<button class="pill sm ${following.has(uid)?'ghost':''}" data-follow="${esc(uid)}">${following.has(uid)?'팔로잉':'팔로우'}</button>`:''}</div>`}).join('')}</div>`;
+  return `<div class="ulist">${l.map(uid=>{const u=users.get(uid);return `<div class="urow" data-user="${esc(uid)}">${avHTML(uid,44)}<div><b>${esc(u.team)}${badgeHTML(uid,u.co)}</b><small>${esc(coInfo(u.co).name)}${u.bio?' · '+esc(u.bio.slice(0,30)):''}</small></div></div>`}).join('')}</div>`;
  }};
 
 /* ---------- 알림 ---------- */
@@ -6796,14 +6794,14 @@ PAGES.notifs={title:'알림',
   const old=notifs.filter(n=>(n.read||n.k==='dm')&&Date.now()-(n.ts||0)>60*864e5).slice(0,100);old.forEach(n=>fs.deleteDoc(fs.doc(db,'notifs',n.id)).catch(()=>{}));
  },
  render(){
-  if(!member())return '<div class="pempty"><b>로그인하면 알림을 받아요</b><span>내 후기에 좋아요·댓글이 달리거나 누가 팔로우하면 알려 드려요</span></div>';
+  if(!member())return '<div class="pempty"><b>로그인하면 알림을 받아요</b><span>내 후기에 좋아요·댓글이 달리면 알려 드려요</span></div>';
   /* 예전 메시지 알림(k='dm')은 메시지 기능을 없앤 뒤(2026-12-19)로 보이지 않음 */
   return this.list(notifs.filter(n=>n.k!=='dm'));
  },
  click(e){return ivClick(e.target)},
  list(notifs){
   const setL=`<button class="nset" data-page="notiset">알림 설정 <i>›</i></button>`;
-  if(!notifs.length)return setL+'<div class="pempty"><b>아직 알림이 없어요</b><span>내 후기에 좋아요·댓글이 달리거나 누가 팔로우하면 여기에 보여요</span></div>';
+  if(!notifs.length)return setL+'<div class="pempty"><b>아직 알림이 없어요</b><span>내 후기에 좋아요·댓글이 달리면 여기에 보여요</span></div>';
   const txt={follow:'님이 회원님을 팔로우하기 시작했어요',comment:'님이 댓글을 남겼어요: ',like:'님이 회원님의 후기를 좋아해요',clike:'님이 댓글을 좋아해요',meet:'님이 점심 모임에 참여했어요 ',meetx:'님이 점심 모임을 취소했어요 ',
    inv:'님이 점심에 초대했어요 ',invy:'님이 점심 초대에 같이 먹기로 했어요 ',invn:'님이 점심 초대를 거절했어요 ',invx:'님이 점심 초대를 취소했어요 '};
   const ic={follow:'#3a7bf0',comment:'#12a05a',like:'#ff3040',clike:'#ff3040',meet:'#ff8a00',meetx:'#8a8f98',inv:'#ff8a00',invy:'#12a05a',invn:'#8a8f98',invx:'#8a8f98'};
@@ -6825,7 +6823,7 @@ PAGES.notiset={title:'알림 설정',
   const np=myNp(),sw=(k,lab,sub)=>`<div class="srow"><span class="sl">${lab}${sub?`<small>${sub}</small>`:''}</span><button class="sw ${np[k]===false?'':'on'}" data-nact="${k}" aria-label="${lab}"></button></div>`;
   return `<div class="set">
   <h4 class="sgh">이런 알림 받기</h4>
-  <div class="sgrp">${sw('like','좋아요','내 후기·댓글을 누가 좋아할 때')}${sw('comment','댓글','내 후기에 댓글이 달릴 때')}${sw('follow','팔로우','누가 나를 팔로우할 때')}${sw('meet','같이 먹어요','내 모집에 누가 참여하거나, 참여한 모임이 취소될 때, 점심 초대를 받거나 초대에 답이 올 때')}</div>
+  <div class="sgrp">${sw('like','좋아요','내 후기·댓글을 누가 좋아할 때')}${sw('comment','댓글','내 후기에 댓글이 달릴 때')}${sw('meet','같이 먹어요','내 모집에 누가 참여하거나, 참여한 모임이 취소될 때, 점심 초대를 받거나 초대에 답이 올 때')}</div>
   <div class="shint" style="border:0;padding:10px 24px">끈 종류는 알림 탭에 나오지 않아요.</div></div>`;
  },
  click(e){
