@@ -4976,13 +4976,14 @@ function pickKakao(r){
  if(hidKid(r.id))return toast('관리자가 비공개로 돌린 가게라 다시 등록할 수 없어요');
  if(isDesk())setFold(false);
  kSel=null;selected=null;rvEdit=null;dupWarn=null;clearRoute();
- draft={...emptyDraft(),name:r.place_name.slice(0,30),cat:catFromKakao(r.category_name),kid:r.id,kurl:r.place_url,kinfo:r};
- kmsg='지도에서 핀이 가게 입구에 맞는지 확인하고 [여기로 정하기]를 눌러 주세요';
+ /* 카카오 가게는 카카오 위치를 그대로 쓰고 바로 등록 화면으로 (2026-12-21 서화님: 위치 확인 단계 빼기).
+    입구가 다르면 등록 화면의 [위치 바꾸기]로 옮길 수 있음 */
+ const lng=+(+r.x).toFixed(6),lat=+(+r.y).toFixed(6);
+ draft={...emptyDraft(),name:r.place_name.slice(0,30),cat:catFromKakao(r.category_name),kid:r.id,kurl:r.place_url,kinfo:r,lng,lat};
+ kmsg='';want(draft,'car');want(draft,'walk');
  view='add';setSheet(isDesk()?'mid':'full');render();
- /* 카카오 좌표는 지도를 그 위치로 옮기는 데만 쓰고, 저장되는 위치는 사용자가 확인한 핀 위치입니다 */
- startPick('place',[+r.x,+r.y]);
- /* 카카오 가게면 핀을 그 가게 자리에 고정하고 이름을 붙임 ([핀 직접 옮기기]로 입구에 맞출 수 있음) */
- pkLock({lng:+r.x,lat:+r.y},r.place_name,false);
+ tmpMk.setLngLat([lng,lat]).addTo(map);highlightBuilding([lng,lat]);
+ map.easeTo({center:[lng,lat],zoom:Math.max(map.getZoom(),16),padding:pad(),duration:600});queueDeclutter();
 }
 $('#kpoiBtn').onclick=()=>setKpoi(!kpoiOn);
 $('#homeBtn').onclick=()=>map.flyTo({center:[HQ.lng,HQ.lat],zoom:15.5,pitch:is3D?55:0,padding:pad(),duration:900});
@@ -9679,6 +9680,7 @@ function bugAdminClick(e){
 const NEWS=[
  {d:'2026-12-21',t:'주변 식당은 [맛집으로 등록하기]가 먼저 보여요',i:[
   '주변 식당에서 가게를 누르면 맨 위에 [맛집으로 등록하기]가 있어요. 별점 없이 바로 등록할 수 있어요.',
+  '카카오 가게는 위치 확인 없이 바로 등록 화면이 열려요. 입구가 다르면 [위치 바꾸기]로 옮기면 돼요.',
   '다녀왔다면 아래 별점을 눌러 후기와 함께 등록해도 돼요.']},
  {d:'2026-12-21',t:'[AI로 빈칸 채우기] 버튼이 생겼어요',i:[
   '맛집 등록·정보 수정 화면에서 [AI로 빈칸 채우기]를 누르면 영업시간·메뉴·주차·가격대·예약을 인터넷에서 찾아 빈칸에 넣어요.',
