@@ -47,19 +47,53 @@ async function askGemini(name, addr) {
   try { return JSON.parse(m[0]); } catch (e) { return {}; }
 }
 
+// AI 답을 앱 칸 모양으로 다듬음 (모르는 값·앱 칩에 없는 값은 버림)
+function shape(got) {
+  const out = {};
+  for (const k of Object.keys(FIELDS)) {
+    let v = k === 'hours' ? cleanHours(got[k]) : clean(got[k], FIELDS[k]);
+    if (k === 'price') { const m = PRICES.find((x) => v.includes(x)); v = m ? '1인 ' + m : ''; }
+    if (k === 'rinfo') v = RINFOS.filter((x) => v.includes(x)).join(', ');
+    if (v && !UNSURE.test(v)) out[k] = v;
+  }
+  if (got.reserve === true) out.reserve = true;
+  return out;
+}
+// 미리보기(등록·수정 화면의 'AI로 빈칸 채우기' 버튼)는 한 사람이 하루 30번까지 (비용 지키기)
+const PER_USER_DAY = 30;
+async function useQuota(uid) {
+  const day = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); // 한국 날짜
+  const ref = db.doc('aiuse/' + uid);
+  return db.runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    const n = s.exists && s.get('d') === day ? (s.get('n') || 0) : 0;
+    if (n >= PER_USER_DAY) return false;
+    tx.set(ref, {d: day, n: n + 1});
+    return true;
+  });
+}
+
 exports.fillPlace = onCall({region: 'asia-northeast3', maxInstances: 2, memory: '256MiB', timeoutSeconds: 60}, async (req) => {
   const uid = req.auth && req.auth.uid;
   if (!uid) throw new HttpsError('unauthenticated', '로그인이 필요해요');
   const d = req.data || {};
-  const id = String(d.id || '');
-  if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) throw new HttpsError('invalid-argument', '가게 번호가 맞지 않아요');
   const name = clean(d.name, 30), addr = clean(d.addr, 80);
   if (!name) throw new HttpsError('invalid-argument', '가게 이름이 없어요');
+  const me = await db.doc('users/' + uid).get();
+  // 미리보기: 가게에 쓰지 않고 찾은 값만 돌려줌. 사람이 화면에서 보고 고친 뒤 저장 (2026-12-21)
+  if (d.preview === true) {
+    if (!me.exists || !me.get('co')) throw new HttpsError('permission-denied', '회사 로그인이 필요해요');
+    if (!(await useQuota(uid))) throw new HttpsError('resource-exhausted', '오늘은 AI 채우기를 많이 썼어요');
+    let got = {};
+    try { got = await askGemini(name, addr); } catch (e) { console.error('gemini', e && e.message); return {vals: {}, skipped: 'error'}; }
+    return {vals: shape(got)};
+  }
+  const id = String(d.id || '');
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) throw new HttpsError('invalid-argument', '가게 번호가 맞지 않아요');
   const ref = db.doc('places/' + id);
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError('not-found', '없는 가게예요');
   const p = snap.data();
-  const me = await db.doc('users/' + uid).get();
   if (!me.exists || me.get('co') !== p.co) throw new HttpsError('permission-denied', '같은 회사 사람만 쓸 수 있어요');
   if (p.ai && typeof p.ai.ts === 'number' && Date.now() - p.ai.ts < DAY) return {filled: [], skipped: 'recent'};
   const blank = Object.keys(FIELDS).filter((k) => !p[k]);
@@ -67,17 +101,12 @@ exports.fillPlace = onCall({region: 'asia-northeast3', maxInstances: 2, memory: 
   // 하루 한 번 표시를 먼저 남겨 두 번 눌러도 두 번 부르지 않게
   await ref.update({ai: {f: (p.ai && Array.isArray(p.ai.f)) ? p.ai.f : [], ts: Date.now()}});
   let got = {};
-  try { got = await askGemini(name, addr); } catch (e) { console.error('gemini', e && e.message); return {filled: [], skipped: 'error'}; }
+  try { got = shape(await askGemini(name, addr)); } catch (e) { console.error('gemini', e && e.message); return {filled: [], skipped: 'error'}; }
   return db.runTransaction(async (tx) => {
     const s = await tx.get(ref);
     if (!s.exists) return {filled: []};
     const cur = s.data(), up = {}, filled = [];
-    for (const k of blank) {
-      let v = k === 'hours' ? cleanHours(got[k]) : clean(got[k], FIELDS[k]);
-      if (k === 'price') { const m = PRICES.find((x) => v.includes(x)); v = m ? '1인 ' + m : ''; }
-      if (k === 'rinfo') v = RINFOS.filter((x) => v.includes(x)).join(', ');
-      if (v && !UNSURE.test(v) && !cur[k]) { up[k] = v; filled.push(k); }
-    }
+    for (const k of blank) if (got[k] && !cur[k]) { up[k] = got[k]; filled.push(k); }
     // 예약 가능: 지금 '예약 가능'이 꺼져 있고, AI가 예약을 받는다고 확실히 답했을 때만 켬
     if (got.reserve === true && !cur.reserve && !(cur.ai && Array.isArray(cur.ai.f) && cur.ai.f.includes('reserve'))) {
       up.reserve = true; filled.push('reserve');

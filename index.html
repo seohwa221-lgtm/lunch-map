@@ -325,6 +325,7 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 @media (max-width:440px){.lb .lbbtns:has(.pinb) [data-lb="close"]{display:none}}
 .lb .lbbtns .like.on{background:#b3261e;color:#fff}
 .lb .lbbtns .danger{background:#b3261e;color:#fff}
+.aifill{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0 10px}.aifill button{padding:8px 14px;border-radius:999px;border:1.5px solid #b9c9e6;background:#eef3fb;color:#3b5b8f;font-size:13px;font-weight:700}.aifill button:disabled{opacity:.6}.aifill small{flex:1 1 180px;font-size:12px;color:var(--sub,#70695c);line-height:1.4}.ahd .aitag{margin-left:5px;padding:0 5px;font-size:10px}.ahd .aitag[hidden]{display:none}.fillme.fai{border-color:#b9c9e6;color:#3b5b8f}.fillme.fai small{font-weight:500;opacity:.8;margin-left:4px}
 .fillme{display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1.5px dashed var(--line);background:var(--card);font-size:13px;font-weight:600;color:var(--sub,#70695c)}
 .kpoi .kaddr{margin-top:6px;font-size:13.5px;color:var(--sub,#70695c)}
 .kitem em small{display:block;margin-top:1px;font-weight:600;color:var(--sub,#5F584E)}
@@ -2288,7 +2289,7 @@ function extraFieldHTML(k,l,mx,ph,ed){
  const lab=`<span>${l}${ed?'':' <small>(선택)</small>'}</span>`;
  if(k==='hours')return `<div class="field">${lab}${hoursHTML()}</div>`;
  if(k==='parking'){const v=draft.parking,on=v==='가능'||(!!v&&v!=='불가'&&!/불가|없|안\s*됨|어려/.test(v)),off=!!v&&!on;
-  return `<div class="field"><div class="ynrow">주차<span class="yn"><button data-park="가능" class="${on?'on':''}">가능</button><button data-park="불가" class="${off?'on':''}">불가</button></span></div>${v&&v!=='가능'&&v!=='불가'?`<div class="pold">예전에 적힌 내용: <b>${esc(v)}</b> (버튼을 누르면 바뀌어요)</div>`:''}</div>`}
+  return `<div class="field"><div class="ynrow">주차<span class="yn"><button data-park="가능" class="${on?'on':''}">가능</button><button data-park="불가" class="${off?'on':''}">불가</button></span></div>${v&&v!=='가능'&&v!=='불가'?`<div class="pold">${draft.aiv&&draft.aiv.parking===v?'AI가 찾은 내용':'예전에 적힌 내용'}: <b>${esc(v)}</b> (버튼을 누르면 바뀌어요)</div>`:''}</div>`}
  if(k==='tags'){const t=tagList(draft.tags);return `<div class="field">${lab}<div class="qchips">${TAGS.map(([v,n])=>`<button data-tag="${v}" class="${t.includes(v)?'on':''}">${n}</button>`).join('')}</div></div>`}
  if(k==='rinfo')return `<div class="field">${lab}<div class="qchips">${RINFOS.map(v=>`<button type="button" data-rinfo="${v}" class="${tagList(draft.rinfo).includes(v)?'on':''}">${v}</button>`).join('')}</div><input id="x_rinfo" maxlength="${mx}" placeholder="직접 적어도 돼요 (예: 12시엔 10분 대기)" value="${esc(draft.rinfo)}" style="margin-top:8px"></div>`;
  if(k==='memo')return `<label class="field">${lab}<textarea id="x_${k}" maxlength="${mx}" style="height:64px" placeholder="${ph}">${esc(draft[k])}</textarea></label>`;
@@ -2699,7 +2700,7 @@ let fsel=new Set();
 let mode='car',query='',selected=null,view='list',sheetState='mid',picking=null,is3D=false,sat=false,kpoiOn=false;
 /* pf: 가게 소개 사진, rf: 첫 리뷰 사진 (올리기 전 파일). 새 초안을 만들 때 예전 초안의 미리보기 주소를 풀어 줌 */
 function draftFilesFree(){try{if(draft)(draft.pf||[]).concat(draft.rf||[]).forEach(f=>URL.revokeObjectURL(f.url))}catch(e){}}
-const emptyDraft=()=>{draftFilesFree();return {name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',vis:'all',pf:[],rf:[],kid:null,kurl:null,editId:null,hp:null,hOld:'',open:'',...extraOf({})}};
+const emptyDraft=()=>{draftFilesFree();return {name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',vis:'all',pf:[],rf:[],kid:null,kurl:null,editId:null,hp:null,hOld:'',open:'',aiv:{},aiTried:false,...extraOf({})}};
 let draft=emptyDraft();
 let dupWarn=null,delArm=null,delT=0,rvEdit=null,bookOpen=false;
 function arm(key,btn,label){ /* 삭제는 한 번 더 눌러야 실행 (실수 방지) */
@@ -3682,6 +3683,7 @@ function renderDetail(){
   ${EXTRA.filter(([k])=>k!=='rinfo').map(([k,l])=>`<div class="row"><span>${l}</span><span class="${p[k]?'':'none'}">${p[k]?esc(k==='tags'?tagList(p[k]).map(v=>(TAGS.find(x=>x[0]===v)||[v,v])[1]).join(' · '):k==='parking'?parkView(p[k]):p[k]):'아직 없어요'}${p[k]&&aiOf(p,k)?'<em class="aitag" title="인터넷에서 찾은 정보라 틀릴 수 있어요. 정보 수정으로 고쳐 주세요">AI가 찾은 정보</em>':''}</span></div>`).join('')}
  </div>
  ${canEdit(p)&&EXTRA.some(([k])=>!p[k])?`<button class="fillme" data-act="editplace">비어 있는 정보를 아시나요? 채워 주세요</button>`:''}
+ ${canEdit(p)&&cloud&&member()&&!isTesterMe()&&!p.local&&['hours','menu','parking','price','rinfo'].some(k=>!p[k])?`<button class="fillme fai" data-act="aiedit">AI로 빈칸 채우기 <small>저장 전에 확인할 수 있어요</small></button>`:''}
  ${kl&&kl.r?`<div class="rows klive">
   ${kl.r.road_address_name||kl.r.address_name?`<div class="row"><span>주소</span><span>${esc(kl.r.road_address_name||kl.r.address_name)}</span></div>`:''}
   ${kl.r.phone?`<div class="row"><span>전화</span><span><a href="tel:${esc(kl.r.phone.replace(/[^0-9+]/g,''))}">${esc(kl.r.phone)}</a></span></div>`:''}
@@ -3792,7 +3794,8 @@ function renderAdd(){
    <div class="fsub">공개 범위</div><div class="vis"><button data-fvis="all" class="${draft.vis==='all'?'on':''}">${IC_GLOBE} 전체</button><button data-fvis="co" class="${draft.vis==='co'?'on':''}">${IC_LOCK} 회사 안</button><button data-fvis="me" class="${draft.vis==='me'?'on':''}">${IC_ME} 나만 보기</button></div><div class="vishint">${VIS_HINT[draft.vis]||''}</div>`:''}
   </div></div></div>`}
  <div class="adsec"><div class="adh"><b>가게 정보 더 알려주기</b><small>아는 것만 채워도 돼요 · <span id="adCnt">${done}/${rows.length}</span></small></div>
-  <div class="adrows">${rows.map(k=>`<div class="adrow ${draft.open===k?'open':''}" data-k="${k}"><button type="button" class="ahd" data-arow="${k}" aria-expanded="${draft.open===k}"><span>${ALAB[k]}</span><em class="aval">${esc(adSum(k)||'')}</em><i class="achev"></i></button>
+  ${aiBtnOk()?`<div class="aifill"><button type="button" data-act="aidraft" ${aiBusy?'disabled':''}>${aiBusy?'AI가 찾는 중…':'AI로 빈칸 채우기'}</button><small>${aiBusy?'10초쯤 걸려요':'영업시간·메뉴·주차·가격대·예약을 인터넷에서 찾아 빈칸에 넣어요. 저장 전에 확인해 주세요'}</small></div>`:''}
+  <div class="adrows">${rows.map(k=>`<div class="adrow ${draft.open===k?'open':''}" data-k="${k}"><button type="button" class="ahd" data-arow="${k}" aria-expanded="${draft.open===k}"><span>${ALAB[k]}<em class="aitag" ${adAi(k)?'':'hidden'}>AI</em></span><em class="aval">${esc(adSum(k)||'')}</em><i class="achev"></i></button>
    <div class="aexp"><div class="ain">${adBody(k,ed)}</div></div></div>`).join('')}</div>
  </div>
  <div class="adfoot"><button class="submit" data-act="submit">${ed?'수정 완료':'등록하기'}</button></div>`;
@@ -3820,7 +3823,7 @@ function adBody(k,ed){
 /* 칸을 고칠 때마다 줄 오른쪽 요약과 'N/8'만 바꿈(화면을 다시 그리지 않아 펼침 움직임이 끊기지 않음) */
 function adSums(){
  if(view!=='add')return;let n=0,all=0;
- body.querySelectorAll('.adrow').forEach(row=>{const v=adSum(row.dataset.k),el=row.querySelector('.aval');all++;if(v)n++;if(el&&el.textContent!==v)el.textContent=v});
+ body.querySelectorAll('.adrow').forEach(row=>{const v=adSum(row.dataset.k),el=row.querySelector('.aval'),t=row.querySelector('.aitag');all++;if(v)n++;if(el&&el.textContent!==v)el.textContent=v;if(t)t.hidden=!adAi(row.dataset.k)});
  const c=$('#adCnt');if(c)c.textContent=n+'/'+all;
 }
 /* 등록·수정 화면의 사진 고르기 칸 (kind: pl 가게 사진, rv 리뷰 사진) */
@@ -4706,8 +4709,10 @@ body.addEventListener('click',e=>{
  if(act==='kbig'){if(!isDesk())setSheet('mini');return}
  if(act==='back'){if(view==='detail'&&fromBld){const f=fromBld;return openBld(f.ids,f.kind)}if(view==='kpoi'&&fromKclu){const f=fromKclu;view='list';return openKclu(f)}return back()}
  if(act==='gotodup'){const id=dupWarn&&dupWarn.p.id;tmpMk.remove();draft=emptyDraft();dupWarn=null;kq='';kres=[];kmsg='';return select(id)}
- if(act==='editplace'){const p=selected;draft={...emptyDraft(),name:p.name,cat:p.cat,price:p.price||'',reserve:!!p.reserve,lng:p.lng,lat:p.lat,kid:p.kid||null,kurl:p.kurl||null,editId:p.id,...extraOf(p)};dupWarn=null;
+ if(act==='editplace'){const p=selected;draft={...emptyDraft(),name:p.name,cat:p.cat,price:p.price||'',reserve:!!p.reserve,lng:p.lng,lat:p.lat,kid:p.kid||null,kurl:p.kurl||null,editId:p.id,...extraOf(p)};draft.aiv=aiMarks(p);dupWarn=null;
   clearRoute();view='add';setSheet(isDesk()?'mid':'full');render();tmpMk.setLngLat([p.lng,p.lat]).addTo(map);highlightBuilding([p.lng,p.lat]);return}
+ if(act==='aidraft'){aiDraft();return}
+ if(act==='aiedit'){const b2=body.querySelector('[data-act="editplace"]');if(b2)b2.click();if(view==='add')aiDraft();return}
  if(act==='editcancel'){const id=draft.editId;tmpMk.remove();draft=emptyDraft();dupWarn=null;return select(id)}
  if(act==='phide'){
   const p=selected;if(!p||p.local||p.caf||!cloud||!isCoAdmin(p.co))return;
@@ -4788,7 +4793,7 @@ body.addEventListener('click',e=>{
    const pf=draft.pf.map(x=>x.f);
    if(!Object.keys(ch).length&&!pf.length){tmpMk.remove();draft=emptyDraft();toast('바뀐 내용이 없어요');return select(p.id)}
    b.disabled=true;
-   (Object.keys(ch).length?editPlace(p,ch):Promise.resolve()).then(()=>{const id=p.id,nch=Object.keys(ch).length;tmpMk.remove();draft=emptyDraft();select(id);
+   (Object.keys(ch).length?editPlace(p,ch,aiDraftF()):Promise.resolve()).then(()=>{const id=p.id,nch=Object.keys(ch).length;tmpMk.remove();draft=emptyDraft();select(id);
     if(!pf.length)return toast('가게 정보를 고쳤어요');
     toast(nch?'가게 정보를 고쳤어요. 사진 올리는 중…':'사진 올리는 중…');
     uploadDraftPhotos(p,pf,[],null,'all').then(bad=>toast(bad?(phWhy?`사진 ${bad}장을 올리지 못했어요 · ${phWhy}`:`사진 ${bad}장을 올리지 못했어요. 잠시 후 다시 시도해 주세요`):nch?'가게 정보와 사진을 올렸어요':'가게 사진을 올렸어요'))})
@@ -4803,6 +4808,8 @@ body.addEventListener('click',e=>{
   if(wantRv&&!draft.s){const f=$('#fStars');if(f)f.scrollIntoView({block:'center',behavior:'smooth'});return toast('리뷰를 같이 올리려면 별점을 골라 주세요')}
   if(wantRv&&ft.length<2){const f=$('#fText');if(f){f.scrollIntoView({block:'center',behavior:'smooth'});f.focus()}return toast('리뷰를 한 줄이라도 써 주세요 (두 글자 이상)')}
   const first=wantRv?{n:author(),s:draft.s,t:ft.slice(0,cloud?3000:500),d:today(),...(cloud?{vis:draft.vis}:{})}:null;
+  /* 'AI로 빈칸 채우기'를 눌렀으면 저장 뒤 자동 AI 채우기는 건너뜀(이미 찾아봄) */
+  if(cloud&&draft.aiTried)p.ai={f:aiDraftF(),ts:Date.now()};
   if(cloud){
    b.disabled=true;
    const pf=draft.pf.map(x=>x.f),rf=draft.rf.map(x=>x.f),vis=draft.vis;
@@ -5108,17 +5115,48 @@ async function cloudAddPlace(p,first){
  const {db,fs}=cloud;
  const data={...(p.kid?{}:{name:p.name}),cat:p.cat,lng:p.lng,lat:p.lat,price:p.price,reserve:p.reserve,by:author(),ts:Date.now(),uid:await cloudUid(),co:cloud.co};
  EXTRA.forEach(([k])=>{if(p[k])data[k]=p[k]});
+ if(p.ai)data.ai=p.ai;
  if(p.kid){data.kid=String(p.kid);data.kurl=p.kurl}
  await fs.setDoc(fs.doc(db,'places',p.id),data).catch(e=>{
   /* 새 규칙이 아직 게시 전이면 이름이 꼭 필요해서 이름을 넣어 다시 저장 (게시 후 자동으로 지워짐) */
   if(p.kid&&e&&e.code==='permission-denied')return fs.setDoc(fs.doc(db,'places',p.id),{...data,name:p.name});throw e});
  if(p.kid&&p.kinfo){kInfo.set(String(p.kid),p.kinfo)}
- aiFill(p);
+ if(!p.ai)aiFill(p);
  return first?await cloudAddReview(p.id,first):null;
 }
 /* 새 가게의 빈칸(영업시간·대표 메뉴·주차)을 서버 기능이 AI(Gemini Flash-Lite + 구글 검색)로 찾아 채움 (2026-12-20).
    사람이 적은 칸은 안 건드림. 채우면 그 칸에 'AI가 찾은 정보' 표시. 실패해도 등록에는 영향 없음 */
 function aiOf(p,k){return !!(p.ai&&Array.isArray(p.ai.f)&&p.ai.f.includes(k))}
+/* 등록·수정 화면 'AI로 빈칸 채우기' (2026-12-21): 서버 기능이 찾은 값을 빈칸에만 넣고, 사람이 보고 고친 뒤 저장.
+   draft.aiv = AI가 넣은 값. 저장할 때 그 값 그대로인 칸만 'AI가 찾은 정보'로 표시 */
+const AI_KEYS=['hours','menu','parking','price','rinfo'];
+let aiBusy=false;
+function aiBtnOk(){return !!(cloud&&member()&&!isTesterMe()&&!GM)&&(AI_KEYS.some(k=>!(draft[k]||'').trim())||!draft.reserve)}
+function adAi(k){const a=draft.aiv||{};
+ if(k==='resv')return (a.reserve&&draft.reserve)||(!!a.rinfo&&draft.rinfo===a.rinfo);
+ return !!a[k]&&draft[k]===a[k];}
+/* 고치는 가게에 이미 붙은 'AI가 찾은 정보' 표시를 화면 줄에도 보여 줌 */
+function aiMarks(p){const o={};AI_KEYS.forEach(k=>{if(p[k]&&aiOf(p,k))o[k]=p[k]});if(p.reserve&&aiOf(p,'reserve'))o.reserve=true;return o}
+function aiDraftF(){const a=draft.aiv||{};return AI_KEYS.filter(k=>a[k]&&draft[k]===a[k]).concat(a.reserve&&draft.reserve?['reserve']:[])}
+async function aiDraft(){
+ if(aiBusy||!aiBtnOk())return;
+ const d=draft,name=(d.name||'').trim();if(!name){const f=$('#fName');if(f)f.focus();return toast('가게 이름을 먼저 적어 주세요')}
+ const r=d.kid&&(d.kinfo||kInfo.get(String(d.kid))),addr=r?(r.road_address_name||r.address_name||''):'';
+ aiBusy=true;renderAddKeep();let j=null;
+ try{const tk=await cloud.auth.currentUser.getIdToken();
+  j=await fetch('https://asia-northeast3-bugangmatjip.cloudfunctions.net/fillPlace',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({data:{preview:true,name,addr}})}).then(x=>x.json())}
+ catch(e){console.warn('aiDraft',e&&e.message)}
+ aiBusy=false;
+ if(draft!==d)return; /* 그사이 화면을 닫았으면 아무것도 안 넣음 */
+ if(!j||j.error){renderAddKeep();return toast(j&&j.error&&j.error.status==='RESOURCE_EXHAUSTED'?'오늘은 AI 채우기를 많이 썼어요. 내일 다시 눌러 주세요':'AI가 찾지 못했어요. 잠시 후 다시 눌러 주세요')}
+ const v=(j.result&&j.result.vals)||{},got=[];d.aiTried=true;
+ AI_KEYS.forEach(k=>{if(v[k]&&!(d[k]||'').trim()){d[k]=v[k];d.aiv[k]=v[k];got.push(k);if(k==='hours')d.hp=null}});
+ if(v.reserve===true&&!d.reserve){d.reserve=true;d.aiv.reserve=true;got.push('reserve')}
+ renderAddKeep();
+ if(!got.length)return toast('AI가 확실한 정보를 찾지 못했어요. 아는 만큼 직접 적어 주세요',4000);
+ const lab={hours:'영업시간',menu:'대표 메뉴',parking:'주차',price:'가격대',rinfo:'예약 방법',reserve:'예약 가능'};
+ toast(`${got.map(k=>lab[k]).join('·')}을(를) AI가 채웠어요. 틀린 곳은 고친 뒤 저장해 주세요`,5000);
+}
 function aiFill(p,quiet){
  if(!cloud||!cloud.auth||!cloud.auth.currentUser||isTesterMe())return Promise.resolve([]);
  if(['hours','menu','parking','price','rinfo'].every(k=>p[k]))return Promise.resolve([]);
@@ -5151,11 +5189,14 @@ function cloudUid(){
 /* ---------- 수정·삭제 (가게 정보 수정은 누구나, 삭제와 리뷰는 내가 쓴 글만) ---------- */
 function localRefresh(){buildPlaces();rebuildMarkers();kpoiPaint();places.forEach(p=>{want(p,'car');want(p,'walk')});
  if(view==='detail'&&selected){const np=places.find(p=>p.id===selected.id);if(np){selected=np;const y=body.scrollTop;renderDetail();body.scrollTop=y}}queueDeclutter()}
-async function editPlace(p,ch){
+async function editPlace(p,ch,aiF){
  if(p.local){const x=store.places.find(q=>q.id===p.id);if(!x)throw new Error('missing');Object.assign(x,ch);save();localRefresh();return}
  const {db,fs}=cloud,uid=await cloudUid();
  /* 사람이 고친 칸은 'AI가 찾은 정보' 표시를 뗌 */
- if(p.ai&&Array.isArray(p.ai.f)&&p.ai.f.some(k=>k in ch)){ch={...ch,ai:{f:p.ai.f.filter(k=>!(k in ch)),ts:p.ai.ts}}}
+ /* 'AI로 빈칸 채우기'로 넣고 그대로 저장한 칸은 표시를 붙임 */
+ const old=(p.ai&&Array.isArray(p.ai.f))?p.ai.f:[],add=(aiF||[]).filter(k=>k in ch);
+ const nf=[...new Set(old.filter(k=>!(k in ch)).concat(add))];
+ if(nf.length!==old.length||nf.some(k=>!old.includes(k)))ch={...ch,ai:{f:nf,ts:(p.ai&&typeof p.ai.ts==='number')?p.ai.ts:Date.now()}};
  /* 마지막으로 고친 사람(팀 이름)과 시각(서버 시계)을 함께 남김 */
  await fs.updateDoc(fs.doc(db,'places',p.id),{...ch,eby:author(),euid:uid,ets:fs.serverTimestamp()});
 }
@@ -9581,6 +9622,9 @@ function bugAdminClick(e){
    새 기능을 올릴 때마다 맨 위에 항목을 추가하세요 (d: 날짜, 쉬운 말로 화면 중심으로). 개발 용어는 쓰지 않아요.
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
+ {d:'2026-12-21',t:'[AI로 빈칸 채우기] 버튼이 생겼어요',i:[
+  '맛집 등록·정보 수정 화면에서 [AI로 빈칸 채우기]를 누르면 영업시간·메뉴·주차·가격대·예약을 인터넷에서 찾아 빈칸에 넣어요.',
+  '저장하기 전에 직접 보고 고칠 수 있어요. 가게 화면의 [AI로 빈칸 채우기]로 이미 있는 가게의 빈칸도 채울 수 있어요.']},
  {d:'2026-12-21',t:'새 맛집을 등록하면 AI가 빈칸을 채워 줘요',i:[
   '영업시간·대표 메뉴·주차·가격대·예약을 비워 두고 등록하면 AI가 인터넷에서 찾아 채워요. 내가 적은 칸은 건드리지 않아요.',
   'AI가 채운 칸에는 \'AI가 찾은 정보\' 표시가 붙어요. 틀리면 [정보 수정]으로 고쳐 주세요. 고치면 표시가 없어져요.']},
