@@ -1828,6 +1828,20 @@ a.mtp{color:inherit;text-decoration:none}
 /* 아래 탭을 바꾸면 새 아이콘이 톡 튐 */
 .nv.jump svg,.nv.jump .avi{animation:navJump .42s cubic-bezier(.3,1.5,.5,1)}
 @keyframes navJump{from{transform:scale(.7)}}
+/* ===== 메뉴 움직임 (2026-12-20, 릴스 '20 Menu Animations' 참고: Bubble Tab Bar · Bottom Sheet Menu) ===== */
+/* 아래 탭: 선택한 칸 뒤의 주황 거품이 옆 칸으로 미끄러져 감(컴퓨터는 세로로) */
+.nvb{position:absolute;left:0;top:0;width:0;height:0;border-radius:18px;background:rgba(255,66,8,.11);pointer-events:none;opacity:0;transition:transform .42s cubic-bezier(.3,1.35,.5,1),width .42s cubic-bezier(.3,1.35,.5,1),height .42s cubic-bezier(.3,1.35,.5,1),opacity .2s}
+.nvb.on{opacity:1}
+.nv.on span{font-weight:700}
+/* 점 세 개 메뉴: 어두운 배경이 서서히, 메뉴는 아래에서 튕기듯 올라오고 줄이 차례로 나타남 */
+.sheetm.in{animation:fade .2s}
+.sheetm.in .smbox{animation:smUp .46s cubic-bezier(.22,1.2,.4,1)}
+.sheetm.in .smbox button{animation:smRow .34s cubic-bezier(.2,.8,.2,1) backwards}
+.sheetm.in .smbox button:nth-child(1){animation-delay:.06s}.sheetm.in .smbox button:nth-child(2){animation-delay:.1s}.sheetm.in .smbox button:nth-child(3){animation-delay:.14s}.sheetm.in .smbox button:nth-child(4){animation-delay:.18s}.sheetm.in .smbox button:nth-child(5){animation-delay:.22s}.sheetm.in .smbox button:nth-child(n+6){animation-delay:.26s}
+@keyframes smUp{from{transform:translateY(110%)}}
+@keyframes smRow{from{opacity:0;transform:translateY(10px)}}
+@media(min-width:860px){@keyframes smUp{from{transform:scale(.92);opacity:0}}}
+.smbox button:active{background:var(--soft)}
 </style>
 </head>
 <body>
@@ -6292,6 +6306,21 @@ function openCarView(c){
 }
 
 /* ---------- 아래 탭 (휴대폰) / 오른쪽 위 탭 (컴퓨터) ---------- */
+/* 아래 탭 거품: 한 번 만든 요소를 계속 써서 위치가 바뀔 때 미끄러지게 함 */
+let nvBub=null,nvPos=null;
+function nvBubble(){
+ if(!navEl)return;
+ if(!nvBub){nvBub=document.createElement('i');nvBub.className='nvb';nvBub.setAttribute('aria-hidden','true')}
+ navEl.prepend(nvBub);
+ const on=navEl.querySelector('.nv.on:not(.nv-plus)');
+ if(nvPos){nvBub.style.transform=nvPos.t;nvBub.style.width=nvPos.w;nvBub.style.height=nvPos.h;void nvBub.offsetWidth}
+ if(!on||!on.offsetWidth){nvBub.classList.remove('on');return}
+ const w=on.offsetWidth-12,h=on.offsetHeight-12;
+ nvPos={t:`translate(${on.offsetLeft+6}px,${on.offsetTop+6}px)`,w:w+'px',h:h+'px'};
+ if(!nvBub.classList.contains('on')){nvBub.style.transition='none';nvBub.style.transform=nvPos.t;nvBub.style.width=nvPos.w;nvBub.style.height=nvPos.h;void nvBub.offsetWidth;nvBub.style.transition=''}
+ nvBub.style.transform=nvPos.t;nvBub.style.width=nvPos.w;nvBub.style.height=nvPos.h;nvBub.classList.add('on');
+}
+addEventListener('resize',()=>{if(nvBub&&navEl)nvBubble()});
 function navPaint(){
  if(!navEl)return;const cur=pg?pg.name:'map',m=member(),un=notifs.filter(n=>!n.read&&n.k!=='dm').length,me=cloud&&cloud.uid;
  /* 같이 먹어요: 오늘 참여할 수 있는 모임 수 (주황 숫자). 알림 칸 자리에 둠, 메시지 칸은 없앰(2026-12-19 서화님 요청) */
@@ -6303,7 +6332,7 @@ function navPaint(){
   it('meet',NAV_IC.meet,'같이 먹어요',cur==='meet'||cur==='meethist',mn?`<em class="mt">${mn>9?'9+':mn}</em>`:'')+
   it('notifs',NAV_IC.notifs,'알림',cur==='notifs',bd(un))+
   `<button class="nv nv-me ${cur==='profile'&&pg.arg===me||cur==='settings'?'on':''}" data-nav="me" aria-label="${m?'내 프로필':'로그인'}">${m&&reqCount()?`<em>${reqCount()}</em>`:''}${m?avHTML(me,28):'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'}<span>${m?'프로필':'로그인'}</span></button>`;
- meBtn.hidden=true;appBadge(m?un:0);
+ nvBubble();meBtn.hidden=true;appBadge(m?un:0);
  /* 검색창 안내: 로그인한 회사 사람은 동료(이름·팀)도 찾을 수 있음 */
  const qi=$('#q'),ph=isDesk()?(canRead()?'식당·동료 이름·팀 검색':'식당 검색 · 새 맛집 등록'):(canRead()?'식당 목록 · 동료·팀 검색':'식당 목록 · 검색 · 등록');if(qi&&qi.placeholder!==ph)qi.placeholder=ph;
 }
@@ -6357,7 +6386,7 @@ function menuHTML(r){
   <button data-mact="link">링크 복사</button><button data-mact="place">가게 보기</button>
   <button data-mact="close" class="cancel">닫기</button></div></div>`;
 }
-function openMenu(rid){menuFor=rid;delArm=null;paintMenu()}
+function openMenu(rid){menuFor=rid;delArm=null;paintMenu();const m=$('#sheetm');if(m)m.classList.add('in')}
 function paintMenu(){let m=$('#sheetm');if(m)m.remove();const r=menuFor&&allRev(menuFor);if(!r)return;document.body.insertAdjacentHTML('beforeend',menuHTML(r))}
 document.addEventListener('click',async e=>{
  const ed=e.target.closest('[data-redit]');if(ed){e.stopPropagation();e.preventDefault();return openCompose({edit:ed.dataset.redit})}
