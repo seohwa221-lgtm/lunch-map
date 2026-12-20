@@ -1581,6 +1581,27 @@ body.kb .upd{display:none!important}
 .ivsum2>span{flex:1;min-width:0}
 .ivsum2 b{color:var(--pk);font-weight:800}
 /* 만들기 폼: 테두리 상자 대신 화면 폭 그대로, 아래 버튼은 검은 알약 */
+/* 한 화면 (2026-12-20): 위 두 버튼, 카드의 '모집'·'초대' 표시, 모집/초대 전환 알약이 미끄러짐 */
+.mcta2{display:flex;gap:8px;padding:12px 16px;border-bottom:1px solid var(--pl)}
+.mcta2 button{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #e3e6e9;text-align:left;transition:transform .12s ease,box-shadow .2s ease}
+.mcta2 button:hover{box-shadow:inset 0 0 0 1px #cfd5da}
+.mcta2 button:active{transform:scale(.97)}
+.mci{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--pk);color:#fff}
+.mci.iv{background:var(--brandG);box-shadow:0 4px 10px rgba(255,66,8,.22)}
+.mci .mti{width:19px;height:19px;color:#fff}
+.mct{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.mct b{font-size:14.5px;font-weight:800;color:var(--pk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mct small{font-size:12px;color:var(--pg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:359px){.mcta2 button{gap:8px;padding:9px 10px}.mci{width:32px;height:32px}}
+.mk{flex:none;font-style:normal;font-size:11px;font-weight:800;line-height:1;padding:3px 6px;border-radius:6px;margin-right:4px;background:#eef1f4;color:#536471}
+.mk.iv{background:#fff1ea;color:var(--accent)}
+.mtmode .segp{background:#fff;border-radius:11px;box-shadow:0 1px 4px rgba(15,20,25,.12)}
+.mtmode button{transition:color .25s ease}
+.mtmode button small{transition:color .25s ease}
+@keyframes mtSwap{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.mtf.mswap>.mtfs,.mtf.mswap>.ivnote{animation:mtSwap .32s cubic-bezier(.2,.8,.2,1) both}
+.mtf.mswap>.mtfs:nth-of-type(3){animation-delay:.03s}.mtf.mswap>.mtfs:nth-of-type(4){animation-delay:.06s}.mtf.mswap>.mtfs:nth-of-type(5){animation-delay:.09s}
+@media(prefers-reduced-motion:reduce){.mtf.mswap>*{animation:none!important}.mtmode .segp{transition:none}}
 .mtf{margin:0;border:0;border-bottom:1px solid var(--pl);border-radius:0;padding:2px 0 18px;background:#fff}
 .mtmode{margin:12px 16px 2px}
 .mtfs{padding:14px 16px 0}
@@ -6926,7 +6947,6 @@ function openMeet(o){
  if(!member())return askLogin(()=>openMeet(o),'점심 모임은');
  if(o&&o.pid&&!isTesterMe()){const nx=MEET_TIMES.map(atOf).find(t=>t>Date.now()+120000);mf={pid:o.pid,pn:'',q:'',kid:'',kr:null,kq:'',ks:null,tm:nx?hhmm(nx):'',more:1,t:'',mode:'pub',inv:[],pq:''}}
  openPage('meet',o&&o.id||null);
- if(pg&&pg.name==='meet'&&o&&(o.id||o.pid)){pg.tab=o.pid||!/^i[vg]-/.test(o.id)?'pub':'iv';drawPage(false)}
 }
 /* 장소 고르기 목록: 등록된 맛집 먼저, 그 아래 카카오에서 찾은 일반 가게, 맨 아래 '직접 적기' */
 function meetListHTML(){
@@ -6982,9 +7002,9 @@ function meetCardHTML(m,hist){hist=hist===true;
   else if(meetIn(m))btn=`<button class="pill sm ghost" data-mleave="${esc(m.id)}" ${busy?'disabled':''}>나가기</button>`;
   else if(st==='open')btn=`<button class="pill sm" data-mjoin="${esc(m.id)}" ${busy?'disabled':''}>참여하기</button>`;
  }
- const sub=hist?(m.cx?'취소된 모임':'같이 먹어요 모집'):(m.ts?esc(fmtWhen(m.ts))+' · ':'')+'같이 먹어요 모집';
+ const sub=hist?(m.cx?'취소된 모임':'같이 먹어요 모집'):'회사 사람 누구나'+(m.ts?' · '+esc(fmtWhen(m.ts)):'');
  return `<article class="card mcard ${st}${hist?' hist':meetIn(m)?' in':''}${pg&&pg.arg===m.id?' hl':''}" id="mt-${esc(m.id)}">
- <header class="ch"><button class="avbtn" data-user="${esc(m.uid)}">${avHTML(m.uid,40,m.n)}</button><div class="who"><button class="nm" data-user="${esc(m.uid)}">${esc(meetWho(m))}</button>${badgeHTML(m.uid)}<small>${sub}</small></div><span class="mst ${st}">${tag}</span></header>
+ <header class="ch"><button class="avbtn" data-user="${esc(m.uid)}">${avHTML(m.uid,40,m.n)}</button><div class="who"><button class="nm" data-user="${esc(m.uid)}">${esc(meetWho(m))}</button>${badgeHTML(m.uid)}<small>${hist?'':'<em class="mk">모집</em>'}${sub}</small></div><span class="mst ${st}">${tag}</span></header>
  <div class="mwhat"><span class="mclock">${IC_CLOCK}<b>${esc(hhmm(m.at))}</b></span>${meetPlaceLine(m,pl)}</div>
  ${m.t?`<p class="txt">${esc(m.t)}</p>`:''}
  <div class="mppl"><span class="avs">${ids.slice(0,5).map(u=>`<span data-user="${esc(u)}">${avHTML(u,26,m.ms[u])}</span>`).join('')}</span><span class="mnames"><b>${n}${hist?'':'/'+m.max}명</b> ${ids.map(u=>esc(nameOf(u,m.ms[u]).split(' · ').pop())).join(', ')}</span>${btn}</div>
@@ -7014,25 +7034,24 @@ PAGES.meet={title:'같이 먹어요',lock:'같이 먹어요',lockWhat:'점심 �
   const tg=ma&&!live.some(m=>m.id===ma)?(meets.find(m=>m.id===ma)||meetOne.get(ma)):null;
   if(ma&&!tg&&!live.some(m=>m.id===ma))meetFetchOne(ma);
   const other=meetAll?0:meets.length-here.length;
-  /* 위 탭: 모집(공개) · 초대(받은·보낸). 처음엔 답 안 한 초대가 있거나 초대 알림에서 들어오면 초대 탭 */
-  const pend=ivPending().length,tester=isTesterMe();
-  if(!pg.tab)pg.tab=!tester&&(pend||/^i[vg]-/.test(pg.arg||''))?'iv':'pub';
-  const tab=pg.tab==='iv'?'iv':'pub';
-  const tabs=`<div class="ftabs mtabs"><button data-tab="pub" class="${tab==='pub'?'on':''}">모집${live.length?`<em>${live.length}</em>`:''}</button><button data-tab="iv" class="${tab==='iv'?'on':''}">초대${pend?`<em class="new">${pend}</em>`:''}</button></div>`;
-  const cta=mf?meetFormHTML():`<button class="fcta mcta" data-mnew="${tab==='iv'?'inv':'1'}">${avHTML(cloud.uid,36)}<span class="ph">${tab==='iv'?'같이 먹고 싶은 동료를 골라 초대해요':'오늘 점심 같이 먹을 사람?'}</span><b>${tab==='iv'?'초대하기':'모집하기'}</b></button>`;
-  if(tab==='iv'){
-   if(tester)return tabs+'<div class="pempty"><b>시험 계정은 초대를 쓸 수 없어요</b><span>초대는 실제 동료끼리 주고받는 약속이라 보기 전용 계정은 빠져요</span></div>';
-   const ivh=ivSectionsHTML();
-   return tabs+cta+(ivh||(mf?'':'<div class="pempty"><b>오늘 주고받은 초대가 없어요</b><span>동료를 골라 초대하면 답이 여기에 보여요.<br>초대는 초대한 사람과 받은 사람만 봐요</span></div>'))
-    +'<div class="mtfoot">초대는 오늘 것만 보여요. 모임 시각 10분 뒤에는 답을 바꿀 수 없어요.</div>';
-  }
+  /* 한 화면 (2026-12-20 서화님 요청): 탭 없이 오늘 모집 중인 모임·받은 초대·보낸 초대를 한 목록에. 카드마다 '모집'·'초대' 표시로 구분.
+     답 안 한 받은 초대가 맨 위, 나머지는 모임 시각 순. 위에는 [모집 글 올리기]·[초대하기] 두 버튼 */
+  const tester=isTesterMe();
+  const cta=mf?meetFormHTML():`<div class="mcta2"><button data-mnew="1"><span class="mci">${IC_MEET}</span><span class="mct"><b>모집 글 올리기</b><small>회사 사람 누구나</small></span></button><button data-mnew="inv"><span class="mci iv">${IC_INV}</span><span class="mct"><b>초대하기</b><small>고른 동료만</small></span></button></div>`;
   const sw=meetSitesN()?`<div class="mtsw"><button data-mall="0" class="${meetAll?'':'on'}">${esc(originName())}</button><button data-mall="1" class="${meetAll?'on':''}">모든 근무지</button>${other?`<small>다른 근무지 ${other}개</small>`:''}</div>`:'';
-  const list=live.length?live.map(m=>meetCardHTML(m)).join(''):(mf?'':'<div class="pempty"><b>오늘 올라온 모집이 없어요</b><span>시간·가게만 고르면 회사 사람 누구나<br>보고 참여할 수 있어요</span></div>');
-  return tabs+cta+(tg?`<h4 class="msec">알림에서 연 모임</h4><div class="mtlist">${meetCardHTML(tg)}</div>`:'')+sw+`<div class="mtlist">${list}</div>`+`<div class="mtfoot">오늘 모임만 보여요. 모임 시각 10분 뒤에 마감돼요.<button data-page="meethist">지난 모임은 마이페이지에서 볼 수 있어요 ›</button></div>`;
+  const items=live.map(m=>({at:m.at,top:0,h:meetCardHTML(m)}));
+  if(!tester){
+   ivs.in.forEach(x=>items.push({at:x.at,top:ivState(x)==='w'?-1:0,h:ivInHTML(x)}));
+   ivGroups().forEach(g=>items.push({at:g.list[0].at,top:0,h:ivOutHTML(g)}));
+  }
+  items.sort((a,b)=>a.top-b.top||a.at-b.at);
+  const list=items.length?items.map(x=>x.h).join(''):(mf?'':'<div class="pempty"><b>오늘 모집이나 초대가 아직 없어요</b><span>모집 글은 회사 사람 누구나 보고,<br>초대는 초대한 사람과 받은 사람만 봐요</span></div>');
+  return cta+(tg?`<h4 class="msec">알림에서 연 모임</h4><div class="mtlist">${meetCardHTML(tg)}</div>`:'')+sw+`<div class="mtlist">${list}</div>`+`<div class="mtfoot">오늘 것만 보여요. 모임 시각 10분 뒤에 마감돼요.<button data-page="meethist">지난 모임은 마이페이지에서 볼 수 있어요 ›</button></div>`;
  },
  after(){
   const q=$('#mtQ');if(q)q.oninput=()=>{mf.q=q.value;clearTimeout(q._t);q._t=setTimeout(meetListPaint,120);meetKSearch()};
   const t=$('#mtT');if(t)t.oninput=()=>{mf.t=t.value};
+  segPill(pageEl.querySelector('.mtmode'),'mtm');if(mf&&mf.anim){const f=pageEl.querySelector('.mtf');if(f){f.classList.add('mswap');setTimeout(()=>f.classList.remove('mswap'),400)}mf.anim=0}
   const pq=$('#ivQ');if(pq)pq.oninput=()=>{mf.pq=pq.value;clearTimeout(pq._t);pq._t=setTimeout(ivFormPaint,100)};
   if(pg&&pg.arg&&!pg.hlDone){const el=document.getElementById('mt-'+pg.arg);if(el){pg.hlDone=true;el.scrollIntoView({block:'center'})}}
  },
@@ -7040,8 +7059,7 @@ PAGES.meet={title:'같이 먹어요',lock:'같이 먹어요',lockWhat:'점심 �
   const t=e.target;
   const nw=t.closest('[data-mnew]');if(nw){const inv=nw.dataset.mnew==='inv';if(isTesterMe()){toast(inv?'시험 계정은 초대를 보낼 수 없어요':'시험 계정은 모집 글은 못 올려요. 참여·나가기만 돼요');return true}const nx=MEET_TIMES.map(atOf).find(x=>x>Date.now()+120000);mf={pid:null,pn:'',q:'',kid:'',kr:null,kq:'',ks:null,tm:nx?hhmm(nx):'',more:1,t:'',mode:inv?'inv':'pub',inv:[],pq:''};drawPage(true);setTimeout(()=>{const q=$(inv?'#ivQ':'#mtQ');if(q&&isDesk())q.focus()},50);return true}
   if(ivClick(t))return true;
-  const tb=t.closest('[data-tab]');if(tb&&mf){if(mf.busy)return true;mf=null}
-  const md=t.closest('[data-mmode]');if(md&&mf){if(md.dataset.mmode==='inv'&&isTesterMe()){toast('시험 계정은 초대를 보낼 수 없어요');return true}const tt=$('#mtT');if(tt)mf.t=tt.value;mf.mode=md.dataset.mmode;drawPage(false);return true}
+  const md=t.closest('[data-mmode]');if(md&&mf){if(md.dataset.mmode==='inv'&&isTesterMe()){toast('시험 계정은 초대를 보낼 수 없어요');return true}const tt=$('#mtT');if(tt)mf.t=tt.value;if(mf.mode!==md.dataset.mmode){mf.mode=md.dataset.mmode;mf.anim=1}drawPage(false);return true}
   const ip=t.closest('[data-ivpick]');if(ip&&mf){const u=ip.dataset.ivpick,i=mf.inv.indexOf(u);if(i>=0)mf.inv.splice(i,1);else if(mf.inv.length>=IV_MAX){toast(`한 번에 ${IV_MAX}명까지 초대할 수 있어요`);return true}else mf.inv.push(u);ivFormPaint();return true}
   const ir=t.closest('[data-ivrm]');if(ir&&mf){mf.inv=mf.inv.filter(u=>u!==ir.dataset.ivrm);ivFormPaint();return true}
   if(t.closest('[data-ivsend]')){ivSend();return true}
@@ -7164,7 +7182,7 @@ async function meetPost(){
   if(!f.pid&&f.kid){d.kid=f.kid;d.kq=f.kq||'';if(f.kr)kInfo.set(f.kid,f.kr)}
   ref=await fs.addDoc(fs.collection(db,'meets'),d);
  }catch(e){console.error(e);f.busy=false;drawPage(false);return toast('올리지 못했어요. 잠시 후 다시 시도해 주세요')}
- mf=null;if(pg&&pg.name==='meet')pg.tab='pub';toast('모집 글을 올렸어요. 누가 참여하면 알려 드려요');
+ mf=null;toast('모집 글을 올렸어요. 누가 참여하면 알려 드려요');
  if(pg&&pg.name==='meet'){pg.arg=ref.id;pg.hlDone=false;try{history.replaceState(history.state,'',location.pathname+location.search+'#/meet/'+ref.id)}catch(e){}}
  drawPage(true);
 }
@@ -7262,7 +7280,7 @@ function ivInHTML(x){
  else if(st==='n')act=`<div class="ivres n"><span>거절했어요</span><button data-ivans="y" data-iv="${esc(x.id)}" ${busy}>다시 같이 먹기</button></div>`;
  else act=`<div class="ivres n"><span>${st==='cx'?'초대한 사람이 취소했어요':'답할 수 있는 시간이 지났어요'}</span></div>`;
  return `<article class="card mcard ivc ${st}${pg&&pg.arg===id?' hl':''}" id="mt-${esc(id)}">
- <header class="ch"><button class="avbtn ivavb" data-user="${esc(x.uid)}">${avHTML(x.uid,40,x.n)}<i>${IC_INV}</i></button><div class="who"><button class="nm" data-user="${esc(x.uid)}">${esc(nameOf(x.uid,x.n))}</button>${badgeHTML(x.uid)}<small>${IC_LOCK} 나에게 온 초대${x.ts?' · '+esc(fmtWhen(x.ts)):''}</small></div><span class="mst ${st==='w'?'open':st}">${lab}</span></header>
+ <header class="ch"><button class="avbtn ivavb" data-user="${esc(x.uid)}">${avHTML(x.uid,40,x.n)}<i>${IC_INV}</i></button><div class="who"><button class="nm" data-user="${esc(x.uid)}">${esc(nameOf(x.uid,x.n))}</button>${badgeHTML(x.uid)}<small><em class="mk iv">초대</em>나에게 온 초대${x.ts?' · '+esc(fmtWhen(x.ts)):''}</small></div><span class="mst ${st==='w'?'open':st}">${lab}</span></header>
  <div class="mwhat"><span class="mclock">${IC_CLOCK}<b>${esc(hhmm(x.at))}</b></span>${meetPlaceLine(x,pl)}</div>
  ${x.t?`<p class="txt">${esc(x.t)}</p>`:''}
  ${act}</article>`;
@@ -7277,7 +7295,7 @@ function ivOutHTML(gr){
   return `<div class="ivp ${s[0]}" data-user="${esc(i.to)}"><span class="ivpa">${avHTML(i.to,46,i.tn)}<i>${s[2]}</i></span><b>${esc(ivShort(i.to,i.tn))}</b><small>${s[1]}</small></div>`};
  const arm=delArm==='ig'+gr.g;
  return `<article class="card mcard ivo ${cx?'cx':past?'past':'open'}${hl?' hl':''}" id="mt-${esc(id)}">
- <header class="ch"><span class="ivme">${IC_INV}</span><div class="who"><b class="nm">내가 보낸 초대</b><small>${IC_LOCK} 받은 사람만 봐요${x.ts?' · '+esc(fmtWhen(x.ts)):''}</small></div><span class="mst ${cx?'cx':past?'past':yes?'y':'open'}">${lab}</span></header>
+ <header class="ch"><span class="ivme">${IC_INV}</span><div class="who"><b class="nm">내가 보낸 초대</b><small><em class="mk iv">초대</em>받은 사람만 봐요${x.ts?' · '+esc(fmtWhen(x.ts)):''}</small></div><span class="mst ${cx?'cx':past?'past':yes?'y':'open'}">${lab}</span></header>
  <div class="mwhat"><span class="mclock">${IC_CLOCK}<b>${esc(hhmm(x.at))}</b></span>${meetPlaceLine(x,pl)}</div>
  ${x.t?`<p class="txt">${esc(x.t)}</p>`:''}
  <div class="ivppl">${gr.list.map(one).join('')}</div>
@@ -7312,7 +7330,7 @@ async function ivSend(){
   await bt.commit();
  }catch(e){console.error(e);f.busy=false;drawPage(false);return toast('초대를 보내지 못했어요. 잠시 후 다시 시도해 주세요')}
  refs.forEach(([id,u])=>notify(u,'inv',id,hhmm(at)));
- mf=null;if(pg&&pg.name==='meet')pg.tab='iv';toast(`${to.length}명에게 초대를 보냈어요. 답하면 알려 드려요`);
+ mf=null;toast(`${to.length}명에게 초대를 보냈어요. 답하면 알려 드려요`);
  if(pg&&pg.name==='meet'){pg.arg='ig-'+g;pg.hlDone=false;try{history.replaceState(history.state,'',location.pathname+location.search+'#/meet/ig-'+g)}catch(e){}}
  drawPage(true);
 }
@@ -8585,7 +8603,7 @@ const NEWS=[
   '같이 먹어요에서 [콕 집어 초대하기]를 누르면 우리 회사 동료를 골라 점심에 초대할 수 있어요. 한 번에 10명까지예요.',
   '초대받은 사람은 알림과 지도 위 띠로 알게 되고, 알림이나 같이 먹어요 화면에서 [같이 먹기]·[거절하기]를 바로 눌러요. 마음이 바뀌면 모임 시각 10분 뒤까지 바꿀 수 있어요.',
   '초대는 공개 모집과 달리 초대한 사람과 받은 사람만 봐요. 같이 초대받은 사람끼리도 서로 모르고, 누가 수락·거절했는지는 초대한 사람만 봐요.',
-  '같이 먹어요 화면을 피드처럼 새로 다듬었어요. 위 탭에서 모집과 초대를 나눠 보고, 모임마다 누가 · 몇 시 · 어디서를 한눈에 볼 수 있어요. 보낸 초대는 받은 사람 얼굴 둘레 색으로 같이 먹기(초록)·기다리는 중(주황)을 보여 줘요.'
+  '같이 먹어요 화면을 피드처럼 새로 다듬었어요. 오늘 모집 중인 모임과 받은·보낸 초대가 한 화면에 모이고, 카드마다 \'모집\'·\'초대\' 표시로 구분돼요. 위 [모집 글 올리기]·[초대하기]로 바로 시작해요. 보낸 초대는 받은 사람 얼굴 둘레 색으로 같이 먹기(초록)·기다리는 중(주황)을 보여 줘요.'
  ]},
  {d:'2026-12-19',t:'아래 탭이 바뀌었어요',i:[
   '1:1 메시지 기능을 없앴어요. 아래 탭(컴퓨터는 오른쪽 탭)에서 메시지 칸이 빠졌어요.',
