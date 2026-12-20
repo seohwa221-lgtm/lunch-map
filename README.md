@@ -101,7 +101,7 @@
 │  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/269">#269</a> 새 맛집 빈칸(영업시간·메뉴·주차)을 AI가 찾아 채우기  <sub>12/21 00:30</sub>
 │  │     ├─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/270">#270</a> AI 모델을 Gemini 3.1 Flash-Lite로 (2.5는 새 프로젝트에서 막힘)  <sub>12/21 00:35</sub>
 │  │     ├─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/271">#271</a> AI가 찾은 영업시간도 앱처럼 한 줄에 하나씩  <sub>12/21 00:45</sub>
-│  │     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/NUM">#NUM</a> AI가 가격대·예약도 채우기, 운영자가 기존 가게 빈칸 한 번에 채우기  <sub>12/21 00:55</sub>
+│  │     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/272">#272</a> AI가 가격대·예약도 채우기, 운영자가 기존 가게 빈칸 한 번에 채우기  <sub>12/21 00:55</sub>
 │  ├─ <b>예약·공유</b>
 │  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/18">#18</a> 예약·공유 버튼  <sub>12/16 09:41</sub>
 │  ├─ <b>구내식당</b>
