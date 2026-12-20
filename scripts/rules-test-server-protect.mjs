@@ -69,4 +69,11 @@ await T('create with reserve mark',np('p10',{reserve:true,ai:{f:['reserve'],ts:1
 await T('create ai mark on memo ✗',np('p11',{memo:'좋아요',ai:{f:['memo'],ts:1}}),false);
 await T('create with ai extra key ✗',np('p12',{hours:'11:00~21:00',ai:{f:['hours'],ts:1,x:1}}),false);
 await T('create place with ai mark of empty field ✗',setDoc(doc(A,'places/p5'),{name:'새집',co:'aumovio',cat:'한식',lat:36.5,lng:127.3,price:'',reserve:false,by:U.u_a,ts:1,uid:'u_a',ai:{f:['hours'],ts:1}}),false);
+// AI 채우기 하루 사용 횟수(aiuse): 나만 읽고, 아무도 못 씀
+await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),'aiuse/u_a'),{d:'2026-12-21',n:3})});
+{const {getDoc}=await import('firebase/firestore');
+ await T('read my ai count',getDoc(doc(A,'aiuse/u_a')),true);
+ await T('read other ai count ✗',getDoc(doc(A2,'aiuse/u_a')),false);
+ await T('reset my ai count ✗',setDoc(doc(A,'aiuse/u_a'),{d:'2026-12-21',n:0}),false);
+ await T('make ai count ✗',setDoc(doc(A2,'aiuse/u_a2'),{d:'2026-12-21',n:0}),false);}
 console.log(fail?`실패 ${fail}`:'모두 통과');await env.cleanup();process.exit(fail?1:0);

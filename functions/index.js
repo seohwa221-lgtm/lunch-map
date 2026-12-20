@@ -67,9 +67,9 @@ async function useQuota(uid) {
   return db.runTransaction(async (tx) => {
     const s = await tx.get(ref);
     const n = s.exists && s.get('d') === day ? (s.get('n') || 0) : 0;
-    if (n >= PER_USER_DAY) return false;
+    if (n >= PER_USER_DAY) return -1;
     tx.set(ref, {d: day, n: n + 1});
-    return true;
+    return PER_USER_DAY - n - 1; // 오늘 남은 횟수 (화면에 보여 줌)
   });
 }
 
@@ -83,10 +83,11 @@ exports.fillPlace = onCall({region: 'asia-northeast3', maxInstances: 2, memory: 
   // 미리보기: 가게에 쓰지 않고 찾은 값만 돌려줌. 사람이 화면에서 보고 고친 뒤 저장 (2026-12-21)
   if (d.preview === true) {
     if (!me.exists || !me.get('co')) throw new HttpsError('permission-denied', '회사 로그인이 필요해요');
-    if (!(await useQuota(uid))) throw new HttpsError('resource-exhausted', '오늘은 AI 채우기를 많이 썼어요');
+    const left = await useQuota(uid);
+    if (left < 0) throw new HttpsError('resource-exhausted', '오늘은 AI 채우기를 다 썼어요');
     let got = {};
-    try { got = await askGemini(name, addr); } catch (e) { console.error('gemini', e && e.message); return {vals: {}, skipped: 'error'}; }
-    return {vals: shape(got)};
+    try { got = await askGemini(name, addr); } catch (e) { console.error('gemini', e && e.message); return {vals: {}, left, skipped: 'error'}; }
+    return {vals: shape(got), left};
   }
   const id = String(d.id || '');
   if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) throw new HttpsError('invalid-argument', '가게 번호가 맞지 않아요');
