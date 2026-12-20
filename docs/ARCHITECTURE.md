@@ -17,7 +17,7 @@ flowchart LR
     GP["GitHub Pages<br/>index.html 배포"]
   end
 
-  subgraph BE["백엔드 · Firebase (Spark 무료)"]
+  subgraph BE["백엔드 · Firebase (Blaze, 무료 범위 안)"]
     AUTH["Authentication<br/>회사 메일 로그인·인증 메일"]
     DB["Firestore<br/>회사·가게·후기·사진·댓글·알림·가고 싶은 곳"]
     RULES["보안 규칙<br/>firestore.rules"]
@@ -125,7 +125,7 @@ flowchart LR
 
 S·A·B·N 등급(PR 117·129)은 2026-12-20에 없앴음(사용자 결정). 가게 평가는 별점 평균(★ 숫자)과 후기 수로만 보여 주고, 전체 지도 목록은 별점 평균 높은 순. 등급은 서버에 저장하지 않았으므로 데이터 이전은 없음. 근무자 수 입력칸도 없앴지만 `companies.hc`·`sites.hc` 값과 규칙(`hcOk`)은 그대로 둠(나중에 다시 쓸 수 있음).
 
-## 백엔드 (Firebase 프로젝트 `bugangmatjip`, Spark 무료 요금제)
+## 백엔드 (Firebase 프로젝트 `bugangmatjip`, Blaze 요금제·무료 범위 안)
 
 ### 로그인 (Authentication)
 
@@ -212,10 +212,15 @@ S·A·B·N 등급(PR 117·129)은 2026-12-20에 없앴음(사용자 결정). 가
 | 서비스 | 용도 | 무료 한도·주의 |
 |---|---|---|
 | GitHub Pages | 사이트 호스팅 | 공개 저장소 무료 |
-| Firebase Spark | 로그인·데이터·사진 | Firestore 저장 1GiB, 하루 읽기 5만·쓰기 2만, 인증 메일 하루 약 1,000통, 메일 링크 로그인 메일 하루 5통 |
+| Firebase Blaze(2026-12-20부터, Google Cloud 무료 체험판 결제 계정·2027-03-21 만료) | 로그인·데이터·사진 | 무료 범위: Firestore 저장 1GiB, 하루 읽기 5만·쓰기 2만·삭제 2만, 전송 월 10GiB. 로그인 메일 하루: 인증 10만·비밀번호 재설정 1만·메일 링크 2만5천. 예산 알림 월 ₩500(50·90·100%, 알림만) |
 | 카카오 장소 API (JavaScript 키) | 식당 검색, 주변 식당 점, 가게 전화·주소 | 키워드·카테고리 검색 하루 10만 건. 초과 시 요금이 아니라 오류. 지도를 약 500m 칸으로 나눠 처음 보는 칸만 불러와 호출을 줄임 |
 | OpenFreeMap | 지도 그림 | 무료, 가입 불필요 |
 | OSRM (routing.openstreetmap.de) | 이동 시간·경로 | 무료 공개 서버 |
+
+**Firestore 읽기 줄이기(2026-12-20)**: 읽기는 받은 문서 1개마다 1번. 예전에는 열 때마다 회사 가게·후기·프로필·알림 구독을 처음부터 다시 읽었음(회사 사람 한 번 열기 약 100~200번, 2026-12-19 하루 약 2만 번).
+- 로컬 캐시: `initializeFirestore`의 `persistentLocalCache`(여러 탭 공유). 30분 안에 다시 열면 바뀐 문서만 서버에서 받음. 자동 로그인을 끈 기기는 캐시를 남기지 않고, 로그아웃하면 다음에 열 때 지움(`lm-fsclear`, `fsClearNext()`).
+- 회사 후기는 최근 300개(`REV_LIM`)만 실시간 구독(`orderBy('ts','desc')`, 색인 `reviews: co↑ vis↑ ts↓`, `firestore.indexes.json`). 그보다 옛 후기는 피드 끝에서 300개씩(`revOld.load`), 가게 상세를 열면 그 가게 후기 전부(`revOld.place`)를 받아 합침. 이름 바꿀 때 옛 후기까지 찾음(`myRevsAll`). 색인이 없으면 예전처럼 전부 구독. 후기가 300개를 넘으면 목록 별점·관리자 화면 숫자는 받은 후기 기준.
+- 색인은 규칙 게시 워크플로가 올리지 않음(서비스 계정에 색인 권한 없음) → 콘솔 Firestore > 색인에서 만듦.
 
 **카카오 정책** (카카오 데브톡 운영진 답변 기준: 장소 ID·URL은 저장 가능, 장소 이름·주소·좌표는 저장 불가, 타사 지도 위 표시·사내 비공개 서비스는 가능)
 
