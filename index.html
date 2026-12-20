@@ -249,7 +249,7 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .klive{margin-top:10px}.klive a{color:var(--car);font-weight:700;text-decoration:none}
 .ksrc{margin-top:6px;font-size:11px;color:var(--mute)}
 .bookbox{margin-top:10px;padding:12px;border-radius:14px;background:var(--soft);display:grid;gap:8px}
-.bookbox .bt{font-size:13px;font-weight:700}
+.bookbox .bt{font-size:13px;font-weight:700}.bookbox .bt small{margin-left:6px;font-size:12px;font-weight:500;color:var(--sub)}
 .bookbox .btn{background:var(--card);width:100%}
 .bookbox small{font-size:11px;color:var(--mute);line-height:1.5}
 .acts .btn.on{background:var(--ink);color:#fff}
@@ -1042,8 +1042,6 @@ body.picking.pg-on::after{display:none}
 .smbox{width:min(480px,100%);margin:0 8px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
 .smbox button{height:54px;border-bottom:1px solid var(--pl);font-size:15.5px;font-weight:600}
 .smbox button.red{color:#b3261e}
-.smbox a{display:flex;align-items:center;justify-content:center;height:54px;border-bottom:1px solid var(--pl);font-size:15.5px;font-weight:600;color:var(--ink);text-decoration:none}.smbox a:active{background:var(--soft)}
-.smh{padding:14px 16px 10px;text-align:center;font-size:14px;font-weight:700;border-bottom:1px solid var(--pl)}.smh small{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--sub)}
 .pact button{display:inline-flex;align-items:center;justify-content:center;gap:4px}.pact button svg{width:15px;height:15px;flex:none;display:block;margin:0}.smbox button.cancel{border:0;color:var(--pg)}
 @media(min-width:860px){.sheetm{align-items:center}}
 /* 댓글 */
@@ -2746,7 +2744,7 @@ let mode='car',query='',selected=null,view='list',sheetState='mid',picking=null,
 function draftFilesFree(){try{if(draft)(draft.pf||[]).concat(draft.rf||[]).forEach(f=>URL.revokeObjectURL(f.url))}catch(e){}}
 const emptyDraft=()=>{draftFilesFree();return {name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',vis:'all',pf:[],rf:[],kid:null,kurl:null,editId:null,hp:null,hOld:'',open:'',aiv:{},aiTried:false,...extraOf({})}};
 let draft=emptyDraft();
-let dupWarn=null,delArm=null,delT=0,rvEdit=null,bookOpen=false;
+let dupWarn=null,delArm=null,delT=0,rvEdit=null,bookOpen=false,mapsOpen=false;
 function arm(key,btn,label){ /* 삭제는 한 번 더 눌러야 실행 (실수 방지) */
  if(delArm===key){delArm=null;clearTimeout(delT);return true}
  delArm=key;btn.textContent=label;btn.classList.add('danger');clearTimeout(delT);
@@ -3685,7 +3683,7 @@ function renderBld(){
 }
 function openBld(ids,kind){
  if(picking||!ids.length)return;
- highlightBuilding(null);kLive=null;kSel=null;photosOff();rvFilesClear();selected=null;rvEdit=null;delArm=null;bookOpen=false;if(draft.editId)draft=emptyDraft();dupWarn=null;clearRoute();tmpMk.remove();fromBld=null;
+ highlightBuilding(null);kLive=null;kSel=null;photosOff();rvFilesClear();selected=null;rvEdit=null;delArm=null;bookOpen=false;mapsOpen=false;if(draft.editId)draft=emptyDraft();dupWarn=null;clearRoute();tmpMk.remove();fromBld=null;
  bldIds=ids.slice();bldKind=kind||'bld';view='bld';if(isDesk())setFold(false);if(sheetState==='mini')setSheet('mid');render();
  const ps=bldIds.map(id=>places.find(p=>p.id===id)).filter(Boolean);
  const c=[ps.reduce((s,p)=>s+p.lng,0)/ps.length,ps.reduce((s,p)=>s+p.lat,0)/ps.length];
@@ -3732,10 +3730,10 @@ function renderDetail(){
   </div>`:''}
  ${(()=>{/* 가게 아래 버튼 한 줄 (2026-12-21 서화님): 길찾기는 위 지도 링크에서. 예약(예약 가능할 때만)·공유·정보 수정·삭제. 지울 수 없으면 삭제만 안 보임 */
   const ed=mine(p)||canEdit(p),del=mine(p)&&!othersRv(p);
-  /* 다른 지도(네이버·구글·카카오)는 버튼 하나로, 누르면 아래에서 고르는 창 (2026-12-21 서화님) */
-  return `<div class="pact"><button data-act="maps">${IC.pin}다른 지도</button>${p.reserve?`<button data-act="book" class="${bookOpen?'pri':''}">예약</button>`:''}<button data-act="share">공유</button></div>
+  /* 다른 지도(네이버·구글·카카오)는 버튼 하나로, 누르면 [예약]처럼 버튼 아래로 펼쳐져 골라서 이동 (2026-12-21 서화님) */
+  return `<div class="pact"><button data-act="maps" class="${mapsOpen?'pri':''}">${IC.pin}다른 지도</button>${p.reserve?`<button data-act="book" class="${bookOpen?'pri':''}">예약</button>`:''}<button data-act="share">공유</button></div>
   ${ed||del?`<div class="pact">${ed?'<button data-act="editplace">정보 수정</button>':''}${del?`<button data-act="delplace" class="${delArm==='p'+p.id?'danger on':'danger'}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}</div>`:''}`})()}
- ${bookOpen&&p.reserve?bookHTML(p,kl,kinfo):''}`}
+ ${mapsOpen?mapsHTML(p,kl,kinfo):''}${bookOpen&&p.reserve?bookHTML(p,kl,kinfo):''}`}
  ${!p.local&&!p.caf&&isCoAdmin(p.co)?`<div class="pact adm"><button data-act="phide" class="${p.hid?'pri':''}">${p.hid?'다시 공개하기':'관리자 · 비공개로 돌리기'}</button></div>`:''}
  ${p.local||p.caf?'':`<div class="edited">${canRead()&&!far?(p.by&&p.by===p.eby?[esc(p.by)+' 등록·수정'+(p.ets?' '+esc(fmtWhen(p.ets)):'')]:[p.by?esc(p.by)+' 등록':'',p.eby?esc(p.eby)+' 수정'+(p.ets?' '+esc(fmtWhen(p.ets)):''):'']).filter(Boolean).map(x=>x+' · ').join(''):''}${rptBtn('place',p.id,'정보 신고')}</div>`}
  ${!p.local&&rptCount('place',p.id)>=RPT_HIDE?`<div class="rptbar">신고가 ${rptCount('place',p.id)}건 들어온 가게예요. 정보가 맞지 않을 수 있으니 [정보 수정]으로 바로잡아 주세요</div>`:''}
@@ -3893,7 +3891,7 @@ function openKpoi(r){
  if(!r||picking||view==='add')return;
  fromKclu=view==='kclu'?kcluIds.slice():null;
  const d=findDup({kid:r.id});if(d)return select(d.p.id);
- kSel=r;view='kpoi';selected=null;rvEdit=null;bookOpen=false;clearRoute();
+ kSel=r;view='kpoi';selected=null;rvEdit=null;bookOpen=false;mapsOpen=false;clearRoute();
  const ll=[+r.x,+r.y];tmpMk.setLngLat(ll).addTo(map);highlightBuilding(ll);
  openPanel();if(!isDesk()&&sheetState!=='mid')setSheet('mid');render();
  map.easeTo({center:ll,zoom:Math.max(map.getZoom(),16),padding:pad(),duration:600});
@@ -3901,7 +3899,7 @@ function openKpoi(r){
 /* 카카오 주변 식당 묶음 목록: 동그라미 안의 가게들 (카카오 정책상 화면에만 보여 주고 저장 안 함) */
 function openKclu(ids,ll){
  if(picking||view==='add'||!ids.length)return;
- highlightBuilding(null);kLive=null;kSel=null;photosOff();rvFilesClear();selected=null;rvEdit=null;delArm=null;bookOpen=false;dupWarn=null;clearRoute();tmpMk.remove();fromBld=null;fromKclu=null;
+ highlightBuilding(null);kLive=null;kSel=null;photosOff();rvFilesClear();selected=null;rvEdit=null;delArm=null;bookOpen=false;mapsOpen=false;dupWarn=null;clearRoute();tmpMk.remove();fromBld=null;fromKclu=null;
  kcluIds=ids.slice();view='kclu';openPanel();if(isDesk())setFold(false);if(!isDesk()&&sheetState!=='mid')setSheet('mid');render();
  if(ll){map.setPadding({top:0,right:0,bottom:0,left:0});map.easeTo({center:ll,padding:pad(),duration:500})}
 }
@@ -3914,17 +3912,14 @@ function extLinksHTML(name,addr,kurl){
  <a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">구글맵</a>
  <a href="${esc(ku)}" target="_blank" rel="noopener">카카오맵</a></div></div>`;
 }
-/* 가게 화면 [다른 지도]: 아래에서 올라오는 작은 창에서 네이버·구글·카카오 중 골라 그 지도의 가게 화면으로 (사진·후기·길찾기) */
-function openMapSheet(name,addr,kurl){
- const q=encodeURIComponent((name+' '+shortAddr(addr)).trim()),ku=kurl&&/^https?:\/\/place\.map\.kakao\.com\//.test(kurl)?kurl:'https://map.kakao.com/?q='+q;
- const old=$('#mapsheet');if(old)old.remove();
- document.body.insertAdjacentHTML('beforeend',`<div class="sheetm in" id="mapsheet"><div class="smbox">
-  <div class="smh">다른 지도에서 보기<small>사진·후기·길찾기</small></div>
-  <a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버 지도</a>
-  <a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">구글 지도</a>
-  <a href="${esc(ku)}" target="_blank" rel="noopener">카카오맵</a>
-  <button type="button" class="cancel" data-mapx="1">닫기</button></div></div>`);
- const m=$('#mapsheet');m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-mapx]')||e.target.closest('a'))setTimeout(()=>m.remove(),0)});
+/* 가게 화면 [다른 지도]: [예약]처럼 버튼 아래로 펼쳐져 네이버·구글·카카오 중 골라 그 지도의 가게 화면으로 (사진·후기·길찾기) */
+function mapsHTML(p,kl,kinfo){
+ const addr=kl&&kl.r?(kl.r.road_address_name||kl.r.address_name||''):'세종';
+ const q=encodeURIComponent((p.name+' '+shortAddr(addr)).trim()),ku=kinfo||'https://map.kakao.com/?q='+q;
+ return `<div class="bookbox mapbox"><div class="bt">다른 지도에서 보기<small>사진·후기·길찾기</small></div>
+ <a class="btn" href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버 지도</a>
+ <a class="btn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">구글 지도</a>
+ <a class="btn" href="${esc(ku)}" target="_blank" rel="noopener">카카오맵</a></div>`;
 }
 /* '이 위치가 맞나요?' 작은 지도: 가게 상세(미등록)에서만 만들고, 화면이 바뀌면 지움 */
 let miniMap=null;
@@ -4595,11 +4590,11 @@ function select(id){
  if(picking)return;
  selected=places.find(p=>p.id===id);if(!selected)return;
  fromBld=view==='bld'?{ids:bldIds.slice(),kind:bldKind}:null;
- view='detail';rvStar=0;rvEdit=null;delArm=null;bookOpen=false;if(sheetState!=='mid')setSheet('mid');if(isDesk())setFold(false);
+ view='detail';rvStar=0;rvEdit=null;delArm=null;bookOpen=false;mapsOpen=false;if(sheetState!=='mid')setSheet('mid');if(isDesk())setFold(false);
  kLive=null;if(pho.pid!==selected.id){photosOn(selected);rvFilesClear()}render();kakaoLive(selected);highlightBuilding([selected.lng,selected.lat]);if(!gmFar(selected)){want(selected,'car');want(selected,'walk')}drawRoute(true);frameSelected();queueDeclutter();
 }
 function back(){
- fromBld=null;highlightBuilding(null);kLive=null;kSel=null;photosOff();rvFilesClear();view='list';selected=null;rvEdit=null;delArm=null;bookOpen=false;if(draft.editId)draft=emptyDraft();dupWarn=null;clearRoute();tmpMk.remove();render();queueDeclutter();
+ fromBld=null;highlightBuilding(null);kLive=null;kSel=null;photosOff();rvFilesClear();view='list';selected=null;rvEdit=null;delArm=null;bookOpen=false;mapsOpen=false;if(draft.editId)draft=emptyDraft();dupWarn=null;clearRoute();tmpMk.remove();render();queueDeclutter();
  if(!isDesk()&&peekBack&&!query&&!picking&&sheetState!=='mini')setSheet('mini');
  if(GM)gmFit();else fitNear(900);
 }
@@ -4766,8 +4761,7 @@ body.addEventListener('click',e=>{
  if(act==='gotodup'){const id=dupWarn&&dupWarn.p.id;tmpMk.remove();draft=emptyDraft();dupWarn=null;kq='';kres=[];kmsg='';return select(id)}
  if(act==='editplace'){const p=selected;draft={...emptyDraft(),name:p.name,cat:p.cat,price:p.price||'',reserve:!!p.reserve,lng:p.lng,lat:p.lat,kid:p.kid||null,kurl:p.kurl||null,editId:p.id,...extraOf(p)};draft.aiv=aiMarks(p);dupWarn=null;
   clearRoute();view='add';setSheet(isDesk()?'mid':'full');render();tmpMk.setLngLat([p.lng,p.lat]).addTo(map);highlightBuilding([p.lng,p.lat]);return}
- if(act==='maps'){const p=selected;if(!p)return;const kl=p.kid&&kLive&&kLive.kid===String(p.kid)?kLive:null;
-  const kinfo=p.kurl&&/^https?:\/\/place\.map\.kakao\.com\//.test(p.kurl)?p.kurl:null;return openMapSheet(p.name,kl&&kl.r?(kl.r.road_address_name||kl.r.address_name):'세종',kinfo)}
+ if(act==='maps'){mapsOpen=!mapsOpen;if(mapsOpen)bookOpen=false;const y=body.scrollTop;renderDetail();body.scrollTop=y;if(mapsOpen){const bx=$('.mapbox');if(bx)bx.scrollIntoView({block:'nearest',behavior:'smooth'})}return}
  if(act==='aidraft'){aiDraft();return}
  if(act==='aimenu'){const f=$('#aiMenuFile');if(f){f.value='';f.click()}return}
  if(act==='aimphadd'){const m=draft.mph;if(!m||m.added)return;if(draft.pf.length>=PH_MAX)return toast(`가게 사진은 ${PH_MAX}장까지 올릴 수 있어요`);draft.pf.push({f:m.f,url:URL.createObjectURL(m.f)});m.added=true;renderAddKeep();return toast('가게 사진에 넣었어요. 저장할 때 같이 올라가요')}
@@ -4804,7 +4798,7 @@ body.addEventListener('click',e=>{
  if(act==='qksend')return qkSend(b);
  if(act==='nbmore'){nbMore=true;const y=body.scrollTop;renderList();body.scrollTop=y;return}
  if(act==='nbretry'){NB={key:'',res:[],err:''};nbBusy='';return renderList()}
- if(act==='book'){bookOpen=!bookOpen;const y=body.scrollTop;renderDetail();body.scrollTop=y;if(bookOpen){const bx=$('.bookbox');if(bx)bx.scrollIntoView({block:'nearest',behavior:'smooth'})}return}
+ if(act==='book'){bookOpen=!bookOpen;if(bookOpen)mapsOpen=false;const y=body.scrollTop;renderDetail();body.scrollTop=y;if(bookOpen){const bx=$('.bookbox');if(bx)bx.scrollIntoView({block:'nearest',behavior:'smooth'})}return}
  if(act==='share')return sharePlace(selected);
  if(act==='resv'){draft.reserve=!draft.reserve;b.classList.toggle('on',draft.reserve);return}
  if(act==='hbrk'){draft.hp.brk=!draft.hp.brk;hoursChanged();return renderAddKeep()}
@@ -5049,7 +5043,7 @@ function goHome(){
  /* 열린 가게·묶음·등록 화면 → 목록 */
  if(view==='add'||draft.editId){draftFilesFree();draft=emptyDraft()}
  fromBld=null;fromKclu=null;bldIds=[];kcluIds=[];highlightBuilding(null);kLive=null;kSel=null;photosOff();rvFilesClear();
- view='list';selected=null;rvEdit=null;rvStar=0;delArm=null;bookOpen=false;dupWarn=null;kq='';kres=[];kmsg='';clearRoute();tmpMk.remove();
+ view='list';selected=null;rvEdit=null;rvStar=0;delArm=null;bookOpen=false;mapsOpen=false;dupWarn=null;kq='';kres=[];kmsg='';clearRoute();tmpMk.remove();
  $('#toast').classList.remove('show');
  renderChips();if(!isDesk())setSheet('mini');render();queueDeclutter();
  if(!coBack)fitNear(900);
@@ -5223,7 +5217,8 @@ function aiFillHTML(){aiQuota();const out=aiLeft===0,web=aiBusy==='web',mn=aiBus
 function aiJust(k){const j=draft.aiNew;if(!j||Date.now()-j.t>1500)return false;return k==='resv'?j.f.includes('rinfo')||j.f.includes('reserve'):j.f.includes(k)}
 let aiStepT=null;
 function aiStepRun(){clearInterval(aiStepT);let i=0;aiStepT=setInterval(()=>{const t=$('#aiT');if(!aiBusy||!t)return clearInterval(aiStepT);i=Math.min(i+1,AI_STEPS.length-1);t.textContent=AI_STEPS[i];if(i===AI_STEPS.length-1)clearInterval(aiStepT)},3200)}
-function aiBtnOk(){return !!(cloud&&member()&&!isTesterMe()&&!GM)}
+/* 시험 계정도 AI 버튼이 보임(2026-12-21 서화님 요청). 저장은 원래대로 막혀 있고, 누를 때마다 하루 30번에 같이 셈 */
+function aiBtnOk(){return !!(cloud&&member()&&!GM)}
 function adAi(k){const a=draft.aiv||{};
  if(k==='resv')return (a.reserve&&draft.reserve)||(!!a.rinfo&&draft.rinfo===a.rinfo);
  return !!a[k]&&draft[k]===a[k];}
