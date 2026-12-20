@@ -327,6 +327,26 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .lb .lbbtns .danger{background:#b3261e;color:#fff}
 .fillme{display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1.5px dashed var(--line);background:var(--card);font-size:13px;font-weight:600;color:var(--sub,#70695c)}
 .kpoi .kaddr{margin-top:6px;font-size:13.5px;color:var(--sub,#70695c)}
+.kitem em small{display:block;margin-top:1px;font-weight:600;color:var(--sub,#5F584E)}
+.kitem em{text-align:right;color:var(--ink)}
+.kpoi .kaddr a{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.kdist{display:flex;gap:8px;margin-top:12px}
+.kdist>span{flex:1;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:var(--soft,#E9E3D6);font-size:12px;color:var(--sub,#5F584E)}
+.kdist b{font-size:17px;color:var(--ink)}
+.kmini{position:relative;margin-top:16px}
+.kmini h4{margin:0 0 8px;font-size:15px}
+.kmini .mmw{position:relative}
+.kmini .mm{height:168px;border-radius:16px;overflow:hidden;background:var(--soft,#E9E3D6);border:1px solid var(--line)}
+.kmini .mmbig{position:absolute;right:8px;bottom:8px;z-index:2;min-height:36px;padding:0 12px;border-radius:999px;background:var(--ink);color:#fff;font-size:12.5px;font-weight:700}
+.kmini .mmq{margin-top:6px;font-size:12.5px;color:var(--sub,#5F584E)}
+.xlinks{margin-top:16px}
+.xlinks h4{margin:0 0 4px;font-size:15px}
+.xlinks p{margin:0 0 8px;font-size:12.5px;color:var(--sub,#5F584E)}
+.xlinks div{display:flex;gap:8px}
+.xlinks a{text-decoration:none;flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:700;text-align:center}
+.xlinks a:active{background:var(--soft,#E9E3D6)}
+.kphoto{margin-top:16px;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px dashed var(--line);border-radius:14px;color:var(--sub,#5F584E);font-size:12.5px}
+.kphoto b{display:block;font-size:14px;color:var(--ink);margin-bottom:2px}
 .ksec{margin:14px 0 6px;font-size:13px;font-weight:700;color:var(--sub,#70695c)}
 .kitem{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 4px;border-bottom:1px solid var(--line)}
 .kitem .kd{flex:none;width:10px;height:10px;border-radius:50%;background:#d48d6c;box-shadow:0 0 0 2px #fff,0 0 0 3px #f08a5d55}
@@ -3401,8 +3421,8 @@ function ksShown(){
 function ksHTML(){
  if(GM)return '';
  const kr=ksShown()||[];
- return `<div class="ksec">카카오에서 찾은 가게 · 눌러서 등록</div>`+
-  (kr.length?kr.map(r=>`<button class="kitem" data-ks="${esc(r.id)}"><i class="kd ${r.category_group_code==='CE7'?'ce':''}"></i><div><b>${esc(r.place_name)}</b><small>${esc((r.category_name||'').split(' > ').slice(-1)[0])} · ${esc(r.road_address_name||r.address_name||'')}${r.distance?` · ${fmtKm(r.distance/1000)}`:''}</small></div><em>등록</em></button>`).join('')
+ return `<div class="ksec">카카오에서 찾은 가게 · 눌러서 위치 확인·등록</div>`+
+  (kr.length?kr.map(r=>`<button class="kitem" data-ks="${esc(r.id)}"><i class="kd ${r.category_group_code==='CE7'?'ce':''}"></i><div><b>${esc(r.place_name)}</b><small>${esc((r.category_name||'').split(' > ').slice(-1)[0])} · ${esc(r.road_address_name||r.address_name||'')}</small></div><em>도보 ${fmtMin(getT({lng:+r.x,lat:+r.y},'walk').min)}<small>${fmtKm(r.distance?r.distance/1000:getT({lng:+r.x,lat:+r.y},'walk').km)}</small></em></button>`).join('')
   :`<div class="khint">${esc(ks.q===query?(ks.msg||'회사 근처 음식점·카페 중에는 없어요'):'찾는 중…')}</div>`)+
   `<button class="manual" data-act="manualadd">찾는 가게가 없나요? 지도에서 위치를 찍어 직접 등록</button>`;
 }
@@ -3549,6 +3569,7 @@ function renderDetail(){
   ${kl.r.category_name?`<div class="row"><span>분류</span><span>${esc(kl.r.category_name.split(' > ').slice(1).join(' · ')||kl.r.category_name)}</span></div>`:''}
   <div class="ksrc">장소 정보: 카카오맵 오픈 API (화면을 열 때마다 새로 불러오고 저장하지 않음)</div></div>`:''}
  ${kinfo?`<a class="btn" style="margin-top:12px" href="${esc(kinfo)}" target="_blank" rel="noopener">카카오맵에서 영업시간·메뉴·사진 보기</a>`:''}
+ ${extLinksHTML(p.name,kl&&kl.r?(kl.r.road_address_name||kl.r.address_name):'세종',kinfo)}
  <div class="acts"><a class="btn pri" href="${kakao}" target="_blank" rel="noopener">${IC.pin}${far?'카카오맵에서 보기':'카카오맵 길찾기'}</a><button class="btn ${bookOpen?'on':''}" data-act="book" ${p.reserve?'':'disabled'}>예약</button><button class="btn" data-act="share">공유</button></div>
  ${bookOpen&&p.reserve?bookHTML(p,kl,kinfo):''}
  ${mine(p)?`<div class="own"><span>내가 등록한 가게</span><button data-act="editplace">정보 수정</button><button data-act="delplace" class="${delArm==='p'+p.id?'danger':''}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:canEdit(p)?`<div class="own"><span>정보가 틀렸나요? 누구나 고칠 수 있어요</span><button data-act="editplace">정보 수정</button></div>`:''}`}
@@ -3728,6 +3749,26 @@ function openKclu(ids,ll){
  kcluIds=ids.slice();view='kclu';openPanel();if(isDesk())setFold(false);if(!isDesk()&&sheetState!=='mid')setSheet('mid');render();
  if(ll){map.setPadding({top:0,right:0,bottom:0,left:0});map.easeTo({center:ll,padding:pad(),duration:500})}
 }
+/* 가게 이름+주소로 다른 지도 앱에서 찾는 링크 (사진·후기 확인용). 가게 정보는 저장하지 않고 검색어만 넘김 */
+function shortAddr(a){return (a||'').split(' ').slice(0,3).join(' ')}
+function extLinksHTML(name,addr,kurl){
+ const q=encodeURIComponent((name+' '+shortAddr(addr)).trim()),ku=kurl&&/^https?:\/\/place\.map\.kakao\.com\//.test(kurl)?kurl:'https://map.kakao.com/?q='+q;
+ return `<div class="xlinks"><h4>사진·후기는 여기서 볼 수 있어요</h4><p>가게 이름과 주소로 바로 찾아 줘요</p><div>
+ <a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버</a>
+ <a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">구글맵</a>
+ <a href="${esc(ku)}" target="_blank" rel="noopener">카카오맵</a></div></div>`;
+}
+/* '이 위치가 맞나요?' 작은 지도: 가게 상세(미등록)에서만 만들고, 화면이 바뀌면 지움 */
+let miniMap=null;
+function miniMapDrop(){if(miniMap){try{miniMap.remove()}catch(e){}miniMap=null}}
+function miniMapMake(ll){
+ miniMapDrop();const el=$('#kMini');if(!el||typeof maplibregl==='undefined')return;
+ try{
+  miniMap=new maplibregl.Map({container:el,style:'https://tiles.openfreemap.org/styles/liberty',center:ll,zoom:16.8,interactive:false,attributionControl:false,fadeDuration:0});
+  const pin=document.createElement('div');pin.innerHTML=`<svg width="30" height="38" viewBox="0 0 30 38"><path d="M15 1C7.8 1 2 6.8 2 14c0 9.5 13 23 13 23s13-13.5 13-23C28 6.8 22.2 1 15 1z" fill="#D9541E" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg>`;pin.style.cssText='margin-top:-19px;pointer-events:none';
+  new maplibregl.Marker({element:pin}).setLngLat(ll).addTo(miniMap);
+ }catch(e){console.warn(e);el.remove()}
+}
 function kItemHTML(r){
  const t=getT({lng:+r.x,lat:+r.y},mode),far=mode==='walk'&&t.min>40,cat=catFromKakao(r.category_name),col=CATS[cat]||'#d48d6c';
  const sub=(r.category_name||'').split(' > ').slice(-1)[0]||'음식점';
@@ -3750,13 +3791,17 @@ function renderKpoi(){
  <div class="kpoi"><div class="catl"><i style="background:${CATS[catFromKakao(r.category_name)]}"></i>${esc(cat)}</div>
  <h2>${esc(r.place_name)}</h2>
  <div class="kaddr">${esc(r.road_address_name||r.address_name||'')}${r.phone?` · <a href="tel:${esc(r.phone.replace(/[^0-9+]/g,''))}">${esc(r.phone)}</a>`:''}</div>
- ${hidKid(r.id)?`<div class="src">회사 관리자가 비공개로 돌린 가게라 다시 등록할 수 없어요 · 차로 약 ${fmtMin(c.min)} · 걸어서 약 ${fmtMin(w.min)}</div>`
- :`<div class="src">아직 아무도 등록하지 않은 가게예요 · 차로 약 ${fmtMin(c.min)} · 걸어서 약 ${fmtMin(w.min)}</div>
+ <div class="kdist"><span>${esc(originName())}에서 걸어서<b>${fmtMin(w.min)}</b>${fmtKm(w.km)}</span><span>차로<b>${fmtMin(c.min)}</b>${fmtKm(c.km)}</span></div>
+ <div class="kmini"><h4>이 위치가 맞나요?</h4><div class="mmw"><div class="mm" id="kMini"></div><button class="mmbig" data-act="kbig" type="button">큰 지도로 보기</button></div><div class="mmq">${esc(r.place_name)} · ${esc(shortAddr(r.road_address_name||r.address_name||''))}</div></div>
+ ${extLinksHTML(r.place_name,r.road_address_name||r.address_name,r.place_url)}
+ <div class="kphoto"><span>${IC_CAM}</span><div><b>아직 우리 앱에는 사진이 없어요</b>등록한 뒤 첫 사진을 올려 주세요. 위 지도 앱에서는 다른 사람 사진을 볼 수 있어요.</div></div>
+ ${hidKid(r.id)?`<div class="src">회사 관리자가 비공개로 돌린 가게라 다시 등록할 수 없어요</div>`
+ :`<div class="src">아직 아무도 등록하지 않은 가게예요</div>
  ${GM?`<div class="gnote" style="margin-top:10px">맛집 등록은 ‘우리 회사’ 지도에서 할 수 있어요.</div>`:'<button class="submit" data-act="kreg">맛집으로 등록하기</button>'}`}
- ${r.place_url?`<a class="btn" style="margin-top:8px;width:100%" href="${esc(r.place_url)}" target="_blank" rel="noopener">카카오맵에서 메뉴·사진 보기</a>`:''}
  <div class="ksrc">장소 정보: 카카오맵 오픈 API (화면에 보여주기만 하고 저장하지 않음)</div></div>`;
+ setTimeout(()=>{if(view==='kpoi'&&kSel===r)miniMapMake([pt.lng,pt.lat])});
 }
-function render(){document.body.className=document.body.className.replace(/\bv-\w+/g,'').trim()+' v-'+view;({list:renderList,bld:renderBld,detail:renderDetail,add:renderAdd,hq:renderHQ,my:renderMy,kpoi:renderKpoi,kclu:renderKclu})[view]();body.scrollTop=0;if(!isDesk()&&sheetState==='mini')setSheet('mini');dropSync()}
+function render(){miniMapDrop();document.body.className=document.body.className.replace(/\bv-\w+/g,'').trim()+' v-'+view;({list:renderList,bld:renderBld,detail:renderDetail,add:renderAdd,hq:renderHQ,my:renderMy,kpoi:renderKpoi,kclu:renderKclu})[view]();body.scrollTop=0;if(!isDesk()&&sheetState==='mini')setSheet('mini');dropSync()}
 
 /* ---------- 가게 사진 ----------
  Firebase Storage는 무료(Spark) 요금제에서 쓸 수 없어서(결제 수단 등록 필요) 사진을 브라우저에서 줄여 Firestore에 저장.
@@ -3854,7 +3899,7 @@ function photosHTML(p){
  const n=pho.list.length,far=gmFar(p);
  /* 전체 지도의 다른 회사 가게: 사진은 그 회사 사람만 올릴 수 있어서(규칙) 올리기 버튼을 보이지 않음 (2026-12-20) */
  if(!n&&far)return `<div class="phempty">${IC_CAM}<div><b>아직 사진이 없어요</b><small>사진은 이 가게를 등록한 회사 사람만 올릴 수 있어요</small></div></div>`;
- if(!n)return `<button class="phempty" data-act="phadd" ${phBusy?'disabled':''}>${IC_CAM}<div><b>${phBusy?'올리는 중'+(phProg?' '+phProg:'')+'…':'아직 사진이 없어요'}</b>${phBusy?'':'<small>여러 장을 한 번에 골라도 돼요 · 첫 사진은 목록 그림으로 쓰여요</small>'}</div></button>`;
+ if(!n)return `<button class="phempty" data-act="phadd" ${phBusy?'disabled':''}>${IC_CAM}<div><b>${phBusy?'올리는 중'+(phProg?' '+phProg:'')+'…':'첫 사진을 올려 주세요'}</b>${phBusy?'':'<small>다녀오셨다면 한 장만 올려도 큰 도움이 돼요 · 첫 사진은 목록 그림이 돼요</small>'}</div></button>`;
  const pin=pinPhoto(p),best=pubPhoto(p);
  return `<div class="phhead"><b>사진 <small>${n}장</small></b>${far?'':`<button data-act="phadd" ${phBusy?'disabled':''}>${phBusy?'올리는 중'+(phProg?' '+phProg:'')+'…':'+ 사진 올리기'}</button>`}</div>
  <div class="hsw atS"><div class="phstrip hsc ${n===1?'one':''}">${phOrder(p).map(x=>`<button data-ph="${esc(x.id)}" aria-label="사진 크게 보기">${n===1?`${phBk(x.th)}<img data-md="${esc(x.id)}" src="${esc(mdOr(x))}" alt="">`:`<img src="${esc(x.th)}" alt="" loading="lazy">`}${x===best&&(x===pin||x.lc>0)?'<span class="best">대표</span>':x.vis==='me'?`<span class="best">${IC_ME}</span>`:''}<span class="lk ${x.likes.includes(me)?'on':''}">♥ ${x.lc}</span></button>`).join('')}</div>${n>1?hnavs():''}</div>${canPin(p)&&n>1&&!pin?'<p class="phtip">관리자: 사진을 누르면 대표 사진으로 정할 수 있어요</p>':''}`;
@@ -4395,6 +4440,7 @@ body.addEventListener('click',e=>{
  if(act==='compose')return openCompose({pid:selected&&selected.id});
  if(act==='cosw')return coLocked()?null:openPage('companies');
  if(act==='closepanel'){if(view==='add'&&draft.name&&!confirm('쓰던 내용이 사라져요. 닫을까요?'))return;if(view!=='list'&&view!=='hq')back();if(isDesk())setFold(true);else setSheet('mini');return}
+ if(act==='kbig'){if(!isDesk())setSheet('mini');return}
  if(act==='back'){if(view==='detail'&&fromBld){const f=fromBld;return openBld(f.ids,f.kind)}if(view==='kpoi'&&fromKclu){const f=fromKclu;view='list';return openKclu(f)}return back()}
  if(act==='gotodup'){const id=dupWarn&&dupWarn.p.id;tmpMk.remove();draft=emptyDraft();dupWarn=null;kq='';kres=[];kmsg='';return select(id)}
  if(act==='editplace'){const p=selected;draft={...emptyDraft(),name:p.name,cat:p.cat,price:p.price||'',reserve:!!p.reserve,lng:p.lng,lat:p.lat,kid:p.kid||null,kurl:p.kurl||null,editId:p.id,...extraOf(p)};dupWarn=null;
