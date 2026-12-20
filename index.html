@@ -409,6 +409,13 @@ input.lock{background:#f3f3f5;color:#555}
 .hold{margin-top:8px;font-size:12.5px;color:var(--sub);line-height:1.5}.hold b{color:var(--ink)}
 .hprev{margin-top:10px;font-size:12.5px;color:var(--sub);line-height:1.5}
 .hours textarea{margin-top:6px;height:116px;line-height:1.5}
+.kauto{margin-top:8px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);font-size:13.5px;line-height:1.5}.kauto>div{display:flex;gap:10px}.kauto span{flex:none;min-width:30px;color:var(--sub);font-weight:600}.kauto b{font-weight:600;word-break:keep-all;overflow-wrap:anywhere}.kauto small{display:block;margin-top:4px;font-size:12px;color:var(--sub)}
+.afbox{padding:12px;border-radius:14px;background:var(--soft)}
+.aftxt{font-size:13px;color:var(--sub);line-height:1.55;word-break:keep-all}
+.aflinks,.afrow{display:flex;gap:8px;margin-top:10px}.aflinks .btn,.afrow .btn{flex:1;height:40px;background:#fff;font-size:13.5px;padding:0 8px}
+.afrow .btn.pri{background:var(--ink);color:#fff}
+.afbox textarea{margin-top:10px;height:84px;line-height:1.5;background:#fff}
+.afmsg{margin-top:9px;font-size:13px;line-height:1.5;color:var(--sub);word-break:keep-all}.afmsg.ok{color:var(--ink);font-weight:600}
 .ynrow{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:14px;background:var(--soft);font-weight:600}
 .yn{display:flex;gap:8px}.yn button{height:34px;padding:0 14px;border-radius:10px;background:#fff;font-weight:600;font-size:13.5px;border:0}.yn button.on{background:var(--ink);color:#fff}
 .locbtn{width:100%;min-height:52px;border-radius:14px;border:1.5px dashed #cfd1d6;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;color:var(--sub);padding:8px 12px}
@@ -1774,6 +1781,80 @@ function parseHours(s){
  if(off)h.off=DAYS.filter(d=>off[1].includes(d));
  return h;
 }
+/* 붙여넣기로 채우기(2026-12-20): 카카오·네이버 공식 API에는 영업시간·메뉴·주차가 없어서,
+   사용자가 카카오맵·네이버 지도 가게 화면에서 복사한 글을 받아 영업시간·대표 메뉴·주차·편의로 나눠 칸에 넣음.
+   붙여넣은 글은 저장하지 않고, 나눠 넣은 칸만 사용자가 확인한 뒤 [등록하기]로 저장 */
+function pasteParse(src){
+ const out={};let s=String(src||'').replace(/\r/g,'').replace(/[–—−]/g,'-').replace(/[～〜]/g,'~').replace(/\u00a0/g,' ');
+ const lines=s.split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
+ const T=/(익일\s*)?(\d{1,2})\s*:\s*(\d{2})\s*[~-]\s*(익일\s*)?(\d{1,2})\s*:\s*(\d{2})/;
+ const tt=(h,m)=>String(+h).padStart(2,'0')+':'+m;
+ const dayRe=/^(매일|평일|주말|[월화수목금토일](?:요일)?(?:\s*\([^)]*\))?(?:\s*[~\-,·/]\s*[월화수목금토일](?:요일)?)*)(?=$|\s|\d|\()/;
+ const daysOf=t=>{t=t.replace(/요일/g,'').replace(/\([^)]*\)/g,'');
+  if(t.startsWith('매일'))return DAYS.slice();if(t.startsWith('평일'))return DAYS.slice(0,5);if(t.startsWith('주말'))return ['토','일'];
+  const r=new Set();const re=/([월화수목금토일])\s*(?:[~-]\s*([월화수목금토일]))?/g;let m;
+  while((m=re.exec(t))){if(m[2]){let a=DAYS.indexOf(m[1]),b=DAYS.indexOf(m[2]);for(let i=a;;i=(i+1)%7){r.add(DAYS[i]);if(i===b)break}}else r.add(m[1])}
+  return DAYS.filter(d=>r.has(d))};
+ /* 영업시간 */
+ const info={};DAYS.forEach(d=>info[d]={});
+ let cur=null,seen=false,offs=new Set();
+ const isBrk=t=>/브레이크|휴게|쉬는\s*시간|break/i.test(t),isLo=t=>/라스트\s*오더|last\s*order|주문\s*마감|L\.?O\b/i.test(t);
+ for(let i=0;i<lines.length;i++){let l=lines[i];
+  if(/휴무|휴일|쉬는\s*날|정기\s*휴|closed/i.test(l)&&!T.test(l)){
+   const ds=daysOf(l.replace(/휴무일?|정기|매주|휴일|쉬는\s*날|\(|\)/g,' '));
+   if(ds.length&&ds.length<7)ds.forEach(d=>offs.add(d));else if(cur)cur.forEach(d=>offs.add(d));
+   if(/연중\s*무휴/.test(l))out.always=true;continue}
+  if(/연중\s*무휴/.test(l)){out.always=true}
+  const io=l.match(/([월화수목금토일](?:요일)?(?:\s*[~\-,·]\s*[월화수목금토일](?:요일)?)*)\s*(?:정기\s*)?휴무/);
+  if(io){daysOf(io[1]).forEach(d=>offs.add(d));l=l.replace(io[0],' ').trim()}
+  const dm=l.match(dayRe);
+  if(dm){const ds=daysOf(dm[1]);if(ds.length){cur=ds;l=l.slice(dm[0].length).trim()}}
+  const tm=l.match(T);if(!tm)continue;
+  if(!cur){/* 요일 없이 시간만: '영업시간 11:00 ~ 21:00' 같은 꼴은 매일로 봄 */if(isLo(l))continue;cur=DAYS.slice()}
+  const r=tt(tm[2],tm[3])+'~'+tt(tm[5],tm[6]);seen=true;
+  cur.forEach(d=>{const x=info[d];if(isLo(l))return;if(isBrk(l)||isBrk(lines[i+1]||'')&&!/\d/.test(lines[i+1]||'')&&x.open){if(!x.brk)x.brk=r}else if(!x.open)x.open=r;else if(!x.brk)x.brk=r})}
+ if(seen||offs.size){
+  const sig=d=>offs.has(d)?'off':info[d].open?info[d].open+'|'+(info[d].brk||''):'';
+  const groups=[];DAYS.forEach(d=>{const g=sig(d);if(!g)return;const last=groups[groups.length-1];if(last&&last.g===g&&DAYS.indexOf(last.days[last.days.length-1])===DAYS.indexOf(d)-1)last.days.push(d);else{const same=groups.find(x=>x.g===g);if(same)same.days.push(d);else groups.push({g,days:[d]})}});
+  const lab=ds=>ds.length===7?'매일':ds.length>2&&ds.every((d,i)=>i===0||DAYS.indexOf(d)===DAYS.indexOf(ds[i-1])+1)?ds[0]+'~'+ds[ds.length-1]:ds.join('·');
+  const open=groups.filter(g=>g.g!=='off'),offG=groups.filter(g=>g.g==='off');
+  const brks=[...new Set(open.map(g=>g.g.split('|')[1]))];
+  const L=[];
+  open.forEach(g=>{const [o,b]=g.g.split('|');L.push((open.length===1&&g.days.length===7?'매일':lab(g.days))+' '+o+(brks.length>1&&b?' (브레이크 '+b+')':''))});
+  if(brks.length===1&&brks[0])L.push('브레이크 '+brks[0]);
+  const offDays=DAYS.filter(d=>offs.has(d));
+  if(offDays.length)L.push(lab(offDays)+' 휴무');else if(out.always)L.push('연중무휴');
+  if(open.length===1&&open[0].days.length===7)L[0]=L[0].replace(/^매일 /,'');
+  let h=L.join('\n');if(h.length>60)h=h.replace(/브레이크 /g,'쉼 ');if(h.length>60)h=h.replace(/ \(쉼 /g,'(쉼 ');
+  out.hours=h.slice(0,60)}
+ /* 대표 메뉴: 가격 줄과 그 앞 줄(메뉴 이름) */
+ const P=/(\d{1,3}(?:,\d{3})+|\d{4,6})\s*원?(?!\s*[:\d])/;
+ const skip=/^(대표|추천|인기|best|사진|메뉴|메뉴판|더보기|변동|시가|NEW|신메뉴|사장님\s*추천)$/i;
+ const menu=[];
+ for(let i=0;i<lines.length&&menu.length<3;i++){
+  const l=lines[i].replace(new RegExp(T.source,'g'),' ').replace(/(매일|평일|주말|[월화수목금토일](요일)?(\s*[~\-,·]\s*[월화수목금토일](요일)?)*)\s*(정기\s*)?휴무/g,' ').replace(/^(매일|평일|주말)\s/,' ').trim();
+  if(!l||/전화|주소|리뷰|방문자|블로그|\d{2,4}-\d{3,4}-\d{4}|\d\s*(km|m)\b/.test(l))continue;
+  const PG=new RegExp(P.source,'g');let pm,from=0;
+  while((pm=PG.exec(l))&&menu.length<3){const v=+pm[1].replace(/,/g,'');const pre=l.slice(from,pm.index);from=pm.index+pm[0].length;
+   if(v<1000||v>300000||v%100)continue;
+   let name=(pre.split(/\s{2,}|[,|/]/).pop()||'').replace(/[·:]\s*$/,'').trim();
+   if(!name&&from-pm[0].length===0||!name&&!pre.trim()){name='';for(let j=i-1;j>=Math.max(0,i-3);j--){const c=lines[j];if(skip.test(c)||P.test(c)&&!/[가-힣a-z]{2}/i.test(c.replace(P,'')))continue;if(c.length<=24){name=c;break}}}
+   name=name.replace(/^(대표|추천|인기)\s+/,'');
+   if(!name||name.length>24||/원$|^[\d,\s]+$/.test(name)||skip.test(name))continue;
+   if(menu.some(x=>x.startsWith(name+' ')))continue;
+   menu.push(name+' '+v.toLocaleString('en-US'))}}
+ if(menu.length){let m=menu.join(' / ');while(m.length>80&&menu.length>1){menu.pop();m=menu.join(' / ')}out.menu=m.slice(0,80)}
+ /* 주차 */
+ if(/주차\s*(불가|불가능|안\s*됨|어려|x)|주차장\s*없|주차\s*공간\s*없/i.test(s))out.parking='불가';
+ else if(/무료\s*주차|주차\s*가능|주차가능|발렛|전용\s*주차|주차장\s*(있|완비)|주차\s*\d+\s*대|(^|[\s,·])주차($|[\s,·])/m.test(s))out.parking='가능';
+ /* 편의 */
+ const tok=w=>new RegExp('(^|[\\s,·])'+w+'($|[\\s,·])','m').test(s);
+ const tags=[];if(/단체\s*(석|이용|예약|가능)/.test(s))tags.push('단체석');if(/포장\s*(가능|주문)/.test(s)||tok('포장'))tags.push('포장');if(/배달\s*(가능|주문)/.test(s)||tok('배달'))tags.push('배달');if(/룸\s*(있|완비)|단체\s*룸|개별\s*룸|룸\s*가능/.test(s))tags.push('룸');if(/혼밥/.test(s))tags.push('혼밥');
+ if(tags.length)out.tags=tags;
+ if(/예약\s*가능|예약가능/.test(s))out.reserve=true;
+ if(/네이버\s*예약/.test(s))out.rinfo='네이버 예약';
+ return out;
+}
 const hSel=(k,max,step,ph,v)=>`<select data-hp="${k}" aria-label="${ph}"><option value="">${ph}</option>${Array.from({length:Math.ceil(max/step)},(_,i)=>i*step).map(x=>`<option value="${x}" ${v!==''&&+v===x?'selected':''}>${String(x).padStart(2,'0')}</option>`).join('')}</select>`;
 const hPair=(h,a,b,lab)=>`<div class="hrow"><span>${lab}</span>${hSel(a+'h',24,1,'시',h[a+'h'])}<i>:</i>${hSel(a+'m',60,5,'분',h[a+'m'])}</div>`;
 function hoursHTML(){
@@ -1790,6 +1871,47 @@ function hoursHTML(){
  </div>`;
 }
 function hoursChanged(){draft.hours=fmtHours(draft.hp).slice(0,60);const e=$('#x_hours');if(e)e.value=draft.hours}
+/* 맛집 등록·수정 화면: 카카오에서 자동으로 불러온 주소·전화(저장 안 함) */
+function kautoHTML(){
+ const r=draft.kid&&(draft.kinfo||kInfo.get(String(draft.kid)));if(!r)return '';
+ const ad=r.road_address_name||r.address_name||'';
+ if(!ad&&!r.phone)return '';
+ return `<div class="kauto">${ad?`<div><span>주소</span><b>${esc(ad)}</b></div>`:''}${r.phone?`<div><span>전화</span><b>${esc(r.phone)}</b></div>`:''}<small>카카오에서 자동으로 불러왔어요 · 저장하지 않고 볼 때마다 새로 불러와요</small></div>`;
+}
+/* 영업시간·메뉴·주차 붙여넣기 칸 */
+function afHTML(){
+ return `<div class="field afill"><span>영업시간·메뉴·주차 한 번에 채우기 <small>(선택)</small></span>
+ <div class="afbox">
+  <div class="aftxt">카카오맵·네이버 지도는 영업시간·메뉴·주차를 다른 앱에 주지 않아요. 가게 화면을 열어 글을 복사해 붙여넣으면 아래 칸에 알아서 나눠 넣어요.</div>
+  <div class="aflinks"><button type="button" class="btn" data-act="afopen" data-to="kakao">카카오맵에서 열기</button><button type="button" class="btn" data-act="afopen" data-to="naver">네이버 지도에서 열기</button></div>
+  <textarea id="afPaste" placeholder="복사한 글을 여기에 붙여넣기&#10;(영업시간·메뉴 부분만 복사해도 돼요)">${esc(draft.af||'')}</textarea>
+  <div class="afrow"><button type="button" class="btn" data-act="afclip">붙여넣기</button><button type="button" class="btn pri" data-act="afgo">칸에 채우기</button></div>
+  ${draft.afMsg?`<div class="afmsg ${draft.afOk?'ok':''}">${esc(draft.afMsg)}</div>`:''}
+ </div></div>`;
+}
+function afUrl(to){
+ const nm=(draft.name||($('#fName')||{}).value||'').trim();
+ const r=draft.kid&&(draft.kinfo||kInfo.get(String(draft.kid)));
+ if(to==='kakao')return draft.kurl||(nm?'https://map.kakao.com/?q='+encodeURIComponent(nm):'');
+ if(!nm)return '';
+ const ad=(r&&(r.address_name||r.road_address_name))||((hereSite()||mainSite()).addr||'');
+ return 'https://map.naver.com/p/search/'+encodeURIComponent((ad.split(' ').slice(0,2).join(' ')+' '+nm).trim());
+}
+function afApply(){
+ const t=(draft.af||'').trim();
+ if(!t){draft.afMsg='먼저 가게 화면에서 복사한 글을 붙여넣어 주세요';draft.afOk=false;return renderAddKeep()}
+ const r=pasteParse(t),got=[];
+ if(r.hours){draft.hours=r.hours;draft.hp=parseHours(r.hours);got.push('영업시간')}
+ if(r.menu){draft.menu=r.menu;got.push('대표 메뉴 '+r.menu.split(' / ').length+'개')}
+ if(r.parking){draft.parking=r.parking;got.push('주차 '+(r.parking==='가능'?'가능':'안 됨'))}
+ if(r.tags){const now=tagList(draft.tags),add=r.tags.filter(x=>!now.includes(x));if(add.length){const all=now.concat(add);draft.tags=TAGS.map(x=>x[0]).filter(x=>all.includes(x)).join(',').slice(0,60);got.push(add.map(v=>(TAGS.find(x=>x[0]===v)||[v,v])[1]).join('·'))}}
+ if(r.reserve&&!draft.reserve){draft.reserve=true;got.push('예약 가능')}
+ if(r.rinfo&&!tagList(draft.rinfo).includes(r.rinfo)){draft.rinfo=tagList(draft.rinfo).concat(r.rinfo).join(', ').slice(0,40);if(!draft.reserve){draft.reserve=true;got.push('예약 가능')}got.push(r.rinfo)}
+ draft.afOk=!!got.length;
+ draft.afMsg=got.length?'채웠어요: '+got.join(', ')+'. 아래 칸이 맞는지 한 번 확인해 주세요'+(r.hours?'':' (영업시간은 못 찾았어요)'):'영업시간이나 메뉴 가격을 찾지 못했어요. 가게 화면의 영업시간·메뉴 부분을 복사해 주세요';
+ renderAddKeep();
+ if(got.length)toast(got.length+'개 항목을 채웠어요');
+}
 function extraFieldHTML(k,l,mx,ph,ed){
  const lab=`<span>${l}${ed?'':' <small>(선택)</small>'}</span>`;
  if(k==='hours')return `<div class="field">${lab}${hoursHTML()}</div>`;
@@ -2259,7 +2381,7 @@ let fsel=new Set();
 let mode='car',query='',selected=null,view='list',sheetState='mid',picking=null,is3D=false,sat=false,kpoiOn=false;
 /* pf: 가게 소개 사진, rf: 첫 리뷰 사진 (올리기 전 파일). 새 초안을 만들 때 예전 초안의 미리보기 주소를 풀어 줌 */
 function draftFilesFree(){try{if(draft)(draft.pf||[]).concat(draft.rf||[]).forEach(f=>URL.revokeObjectURL(f.url))}catch(e){}}
-const emptyDraft=()=>{draftFilesFree();return {name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',vis:'all',pf:[],rf:[],kid:null,kurl:null,editId:null,hp:null,hOld:'',...extraOf({})}};
+const emptyDraft=()=>{draftFilesFree();return {name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',vis:'all',pf:[],rf:[],kid:null,kurl:null,editId:null,hp:null,hOld:'',af:'',afMsg:'',afOk:false,...extraOf({})}};
 let draft=emptyDraft();
 let dupWarn=null,delArm=null,delT=0,rvEdit=null,bookOpen=false;
 function arm(key,btn,label){ /* 삭제는 한 번 더 눌러야 실행 (실수 방지) */
@@ -3341,10 +3463,11 @@ function renderAdd(){
  ${dupWarn?`<div class="dupbox"><b>${dupWarn.sure?'이미 등록된 가게예요':'비슷한 가게가 이미 있어요'}</b><span>${esc(dupWarn.p.name)}${dupWarn.p.by?` · ${esc(dupWarn.p.by)} 등록`:''}${dupWarn.sure?'':' · 같은 이름이 150m 안에 있습니다. 다른 가게라면 [등록하기]를 한 번 더 누르세요'}</span><button data-act="gotodup">등록된 가게 보기</button></div>`:''}
  ${draft.kurl?`<div class="kpicked">카카오맵 장소 연결됨 · <a href="${esc(draft.kurl)}" target="_blank" rel="noopener">장소 정보 보기</a></div>`:''}
  ${kmsg&&!ed?`<div class="khint">${esc(kmsg)}</div>`:''}
- ${draft.kid?`<div class="field"><span>가게 이름</span><div class="kname"><b>${esc(draft.name)}</b><small>카카오맵 장소 이름이에요. 저장하지 않고 볼 때마다 카카오에서 불러와요</small></div></div>`:`<label class="field"><span>가게 이름</span><input id="fName" maxlength="30" placeholder="예: 부강 손두부" value="${esc(draft.name)}"></label>`}
+ ${draft.kid?`<div class="field"><span>가게 이름</span><div class="kname"><b>${esc(draft.name)}</b><small>카카오맵 장소 이름이에요. 저장하지 않고 볼 때마다 카카오에서 불러와요</small></div>${kautoHTML()}</div>`:`<label class="field"><span>가게 이름</span><input id="fName" maxlength="30" placeholder="예: 부강 손두부" value="${esc(draft.name)}"></label>`}
  <div class="field"><span>카테고리</span><div class="pick">${Object.keys(CATS).filter(c=>c!==CAF).map(c=>`<button data-cat="${c}" class="${draft.cat===c?'on':''}"><i style="background:${CATS[c]}"></i>${c}</button>`).join('')}</div></div>
  <div class="field"><span>가격대 <small>(1인 기준)</small></span><div class="qchips">${PRICES.map(v=>`<button type="button" data-price="${v}" class="${draft.price==='1인 '+v?'on':''}">${v}</button>`).join('')}</div><input id="fPrice" maxlength="20" placeholder="직접 적어도 돼요 (예: 1인 9천원)" value="${esc(draft.price)}" style="margin-top:8px"></div>
  <div class="swrow">예약 가능<button class="sw ${draft.reserve?'on':''}" data-act="resv" aria-label="예약 가능 여부"></button></div>
+ ${afHTML()}
  ${EXTRA.map(([k,l,mx,ph])=>extraFieldHTML(k,l,mx,ph,ed)).join('')}
  <div class="field"><span>위치</span><button class="locbtn ${t?'set':''}" data-act="pick">${IC.pin}${t?`위치 지정됨 · 차 ${fmtMin(t.c.min)} · 도보 ${fmtMin(t.w.min)}`:'지도에서 가게 위치 찍기'}</button></div>
  ${cloud?`<div class="field"><span>${ed?'가게 사진 더 올리기':'가게 사진'} <small>(선택 · ${draft.pf.length}/${PH_MAX})</small></span>${fphHTML('pl')}<div class="fhint">외관·메뉴판·음식 사진을 올리면 가게 사진 줄에 보이고, 좋아요가 가장 많은 사진이 목록 그림이 돼요</div></div>`:''}
@@ -4050,6 +4173,9 @@ body.addEventListener('click',e=>{
  if(act==='book'){bookOpen=!bookOpen;const y=body.scrollTop;renderDetail();body.scrollTop=y;if(bookOpen){const bx=$('.bookbox');if(bx)bx.scrollIntoView({block:'nearest',behavior:'smooth'})}return}
  if(act==='share')return sharePlace(selected);
  if(act==='resv'){draft.reserve=!draft.reserve;b.classList.toggle('on',draft.reserve);return}
+ if(act==='afopen'){const u=afUrl(b.dataset.to);if(!u)return toast('가게 이름을 먼저 적어 주세요');window.open(u,'_blank','noopener');return}
+ if(act==='afgo'){const ta=$('#afPaste');if(ta)draft.af=ta.value;return afApply()}
+ if(act==='afclip'){const ta=$('#afPaste');(navigator.clipboard&&navigator.clipboard.readText?navigator.clipboard.readText():Promise.reject()).then(t=>{if(!t||!t.trim())throw 0;draft.af=t;afApply()}).catch(()=>{if(ta){ta.focus()}toast('칸을 길게 눌러 붙여넣기 해 주세요')});return}
  if(act==='hbrk'){draft.hp.brk=!draft.hp.brk;hoursChanged();return renderAddKeep()}
  if(act==='pick'){startPick('place');if(draft&&draft.kid&&draft.lng!=null)pkLock({lng:draft.lng,lat:draft.lat},draft.name,false);return}
  if(act==='pickhq')return startPick('hq');
@@ -4146,7 +4272,9 @@ async function kakaoLive(p){
  redraw();
 }
 function renderAddKeep(){if(view!=='add')return;const y=body.scrollTop;renderAdd();body.scrollTop=y}
-body.addEventListener('input',e=>{const id=e.target.id;if(id==='nick'){store.nick=e.target.value.slice(0,20);save()}if(id&&id.startsWith('x_')&&id.slice(2) in draft)draft[id.slice(2)]=e.target.value;if(id==='fName')draft.name=e.target.value;if(id==='fPrice')draft.price=e.target.value;if(id==='fText')draft.t=e.target.value;const hp=e.target.dataset&&e.target.dataset.hp;if(hp&&draft.hp){draft.hp[hp]=e.target.value;const k=hp[0];if(hp[1]==='h'&&e.target.value!==''&&draft.hp[k+'m']===''){draft.hp[k+'m']='0';const m=body.querySelector(`[data-hp="${k}m"]`);if(m)m.value='0'}hoursChanged()}if(id==='fPrice')body.querySelectorAll('[data-price]').forEach(x=>x.classList.toggle('on',draft.price==='1인 '+x.dataset.price));if(id==='x_rinfo')body.querySelectorAll('[data-rinfo]').forEach(x=>x.classList.toggle('on',tagList(draft.rinfo).includes(x.dataset.rinfo)))});
+body.addEventListener('input',e=>{const id=e.target.id;if(id==='nick'){store.nick=e.target.value.slice(0,20);save()}if(id&&id.startsWith('x_')&&id.slice(2) in draft)draft[id.slice(2)]=e.target.value;if(id==='fName')draft.name=e.target.value;if(id==='fPrice')draft.price=e.target.value;if(id==='fText')draft.t=e.target.value;if(id==='afPaste')draft.af=e.target.value;const hp=e.target.dataset&&e.target.dataset.hp;if(hp&&draft.hp){draft.hp[hp]=e.target.value;const k=hp[0];if(hp[1]==='h'&&e.target.value!==''&&draft.hp[k+'m']===''){draft.hp[k+'m']='0';const m=body.querySelector(`[data-hp="${k}m"]`);if(m)m.value='0'}hoursChanged()}if(id==='fPrice')body.querySelectorAll('[data-price]').forEach(x=>x.classList.toggle('on',draft.price==='1인 '+x.dataset.price));if(id==='x_rinfo')body.querySelectorAll('[data-rinfo]').forEach(x=>x.classList.toggle('on',tagList(draft.rinfo).includes(x.dataset.rinfo)))});
+/* 붙여넣기 칸에 글을 붙여넣으면 바로 칸에 나눠 넣음 */
+body.addEventListener('paste',e=>{if(e.target&&e.target.id==='afPaste')setTimeout(()=>{const ta=$('#afPaste');if(ta&&draft){draft.af=ta.value;afApply()}},0)});
 
 let spinning=false;
 $('#diceBtn').onclick=()=>{
