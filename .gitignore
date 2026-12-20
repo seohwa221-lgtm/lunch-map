@@ -4,3 +4,4 @@ backup-*.json
 app/node_modules/
 *.jks
 *.keystore
+*-debug.log
