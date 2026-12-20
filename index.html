@@ -1187,7 +1187,7 @@ body.picking.pg-on::after{display:none}
 .nrow{display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer}
 .nrow.unread{background:#eae7e2}
 .nrow p{flex:1;font-size:14px;line-height:1.45;word-break:break-word}.nrow small{color:var(--pg)}
-.nav2{position:relative;flex:none}.nadm{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#fbe9e7;color:#c0392b;font-weight:800;font-size:20px}.nav2 i{position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;border:2px solid #fff}
+.aitag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:8px;background:#eef3fb;color:#3b5b8f;font-size:11px;font-style:normal;font-weight:600;vertical-align:1px}.nav2{position:relative;flex:none}.nadm{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#fbe9e7;color:#c0392b;font-weight:800;font-size:20px}.nav2 i{position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;border:2px solid #fff}
 .alist{display:flex;flex-direction:column}
 .arow{padding:14px 16px;border-bottom:1px solid var(--pl);display:flex;flex-direction:column;gap:8px}
 .arow small{color:#b5441a;font-size:12.5px;display:block}.arow p{font-size:14px;color:var(--pk);margin-top:2px;word-break:break-word}
@@ -3679,7 +3679,7 @@ function renderDetail(){
  ${p.caf?cafDetailHTML(p):`
  <div class="resv ${p.reserve?'ok':'no'}">${p.reserve?'<b>예약 가능</b>':'<b>예약 불가</b>'}<span>${esc(p.rinfo||(p.reserve?'예약 방법 정보 없음':'현장 대기'))}</span></div>
  <div class="rows">
-  ${EXTRA.filter(([k])=>k!=='rinfo').map(([k,l])=>`<div class="row"><span>${l}</span><span class="${p[k]?'':'none'}">${p[k]?esc(k==='tags'?tagList(p[k]).map(v=>(TAGS.find(x=>x[0]===v)||[v,v])[1]).join(' · '):k==='parking'?parkView(p[k]):p[k]):'아직 없어요'}</span></div>`).join('')}
+  ${EXTRA.filter(([k])=>k!=='rinfo').map(([k,l])=>`<div class="row"><span>${l}</span><span class="${p[k]?'':'none'}">${p[k]?esc(k==='tags'?tagList(p[k]).map(v=>(TAGS.find(x=>x[0]===v)||[v,v])[1]).join(' · '):k==='parking'?parkView(p[k]):p[k]):'아직 없어요'}${p[k]&&aiOf(p,k)?'<em class="aitag" title="인터넷에서 찾은 정보라 틀릴 수 있어요. 정보 수정으로 고쳐 주세요">AI가 찾은 정보</em>':''}</span></div>`).join('')}
  </div>
  ${canEdit(p)&&EXTRA.some(([k])=>!p[k])?`<button class="fillme" data-act="editplace">비어 있는 정보를 아시나요? 채워 주세요</button>`:''}
  ${kl&&kl.r?`<div class="rows klive">
@@ -5113,7 +5113,21 @@ async function cloudAddPlace(p,first){
   /* 새 규칙이 아직 게시 전이면 이름이 꼭 필요해서 이름을 넣어 다시 저장 (게시 후 자동으로 지워짐) */
   if(p.kid&&e&&e.code==='permission-denied')return fs.setDoc(fs.doc(db,'places',p.id),{...data,name:p.name});throw e});
  if(p.kid&&p.kinfo){kInfo.set(String(p.kid),p.kinfo)}
+ aiFill(p);
  return first?await cloudAddReview(p.id,first):null;
+}
+/* 새 가게의 빈칸(영업시간·대표 메뉴·주차)을 서버 기능이 AI(Gemini Flash-Lite + 구글 검색)로 찾아 채움 (2026-12-20).
+   사람이 적은 칸은 안 건드림. 채우면 그 칸에 'AI가 찾은 정보' 표시. 실패해도 등록에는 영향 없음 */
+function aiOf(p,k){return !!(p.ai&&Array.isArray(p.ai.f)&&p.ai.f.includes(k))}
+function aiFill(p){
+ if(!cloud||!cloud.auth||!cloud.auth.currentUser||isTesterMe())return;
+ if(['hours','menu','parking'].every(k=>p[k]))return;
+ const r=p.kinfo||(p.kid&&kInfo.get(String(p.kid)))||null,addr=r?(r.road_address_name||r.address_name||''):'';
+ cloud.auth.currentUser.getIdToken().then(tk=>fetch('https://asia-northeast3-bugangmatjip.cloudfunctions.net/fillPlace',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({data:{id:p.id,name:p.name,addr}})}))
+  .then(x=>x.json()).then(j=>{const f=(j&&j.result&&j.result.filled)||[];if(!f.length)return;
+   const lab={hours:'영업시간',menu:'대표 메뉴',parking:'주차'};
+   toast(`${p.name}의 ${f.map(k=>lab[k]).join('·')}을(를) AI가 찾아 채웠어요. 틀리면 정보 수정으로 고쳐 주세요`,5000)})
+  .catch(e=>console.warn('aiFill',e&&e.message));
 }
 async function cloudAddReview(pid,r){
  const {db,fs}=cloud;
@@ -5131,6 +5145,8 @@ function localRefresh(){buildPlaces();rebuildMarkers();kpoiPaint();places.forEac
 async function editPlace(p,ch){
  if(p.local){const x=store.places.find(q=>q.id===p.id);if(!x)throw new Error('missing');Object.assign(x,ch);save();localRefresh();return}
  const {db,fs}=cloud,uid=await cloudUid();
+ /* 사람이 고친 칸은 'AI가 찾은 정보' 표시를 뗌 */
+ if(p.ai&&Array.isArray(p.ai.f)&&p.ai.f.some(k=>k in ch)){ch={...ch,ai:{f:p.ai.f.filter(k=>!(k in ch)),ts:p.ai.ts}}}
  /* 마지막으로 고친 사람(팀 이름)과 시각(서버 시계)을 함께 남김 */
  await fs.updateDoc(fs.doc(db,'places',p.id),{...ch,eby:author(),euid:uid,ets:fs.serverTimestamp()});
 }
@@ -6194,7 +6210,7 @@ function stopListen(){revOld.more=false;revOld.load=revOld.place=null;if(cloud&&
 let listenKey='';
 /* 가게 문서 → 화면용 (내 회사 지도·전체 지도 공통) */
 function placeOfDoc(d){const x=d.data({serverTimestamps:'estimate'});return{id:d.id,name:typeof x.name==='string'?x.name:'',sname:typeof x.name==='string'?x.name:'',cat:CATS[x.cat]?x.cat:'한식',lng:x.lng,lat:x.lat,price:x.price||'',reserve:!!x.reserve,
-    ...extraOf(x),cover:typeof x.cover==='string'&&x.cover.startsWith('data:image/jpeg;base64,')?x.cover:'',coverId:x.coverId||'',cpin:typeof x.cpin==='string'?x.cpin:'',kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null,eby:x.eby||'',euid:x.euid||null,ets:x.ets&&x.ets.toMillis?x.ets.toMillis():null,co:x.co,hid:!!x.hid,ts:x.ts||0}}
+    ...extraOf(x),cover:typeof x.cover==='string'&&x.cover.startsWith('data:image/jpeg;base64,')?x.cover:'',coverId:x.coverId||'',cpin:typeof x.cpin==='string'?x.cpin:'',kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null,eby:x.eby||'',euid:x.euid||null,ets:x.ets&&x.ets.toMillis?x.ets.toMillis():null,ai:x.ai&&Array.isArray(x.ai.f)?x.ai:null,co:x.co,hid:!!x.hid,ts:x.ts||0}}
 /* 구내식당 문서 → 화면용 (가게와 같은 모양, caf 표시) */
 function cafOfDoc(d){const x=d.data({serverTimestamps:'estimate'});if(!x||typeof x.lat!=='number'||typeof x.lng!=='number')return null;
  return{id:d.id,caf:true,site:typeof x.site==='string'&&x.site?x.site:x.co,name:typeof x.name==='string'&&x.name?x.name:CAF,sname:'',cat:CAF,lng:x.lng,lat:x.lat,price:'',reserve:false,
@@ -6253,7 +6269,7 @@ function startListen(force){
   },e=>{console.warn('cafes',e&&e.code);cafMap=new Map()}),
   fs.onSnapshot(fs.query(col('places'),W('co','==',co)),snap=>{if(!live())return;
    cloudPlaces=snap.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return{id:d.id,name:typeof x.name==='string'?x.name:'',sname:typeof x.name==='string'?x.name:'',cat:CATS[x.cat]?x.cat:'한식',lng:x.lng,lat:x.lat,price:x.price||'',reserve:!!x.reserve,
-    ...extraOf(x),cover:typeof x.cover==='string'&&x.cover.startsWith('data:image/jpeg;base64,')?x.cover:'',coverId:x.coverId||'',cpin:typeof x.cpin==='string'?x.cpin:'',kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null,eby:x.eby||'',euid:x.euid||null,ets:x.ets&&x.ets.toMillis?x.ets.toMillis():null,co:x.co,hid:!!x.hid,ts:x.ts||0}})
+    ...extraOf(x),cover:typeof x.cover==='string'&&x.cover.startsWith('data:image/jpeg;base64,')?x.cover:'',coverId:x.coverId||'',cpin:typeof x.cpin==='string'?x.cpin:'',kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null,eby:x.eby||'',euid:x.euid||null,ets:x.ets&&x.ets.toMillis?x.ets.toMillis():null,ai:x.ai&&Array.isArray(x.ai.f)?x.ai:null,co:x.co,hid:!!x.hid,ts:x.ts||0}})
     .filter(p=>typeof p.lng==='number'&&typeof p.lat==='number');
    /* 비공개 가게도 받아 두고(관리자 화면·관리자 권한이 늦게 확인돼도 다시 보이게), 일반 사용자에게는 buildPlaces에서 뺌 */
    hidSync(co,cloudPlaces);
@@ -9555,6 +9571,9 @@ function bugAdminClick(e){
    새 기능을 올릴 때마다 맨 위에 항목을 추가하세요 (d: 날짜, 쉬운 말로 화면 중심으로). 개발 용어는 쓰지 않아요.
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
+ {d:'2026-12-21',t:'새 맛집을 등록하면 AI가 빈칸을 채워 줘요',i:[
+  '영업시간·대표 메뉴·주차를 비워 두고 등록하면 AI가 인터넷에서 찾아 채워요. 내가 적은 칸은 건드리지 않아요.',
+  'AI가 채운 칸에는 \'AI가 찾은 정보\' 표시가 붙어요. 틀리면 [정보 수정]으로 고쳐 주세요. 고치면 표시가 없어져요.']},
  {d:'2026-12-20',t:'다른 사람 후기가 달린 가게는 지켜져요',i:[
   '내가 등록한 가게라도 다른 사람 후기가 있으면 지울 수 없어요. 틀린 정보는 [정보 수정]으로 고쳐 주세요.',
   '탈퇴해도 내가 등록한 가게는 회사 사람들을 위해 남고, 등록한 사람 이름만 지워져요.',

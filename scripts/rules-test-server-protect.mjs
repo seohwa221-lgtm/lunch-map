@@ -47,4 +47,14 @@ await T('bug sender → company admin ✗',setDoc(doc(A2,'notifs/b_bg1_adm_a'),b
 await T('someone else\'s bug ✗',setDoc(doc(A,'notifs/b_bg1_'+SUPER),bn('u_a',SUPER,'bg1')),false);
 await T('operator reads own notice',(async()=>{const {getDoc}=await import('firebase/firestore');return getDoc(doc(SU,'notifs/b_bg1_'+SUPER))})(),true);
 await T('others cannot read operator notice ✗',(async()=>{const {getDoc}=await import('firebase/firestore');return getDoc(doc(AD,'notifs/b_bg1_'+SUPER))})(),false);
+// AI가 채운 칸 표시(ai): 사람이 고치면 목록에서 빼는 것만
+await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
+ await setDoc(doc(d,'places/p4'),{name:'국수집',co:'aumovio',cat:'한식',lat:36.5,lng:127.3,price:'',reserve:false,by:U.u_a,ts:1,uid:'u_a',hours:'11:00~21:00',menu:'국수 8천원',ai:{f:['hours','menu'],ts:5}})});
+const {serverTimestamp}=await import('firebase/firestore');
+const ed=(x)=>({...x,eby:U.u_a2,euid:'u_a2',ets:serverTimestamp()});
+await T('edit hours + drop ai mark',updateDoc(doc(A2,'places/p4'),ed({hours:'10:00~20:00',ai:{f:['menu'],ts:5}})),true);
+await T('add field to ai mark ✗',updateDoc(doc(A2,'places/p4'),ed({ai:{f:['menu','parking'],ts:5}})),false);
+await T('change ai time ✗',updateDoc(doc(A2,'places/p4'),ed({ai:{f:[],ts:9}})),false);
+await T('other company edits ai ✗',updateDoc(doc(B,'places/p4'),ed({ai:{f:[],ts:5}})),false);
+await T('create place with ai ✗',setDoc(doc(A,'places/p5'),{name:'새집',co:'aumovio',cat:'한식',lat:36.5,lng:127.3,price:'',reserve:false,by:U.u_a,ts:1,uid:'u_a',ai:{f:['hours'],ts:1}}),false);
 console.log(fail?`실패 ${fail}`:'모두 통과');await env.cleanup();process.exit(fail?1:0);

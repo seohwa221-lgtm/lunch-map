@@ -693,6 +693,12 @@ service cloud.firestore {
         && str(d.get('coverId', ''), 0, 40)
         && str(d.get('cpin', ''), 0, 40);
     }
+    function aiShrink() {
+      let o = resource.data.get('ai', null);
+      let n = request.resource.data.get('ai', null);
+      return o != null && n != null && n.keys().hasOnly(['f', 'ts']) && n.ts == o.ts
+        && n.f is list && o.f is list && n.f.size() < o.f.size() && o.f.hasAll(n.f);
+    }
     match /places/{id} {
       allow read: if true;   // 지도 둘러보기는 로그인 없이
       allow create: if signedIn() && id.matches('^[A-Za-z0-9_-]{1,40}$') && !isCaf(id)
@@ -722,7 +728,9 @@ service cloud.firestore {
         || (coverDrop(id, true) && placeOk(request.resource.data))
         || (signedIn() && resource.data.co == myCo() && placeOk(request.resource.data) && (
           // 1) 같은 회사 누구나: 가게 정보 수정 (마지막 수정자·시각을 반드시 함께)
-          (changed().hasOnly(['name','cat','lng','lat','price','reserve','hours','menu','parking','rinfo','memo','tags','eby','euid','ets'])
+          (changed().hasOnly(['name','cat','lng','lat','price','reserve','hours','menu','parking','rinfo','memo','tags','eby','euid','ets','ai'])
+            // AI가 채운 칸 표시(ai, 서버 기능 fillPlace가 씀): 사람이 그 칸을 고치면 목록에서 빼는 것만 (늘리거나 시각 바꾸기 안 됨)
+            && (!changed().hasAny(['ai']) || aiShrink())
             && request.resource.data.eby == myTeam()
             && request.resource.data.euid == request.auth.uid
             && request.resource.data.ets == request.time
