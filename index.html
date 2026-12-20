@@ -3728,11 +3728,10 @@ function renderDetail(){
   ${kl.r.phone?`<div class="row"><span>전화</span><span><a href="tel:${esc(kl.r.phone.replace(/[^0-9+]/g,''))}">${esc(kl.r.phone)}</a></span></div>`:''}
   </div>`:''}
  ${extLinksHTML(p.name,kl&&kl.r?(kl.r.road_address_name||kl.r.address_name):'세종',kinfo)}
- <div class="acts"><a class="btn pri" href="${kakao}" target="_blank" rel="noopener">${IC.pin}${far?'카카오맵에서 보기':'카카오맵 길찾기'}</a><button class="btn ${bookOpen?'on':''}" data-act="book" ${p.reserve?'':'disabled'}>예약</button><button class="btn" data-act="share">공유</button></div>
- ${bookOpen&&p.reserve?bookHTML(p,kl,kinfo):''}
- ${(()=>{/* 가게 관리 버튼은 한 줄로 (2026-12-21 서화님: 자잘한 안내 줄이기). 지울 수 없을 때는 삭제 버튼만 안 보임 */
+ ${(()=>{/* 가게 아래 버튼 한 줄 (2026-12-21 서화님): 길찾기는 위 지도 링크에서. 예약(예약 가능할 때만)·공유·정보 수정·삭제. 지울 수 없으면 삭제만 안 보임 */
   const ed=mine(p)||canEdit(p),del=mine(p)&&!othersRv(p);
-  return ed||del?`<div class="pact">${ed?'<button data-act="editplace">정보 수정</button>':''}${del?`<button data-act="delplace" class="${delArm==='p'+p.id?'danger on':'danger'}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}</div>`:''})()}`}
+  return `<div class="pact">${p.reserve?`<button data-act="book" class="${bookOpen?'pri':''}">예약</button>`:''}<button data-act="share">공유</button>${ed?'<button data-act="editplace">정보 수정</button>':''}${del?`<button data-act="delplace" class="${delArm==='p'+p.id?'danger on':'danger'}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}</div>`})()}
+ ${bookOpen&&p.reserve?bookHTML(p,kl,kinfo):''}`}
  ${!p.local&&!p.caf&&isCoAdmin(p.co)?`<div class="pact adm"><button data-act="phide" class="${p.hid?'pri':''}">${p.hid?'다시 공개하기':'관리자 · 비공개로 돌리기'}</button></div>`:''}
  ${p.local||p.caf?'':`<div class="edited">${canRead()&&!far?[p.by?esc(p.by)+' 등록':'',p.eby?esc(p.eby)+' 수정'+(p.ets?' '+esc(fmtWhen(p.ets)):''):''].filter(Boolean).map(x=>x+' · ').join(''):''}${rptBtn('place',p.id,'정보 신고')}</div>`}
  ${!p.local&&rptCount('place',p.id)>=RPT_HIDE?`<div class="rptbar">신고가 ${rptCount('place',p.id)}건 들어온 가게예요. 정보가 맞지 않을 수 있으니 [정보 수정]으로 바로잡아 주세요</div>`:''}
@@ -3906,7 +3905,7 @@ function openKclu(ids,ll){
 function shortAddr(a){return (a||'').split(' ').slice(0,3).join(' ')}
 function extLinksHTML(name,addr,kurl){
  const q=encodeURIComponent((name+' '+shortAddr(addr)).trim()),ku=kurl&&/^https?:\/\/place\.map\.kakao\.com\//.test(kurl)?kurl:'https://map.kakao.com/?q='+q;
- return `<div class="xlinks"><h4>다른 지도에서 사진·후기 보기</h4><div>
+ return `<div class="xlinks"><h4>다른 지도에서 보기 · 사진·후기·길찾기</h4><div>
  <a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버</a>
  <a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">구글맵</a>
  <a href="${esc(ku)}" target="_blank" rel="noopener">카카오맵</a></div></div>`;
