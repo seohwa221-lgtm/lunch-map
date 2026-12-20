@@ -1985,8 +1985,8 @@ a.mtp{color:inherit;text-decoration:none}
  --kkE:cubic-bezier(.23,1,.32,1)}
 /* ── AI (2026-12-21): 파란 계열 하나로. 코코넛 UI의 'AI Text Loading'(글자 위로 빛이 흐름)·그라데이션 테두리 버튼 느낌 ──
    버튼: 밝은 종이 면 + 파란 그라데이션 테두리 + 반짝이 아이콘. 찾는 동안 테두리 빛이 돌고 글자에 빛이 흐르며 문구가 바뀜
-   표시(aitag): 옅은 파란 알약 + 작은 반짝이. 방금 채운 줄은 파란 빛이 한 번 지나감 */
-:root{--ai:#3F68D8;--aiD:#2B4FAF;--aiT:#EDF2FD;--aiG:linear-gradient(120deg,#8FB1FF 0%,#3F68D8 45%,#6C8EF0 70%,#B9CEFF 100%)}
+   AI가 채운 칸: 칸 바탕을 은은한 하늘빛(--aiBg)으로 + 끝에 작은 반짝이(.aimk). 방금 채운 줄은 파란 빛이 한 번 지나감 */
+:root{--ai:#3F68D8;--aiD:#2B4FAF;--aiT:#EDF2FD;--aiBg:#E2E9F3;--aiM:#7E95BC;--aiG:linear-gradient(120deg,#8FB1FF 0%,#3F68D8 45%,#6C8EF0 70%,#B9CEFF 100%)}
 .aibtn{position:relative;display:inline-flex;align-items:center;gap:7px;padding:9px 16px 9px 12px;border-radius:999px;border:1.5px solid transparent;
  background:linear-gradient(180deg,#fff 0%,var(--paper) 100%) padding-box,var(--aiG) border-box;background-size:100% 100%,200% 100%;
  color:var(--aiD);font-size:13.5px;font-weight:700;letter-spacing:-.01em;
@@ -2010,14 +2010,15 @@ a.mtp{color:inherit;text-decoration:none}
 .aiq{display:inline-flex;align-items:center;gap:0;white-space:pre;padding:4px 10px;border-radius:999px;background:var(--aiT);color:var(--aiD);font-size:12px;font-weight:600;box-shadow:inset 0 0 0 1px rgba(63,104,216,.16)}
 .aiq b{font-weight:800}
 .aiq.zero{background:var(--soft);color:var(--sub);box-shadow:none}
-.aitag{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1px 7px 1px 5px;border-radius:999px;
- background:linear-gradient(180deg,#F5F8FF 0%,#E7EEFE 100%);color:var(--aiD);font-size:11px;font-style:normal;font-weight:700;line-height:1.5;
- box-shadow:inset 0 0 0 1px rgba(63,104,216,.2),inset 0 1px 0 rgba(255,255,255,.9);vertical-align:1px;white-space:nowrap}
-.aitag::before{content:"";width:10px;height:10px;flex:none;background:var(--ai);
- -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 2.5c.5 4.6 2.4 6.9 7 7.5-4.6.6-6.5 2.9-7 7.5-.5-4.6-2.4-6.9-7-7.5 4.6-.6 6.5-2.9 7-7.5ZM18.5 13.5c.25 2.2 1.1 3.2 3.2 3.5-2.1.3-2.95 1.3-3.2 3.5-.25-2.2-1.1-3.2-3.2-3.5 2.1-.3 2.95-1.3 3.2-3.5Z'/%3E%3C/svg%3E") center/contain no-repeat;
+.aimk{display:inline-block;width:11px;height:11px;margin-left:6px;vertical-align:-1px;flex:none;background:var(--aiM);
+-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 2.5c.5 4.6 2.4 6.9 7 7.5-4.6.6-6.5 2.9-7 7.5-.5-4.6-2.4-6.9-7-7.5 4.6-.6 6.5-2.9 7-7.5ZM18.5 13.5c.25 2.2 1.1 3.2 3.2 3.5-2.1.3-2.95 1.3-3.2 3.5-.25-2.2-1.1-3.2-3.2-3.5 2.1-.3 2.95-1.3 3.2-3.5Z'/%3E%3C/svg%3E") center/contain no-repeat;
  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 2.5c.5 4.6 2.4 6.9 7 7.5-4.6.6-6.5 2.9-7 7.5-.5-4.6-2.4-6.9-7-7.5 4.6-.6 6.5-2.9 7-7.5ZM18.5 13.5c.25 2.2 1.1 3.2 3.2 3.5-2.1.3-2.95 1.3-3.2 3.5-.25-2.2-1.1-3.2-3.2-3.5 2.1-.3 2.95-1.3 3.2-3.5Z'/%3E%3C/svg%3E") center/contain no-repeat}
-.ahd .aitag{margin-left:6px;padding:0 6px 0 4px;font-size:10.5px}
-.aitag[hidden]{display:none}
+.aimk[hidden]{display:none}
+/* AI가 채운 칸: 알약 대신 칸 바탕을 은은한 푸른빛으로 (2026-12-21 서화님). 크림 위에서 회색으로 죽지 않게 살짝 따뜻한 하늘빛, 끝으로 갈수록 흐려짐 */
+.rows .row.ai{margin:0 -10px;padding-left:10px;padding-right:10px;border-radius:10px;border-bottom-color:transparent;background:linear-gradient(90deg,var(--aiBg) 0%,rgba(226,233,243,.35) 100%)}
+.resv.ai{background:linear-gradient(90deg,var(--aiBg) 0%,rgba(226,233,243,.45) 100%)!important;color:var(--ink)}
+.aiv{padding:1px 6px;border-radius:7px;background:var(--aiBg);color:var(--ink)}
+.adrow.ai .ahd{background:linear-gradient(90deg,var(--aiBg) 0%,rgba(226,233,243,.25) 100%)}
 .adrow.aijust{position:relative;overflow:hidden}
 .adrow.aijust::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 0%,rgba(143,177,255,.0) 30%,rgba(143,177,255,.45) 50%,rgba(143,177,255,0) 70%,transparent 100%);background-size:250% 100%;animation:aiSweep 1.1s var(--kkE) 1 both}
 @keyframes aiSweep{from{background-position:120% 0}to{background-position:-120% 0}}
@@ -3711,7 +3712,7 @@ function renderDetail(){
  const kinfo=p.kurl&&/^https?:\/\/place\.map\.kakao\.com\//.test(p.kurl)?p.kurl:null;
  const hsm=body.dataset.pid===p.id?hsSave(body):{};body.dataset.pid=p.id;
  body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span><button class="xb" data-act="closepanel" aria-label="닫고 지도 보기">${IC_X}</button></div>
- ${p.caf?`<div class="catl"><i style="background:${CATS[CAF]}"></i>구내식당 · ${esc((siteOf(p.site,p.co)||{}).name||'')} · ${IC_LOCK}우리 회사만</div>`:`<div class="catl"><i style="background:${CATS[p.cat]}"></i>${esc(p.cat)}${p.price?` · ${esc(p.price)}`:''}${p.price&&aiOf(p,'price')?AI_TAG:''}</div>`}
+ ${p.caf?`<div class="catl"><i style="background:${CATS[CAF]}"></i>구내식당 · ${esc((siteOf(p.site,p.co)||{}).name||'')} · ${IC_LOCK}우리 회사만</div>`:`<div class="catl"><i style="background:${CATS[p.cat]}"></i>${esc(p.cat)}${p.price?` · ${aiOf(p,'price')?`<span class="aiv">${esc(p.price)}${AI_TAG}</span>`:esc(p.price)}`:''}</div>`}
  ${GM&&p.co?`<div class="gcrow"><span class="gcb" style="--g:${coColor(p.co)}"><i></i>${esc((companies.get(p.co)||{}).name||p.co)}</span><small>${far?'다른 회사가 등록한 맛집 · 전체 공개 후기만 보여요':'우리 회사가 등록한 맛집 · 전체 공개 후기만 보여요'}</small></div>`:''}
  ${p.local||p.caf?`<h2>${esc(p.name)}</h2>`:`<div class="dhrow"><h2>${esc(p.name)}</h2>${wantBtn(p)}</div>`}
  ${p.hid&&!p.local?`<div class="hidbar">${IC_LOCK}<span><b>비공개 맛집이에요</b>회사 사람들의 지도·목록·피드에는 안 보이고 관리자에게만 보여요</span></div>`:''}
@@ -3723,9 +3724,9 @@ function renderDetail(){
   <button class="trip walk ${mode==='walk'?'on':''}" data-mode="walk"><span class="ic">${IC.walk}</span><span><small>걸어서</small><b>${fmtMin(w.min)}${w.real?'':'~'}</b><em>${w.min>40?'걷기엔 멀어요':fmtKm(w.km)}</em></span></button>
  </div>`}
  ${p.caf?cafDetailHTML(p):`
- <div class="resv ${p.reserve?'ok':'no'}">${p.reserve?'<b>예약 가능</b>':'<b>예약 불가</b>'}<span>${esc(p.rinfo||(p.reserve?'예약 방법 정보 없음':'현장 대기'))}${aiOf(p,'reserve')||(p.rinfo&&aiOf(p,'rinfo'))?AI_TAG:''}</span></div>
+ <div class="resv ${p.reserve?'ok':'no'} ${aiOf(p,'reserve')||(p.rinfo&&aiOf(p,'rinfo'))?'ai':''}">${p.reserve?'<b>예약 가능</b>':'<b>예약 불가</b>'}<span>${esc(p.rinfo||(p.reserve?'예약 방법 정보 없음':'현장 대기'))}${aiOf(p,'reserve')||(p.rinfo&&aiOf(p,'rinfo'))?AI_TAG:''}</span></div>
  <div class="rows">
-  ${EXTRA.filter(([k])=>k!=='rinfo'&&p[k]).map(([k,l])=>`<div class="row"><span>${l}</span><span>${esc(k==='tags'?tagList(p[k]).map(v=>(TAGS.find(x=>x[0]===v)||[v,v])[1]).join(' · '):k==='parking'?parkView(p[k]):p[k])}${aiOf(p,k)?AI_TAG:''}</span></div>`).join('')}
+  ${EXTRA.filter(([k])=>k!=='rinfo'&&p[k]).map(([k,l])=>`<div class="row ${aiOf(p,k)?'ai':''}"><span>${l}</span><span>${esc(k==='tags'?tagList(p[k]).map(v=>(TAGS.find(x=>x[0]===v)||[v,v])[1]).join(' · '):k==='parking'?parkView(p[k]):p[k])}${aiOf(p,k)?AI_TAG:''}</span></div>`).join('')}
  </div>
  ${kl&&kl.r?`<div class="rows klive">
   ${kl.r.road_address_name||kl.r.address_name?`<div class="row"><span>주소</span><span>${esc(kl.r.road_address_name||kl.r.address_name)}</span></div>`:''}
@@ -3838,7 +3839,7 @@ function renderAdd(){
   </div></div></div>`}
  <div class="adsec"><div class="adh"><b>가게 정보 더 알려주기</b><small>아는 것만 채워도 돼요 · <span id="adCnt">${done}/${rows.length}</span></small></div>
   ${aiBtnOk()?aiFillHTML():''}
-  <div class="adrows">${rows.map(k=>`<div class="adrow ${draft.open===k?'open':''} ${aiJust(k)?'aijust':''}" data-k="${k}"><button type="button" class="ahd" data-arow="${k}" aria-expanded="${draft.open===k}"><span>${ALAB[k]}<em class="aitag" ${adAi(k)?'':'hidden'}>AI</em></span><em class="aval">${esc(adSum(k)||'')}</em><i class="achev"></i></button>
+  <div class="adrows">${rows.map(k=>`<div class="adrow ${draft.open===k?'open':''} ${aiJust(k)?'aijust':''} ${adAi(k)?'ai':''}" data-k="${k}"><button type="button" class="ahd" data-arow="${k}" aria-expanded="${draft.open===k}"><span>${ALAB[k]}<i class="aimk" ${adAi(k)?'':'hidden'}></i></span><em class="aval">${esc(adSum(k)||'')}</em><i class="achev"></i></button>
    <div class="aexp"><div class="ain">${adBody(k,ed)}</div></div></div>`).join('')}</div>
  </div>
  <div class="adfoot"><button class="submit" data-act="submit">${ed?'수정 완료':'등록하기'}</button></div>`;
@@ -3866,7 +3867,7 @@ function adBody(k,ed){
 /* 칸을 고칠 때마다 줄 오른쪽 요약과 'N/8'만 바꿈(화면을 다시 그리지 않아 펼침 움직임이 끊기지 않음) */
 function adSums(){
  if(view!=='add')return;let n=0,all=0;
- body.querySelectorAll('.adrow').forEach(row=>{const v=adSum(row.dataset.k),el=row.querySelector('.aval'),t=row.querySelector('.aitag');all++;if(v)n++;if(el&&el.textContent!==v)el.textContent=v;if(t)t.hidden=!adAi(row.dataset.k)});
+ body.querySelectorAll('.adrow').forEach(row=>{const v=adSum(row.dataset.k),el=row.querySelector('.aval'),t=row.querySelector('.aimk');all++;if(v)n++;if(el&&el.textContent!==v)el.textContent=v;{const on=adAi(row.dataset.k);if(t)t.hidden=!on;row.classList.toggle('ai',on)}});
  const c=$('#adCnt');if(c)c.textContent=n+'/'+all;
 }
 /* 등록·수정 화면의 사진 고르기 칸 (kind: pl 가게 사진, rv 리뷰 사진) */
@@ -5177,7 +5178,7 @@ function aiOf(p,k){return !!(p.ai&&Array.isArray(p.ai.f)&&p.ai.f.includes(k))}
 /* 등록·수정 화면 'AI로 빈칸 채우기' (2026-12-21): 서버 기능이 찾은 값을 빈칸에만 넣고, 사람이 보고 고친 뒤 저장.
    draft.aiv = AI가 넣은 값. 저장할 때 그 값 그대로인 칸만 'AI가 찾은 정보'로 표시 */
 const AI_KEYS=['hours','menu','parking','price','rinfo'];
-const AI_TAG='<em class="aitag" title="인터넷에서 찾은 정보라 틀릴 수 있어요. 정보 수정으로 고쳐 주세요">AI</em>';
+const AI_TAG='<i class="aimk" title="AI가 찾은 정보예요. 틀리면 정보 수정으로 고쳐 주세요" aria-label="AI가 찾은 정보"></i>';
 /* 마지막 글자 받침에 맞춰 을/를 붙이기 */
 function josa(w,a,b){const c=(w||'').charCodeAt(w.length-1);return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?a:b)}
 let aiBusy=false,aiLeft=null,aiLeftUid='';
