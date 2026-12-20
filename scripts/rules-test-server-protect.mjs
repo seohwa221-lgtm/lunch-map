@@ -75,5 +75,17 @@ await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),'ai
  await T('read my ai count',getDoc(doc(A,'aiuse/u_a')),true);
  await T('read other ai count ✗',getDoc(doc(A2,'aiuse/u_a')),false);
  await T('reset my ai count ✗',setDoc(doc(A,'aiuse/u_a'),{d:'2026-12-21',n:0}),false);
- await T('make ai count ✗',setDoc(doc(A2,'aiuse/u_a2'),{d:'2026-12-21',n:0}),false);}
+ await T('make ai count ✗',setDoc(doc(A2,'aiuse/u_a2'),{d:'2026-12-21',n:0}),false);
+ // 시험 계정: 자기 횟수만 읽고, 쓰지는 못함
+ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
+  await setDoc(doc(d,'members/tst_a'),{co:'aumovio',via:'admin',by:SUPER,ts:1});
+  await setDoc(doc(d,'testers/tst_a'),{co:'aumovio',email:'tester-aumovio-ab12cd@example.com',pw:'x'.repeat(20),by:SUPER,ts:1});
+  await setDoc(doc(d,'users/tst_a'),{team:'시험 계정',co:'aumovio',agree:1,ts:1});
+  await setDoc(doc(d,'aiuse/tst_a'),{d:'2026-12-21',n:1});});
+ const TS=env.authenticatedContext('tst_a',{email:'tester-aumovio-ab12cd@example.com',email_verified:false}).firestore();
+ const NV=env.authenticatedContext('nv_a',{email:'nv@aumovio.com',email_verified:false}).firestore();
+ await T('tester reads own ai count',getDoc(doc(TS,'aiuse/tst_a')),true);
+ await T('tester reads other ai count ✗',getDoc(doc(TS,'aiuse/u_a')),false);
+ await T('tester resets ai count ✗',setDoc(doc(TS,'aiuse/tst_a'),{d:'2026-12-21',n:0}),false);
+ await T('unverified non-tester reads ai count ✗',getDoc(doc(NV,'aiuse/nv_a')),false);}
 console.log(fail?`실패 ${fail}`:'모두 통과');await env.cleanup();process.exit(fail?1:0);

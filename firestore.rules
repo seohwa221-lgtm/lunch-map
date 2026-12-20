@@ -712,7 +712,8 @@ service cloud.firestore {
     }
     // AI 채우기 하루 사용 횟수 (서버 기능 fillPlace만 씀). 화면에 '오늘 N번 남음'을 보여 주려고 나만 읽음 (2026-12-21)
     match /aiuse/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
+      // 시험 계정도 AI 버튼을 쓰므로 자기 횟수는 읽음 (2026-12-21)
+      allow read: if (signedIn() || isTester()) && request.auth.uid == uid;
       allow write: if false;
     }
     match /places/{id} {
