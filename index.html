@@ -1041,7 +1041,10 @@ body.picking.pg-on::after{display:none}
 @keyframes fade{from{opacity:0}}
 .smbox{width:min(480px,100%);margin:0 8px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
 .smbox button{height:54px;border-bottom:1px solid var(--pl);font-size:15.5px;font-weight:600}
-.smbox button.red{color:#b3261e}.smbox button.cancel{border:0;color:var(--pg)}
+.smbox button.red{color:#b3261e}
+.smbox a{display:flex;align-items:center;justify-content:center;height:54px;border-bottom:1px solid var(--pl);font-size:15.5px;font-weight:600;color:var(--ink);text-decoration:none}.smbox a:active{background:var(--soft)}
+.smh{padding:14px 16px 10px;text-align:center;font-size:14px;font-weight:700;border-bottom:1px solid var(--pl)}.smh small{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--sub)}
+.pact button svg{width:15px;height:15px;margin-right:4px;vertical-align:-2px}.smbox button.cancel{border:0;color:var(--pg)}
 @media(min-width:860px){.sheetm{align-items:center}}
 /* 댓글 */
 .cmts{padding:6px 0 18px}
@@ -3727,10 +3730,11 @@ function renderDetail(){
   ${kl.r.road_address_name||kl.r.address_name?`<div class="row"><span>주소</span><span>${esc(kl.r.road_address_name||kl.r.address_name)}</span></div>`:''}
   ${kl.r.phone?`<div class="row"><span>전화</span><span><a href="tel:${esc(kl.r.phone.replace(/[^0-9+]/g,''))}">${esc(kl.r.phone)}</a></span></div>`:''}
   </div>`:''}
- ${extLinksHTML(p.name,kl&&kl.r?(kl.r.road_address_name||kl.r.address_name):'세종',kinfo)}
  ${(()=>{/* 가게 아래 버튼 한 줄 (2026-12-21 서화님): 길찾기는 위 지도 링크에서. 예약(예약 가능할 때만)·공유·정보 수정·삭제. 지울 수 없으면 삭제만 안 보임 */
   const ed=mine(p)||canEdit(p),del=mine(p)&&!othersRv(p);
-  return `<div class="pact">${p.reserve?`<button data-act="book" class="${bookOpen?'pri':''}">예약</button>`:''}<button data-act="share">공유</button>${ed?'<button data-act="editplace">정보 수정</button>':''}${del?`<button data-act="delplace" class="${delArm==='p'+p.id?'danger on':'danger'}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}</div>`})()}
+  /* 다른 지도(네이버·구글·카카오)는 버튼 하나로, 누르면 아래에서 고르는 창 (2026-12-21 서화님) */
+  return `<div class="pact"><button data-act="maps">${IC.pin}다른 지도</button>${p.reserve?`<button data-act="book" class="${bookOpen?'pri':''}">예약</button>`:''}<button data-act="share">공유</button></div>
+  ${ed||del?`<div class="pact">${ed?'<button data-act="editplace">정보 수정</button>':''}${del?`<button data-act="delplace" class="${delArm==='p'+p.id?'danger on':'danger'}">${delArm==='p'+p.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}</div>`:''}`})()}
  ${bookOpen&&p.reserve?bookHTML(p,kl,kinfo):''}`}
  ${!p.local&&!p.caf&&isCoAdmin(p.co)?`<div class="pact adm"><button data-act="phide" class="${p.hid?'pri':''}">${p.hid?'다시 공개하기':'관리자 · 비공개로 돌리기'}</button></div>`:''}
  ${p.local||p.caf?'':`<div class="edited">${canRead()&&!far?(p.by&&p.by===p.eby?[esc(p.by)+' 등록·수정'+(p.ets?' '+esc(fmtWhen(p.ets)):'')]:[p.by?esc(p.by)+' 등록':'',p.eby?esc(p.eby)+' 수정'+(p.ets?' '+esc(fmtWhen(p.ets)):''):'']).filter(Boolean).map(x=>x+' · ').join(''):''}${rptBtn('place',p.id,'정보 신고')}</div>`}
@@ -3909,6 +3913,18 @@ function extLinksHTML(name,addr,kurl){
  <a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버</a>
  <a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">구글맵</a>
  <a href="${esc(ku)}" target="_blank" rel="noopener">카카오맵</a></div></div>`;
+}
+/* 가게 화면 [다른 지도]: 아래에서 올라오는 작은 창에서 네이버·구글·카카오 중 골라 그 지도의 가게 화면으로 (사진·후기·길찾기) */
+function openMapSheet(name,addr,kurl){
+ const q=encodeURIComponent((name+' '+shortAddr(addr)).trim()),ku=kurl&&/^https?:\/\/place\.map\.kakao\.com\//.test(kurl)?kurl:'https://map.kakao.com/?q='+q;
+ const old=$('#mapsheet');if(old)old.remove();
+ document.body.insertAdjacentHTML('beforeend',`<div class="sheetm in" id="mapsheet"><div class="smbox">
+  <div class="smh">다른 지도에서 보기<small>사진·후기·길찾기</small></div>
+  <a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버 지도</a>
+  <a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">구글 지도</a>
+  <a href="${esc(ku)}" target="_blank" rel="noopener">카카오맵</a>
+  <button type="button" class="cancel" data-mapx="1">닫기</button></div></div>`);
+ const m=$('#mapsheet');m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-mapx]')||e.target.closest('a'))setTimeout(()=>m.remove(),0)});
 }
 /* '이 위치가 맞나요?' 작은 지도: 가게 상세(미등록)에서만 만들고, 화면이 바뀌면 지움 */
 let miniMap=null;
@@ -4750,6 +4766,8 @@ body.addEventListener('click',e=>{
  if(act==='gotodup'){const id=dupWarn&&dupWarn.p.id;tmpMk.remove();draft=emptyDraft();dupWarn=null;kq='';kres=[];kmsg='';return select(id)}
  if(act==='editplace'){const p=selected;draft={...emptyDraft(),name:p.name,cat:p.cat,price:p.price||'',reserve:!!p.reserve,lng:p.lng,lat:p.lat,kid:p.kid||null,kurl:p.kurl||null,editId:p.id,...extraOf(p)};draft.aiv=aiMarks(p);dupWarn=null;
   clearRoute();view='add';setSheet(isDesk()?'mid':'full');render();tmpMk.setLngLat([p.lng,p.lat]).addTo(map);highlightBuilding([p.lng,p.lat]);return}
+ if(act==='maps'){const p=selected;if(!p)return;const kl=p.kid&&kLive&&kLive.kid===String(p.kid)?kLive:null;
+  const kinfo=p.kurl&&/^https?:\/\/place\.map\.kakao\.com\//.test(p.kurl)?p.kurl:null;return openMapSheet(p.name,kl&&kl.r?(kl.r.road_address_name||kl.r.address_name):'세종',kinfo)}
  if(act==='aidraft'){aiDraft();return}
  if(act==='aimenu'){const f=$('#aiMenuFile');if(f){f.value='';f.click()}return}
  if(act==='aimphadd'){const m=draft.mph;if(!m||m.added)return;if(draft.pf.length>=PH_MAX)return toast(`가게 사진은 ${PH_MAX}장까지 올릴 수 있어요`);draft.pf.push({f:m.f,url:URL.createObjectURL(m.f)});m.added=true;renderAddKeep();return toast('가게 사진에 넣었어요. 저장할 때 같이 올라가요')}
