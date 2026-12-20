@@ -409,6 +409,7 @@ input.lock{background:#f3f3f5;color:#555}
 .hold{margin-top:8px;font-size:12.5px;color:var(--sub);line-height:1.5}.hold b{color:var(--ink)}
 .hprev{margin-top:10px;font-size:12.5px;color:var(--sub);line-height:1.5}
 .hours textarea{margin-top:6px;height:116px;line-height:1.5}
+.kauto{margin-top:8px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);font-size:13.5px;line-height:1.5}.kauto>div{display:flex;gap:10px}.kauto span{flex:none;min-width:30px;color:var(--sub);font-weight:600}.kauto b{font-weight:600;word-break:keep-all;overflow-wrap:anywhere}.kauto small{display:block;margin-top:4px;font-size:12px;color:var(--sub)}
 .ynrow{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:14px;background:var(--soft);font-weight:600}
 .yn{display:flex;gap:8px}.yn button{height:34px;padding:0 14px;border-radius:10px;background:#fff;font-weight:600;font-size:13.5px;border:0}.yn button.on{background:var(--ink);color:#fff}
 .locbtn{width:100%;min-height:52px;border-radius:14px;border:1.5px dashed #cfd1d6;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;color:var(--sub);padding:8px 12px}
@@ -1873,6 +1874,13 @@ function hoursHTML(){
  </div>`;
 }
 function hoursChanged(){draft.hours=fmtHours(draft.hp).slice(0,60);const e=$('#x_hours');if(e)e.value=draft.hours}
+/* 맛집 등록·수정 화면: 카카오에서 자동으로 불러온 주소·전화(저장 안 함) */
+function kautoHTML(){
+ const r=draft.kid&&(draft.kinfo||kInfo.get(String(draft.kid)));if(!r)return '';
+ const ad=r.road_address_name||r.address_name||'';
+ if(!ad&&!r.phone)return '';
+ return `<div class="kauto">${ad?`<div><span>주소</span><b>${esc(ad)}</b></div>`:''}${r.phone?`<div><span>전화</span><b>${esc(r.phone)}</b></div>`:''}<small>카카오에서 자동으로 불러왔어요 · 저장하지 않고 볼 때마다 새로 불러와요</small></div>`;
+}
 function extraFieldHTML(k,l,mx,ph,ed){
  const lab=`<span>${l}${ed?'':' <small>(선택)</small>'}</span>`;
  if(k==='hours')return `<div class="field">${lab}${hoursHTML()}</div>`;
@@ -3422,9 +3430,9 @@ function renderAdd(){
   body.innerHTML=`<div class="dtop"><button class="back" data-act="${ed?'editcancel':'back'}" aria-label="닫기">${IC.back}</button><span>${ed?'가게 정보 수정':'맛집 등록'}</span><button class="xb" data-act="closepanel" aria-label="닫고 지도 보기">${IC_X}</button></div>
  <h2>${ed?esc(draft.name)+' 정보 고치기':'동료들에게 알려줄 맛집'}</h2>
  ${dupWarn?`<div class="dupbox"><b>${dupWarn.sure?'이미 등록된 가게예요':'비슷한 가게가 이미 있어요'}</b><span>${esc(dupWarn.p.name)}${dupWarn.p.by?` · ${esc(dupWarn.p.by)} 등록`:''}${dupWarn.sure?'':' · 같은 이름이 150m 안에 있습니다. 다른 가게라면 [등록하기]를 한 번 더 누르세요'}</span><button data-act="gotodup">등록된 가게 보기</button></div>`:''}
- ${draft.kurl?`<div class="kpicked">카카오맵 장소 연결됨 · <a href="${esc(draft.kurl)}" target="_blank" rel="noopener">장소 정보 보기</a></div>`:''}
+ ${draft.kurl?`<div class="kpicked">카카오맵 장소 연결됨 · <a href="${esc(draft.kurl)}" target="_blank" rel="noopener">카카오맵에서 영업시간·메뉴·사진 보기</a></div>`:''}
  ${kmsg&&!ed?`<div class="khint">${esc(kmsg)}</div>`:''}
- ${draft.kid?`<div class="field"><span>가게 이름</span><div class="kname"><b>${esc(draft.name)}</b><small>카카오맵 장소 이름이에요. 저장하지 않고 볼 때마다 카카오에서 불러와요</small></div></div>`:`<label class="field"><span>가게 이름</span><input id="fName" maxlength="30" placeholder="예: 부강 손두부" value="${esc(draft.name)}"></label>`}
+ ${draft.kid?`<div class="field"><span>가게 이름</span><div class="kname"><b>${esc(draft.name)}</b><small>카카오맵 장소 이름이에요. 저장하지 않고 볼 때마다 카카오에서 불러와요</small></div>${kautoHTML()}</div>`:`<label class="field"><span>가게 이름</span><input id="fName" maxlength="30" placeholder="예: 부강 손두부" value="${esc(draft.name)}"></label>`}
  <div class="field"><span>카테고리</span><div class="pick">${Object.keys(CATS).filter(c=>c!==CAF).map(c=>`<button data-cat="${c}" class="${draft.cat===c?'on':''}"><i style="background:${CATS[c]}"></i>${c}</button>`).join('')}</div></div>
  <div class="field"><span>가격대 <small>(1인 기준)</small></span><div class="qchips">${PRICES.map(v=>`<button type="button" data-price="${v}" class="${draft.price==='1인 '+v?'on':''}">${v}</button>`).join('')}</div><input id="fPrice" maxlength="20" placeholder="직접 적어도 돼요 (예: 1인 9천원)" value="${esc(draft.price)}" style="margin-top:8px"></div>
  <div class="swrow">예약 가능<button class="sw ${draft.reserve?'on':''}" data-act="resv" aria-label="예약 가능 여부"></button></div>
