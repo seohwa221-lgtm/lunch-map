@@ -287,7 +287,7 @@
 │        ├─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/218">#218</a> 뒤로 버튼, 끊기면 자동 재연결  <sub>12/19 19:41</sub>
 │        └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/220">#220</a> 빌드 도구·라이브러리 최신 안정판으로  <sub>12/19 19:57</sub>
 │
-├─ <b>✨ 화면·문서</b>  <sub>68</sub>
+├─ <b>✨ 화면·문서</b>  <sub>69</sub>
 │  ├─ <b>화면 다듬기</b>
 │  │  <i>지금: 모든 창에 X, 왼쪽 위 뒤로는 바로 전 화면, 업데이트 뒤 '새로워진 점' 안내, 여백은 8·16px 규칙</i>
 │  │  ├─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/7">#7</a> 목록 패널 열기 편하게, 필터 줄 끝 흐리게  <sub>12/16 00:31</sub>
@@ -344,7 +344,8 @@
 │     │  └─ 📝 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/260">#260</a> 작업 뿌리 모양 바꾸기: 종류 표시, 고침 묶기, 지금 상태, 없앤 기능 따로  <sub>12/20 22:39</sub>
 │     ├─ 📝 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/84">#84</a> README 백엔드 구조 그림  <sub>12/17 19:17</sub>
 │     ├─ 📝 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/127">#127</a> 사진 잘리지 않게 바꾼 내용 기록  <sub>12/18 01:35</sub>
-│     └─ 📝 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/219">#219</a> 안드로이드 뒤로 버튼 기록  <sub>12/19 19:43</sub>
+│     ├─ 📝 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/219">#219</a> 안드로이드 뒤로 버튼 기록  <sub>12/19 19:43</sub>
+│     └─ 📝 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/287">#287</a> 작업 기록(HISTORY.md)을 작업 뿌리와 같은 순서로 최신화  <sub>12/21 13:10</sub>
 │
 └─ <b>🗑️ 없앤 기능</b>  <sub>11</sub>
    ├─ <b>맛집 등급 S·A·B·N</b>
@@ -480,7 +481,7 @@ flowchart LR
 
 | 문서 | 내용 |
 |---|---|
-| [docs/HISTORY.md](docs/HISTORY.md) | 같은 PR을 기능별로 모은 목록 |
+| [docs/HISTORY.md](docs/HISTORY.md) | 작업 뿌리와 같은 순서로 모든 PR을 테마·기능별로 모은 목록 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 화면·기능 상세, Firestore 데이터 구조, 보안 규칙, 외부 서비스·무료 한도, 설정값, 배포 순서 |
 | [docs/DEVICES.md](docs/DEVICES.md) | 컴퓨터에서 아이폰·안드로이드 크기로 앱을 시험하는 `devices.html` 사용법과 한계 |
 | [docs/ANDROID.md](docs/ANDROID.md) | 안드로이드 앱(구글 플레이) 구조, 자동 빌드·서명 열쇠, 앱에서만 달라지는 기능 |
