@@ -6,3 +6,4 @@ app/node_modules/
 *.keystore
 *-debug.log
 functions/node_modules/
+dist/
