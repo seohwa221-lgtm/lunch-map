@@ -44,4 +44,4 @@
 `app/package.json`의 `@capacitor/*` 버전을 올리고 `npx cap sync android` → PR을 올리면 에뮬레이터 캡처로 확인됩니다.
 
 ## 계정 삭제 안내 페이지
-`#/delete` (로그인 없이 열림). 구글 플레이 '데이터 보안 > 계정 삭제 URL'에 `https://seohwa221-lgtm.github.io/lunch-map/#/delete`를 넣습니다.
+`#/delete` (로그인 없이 열림). 구글 플레이 '데이터 보안 > 계정 삭제 URL'에 `https://bugangmyeon.web.app/#/delete`를 넣습니다.
