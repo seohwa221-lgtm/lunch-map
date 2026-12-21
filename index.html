@@ -2886,7 +2886,13 @@ function setKpoi(on){kpoiOn=on;
  if(!on)return;
  /* 검색 중에 켜면 검색 결과 점이 보이게 맞춤 (검색 결과 점은 멀리 봐도 보임) */
  if(query){sfQ='';sfSchedule();kpoiSchedule();return}
- if(map.getZoom()<14){map.easeTo({zoom:14.6,duration:600});toast('조금 확대해서 주변 식당을 보여 드려요')}
+ if(map.getZoom()<14){
+  const o={zoom:14.6,duration:600};let msg='조금 확대해서 주변 식당을 보여 드려요';
+  /* 멀리 본 상태(전체 지도 등)에서는 화면 가운데가 바다·빈 땅일 수 있어, 회사(화면 안에 있으면)나 가장 가까운 등록 맛집으로 감 */
+  if(map.getZoom()<11){const c=map.getCenter(),hq=map.getBounds().contains([HQ.lng,HQ.lat]);
+   const t=hq?HQ:places.reduce((m,p)=>!m||hav(c,p)<hav(c,m)?p:m,null);
+   if(t){o.center=[t.lng,t.lat];msg=(hq?'회사 근처':'가장 가까운 맛집 근처')+'로 확대해서 주변 식당을 보여 드려요'}}
+  map.easeTo(o);toast(msg)}
  else kpoiSchedule();
 }
 function kpoiSchedule(){clearTimeout(kpT);kpT=setTimeout(kpoiLoad,400)}
