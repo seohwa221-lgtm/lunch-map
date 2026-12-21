@@ -1,6 +1,6 @@
 # 작업 기록
 
-`main`에 합친 Pull Request **280개**를 README의 [작업 뿌리](../README.md#-작업-뿌리)와 같은 테마·기능 순서로 모았습니다. 번호를 누르면 GitHub의 해당 PR(바뀐 코드와 설명)로 갑니다.
+`main`에 합친 Pull Request **281개**를 README의 [작업 뿌리](../README.md#-작업-뿌리)와 같은 테마·기능 순서로 모았습니다. 번호를 누르면 GitHub의 해당 PR(바뀐 코드와 설명)로 갑니다.
 
 - 시간은 한국 시간(KST), PR이 `main`에 합쳐진 시각입니다. 2026년 12월 15일 밤에 시작했습니다.
 - ✨ 새 기능 · 🎨 다듬기 · 🔧 고침 · 🗑️ 없앰 · 📝 문서
@@ -20,7 +20,7 @@
 | 🛡️ 보안·데이터 | 3 | 15 |
 | 🤝 같이 먹어요 | 1 | 15 |
 | 📱 안드로이드 앱 | 1 | 3 |
-| ✨ 화면·문서 | 5 | 68 |
+| ✨ 화면·문서 | 5 | 69 |
 | 🗑️ 없앤 기능 | 4 | 11 |
 
 ## 🗺️ 지도
@@ -460,6 +460,7 @@
 - 📝 [#84](https://github.com/seohwa221-lgtm/lunch-map/pull/84) README 백엔드 구조 그림  · 12/17 19:17
 - 📝 [#127](https://github.com/seohwa221-lgtm/lunch-map/pull/127) 사진 잘리지 않게 바꾼 내용 기록  · 12/18 01:35
 - 📝 [#219](https://github.com/seohwa221-lgtm/lunch-map/pull/219) 안드로이드 뒤로 버튼 기록  · 12/19 19:43
+- 📝 [#287](https://github.com/seohwa221-lgtm/lunch-map/pull/287) 작업 기록(HISTORY.md)을 작업 뿌리와 같은 순서로 최신화  · 12/21 13:10
 
 ## 🗑️ 없앤 기능
 
