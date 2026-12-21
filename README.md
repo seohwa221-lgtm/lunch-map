@@ -115,7 +115,8 @@
 │  │     ├─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/283">#283</a> 맨 아래 줄에 같은 사람 이름이 두 번 나오던 것  <sub>12/21 02:35</sub>
 │  │     ├─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/284">#284</a> 네이버·구글·카카오 버튼 줄 대신 [다른 지도] 하나, 누르면 골라서 이동  <sub>12/21 02:40</sub>
 │  │     ├─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/285">#285</a> [다른 지도] 버튼 아이콘이 글자 위로 올라가던 것  <sub>12/21 02:45</sub>
-│  │     └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/286">#286</a> [다른 지도]를 팝업 대신 [예약]처럼 아래로 펼치기, 시험 계정에도 AI 버튼  <sub>12/21 07:10</sub>
+│  │     ├─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/286">#286</a> [다른 지도]를 팝업 대신 [예약]처럼 아래로 펼치기, 시험 계정에도 AI 버튼  <sub>12/21 07:10</sub>
+│  │     └─ 🧪 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/287">#287</a> AI 빈칸 채우기 서버 기능 시험(21개)을 저장소에 저장  <sub>12/21 13:15</sub>
 │  ├─ <b>예약·공유</b>
 │  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/18">#18</a> 예약·공유 버튼  <sub>12/16 09:41</sub>
 │  ├─ <b>구내식당</b>
