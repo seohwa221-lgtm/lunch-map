@@ -3,7 +3,7 @@
   "appName": "부강면",
   "webDir": "www",
   "server": {
-    "url": "https://seohwa221-lgtm.github.io/lunch-map/",
+    "url": "https://bugangmyeon.web.app/",
     "errorPath": "error.html",
     "androidScheme": "https",
     "allowNavigation": [

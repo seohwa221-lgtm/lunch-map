@@ -227,9 +227,9 @@
 │  │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/137">#137</a> 앱 전체에 적용  <sub>12/18 09:12</sub>
 │  │     └─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/138">#138</a>·<a href="https://github.com/seohwa221-lgtm/lunch-map/pull/140">#140</a>·<a href="https://github.com/seohwa221-lgtm/lunch-map/pull/141">#141</a>·<a href="https://github.com/seohwa221-lgtm/lunch-map/pull/142">#142</a> 새로고침 직후 정보, 내 프로필, 탈퇴 숨김, 로그아웃 뒤 복구  <sub>12/18 09:46</sub>
 │  ├─ <b>사이트 주소</b>
-│  │  <i>지금: https://bugangmyeon.web.app 에도 게시 (기존 GitHub Pages 주소도 그대로)</i>
+│  │  <i>지금: https://bugangmyeon.web.app 이 정식 주소. 예전 github.io 주소는 새 주소로 자동 이동(예전 안드로이드 앱 제외)</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/289">#289</a> 새 주소 bugangmyeon.web.app 게시 설정  <sub>12/22 01:53</sub>
-│  │  └─ 📝 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/291">#291</a> 안내에 보이는 주소를 새 주소로  <sub>12/22 02:08</sub>
+│  │  └─ 📝 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/291">#291</a> 안내·앱 설정을 새 주소로, 예전 주소는 자동 이동  <sub>12/22 02:08</sub>
 │  ├─ <b>오류 신고</b>
 │  │  <i>지금: 오류·불편 신고를 운영자가 모아 보고 Claude에게 넘기기</i>
 │  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/162">#162</a> 오류·불편 신고, 운영자 모아 보기  <sub>12/18 16:27</sub>
