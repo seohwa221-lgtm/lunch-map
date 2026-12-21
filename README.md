@@ -3,7 +3,7 @@
 회사 동료들이 함께 만드는 **점심 맛집 지도**이자, 사진 후기를 나누는 **사내 커뮤니티**입니다.
 처음 회사는 아우모비오 일렉트로닉스 세종공장이고, 다른 회사도 가입해서 자기 회사 지도를 만들 수 있습니다.
 
-**👉 사이트: https://seohwa221-lgtm.github.io/lunch-map/** (휴대폰·PC 브라우저, 설치 필요 없음 · 운영 비용 0원)
+**👉 사이트: https://bugangmyeon.web.app/** (휴대폰·PC 브라우저, 설치 필요 없음 · 운영 비용 0원)
 
 ---
 
@@ -200,7 +200,7 @@
 │     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/201">#201</a> 입장 링크로 들어오면 비밀번호 정하기 팝업  <sub>12/19 17:04</sub>
 │        └─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/206">#206</a> 비밀번호 팝업이 안 뜨던 것  <sub>12/19 17:29</sub>
 │
-├─ <b>🛠️ 운영·관리</b>  <sub>26</sub>
+├─ <b>🛠️ 운영·관리</b>  <sub>27</sub>
 │  ├─ <b>운영자</b>
 │  │  <i>지금: 운영자(서화)가 모든 회사를 보고 관리, 회사마다 회사 관리자, 엑셀로 멤버 미리 등록</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/41">#41</a> 앱 전체 운영자: 모든 회사·가입자·신고 보기  <sub>12/17 00:23</sub>
@@ -227,8 +227,9 @@
 │  │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/137">#137</a> 앱 전체에 적용  <sub>12/18 09:12</sub>
 │  │     └─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/138">#138</a>·<a href="https://github.com/seohwa221-lgtm/lunch-map/pull/140">#140</a>·<a href="https://github.com/seohwa221-lgtm/lunch-map/pull/141">#141</a>·<a href="https://github.com/seohwa221-lgtm/lunch-map/pull/142">#142</a> 새로고침 직후 정보, 내 프로필, 탈퇴 숨김, 로그아웃 뒤 복구  <sub>12/18 09:46</sub>
 │  ├─ <b>사이트 주소</b>
-│  │  <i>지금: https://bugangmyeon.web.app 에도 게시 (기존 GitHub Pages 주소도 그대로)</i>
-│  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/289">#289</a> 새 주소 bugangmyeon.web.app 게시 설정  <sub>12/22 01:53</sub>
+│  │  <i>지금: https://bugangmyeon.web.app 이 정식 주소. 예전 github.io 주소는 새 주소로 자동 이동(예전 안드로이드 앱 제외)</i>
+│  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/289">#289</a> 새 주소 bugangmyeon.web.app 게시 설정  <sub>12/22 01:53</sub>
+│  │  └─ 📝 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/291">#291</a> 안내·앱 설정을 새 주소로, 예전 주소는 자동 이동  <sub>12/22 02:08</sub>
 │  ├─ <b>오류 신고</b>
 │  │  <i>지금: 오류·불편 신고를 운영자가 모아 보고 Claude에게 넘기기</i>
 │  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/162">#162</a> 오류·불편 신고, 운영자 모아 보기  <sub>12/18 16:27</sub>
