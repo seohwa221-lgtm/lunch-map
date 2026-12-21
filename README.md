@@ -21,7 +21,7 @@
 
 <pre>
 🌳 <b>부강면</b>
-├─ <b>🗺️ 지도</b>  <sub>44</sub>
+├─ <b>🗺️ 지도</b>  <sub>45</sub>
 │  ├─ <b>길찾기·출발지</b>
 │  │  <i>지금: 길찾기는 카카오맵 공식 링크로 열리고, 출발지는 지금 보는 근무지</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/4">#4</a> 카카오맵 길찾기 출발지 자동 지정  <sub>12/16 00:09</sub>
@@ -52,6 +52,7 @@
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/76">#76</a> 묶음 동그라미를 누르면 식당 목록  <sub>12/17 17:38</sub>
 │  │  │  └─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/77">#77</a> 묶음 목록 아이콘이 늘어나던 것  <sub>12/17 17:40</sub>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/161">#161</a> 전체 지도에서도 주변 식당 버튼  <sub>12/18 16:09</sub>
+│  │  │  └─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/290">#290</a> 전체 지도에서 누르면 바다가 확대돼 빈 화면이 되던 것  <sub>12/22 01:57</sub>
 │  │  └─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/211">#211</a> 검색 중 주변 식당 점도 목록과 같은 가게만  <sub>12/19 17:50</sub>
 │  ├─ <b>지도 그림</b>
 │  │  <i>지금: 역·터미널·랜드마크 표시, 차·기차 장식(설정에서 끄기)</i>
