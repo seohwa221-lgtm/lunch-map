@@ -24,6 +24,13 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="bugangmyeon.web.app" />
+            </intent-filter>
+            <!-- 예전 주소로 받은 입장 링크 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="seohwa221-lgtm.github.io" android:pathPrefix="/lunch-map" />
             </intent-filter>
         </activity>

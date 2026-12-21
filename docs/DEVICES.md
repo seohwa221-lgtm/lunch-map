@@ -4,7 +4,7 @@
 
 ## 1. 사람이 쓰는 방법 (`devices.html`)
 
-1. 크롬에서 **https://seohwa221-lgtm.github.io/lunch-map/devices.html** 을 엽니다. (실제 앱 주소 뒤에 `devices.html` 만 붙이면 됩니다.)
+1. 크롬에서 **https://bugangmyeon.web.app/devices.html** 을 엽니다. (실제 앱 주소 뒤에 `devices.html` 만 붙이면 됩니다.)
 2. 위쪽에서 기종(iPhone 15, iPhone SE, Galaxy S24, Pixel 8, Galaxy Fold, iPad mini)을 고릅니다.
 3. `↻ 가로/세로` 로 화면을 눕히고, `새로고침` 으로 앱을 다시 불러옵니다.
 4. 화면이 작으면 `크기` 에서 100%·75%·50%로 바꿉니다.

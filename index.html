@@ -15,9 +15,17 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-title" content="부강면">
 <script>
+/* 주소 이전(2026-12-22): 예전 주소(github.io/lunch-map)로 들어오면 같은 화면의 새 주소로 보냄. 뒤의 ?…#… 는 그대로.
+ 이미 설치한 예전 안드로이드 앱은 다른 주소로 가면 외부 브라우저로 빠지므로 옮기지 않음 */
+(function(){try{if(location.hostname!=='seohwa221-lgtm.github.io')return;
+ if(/ BugangmyeonApp\/\d/.test(navigator.userAgent)||(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()))return;
+ window.__moved=true;window.stop();
+ location.replace('https://bugangmyeon.web.app/'+location.pathname.replace(/^\/lunch-map\/?/,'')+location.search+location.hash);}catch(e){}})();
+</script>
+<script>
 /* 카카오톡 안의 브라우저로 열리면 휴대폰 기본 브라우저(크롬·사파리)로 다시 엶 (2026-12-19).
  카톡 브라우저는 로그인 정보를 따로 보관해서, 여기서 로그인하면 나중에 크롬·사파리·홈 화면 앱에서는 로그아웃된 것처럼 보임 */
-(function(){try{if(!/KAKAOTALK/i.test(navigator.userAgent))return;window.__kakao=true;
+(function(){try{if(window.__moved||!/KAKAOTALK/i.test(navigator.userAgent))return;window.__kakao=true;
  location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);}catch(e){}})();
 </script>
 <script data-v>
@@ -2365,7 +2373,7 @@ const IC={
 /* ---------- 카카오 장소 검색 ----------
  카카오 디벨로퍼스(developers.kakao.com)에서 만든 앱의 'JavaScript 키'를 아래 따옴표 안에 넣으세요.
  JavaScript 키는 원래 웹페이지에 공개되는 값입니다. 대신 앱 설정 > 플랫폼 > Web 에
- 이 지도가 열리는 주소(예: https://seohwa221-lgtm.github.io)를 등록해야 다른 사이트에서 못 씁니다.
+ 이 지도가 열리는 주소(예: https://bugangmyeon.web.app)를 등록해야 다른 사이트에서 못 씁니다.
  비어 있으면 검색창 없이 지금처럼 직접 등록만 됩니다.
  카카오 정책상 검색 결과의 이름·주소·좌표는 저장하지 않고, 장소 ID와 카카오맵 링크만 저장합니다(이름은 볼 때마다 kResolve로 불러옴). */
 const KAKAO_JS_KEY='b135d6bb81964bb39e5b68f39bbfe614';
@@ -2492,13 +2500,15 @@ if(new URLSearchParams(location.search).get('reg')==='1'){store.reg=Date.now();s
 if(store.inv){delete store.inv;save()}   /* 동료 초대 기능은 없앰 (2026-12-19). 예전 초대 주소는 그냥 첫 화면 */
 if(urlInv.length>=12){const u=new URL(location.href);u.searchParams.delete('inv');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}
 /* ---------- 안드로이드 앱 (구글 플레이, 2026-12-19) ----------
- app/ 폴더의 Capacitor 껍데기가 이 사이트(github.io)를 그대로 불러옴 → 사이트를 고치면 앱도 바로 바뀜.
+ app/ 폴더의 Capacitor 껍데기가 이 사이트(bugangmyeon.web.app)를 그대로 불러옴 → 사이트를 고치면 앱도 바로 바뀜.
  앱 안(WebView)에서만 다른 것만 여기서 맞춤: 공유 창, 받은 링크로 들어가기, 파일 저장 안내 */
 const NATIVE=/ BugangmyeonApp\/\d/.test(navigator.userAgent||'')||!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const capPlug=n=>{try{return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins[n]||null}catch(e){return null}};
 const APP_BASE=location.origin+location.pathname;
 /* 이 앱이 열 수 있는 주소인지: 우리 사이트 주소, 또는 Firebase 메일 링크(로그인·인증·비밀번호) 주소 */
-function appUrlOk(u){try{const x=new URL(String(u||'').trim());if(x.protocol!=='https:')return null;
+function appUrlOk(u){try{let x=new URL(String(u||'').trim());if(x.protocol!=='https:')return null;
+ /* 예전 주소로 받은 입장 링크도 새 주소 앱에서 열리게 */
+ if(location.hostname!=='seohwa221-lgtm.github.io'&&x.hostname==='seohwa221-lgtm.github.io'&&/^\/lunch-map(\/|$)/.test(x.pathname))x=new URL(APP_BASE+x.search+x.hash);
  if(x.origin+x.pathname===APP_BASE||x.origin+x.pathname+'/'===APP_BASE)return x;
  if(x.hostname==='bugangmatjip.firebaseapp.com'&&/^\/__\/auth\/action/.test(x.pathname))return x;return null}catch(e){return null}}
 /* 받은 링크(입장 링크 #lk=…, 메일 로그인 링크 등)를 앱 안에서 열기: 주소가 바뀌면 처음부터 다시 읽어야 링크를 처리함 */
@@ -9916,7 +9926,7 @@ PAGES.delete={title:'계정·데이터 삭제',
  return `<div class="doc">
  <p class="pintro"><b>부강면</b>(구글 플레이 앱·웹사이트 같은 서비스) 계정과 데이터를 지우는 방법입니다. 앱을 다시 설치하지 않아도 이 웹페이지에서 바로 할 수 있어요.</p>
  <h3>1. 직접 지우기 (바로 삭제)</h3>
- <p>① 부강면 앱 또는 이 사이트(<b>seohwa221-lgtm.github.io/lunch-map</b>)에 로그인 → ② 아래 <b>설정</b> → ③ <b>회원 탈퇴</b>를 두 번 누르면 바로 지워집니다.</p>
+ <p>① 부강면 앱 또는 이 사이트(<b>bugangmyeon.web.app</b>)에 로그인 → ② 아래 <b>설정</b> → ③ <b>회원 탈퇴</b>를 두 번 누르면 바로 지워집니다.</p>
  ${inn?`<p><a class="btn pri" style="display:inline-block;padding:10px 18px;border-radius:12px;text-decoration:none" href="#/settings">설정 열고 회원 탈퇴하기</a></p>`:`<p><button class="btn pri" style="padding:10px 18px;border-radius:12px" type="button" data-dellogin>로그인하고 회원 탈퇴하기</button></p>`}
  <p>비밀번호가 기억나지 않으면 로그인 화면의 '비밀번호를 잊었어요'로 새 비밀번호를 정한 뒤 탈퇴할 수 있어요.</p>
  <h3>2. 로그인할 수 없을 때 (요청해서 지우기)</h3>

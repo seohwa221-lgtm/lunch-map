@@ -1,13 +1,13 @@
 # 안드로이드 앱 (구글 플레이)
 
 ## 어떻게 생겼나
-- `app/`은 [Capacitor](https://capacitorjs.com/) 9 안드로이드 껍데기입니다. 앱을 열면 실사이트 `https://seohwa221-lgtm.github.io/lunch-map/`를 그대로 불러옵니다 (`app/capacitor.config.json`의 `server.url`).
+- `app/`은 [Capacitor](https://capacitorjs.com/) 9 안드로이드 껍데기입니다. 앱을 열면 실사이트 `https://bugangmyeon.web.app/`를 그대로 불러옵니다 (`app/capacitor.config.json`의 `server.url`).
 - 그래서 **사이트(`index.html`)를 고치면 앱도 바로 바뀝니다.** 앱을 다시 올려야 하는 경우는 `app/` 안(아이콘, 권한, 앱 이름, Capacitor 버전, 타깃 API)을 바꿀 때뿐입니다.
 - 인터넷이 끊겨 사이트를 못 불러오면 `app/www/error.html`(다시 시도 화면)이 뜹니다.
 - 앱 안인지 아는 법: 사용자 에이전트 끝의 `BugangmyeonApp/1` → `index.html`의 `NATIVE`.
 
 ### 왜 TWA가 아니라 Capacitor인가 (2026-12-19 결정)
-- TWA(크롬으로 사이트 띄우기)는 주소창 없이 띄우려면 **도메인 맨 위**(`seohwa221-lgtm.github.io/.well-known/assetlinks.json`)에 확인 파일이 있어야 합니다. 지금 사이트는 `/lunch-map/` 아래라 그 자리에 파일을 둘 수 없습니다(별도 공개 저장소 또는 유료 도메인 필요).
+- TWA(크롬으로 사이트 띄우기)는 주소창 없이 띄우려면 도메인 맨 위에 확인 파일(`/.well-known/assetlinks.json`)이 있어야 합니다. 결정 당시 주소(github.io/lunch-map/)에는 둘 수 없었습니다. 2026-12-22에 옮긴 `bugangmyeon.web.app`에는 둘 수 있습니다.
 - Capacitor는 확인 파일 없이도 주소창 없는 앱이 되고, 공유 창·뒤로 가기 같은 앱 기능을 붙일 수 있습니다.
 - 화면을 앱 안에 묶어 넣지 않고 실사이트를 불러오는 이유: 하루에도 여러 번 고치는 사이트와 앱이 따로 놀지 않게 하기 위해서입니다.
 
@@ -21,7 +21,7 @@
 | 휴대폰 뒤로 버튼 | 브라우저 뒤로 | 로그인 창 닫기 → 앞 화면 → 열린 화면 닫기 → 지도에서는 두 번 눌러야 앱 닫힘 (`backButton`) |
 | 인터넷 끊김 | – | `app/www/error.html`이 3·6·9초… 간격으로 최대 10번 저절로 다시 연결 |
 
-- 사이트 링크로 앱 열기: `AndroidManifest.xml`에 `https://seohwa221-lgtm.github.io/lunch-map` 링크를 등록했지만 주소 주인 확인이 없어서, 안드로이드 12 이상은 설정 > 앱 > 부강면 > **지원되는 링크 열기**를 켠 경우에만 앱으로 바로 열립니다.
+- 사이트 링크로 앱 열기: `AndroidManifest.xml`에 `https://bugangmyeon.web.app`(예전 링크용으로 github.io 주소도) 링크를 등록했지만 주소 주인 확인이 없어서, 안드로이드 12 이상은 설정 > 앱 > 부강면 > **지원되는 링크 열기**를 켠 경우에만 앱으로 바로 열립니다.
 - 위치: `ACCESS_COARSE/FINE_LOCATION`. '내 위치'를 누를 때만 물어보고 서버에 보내지 않습니다.
 
 ## 빌드 (`.github/workflows/android.yml`)
@@ -44,4 +44,4 @@
 `app/package.json`의 `@capacitor/*` 버전을 올리고 `npx cap sync android` → PR을 올리면 에뮬레이터 캡처로 확인됩니다.
 
 ## 계정 삭제 안내 페이지
-`#/delete` (로그인 없이 열림). 구글 플레이 '데이터 보안 > 계정 삭제 URL'에 `https://seohwa221-lgtm.github.io/lunch-map/#/delete`를 넣습니다.
+`#/delete` (로그인 없이 열림). 구글 플레이 '데이터 보안 > 계정 삭제 URL'에 `https://bugangmyeon.web.app/#/delete`를 넣습니다.
