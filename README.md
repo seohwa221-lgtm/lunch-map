@@ -269,9 +269,9 @@
 │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/171">#171</a> PR마다 규칙 시험 자동 실행, PR 점검표, 백업 문서  <sub>12/19 01:32</sub>
 │     └─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/216">#216</a> 코드 리뷰 보안·버그 8건  <sub>12/19 18:22</sub>
 │
-├─ <b>🤝 같이 먹어요</b>  <sub>15</sub>
+├─ <b>🤝 같이 먹어요</b>  <sub>16</sub>
 │  └─ <b>모집·초대</b>
-│     <i>지금: 위 버튼 하나로 새 화면에서 모집/초대를 고르고, 한 목록에 '모집'/'초대' 표시. 지도 위에 누가·몇 시·어디서 모이는지 띠</i>
+│     <i>지금: 위 버튼 하나로 새 화면에서 모집/초대를 고르고, 한 목록에 '모집'/'초대' 표시. 지도 위에 누가·몇 시·어디서 모이는지 띠. 이름 없는 사람이 정하는 이름은 모임 전용(계정 이름과 별개)</i>
 │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/115">#115</a> 점심 같이 먹을 사람 모으기 ('점심 같이 가요')  <sub>12/18 00:34</sub>
 │     │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/121">#121</a> 지난 모임은 마이페이지로, 장소에 일반 가게도  <sub>12/18 01:07</sub>
 │     │  └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/145">#145</a> 모집 글 버튼 색  <sub>12/18 10:26</sub>
@@ -281,6 +281,7 @@
 │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/225">#225</a> 시험 계정도 참여·나가기  <sub>12/19 22:59</sub>
 │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/227">#227</a> 지도 위에 누가·몇 시·어디서 모이는지  <sub>12/19 23:24</sub>
 │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/229">#229</a> 이름 없는 사람은 참여할 때 이름 받기  <sub>12/19 23:31</sub>
+│     │  └─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/293">#293</a> 모임에서 정한 이름이 계정 이름까지 바뀌던 것 (모임 전용 이름으로 분리)  <sub>12/22 17:18</sub>
 │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/234">#234</a> 동료를 골라 점심에 초대하기  <sub>12/20 00:40</sub>
 │     │  ├─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/235">#235</a> 초대 목록 스크롤이 두 겹이던 것  <sub>12/20 00:43</sub>
 │     │  └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/236">#236</a> 콕 집어 초대 버튼  <sub>12/20 11:15</sub>
