@@ -1036,7 +1036,8 @@ service cloud.firestore {
       allow list: if isSuper() || (viewer() && resource.data.co == myCo());
       // 본인: 처음 만들 때는 이름·팀 필수. 고칠 때는 이름(team·nm·dept)을 건드릴 때만 검사 (예전 이름인 사람도 알림 설정 등은 바꿀 수 있게)
       allow create: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['team','nm','dept','co','bio','av','agree','ts','np','site'])
+        && request.resource.data.keys().hasOnly(['team','nm','dept','mn','co','bio','av','agree','ts','np','site'])
+        && (request.resource.data.get('mn', '') == '' || nmOk(request.resource.data.mn))
         && npOk()
         && str(request.resource.data.team, 1, 70)
         && request.resource.data.co == myCo()
@@ -1047,7 +1048,8 @@ service cloud.firestore {
         && request.resource.data.get('agree', 0) is int
         && request.resource.data.get('ts', 0) is int;
       allow update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['team','nm','dept','co','bio','av','agree','ts','np','site'])
+        && request.resource.data.keys().hasOnly(['team','nm','dept','mn','co','bio','av','agree','ts','np','site'])
+        && (request.resource.data.get('mn', '') == '' || nmOk(request.resource.data.mn))
         && npOk()
         && str(request.resource.data.team, 1, 70)
         && request.resource.data.co == myCo()
@@ -1071,7 +1073,8 @@ service cloud.firestore {
         && admNameOk(request.resource.data);
       // 운영자: 누구의 프로필이든 이름·소개·사진·소속 고치기 (소속이 빈 칸이면 회사 없음)
       allow update: if isSuper()
-        && request.resource.data.keys().hasOnly(['team','nm','dept','co','bio','av','agree','ts','np','site'])
+        && request.resource.data.keys().hasOnly(['team','nm','dept','mn','co','bio','av','agree','ts','np','site'])
+        && (request.resource.data.get('mn', '') == '' || nmOk(request.resource.data.mn))
         && npOk()
         && (!changed().hasAny(['site','co']) || siteOk(request.resource.data))
         && str(request.resource.data.team, 1, 70)

@@ -6753,7 +6753,7 @@ const NAV_IC={
 
 /* ---------- 사람(프로필) ---------- */
 const users=new Map();let coUsers=[],coReviews=[],reportDocs=[];
-function userOf(uid,d){d=d||{};return{uid,team:typeof d.team==='string'?d.team:'',nm:typeof d.nm==='string'?d.nm:null,dept:typeof d.dept==='string'?d.dept:null,co:(admOn()&&uid===cloud.uid?store.admAs:d.co)||'',bio:typeof d.bio==='string'?d.bio:'',av:typeof d.av==='string'&&d.av.startsWith('data:image/jpeg;base64,')?d.av:'',ts:d.ts||0,agree:d.agree||0,np:d.np&&typeof d.np==='object'?d.np:{},site:typeof d.site==='string'?d.site:''}}
+function userOf(uid,d){d=d||{};return{uid,team:typeof d.team==='string'?d.team:'',nm:typeof d.nm==='string'?d.nm:null,mn:typeof d.mn==='string'?d.mn:'',dept:typeof d.dept==='string'?d.dept:null,co:(admOn()&&uid===cloud.uid?store.admAs:d.co)||'',bio:typeof d.bio==='string'?d.bio:'',av:typeof d.av==='string'&&d.av.startsWith('data:image/jpeg;base64,')?d.av:'',ts:d.ts||0,agree:d.agree||0,np:d.np&&typeof d.np==='object'?d.np:{},site:typeof d.site==='string'?d.site:''}}
 const userTry=new Set();
 /* 아직 모르는 사람의 프로필을 불러옴 (한 번만) */
 function ensureUsers(uids){
@@ -6763,6 +6763,8 @@ function ensureUsers(uids){
  return Promise.all(need.map(u=>fs.getDoc(fs.doc(db,'users',u)).then(d=>{if(d.exists())users.set(u,userOf(u,d.data()))}).catch(()=>{}))).then(()=>pageRefresh('users'));
 }
 const nameOf=(uid,fb)=>{const u=uid&&users.get(uid);return (u&&u.team)||fb||'이름 없음'};
+/* 같이 먹어요·초대에서만 쓰는 이름(mn). 계정 이름(nm)이 있으면 그걸, 없으면 '팀 · 모임 이름'으로 보여 줌. 후기·댓글·프로필 이름은 안 바뀜 (2026-12-22) */
+const mnOf=(uid,fb)=>{const u=uid&&users.get(uid);return u&&!u.nm&&u.mn&&u.dept?u.dept+' · '+u.mn:nameOf(uid,fb)};
 const AVC=['#d9541e','#3d4a5c','#4f6b4a','#7a6650','#a33b2a','#c08a2e','#5b6b6a','#8a4a2b'];
 function avHTML(uid,size,fb){
  if(!uid&&!fb)return `<span class="avi" style="width:${size}px;height:${size}px;background:#dfdad2;color:#ada28e"><svg viewBox="0 0 24 24" width="${Math.round(size*.6)}" height="${Math.round(size*.6)}" fill="currentColor"><circle cx="12" cy="8.5" r="4.5"/><path d="M3.5 21c1.6-4.4 4.8-6.5 8.5-6.5s6.9 2.1 8.5 6.5z"/></svg></span>`;
@@ -8019,7 +8021,7 @@ function meetOfPlace(p){
  if(!p||p.local||!member()||!inCo()||GM)return null;
  return meetsLive().find(x=>x.pid===p.id||x.kid&&p.kid&&String(p.kid)===x.kid)||null;
 }
-const meetWho=m=>nameOf(m.uid,m.n);
+const meetWho=m=>mnOf(m.uid,m.n);
 const meetShort=m=>meetWho(m).split(' · ').pop();
 /* 지도 위 띠 (2026-12-19 서화님 요청): 회사 사람이 모집 글을 올리면 '누가 · 몇 시 · 어디서'.
    내가 올린 모임은 빼고, 아직 안 낀 모임 → 이미 낀 모임 순. ×로 닫은 모임은 오늘 다시 안 띄움(새 모임이 오면 다시 뜸) */
@@ -8029,8 +8031,8 @@ function paintMtBan(){
  /* 나에게 온 점심 초대(아직 답 안 함)가 먼저: '누가 · 몇 시 · 어디서 · 답해 주세요' */
  let pi=[];try{if(member()&&inCo()&&!GM){const x=mtBanX().ids;pi=ivPending().filter(i=>!x.includes('iv-'+i.id))}}catch(_){}
  if(pi.length){const i=pi[0];b.dataset.mid='iv-'+i.id;b.hidden=false;b.classList.add('iv');
-  b.setAttribute('role','button');b.tabIndex=0;b.setAttribute('aria-label',`${nameOf(i.uid,i.n)}님이 ${hhmm(i.at)} ${meetPlace(i).name} 점심에 초대했어요`);
-  b.innerHTML=`${avHTML(i.uid,36,i.n)}<span class="mbw"><span class="mbt"><b>${esc(nameOf(i.uid,i.n))}</b>님이 점심에 초대했어요</span><span class="mbs"><b>${esc(hhmm(i.at))}</b> · ${esc(meetPlace(i).name)} · 답해 주세요</span></span>${pi.length>1?`<span class="mbn">+${pi.length-1}</span>`:''}<button type="button" class="mbx" data-mbx="1" aria-label="이 초대 알림 띠 닫기">×</button>`;
+  b.setAttribute('role','button');b.tabIndex=0;b.setAttribute('aria-label',`${mnOf(i.uid,i.n)}님이 ${hhmm(i.at)} ${meetPlace(i).name} 점심에 초대했어요`);
+  b.innerHTML=`${avHTML(i.uid,36,i.n)}<span class="mbw"><span class="mbt"><b>${esc(mnOf(i.uid,i.n))}</b>님이 점심에 초대했어요</span><span class="mbs"><b>${esc(hhmm(i.at))}</b> · ${esc(meetPlace(i).name)} · 답해 주세요</span></span>${pi.length>1?`<span class="mbn">+${pi.length-1}</span>`:''}<button type="button" class="mbx" data-mbx="1" aria-label="이 초대 알림 띠 닫기">×</button>`;
   return}
  b.classList.remove('iv');
  try{if(member()&&inCo()&&!GM){const x=mtBanX().ids;l=meetsLive().filter(m=>!meetMine(m)&&!x.includes(m.id))}}catch(_){}
@@ -8147,7 +8149,7 @@ function meetCardHTML(m,hist){hist=hist===true;
  <header class="ch"><button class="avbtn" data-user="${esc(m.uid)}">${avHTML(m.uid,40,m.n)}</button><div class="who"><button class="nm" data-user="${esc(m.uid)}">${esc(meetWho(m))}</button>${badgeHTML(m.uid)}<small>${hist?'':'<em class="mk">모집</em>'}${sub}</small></div><span class="mst ${st}">${tag}</span></header>
  <div class="mwhat"><span class="mclock">${IC_CLOCK}<b>${esc(hhmm(m.at))}</b></span>${meetPlaceLine(m,pl)}</div>
  ${m.t?`<p class="txt">${esc(m.t)}</p>`:''}
- <div class="mppl"><span class="avs">${ids.slice(0,5).map(u=>`<span data-user="${esc(u)}">${avHTML(u,26,m.ms[u])}</span>`).join('')}</span><span class="mnames"><b>${n}${hist?'':'/'+m.max}명</b> ${ids.map(u=>esc(nameOf(u,m.ms[u]).split(' · ').pop())).join(', ')}</span>${btn}</div>
+ <div class="mppl"><span class="avs">${ids.slice(0,5).map(u=>`<span data-user="${esc(u)}">${avHTML(u,26,m.ms[u])}</span>`).join('')}</span><span class="mnames"><b>${n}${hist?'':'/'+m.max}명</b> ${ids.map(u=>esc(mnOf(u,m.ms[u]).split(' · ').pop())).join(', ')}</span>${btn}</div>
  </article>`;
 }
 /* 모임 카드의 가게 줄: 등록 가게는 상세로, 카카오 가게는 지도 미리보기(못 찾으면 카카오맵)로 */
@@ -8285,19 +8287,19 @@ PAGES.meethist={title:'지난 점심 모임',lock:'지난 점심 모임',lockWha
   const go=t.closest('[data-mgo]');if(go){goPlace(go.dataset.mgo,cloud.co);return true}
   const kp=t.closest('[data-mkp]');if(kp){const r=kInfo.get(kp.dataset.mkp);if(r){closePage();if(view==='add'||picking)window.open(kakaoUrl(kp.dataset.mkp),'_blank','noopener');else openKpoi(r)}return true}
  }};
-/* 같이 먹어요는 실제로 만나는 기능이라 이름이 꼭 있어야 함 (2026-12-19 서화님 요청).
+/* 같이 먹어요는 실제로 만나는 기능이라 이름이 꼭 있어야 함 (2026-12-19). 2026-12-22: 이 창의 이름은 계정 이름(nm)이 아니라 모임 전용 이름(mn)으로 따로 저장.
    이름을 비워 둔 사람이 참여·모집을 누르면 이름 받는 창 → 프로필 이름으로 저장(후기·댓글 이름도 '팀 · 이름'으로 바뀜) → 하던 일을 이어서 함 */
-const meetNeedNm=()=>!!(member()&&!isTesterMe()&&cloud.profile&&!cloud.profile.nm&&cloud.profile.dept);
-let nmAskBusy=false;const NM_OK={post:'이름 넣고 모집 올리기',join:'이름 넣고 참여하기',inv:'이름 넣고 초대 보내기'};
+const meetNeedNm=()=>!!(member()&&!isTesterMe()&&cloud.profile&&!cloud.profile.nm&&!cloud.profile.mn&&cloud.profile.dept);
+let nmAskBusy=false;const NM_OK={post:'이름 정하고 모집 올리기',join:'이름 정하고 참여하기',inv:'이름 정하고 초대 보내기'};
 function nmAsk(what,done){
  if($('#nmov'))return;const P=cloud.profile,dept=P.dept,L=rosterLock();
  const prevName=v=>dispName(dept,v||'이름');
  document.body.insertAdjacentHTML('beforeend',`<div class="tpov nmov" id="nmov"><div class="tpbox" role="dialog" aria-modal="true" aria-labelledby="nmT" tabindex="-1">
-  <div class="tphd"><small>같이 먹어요</small><b id="nmT">이름을 알려 주세요</b></div>
+  <div class="tphd"><small>같이 먹어요</small><b id="nmT">모임에서 쓸 이름을 알려 주세요</b></div>
   <div class="nmbd">
    <label class="field"><span>이름</span><input id="nmIn" maxlength="20" placeholder="예: 홍길동" autocomplete="name" enterkeyhint="done">${fck()}</label>
    <div class="nmerr" id="nmErr">만나서 서로 알아볼 수 있게 참여자 목록에 이름이 보여요</div>
-   <div class="nmprv">${avHTML(cloud.uid,36)}<span><b id="nmPv">${esc(prevName(''))}</b>후기·댓글·같이 먹어요에 이렇게 보여요. 프로필 편집에서 언제든 바꿀 수 있어요</span></div>
+   <div class="nmprv">${avHTML(cloud.uid,36)}<span><b id="nmPv">${esc(prevName(''))}</b>같이 먹어요·초대에서만 이렇게 보여요. 계정 이름(후기·댓글)은 그대로예요</span></div>
   </div>
   <div class="tpbtns"><button type="button" data-nmx="1">취소</button><button type="button" data-nmok="1" disabled>${NM_OK[what]||NM_OK.join}</button></div>
  </div></div>`);
@@ -8307,7 +8309,7 @@ function nmAsk(what,done){
   if(v&&!good&&v.length>=2){er.textContent='이름은 한글 2~6자나 영문으로 적어 주세요';er.classList.add('bad')}else{er.textContent='만나서 서로 알아볼 수 있게 참여자 목록에 이름이 보여요';er.classList.remove('bad')}};
  const close=()=>{ov.remove();document.removeEventListener('keydown',key,true)};
  const go=async()=>{const v=val();if(!NM_RE.test(v)||nmAskBusy)return;nmAskBusy=true;ok.disabled=true;ok.textContent='저장하는 중…';
-  try{await saveProfile({nm:v,team:dispName(dept,v)});close();toast('이름을 넣었어요');done()}
+  try{await saveProfile({mn:v});close();toast('모임에서 쓸 이름을 정했어요');done()}
   catch(e){console.error(e);er.textContent='저장하지 못했어요. 잠시 후 다시 시도해 주세요';er.classList.add('bad');ok.textContent=NM_OK[what]||NM_OK.join}
   finally{nmAskBusy=false;if($('#nmov'))check()}};
  const key=e=>{if(!$('#nmov'))return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}else if(e.key==='Enter'&&e.target===inp){e.preventDefault();go()}};
@@ -8394,7 +8396,7 @@ function ivPaint(){
  try{navPaint()}catch(_){}try{paintMtBan()}catch(_){}
  if(pg&&pg.name==="notifs")drawPage(false);else pageRefresh("ivs");
 }
-const ivShort=(u,fb)=>nameOf(u,fb).split(' · ').pop();
+const ivShort=(u,fb)=>mnOf(u,fb).split(' · ').pop();
 /* 초대 고르기: 같은 회사 동료(나·시험 계정 빼고). 팔로우한 사람 → 같은 근무지 → 나머지, 검색하면 이름·팀으로 */
 function ivCands(q){
  const me=cloud&&cloud.uid,ok=u=>u&&u.uid&&u.uid!==me&&u.team&&u.co===cloud.co&&!isTestUser(u);
@@ -8413,7 +8415,7 @@ function ivPeopleHTML(){
   +(l.length>show.length?`<div class="cnone">${q?`${l.length-show.length}명 더 있어요. 더 자세히 찾아 주세요`:'이름·팀으로 찾으면 더 나와요'}</div>`:'');
 }
 function ivPickedHTML(){
- return mf.inv.length?mf.inv.map(u=>`<button class="ivchip" data-ivrm="${esc(u)}" aria-label="${esc(nameOf(u))} 빼기">${avHTML(u,22)}<span>${esc(ivShort(u))}</span><i>×</i></button>`).join('')
+ return mf.inv.length?mf.inv.map(u=>`<button class="ivchip" data-ivrm="${esc(u)}" aria-label="${esc(mnOf(u))} 빼기">${avHTML(u,22)}<span>${esc(ivShort(u))}</span><i>×</i></button>`).join('')
   :'<span class="ivnone">아직 고른 사람이 없어요</span>';
 }
 function ivFormPaint(){
@@ -8431,7 +8433,7 @@ function ivInHTML(x){
  else if(st==='n')act=`<div class="ivres n"><span>거절했어요</span><button data-ivans="y" data-iv="${esc(x.id)}" ${busy}>다시 같이 먹기</button></div>`;
  else act=`<div class="ivres n"><span>${st==='cx'?'초대한 사람이 취소했어요':'답할 수 있는 시간이 지났어요'}</span></div>`;
  return `<article class="card mcard ivc ${st}${pg&&pg.arg===id?' hl':''}" id="mt-${esc(id)}">
- <header class="ch"><button class="avbtn ivavb" data-user="${esc(x.uid)}">${avHTML(x.uid,40,x.n)}<i>${IC_INV}</i></button><div class="who"><button class="nm" data-user="${esc(x.uid)}">${esc(nameOf(x.uid,x.n))}</button>${badgeHTML(x.uid)}<small><em class="mk iv">초대</em>나에게 온 초대${x.ts?' · '+esc(fmtWhen(x.ts)):''}</small></div><span class="mst ${st==='w'?'open':st}">${lab}</span></header>
+ <header class="ch"><button class="avbtn ivavb" data-user="${esc(x.uid)}">${avHTML(x.uid,40,x.n)}<i>${IC_INV}</i></button><div class="who"><button class="nm" data-user="${esc(x.uid)}">${esc(mnOf(x.uid,x.n))}</button>${badgeHTML(x.uid)}<small><em class="mk iv">초대</em>나에게 온 초대${x.ts?' · '+esc(fmtWhen(x.ts)):''}</small></div><span class="mst ${st==='w'?'open':st}">${lab}</span></header>
  <div class="mwhat"><span class="mclock">${IC_CLOCK}<b>${esc(hhmm(x.at))}</b></span>${meetPlaceLine(x,pl)}</div>
  ${x.t?`<p class="txt">${esc(x.t)}</p>`:''}
  ${act}</article>`;
@@ -8474,7 +8476,7 @@ async function ivSend(){
  const {db,fs}=cloud,me=author(),g=ivGid(),to=f.inv.slice(0,IV_MAX),refs=[];
  try{
   const bt=fs.writeBatch(db);
-  to.forEach(u=>{const d={co:cloud.co,site:meetSite(),uid:cloud.uid,n:me,to:u,tn:nameOf(u,'').slice(0,60),g,pid:f.pid||'',pn:f.pid||f.kid?'':f.pn.trim().slice(0,30),at,day:dayStr(at),t:(f.t||'').trim().slice(0,40),st:'w',cx:false,ts:Date.now()};
+  to.forEach(u=>{const d={co:cloud.co,site:meetSite(),uid:cloud.uid,n:me,to:u,tn:mnOf(u,'').slice(0,60),g,pid:f.pid||'',pn:f.pid||f.kid?'':f.pn.trim().slice(0,30),at,day:dayStr(at),t:(f.t||'').trim().slice(0,40),st:'w',cx:false,ts:Date.now()};
    if(!f.pid&&f.kid){d.kid=f.kid;d.kq=f.kq||''}
    const r=fs.doc(fs.collection(db,'ivs'));refs.push([r.id,u]);bt.set(r,d)});
   if(!f.pid&&f.kid&&f.kr)kInfo.set(f.kid,f.kr);
