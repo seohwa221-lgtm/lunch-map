@@ -150,7 +150,7 @@
 │     <i>지금: 가고 싶은 식당에 별표(본인만 봄)</i>
 │     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/247">#247</a> 가고 싶은 식당 별표, 프로필 탭 3개로 정리  <sub>12/20 13:48</sub>
 │
-├─ <b>🔐 로그인·가입</b>  <sub>40</sub>
+├─ <b>🔐 로그인·가입</b>  <sub>41</sub>
 │  ├─ <b>회사 메일 로그인</b>
 │  │  <i>지금: 비밀번호로 로그인, 자동 로그인</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/15">#15</a> 회사 메일로만 로그인  <sub>12/16 08:56</sub>
@@ -197,7 +197,8 @@
 │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/181">#181</a> 로그인·가입 한 화면, 인증 메일 없이 관리자 승인  <sub>12/19 12:59</sub>
 │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/182">#182</a> 가입은 두 가지로, 입장 링크로 바로 로그인  <sub>12/19 13:27</sub>
 │     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/183">#183</a> 입장 링크 여러 번 쓰기, 카카오톡은 기본 브라우저로  <sub>12/19 13:52</sub>
-│     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/201">#201</a> 입장 링크로 들어오면 비밀번호 정하기 팝업  <sub>12/19 17:04</sub>
+│     ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/201">#201</a> 입장 링크로 들어오면 비밀번호 정하기 팝업  <sub>12/19 17:04</sub>
+│     └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/292">#292</a> 인증 메일이 늦게 와도 쓰게 다시 보내기 대기 줄이고 자동 확인  <sub>12/22 17:10</sub>
 │        └─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/206">#206</a> 비밀번호 팝업이 안 뜨던 것  <sub>12/19 17:29</sub>
 │
 ├─ <b>🛠️ 운영·관리</b>  <sub>27</sub>
