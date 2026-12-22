@@ -5397,7 +5397,7 @@ function resumeAct(act){
 }
 let gateView='login',gateMsg='',gateOk=false,gateBusy=false,gateMail='',gatePw='',gateIntro=true,gateWant=false,gateWhy='',pendingAct=null;
 /* 가입 방식: 'co' 회사 메일 인증 / 'pers' 개인 메일 + 관리자 승인. 인증 메일 다시 보내기 대기(verNext), 내 비밀번호 정하기 칸(gateNewPw) */
-let gateWay='',verNext=0,verT=0,gateNewPw='';
+let gateWay='',verNext=0,verT=0,verPoll=0,gateNewPw='';
 const gate=$('#gate'),gbody=$('#gbody');
 /* 가입 단계 표시(가입 → 메일 인증/승인 요청 → 팀 정하기)와 로그인/회원가입 알약: 가입 창을 다시 그릴 때마다 붙임 */
 let gStepLast=0;
@@ -5558,11 +5558,12 @@ function renderGate(){
  if(gateView==='wait'){gbody.innerHTML='<p class="gsub">로그인 상태를 확인하는 중…</p>';return}
  if(gateView==='verify'){
   const wait=Math.max(0,Math.ceil((verNext-Date.now())/1000));
-  gbody.innerHTML=`<p class="gsub"><b>${esc(u&&u.email||'')}</b>로 인증 메일을 보냈어요.<br>메일의 링크를 누르면 들어가요.</p>${msg}
+  gbody.innerHTML=`<p class="gsub"><b>${esc(u&&u.email||'')}</b>로 인증 메일을 보냈어요.<br>메일의 링크를 누르면 들어가요.<br><small>메일이 몇 분 늦게 올 수 있어요. 먼저 받은 메일의 링크도 시간이 지나도 계속 쓸 수 있어요. 링크를 누르면 이 화면이 알아서 넘어가요.</small></p>${msg}
   <button class="btn pri" data-g="checkverify" ${gateBusy?'disabled':''}>인증 마쳤어요</button>
   <button class="btn" data-g="resend" ${gateBusy||wait?'disabled':''}>${wait?`다시 보내기 (${wait}초)`:'인증 메일 다시 보내기'}</button>
   <div class="glinks"><button data-g="joinany">메일이 안 와요 · 관리자 승인으로</button><button data-g="logout">다른 메일</button></div>`;
-  if(wait){clearTimeout(verT);verT=setTimeout(()=>{if(gateView==='verify'&&!gate.hidden)renderGate()},1000)}return}
+  if(wait){clearTimeout(verT);verT=setTimeout(()=>{if(gateView==='verify'&&!gate.hidden)renderGate()},1000)}
+  clearTimeout(verPoll);verPoll=setTimeout(()=>{if(gateView==='verify'&&!gate.hidden){recheckVerify();renderGate()}},5000);return}
  if(gateView==='join'){
   const r=cloud.req,list=[...companies.values()].filter(c=>!c.hidden).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
   if(!gateCard.co)gateCard.co=CO;
@@ -5819,11 +5820,11 @@ gate.addEventListener('click',async e=>{
    if(cur&&cur.isAnonymous)cred=await au.linkWithCredential(cur,au.EmailAuthProvider.credential(mail,pw));
    else cred=await au.createUserWithEmailAndPassword(auth,mail,pw);
    /* 인증 메일은 회사 메일만 (회사 메일 도메인으로 회사에 들어가는 데 필요). 개인 메일은 관리자 승인·동료 초대로 들어감 */
-   if(gateWay==='co'){await au.sendEmailVerification(cred.user);verNext=Date.now()+60000}
+   if(gateWay==='co'){await au.sendEmailVerification(cred.user);verNext=Date.now()+15000}
    else store.joinAny=cred.user.uid;   /* 관리자 승인을 고름: 인증 메일 없이 바로 승인 요청 화면 */
    store.agreeMail=mail;save();gateBusy=false;gatePw='';if(cpOpen)closeCoPick();showMailCo();return checkAccess()}
   if(g==='doreset'){await au.sendPasswordResetEmail(auth,mail);gateBusy=false;return setGate('login','재설정 메일을 보냈어요. 메일에서 새 비밀번호를 정한 뒤 로그인해 주세요. 회사 메일 비밀번호와 다르게 정해 주세요',true)}
-  if(g==='resend'){if(Date.now()<verNext){gateBusy=false;return setGate('verify','조금만 기다렸다가 다시 눌러 주세요')}await au.sendEmailVerification(auth.currentUser);verNext=Date.now()+60000;gateBusy=false;return setGate('verify','인증 메일을 다시 보냈어요. 스팸함도 확인해 주세요',true)}
+  if(g==='resend'){if(Date.now()<verNext){gateBusy=false;return setGate('verify','조금만 기다렸다가 다시 눌러 주세요')}await au.sendEmailVerification(auth.currentUser);verNext=Date.now()+15000;gateBusy=false;return setGate('verify','인증 메일을 다시 보냈어요. 스팸함도 확인해 주세요',true)}
   if(g==='checkverify'){
    await auth.currentUser.reload();await auth.currentUser.getIdToken(true);gateBusy=false;
    return checkAccess(auth.currentUser.emailVerified?'':'아직 인증이 확인되지 않았어요. 메일의 링크를 누른 뒤 다시 눌러 주세요')}
