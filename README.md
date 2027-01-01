@@ -150,7 +150,7 @@
 │     <i>지금: 가고 싶은 식당에 별표(본인만 봄)</i>
 │     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/247">#247</a> 가고 싶은 식당 별표, 프로필 탭 3개로 정리  <sub>12/20 13:48</sub>
 │
-├─ <b>🔐 로그인·가입</b>  <sub>42</sub>
+├─ <b>🔐 로그인·가입</b>  <sub>43</sub>
 │  ├─ <b>회사 메일 로그인</b>
 │  │  <i>지금: 비밀번호로 로그인, 자동 로그인</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/15">#15</a> 회사 메일로만 로그인  <sub>12/16 08:56</sub>
@@ -164,6 +164,7 @@
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/49">#49</a> 회사 고르기, 손님에게는 맛집 정보만  <sub>12/17 10:43</sub>
 │  │  │  ├─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/50">#50</a> 예전 기기에서 회사 고르기가 안 뜨던 것  <sub>12/17 10:46</sub>
 │  │  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/294">#294</a> '전체 공개' 후기·사진·피드를 로그인 없이도 보기  <sub>01/01 21:41</sub>
+│  │  │     └─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/295">#295</a> 주소로 바로 연 피드가 비어 있던 것, 새로고침하면 전체 회사 탭이 열리던 것  <sub>01/01 21:46</sub>
 │  │  ├─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/102">#102</a> 첫 화면 문구, 개인정보 [내용 보기] 고침  <sub>12/17 22:33</sub>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/184">#184</a> 비로그인 첫 화면을 로그인·가입 + 둘러보기로  <sub>12/19 13:59</sub>
 │  │  ├─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/186">#186</a> 비로그인 피드 탭은 로그인 안내 팝업  <sub>12/19 14:22</sub>
