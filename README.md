@@ -150,7 +150,7 @@
 │     <i>지금: 가고 싶은 식당에 별표(본인만 봄)</i>
 │     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/247">#247</a> 가고 싶은 식당 별표, 프로필 탭 3개로 정리  <sub>12/20 13:48</sub>
 │
-├─ <b>🔐 로그인·가입</b>  <sub>41</sub>
+├─ <b>🔐 로그인·가입</b>  <sub>42</sub>
 │  ├─ <b>회사 메일 로그인</b>
 │  │  <i>지금: 비밀번호로 로그인, 자동 로그인</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/15">#15</a> 회사 메일로만 로그인  <sub>12/16 08:56</sub>
@@ -158,11 +158,12 @@
 │  │  ├─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/31">#31</a> Enter를 누르면 비밀번호가 지워지던 것  <sub>12/16 15:09</sub>
 │  │  └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/143">#143</a> 회사 메일 비밀번호를 넣지 말라는 안내  <sub>12/18 10:19</sub>
 │  ├─ <b>둘러보기</b>
-│  │  <i>지금: 로그인 안 하면 로그인·가입과 둘러보기(전체 지도, 맛집 정보만). 쓰기·피드는 로그인 안내</i>
+│  │  <i>지금: 로그인 안 하면 로그인·가입과 둘러보기(전체 지도, 맛집 정보와 '전체 공개' 후기·사진). 쓰기·댓글·프로필은 로그인 안내</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/34">#34</a> 로그인 없이 둘러보기, 쓸 때만 로그인  <sub>12/16 19:26</sub>
 │  │  │  └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/38">#38</a>·<a href="https://github.com/seohwa221-lgtm/lunch-map/pull/40">#40</a> 로그인 창 대신 안내 문구  <sub>12/16 23:48</sub>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/49">#49</a> 회사 고르기, 손님에게는 맛집 정보만  <sub>12/17 10:43</sub>
-│  │  │  └─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/50">#50</a> 예전 기기에서 회사 고르기가 안 뜨던 것  <sub>12/17 10:46</sub>
+│  │  │  ├─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/50">#50</a> 예전 기기에서 회사 고르기가 안 뜨던 것  <sub>12/17 10:46</sub>
+│  │  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/294">#294</a> '전체 공개' 후기·사진·피드를 로그인 없이도 보기  <sub>01/01 21:41</sub>
 │  │  ├─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/102">#102</a> 첫 화면 문구, 개인정보 [내용 보기] 고침  <sub>12/17 22:33</sub>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/184">#184</a> 비로그인 첫 화면을 로그인·가입 + 둘러보기로  <sub>12/19 13:59</sub>
 │  │  ├─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/186">#186</a> 비로그인 피드 탭은 로그인 안내 팝업  <sub>12/19 14:22</sub>
@@ -293,6 +294,11 @@
 │     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/217">#217</a> 안드로이드 앱 추가, 자동 빌드, 계정 삭제 안내  <sub>12/19 19:04</sub>
 │        ├─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/218">#218</a> 뒤로 버튼, 끊기면 자동 재연결  <sub>12/19 19:41</sub>
 │        └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/220">#220</a> 빌드 도구·라이브러리 최신 안정판으로  <sub>12/19 19:57</sub>
+│
+├─ <b>💰 광고</b>  <sub>1</sub>
+│  └─ <b>구글 애드센스</b>
+│     <i>지금: 웹 피드에 광고 자리만 있고 꺼져 있음. 켜는 순서는 docs/ADS.md</i>
+│     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/294">#294</a> 피드에 구글 광고 자리 준비, ads.txt 자동 게시  <sub>01/01 21:30</sub>
 │
 ├─ <b>✨ 화면·문서</b>  <sub>69</sub>
 │  ├─ <b>화면 다듬기</b>
@@ -492,6 +498,7 @@ flowchart LR
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 화면·기능 상세, Firestore 데이터 구조, 보안 규칙, 외부 서비스·무료 한도, 설정값, 배포 순서 |
 | [docs/DEVICES.md](docs/DEVICES.md) | 컴퓨터에서 아이폰·안드로이드 크기로 앱을 시험하는 `devices.html` 사용법과 한계 |
 | [docs/ANDROID.md](docs/ANDROID.md) | 안드로이드 앱(구글 플레이) 구조, 자동 빌드·서명 열쇠, 앱에서만 달라지는 기능 |
+| [docs/ADS.md](docs/ADS.md) | 구글 광고(애드센스) 켜는 순서, 켜면 달라지는 것 |
 | [DESIGN.md](DESIGN.md) | 화면 디자인 기준 (참고한 앱, 색·글자·부품) |
 
 ## 바꾸고 배포하는 순서

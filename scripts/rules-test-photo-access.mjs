@@ -18,6 +18,8 @@ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();const S=(p,v
   await S('photoData/ph_'+vis,{img:jp(200),uid:'u_a1'});
   await S('photoMd/ph_'+vis,{img:jp(150),uid:'u_a1'});
  }
+ await S('photos/ph_hid',{pid:'p1',th:jp(100),uid:'u_a1',by:'개발 · 김가',ts:1,likes:[],lc:0,co:'aumovio',vis:'all',hid:true});
+ await S('photoData/ph_hid',{img:jp(200),uid:'u_a1'});await S('photoMd/ph_hid',{img:jp(150),uid:'u_a1'});
  // photos 문서 없이 남은 큰 사진(지우다 만 경우)
  await S('photoData/orphan',{img:jp(200),uid:'u_a1'});await S('photoMd/orphan',{img:jp(150),uid:'u_a1'});
 });
@@ -30,7 +32,8 @@ for(const col of ['photoData','photoMd']){
  // 전체 공개: 로그인한 모든 회사 사람
  await T(`${col} all: same co`,g(A2,'ph_all'),true);
  await T(`${col} all: other co`,g(B1,'ph_all'),true);
- await T(`${col} all: guest ✗`,g(G,'ph_all'),false);
+ await T(`${col} all: guest`,g(G,'ph_all'),true);
+ await T(`${col} all but hidden by admin: guest ✗`,g(G,'ph_hid'),false);
  // 우리 회사만: 같은 회사·그 회사 관리자·운영자만
  await T(`${col} co: same co`,g(A2,'ph_co'),true);
  await T(`${col} co: own co admin`,g(AD,'ph_co'),true);
