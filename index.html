@@ -6478,6 +6478,8 @@ function startListen(force){
   ...(key.endsWith('|x')?(coUsers=[],[]):[fs.onSnapshot(fs.query(col('users'),W('co','==',co)),snap=>{if(!live())return;
    coUsers=snap.docs.map(d=>{const u=userOf(d.id,d.data());users.set(d.id,u);return u});pageRefresh('users');
   },e=>console.warn('users',e&&e.code))])];
+ /* 주소로 피드·후기를 바로 연 손님: 화면이 먼저 뜨고 연결이 나중에 되므로, 연결된 지금 불러옴 */
+ if(pg&&PAGES[pg.name].open&&!canRead())PAGES[pg.name].on();
 }
 /* ---------- 전체 지도 (Global Map) ----------
  로그인한 사람이 '우리 회사 / 전체 지도'를 바꿔 볼 수 있음. 전체 지도에서는
@@ -7523,7 +7525,8 @@ PAGES.feed={title:()=>'<span class="brand">피드</span>',lock:'피드',lockWhat
   /* 운영자 화면에서 [후기 보기]로 왔거나, 후기를 보고 돌아왔으면 보던 탭·회사 그대로 */
   if(feedPreset){pg.tab=feedPreset.tab;pg.cof=feedPreset.cof;feedPreset=null}
   else if(pg.tab==null&&feedLast){pg.tab=feedLast.tab;pg.cof=feedLast.cof}
-  if(pg.tab==null&&!canRead())pg.tab='all';/* 손님은 모든 회사의 전체 공개 후기부터 */
+  /* 손님은 모든 회사의 전체 공개 후기부터. 새로고침 직후 로그인을 확인하는 동안도 손님이라, 로그인이 확인되면 우리 회사 탭으로 되돌림 */
+  if(!canRead()){if(pg.tab==null){pg.tab='all';pg.gt=true}}else if(pg.gt){pg.gt=false;pg.tab='co'}
   if(pg.tab==='follow')pg.tab='co';/* 팔로잉 탭은 없앰(2026-12-20) */
   feedLast={tab:pg.tab||'co',cof:pg.cof||''};
   const t=pg.tab||'co',l=feedList();
@@ -7563,7 +7566,7 @@ PAGES.post={title:'후기',lock:true,lockWhat:'후기',open:true,
  render(){
   const r=allRev(pg.arg);
   if(r&&coBlocked(r.co)&&r.vis!=='all')return '<div class="pempty"><b>다른 회사 후기는 볼 수 없어요</b><span>회사 메일로 소속이 정해진 계정은 내 회사 지도와 후기만 볼 수 있어요</span></div>';
-  if(!r)return pg.gone?'<div class="pempty"><b>후기를 찾을 수 없어요</b><span>삭제됐거나 볼 수 없는 후기예요</span></div>':SKEL();
+  if(!r)return pg.gone&&!canRead()?lockHTML('이 후기'):pg.gone?'<div class="pempty"><b>후기를 찾을 수 없어요</b><span>삭제됐거나 볼 수 없는 후기예요</span></div>':SKEL();
   const me=cloud&&cloud.uid,far=coBlocked(r.co);
   if(!canRead())return cardHTML(r,true)+`<div class="cmts">${lockHTML('댓글')}</div>`;
   return cardHTML(r,true)+`<div class="cmts"><h3>댓글 ${cmts.length}</h3>${cmts.length?cmts.map(c=>rptHidden('comment',c.id)?`<div class="cm hidc">신고가 쌓여 가려진 댓글이에요</div>`:`<div class="cm ${c.hid?'ishid':''}">${far?`<span class="avbtn">${avHTML(c.uid,32,c.n)}</span>`:`<button class="avbtn" data-user="${esc(c.uid)}">${avHTML(c.uid,32,c.n)}</button>`}<div><div class="cmh">${far?`<span class="nm">${esc(nameOf(c.uid,c.n))}</span>`:`<button class="nm" data-user="${esc(c.uid)}">${esc(nameOf(c.uid,c.n))}</button>`}${badgeHTML(c.uid)}<small>${esc(fmtWhen(c.ts))}</small></div><p>${esc(c.t)}</p>
