@@ -39,6 +39,9 @@ jobs:
         run: |
           mkdir dist
           cp -r index.html sw.js manifest.webmanifest devices.html icons dist/
+          # 애드센스 게시자 ID를 index.html의 ADS.client에 넣으면 ads.txt(광고 판매 권한 확인 파일)를 만들어 같이 게시
+          PUB=$(grep -oE "^const ADS=\{client:'ca-pub-[0-9]{16}'" index.html | grep -oE 'pub-[0-9]{16}' || true)
+          if [ -n "$PUB" ]; then echo "google.com, $PUB, DIRECT, f08c47fec0942fa0" > dist/ads.txt; fi
 
       - name: Google 인증
         uses: google-github-actions/auth@v3
