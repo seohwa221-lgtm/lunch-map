@@ -5,7 +5,7 @@
 import { api, listAll, fieldsOf } from './fs-admin.mjs';
 
 const now = Date.now(), D7 = now - 7 * 86400000;
-const [companies, testers, users, members, invites, roster, rosterKeys, cardReqs, places, cafes, reviews, comments, photos, follows, reports, meets, dms, bugs] = await Promise.all([
+const [companies, testers, users, members, invites, roster, rosterKeys, cardReqs, places, coPlaces, cafes, reviews, comments, photos, follows, reports, meets, dms, bugs] = await Promise.all([
   listAll('companies', ['name', 'hidden']),
   listAll('testers', ['co']), // 운영자가 회사마다 만든 '일반 화면 보기' 시험 계정 → 가입자 수에서 뺌
   listAll('users', ['co', 'ts']),
@@ -15,6 +15,7 @@ const [companies, testers, users, members, invites, roster, rosterKeys, cardReqs
   listAll('rosterKeys', ['co']),
   listAll('cardReqs', ['co', 'st']),
   listAll('places', ['co']),
+  listAll('coPlaces', ['co']), // '회사 안' 가게
   listAll('cafes', ['co']),
   listAll('reviews', ['co', 'vis', 'lc', 'cc', 'ts', 'hid']),
   listAll('comments', ['co', 'ts']),
@@ -44,7 +45,7 @@ const C = co => cos[co && cos[co] ? co : NONE];
 const testerIds = new Set(testers.map(t => t.id));
 for (const t of testers) C(t.co).testers++;
 for (const u of users) { if (testerIds.has(u.id)) continue; const s = C(u.co); s.users++; if ((u.ts || 0) >= D7) s.users7d++; }
-for (const p of places) C(p.co).places++;
+for (const p of places.concat(coPlaces)) C(p.co).places++;
 for (const p of cafes) C(p.co).cafes++;
 for (const r of reviews) {
   const s = C(r.co); s.reviews++; s.likes += r.lc || 0;

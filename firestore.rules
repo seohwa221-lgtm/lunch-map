@@ -83,9 +83,14 @@ service cloud.firestore {
     function isCaf(pid) {
       return pid is string && pid.matches('^caf-.*');
     }
-    // 후기·사진이 붙는 곳(가게 또는 구내식당)의 회사
+    // '회사 안' 가게(coPlaces)는 문서 이름이 cop-로 시작 (2027-01-01)
+    function isCop(pid) {
+      return pid is string && pid.matches('^cop-.*');
+    }
+    // 후기·사진이 붙는 곳(가게·'회사 안' 가게·구내식당)의 회사
     function spotCo(pid) {
-      return isCaf(pid) ? get(/databases/$(database)/documents/cafes/$(pid)).data.co : placeDoc(pid).data.co;
+      return isCop(pid) ? get(/databases/$(database)/documents/coPlaces/$(pid)).data.co
+        : isCaf(pid) ? get(/databases/$(database)/documents/cafes/$(pid)).data.co : placeDoc(pid).data.co;
     }
     // ---------- 대표 사진 (cover·coverId·cpin, 2026-12-18) ----------
     // 대표 사진이 될 수 있는 사진: 그 가게(구내식당)의 실제 사진, 숨기지 않은 것, 작은 사진(th)이 그대로.
@@ -140,9 +145,9 @@ service cloud.firestore {
         && (request.resource.data.get('cpin', '') == '' || request.resource.data.cpin == request.resource.data.coverId)
         && coverPhOk(pid, request.resource.data, pub);
     }
-    // 구내식당 후기·사진은 전체 공개 불가 (우리 회사만·나만 보기)
+    // 구내식당·'회사 안' 가게의 후기·사진은 전체 공개 불가 (우리 회사만·나만 보기)
     function cafVisOk(pid, vis) {
-      return !isCaf(pid) || vis in ['co', 'me'];
+      return !(isCaf(pid) || isCop(pid)) || vis in ['co', 'me'];
     }
     // 점검 계정 (2026-12-19): qa-user@lunchmap.test, qa-guest@lunchmap-guest.test
     function QA() {
@@ -722,7 +727,7 @@ service cloud.firestore {
     }
     match /places/{id} {
       allow read: if true;   // 지도 둘러보기는 로그인 없이
-      allow create: if signedIn() && id.matches('^[A-Za-z0-9_-]{1,40}$') && !isCaf(id)
+      allow create: if signedIn() && id.matches('^[A-Za-z0-9_-]{1,40}$') && !isCaf(id) && !isCop(id)
         && request.resource.data.keys().hasOnly(['name','cat','lng','lat','price','reserve','by','ts','uid','co','kid','kurl','hours','menu','parking','rinfo','memo','tags','ai'])
         && aiCreate(request.resource.data)
         && request.resource.data.keys().hasAll(['cat','lng','lat','price','reserve','by','ts','uid','co'])
@@ -766,6 +771,47 @@ service cloud.firestore {
           // 5) 마지막 수정자: 이름을 바꿨을 때 수정자 이름(eby)만
           || (resource.data.get('euid', '') == request.auth.uid && changed().hasOnly(['eby']) && request.resource.data.eby == myTeam())
           // 6) 탈퇴할 때 (2026-12-20): 가게는 회사 사람들이 함께 쓰는 정보라 남기고, 등록한 사람·마지막 수정자 이름만 비움
+          || (isMe(resource.data.uid) && changed().hasOnly(['by']) && request.resource.data.by == '')
+          || (resource.data.get('euid', '') == request.auth.uid && changed().hasOnly(['eby']) && request.resource.data.eby == '')
+        ));
+      allow delete: if isOwner() || mod(resource.data.co);
+    }
+
+    // ---------- '회사 안' 가게 (2027-01-01) ----------
+    // 등록할 때 '회사 안'을 고른 가게. places는 로그인 없이 누구나 읽으므로 따로 둠: 그 회사 사람(시험 계정 포함)과 관리자만 읽음.
+    // 칸 모양은 places와 같음. 카카오 가게도 문서 이름은 cop-무작위 (다른 회사가 번호로 등록 여부를 알아낼 수 없게)
+    match /coPlaces/{id} {
+      allow read: if (viewer() && resource.data.co == myCo()) || mod(resource.data.co);
+      allow create: if signedIn() && id.matches('^cop-[a-z0-9]{6,24}$')
+        && request.resource.data.keys().hasOnly(['name','cat','lng','lat','price','reserve','by','ts','uid','co','kid','kurl','hours','menu','parking','rinfo','memo','tags','ai'])
+        && aiCreate(request.resource.data)
+        && request.resource.data.keys().hasAll(['cat','lng','lat','price','reserve','by','ts','uid','co'])
+        && placeOk(request.resource.data)
+        && request.resource.data.co == myCo()
+        && request.resource.data.by == myTeam()
+        && request.resource.data.ts is int
+        && request.resource.data.uid == request.auth.uid
+        && (('kid' in request.resource.data)
+              ? (str(request.resource.data.kid, 1, 30) && request.resource.data.kid.matches('^[0-9]+$')
+                 && !('name' in request.resource.data)
+                 && str(request.resource.data.kurl, 1, 100)
+                 && request.resource.data.kurl.matches('^https?://place[.]map[.]kakao[.]com/.*'))
+              : !('kurl' in request.resource.data));
+      allow update: if
+        hideOnly()
+        || (coverPin(id, false) && placeOk(request.resource.data))
+        || (coverDrop(id, false) && placeOk(request.resource.data))
+        || (signedIn() && resource.data.co == myCo() && placeOk(request.resource.data) && (
+          // places의 1)·3)~6)과 같음
+          (changed().hasOnly(['name','cat','lng','lat','price','reserve','hours','menu','parking','rinfo','memo','tags','eby','euid','ets','ai'])
+            && (!changed().hasAny(['ai']) || aiEdit())
+            && request.resource.data.eby == myTeam()
+            && request.resource.data.euid == request.auth.uid
+            && request.resource.data.ets == request.time
+            && (!('kid' in resource.data) || !changed().hasAny(['name'])))
+          || (resource.data.uid == request.auth.uid && changed().hasOnly(['by']) && request.resource.data.by == myTeam())
+          || coverSync(id, false)
+          || (resource.data.get('euid', '') == request.auth.uid && changed().hasOnly(['eby']) && request.resource.data.eby == myTeam())
           || (isMe(resource.data.uid) && changed().hasOnly(['by']) && request.resource.data.by == '')
           || (resource.data.get('euid', '') == request.auth.uid && changed().hasOnly(['eby']) && request.resource.data.eby == '')
         ));

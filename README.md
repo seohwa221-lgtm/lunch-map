@@ -454,6 +454,7 @@ flowchart LR
   end
   subgraph C2["🍽️ 맛집"]
     places["places<br/>가게 (카카오는 장소 ID만)"]
+    coPlaces["coPlaces<br/>'회사 안' 가게 (그 회사만)"]
   end
   subgraph C3["📸 후기·사진"]
     reviews["reviews<br/>후기·별점·공개 범위"]
@@ -473,7 +474,7 @@ flowchart LR
     bugs["bugs · bugImg<br/>앱 오류·불편 신고"]
   end
   domains --> companies
-  places --> reviews --> comments
+  places & coPlaces --> reviews --> comments
   reviews --> photos --> photoMd & photoData
   users --> follows
 ```

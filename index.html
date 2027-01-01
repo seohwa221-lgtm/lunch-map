@@ -270,6 +270,7 @@ textarea:focus,.field input:focus{border-color:var(--ink)}
 .rpt.on{color:#b3261e}
 .hidbar{display:flex;gap:8px;align-items:flex-start;margin:8px 0 2px;padding:10px 12px;border-radius:12px;background:#e6e2dc;color:#585248;font-size:12.5px;line-height:1.45}
 .hidbar .il{flex:none;margin-top:2px}.hidbar b{display:block;color:var(--ink);font-size:13px}
+.cotag{margin-left:5px;color:var(--sub);font-style:normal;vertical-align:-1px}
 .phtag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#585248;color:#fff;font-size:10.5px;font-weight:700;font-style:normal;vertical-align:2px}
 .item.phid .thumb{opacity:.5}.lbl.phid{opacity:.55}
 .own button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -2354,7 +2355,12 @@ const CATS={'한식':'#d9541e','중식':'#a33b2a','일식':'#3d4a5c','고기':'#
 /* 구내식당(2026-12-17): 회사 관리자가 근무지마다 등록(cafes/caf-xxxx). 그 회사 사람만 보고, 후기·사진은 '우리 회사만'·'나만 보기'만 */
 const CAF='구내식당',isCafId=id=>typeof id==='string'&&id.startsWith('caf-');
 /* 구내식당 후기·사진은 전체 공개가 안 됨 → '우리 회사만'으로 */
-const visFor=(pid,v)=>{v=visOf(v);return isCafId(pid)&&v==='all'?'co':v};
+/* '회사 안' 가게(2027-01-01): 등록할 때 '회사 안'을 고른 가게는 누구나 읽는 places가 아니라 coPlaces/cop-xxxx에 둠.
+   그 회사 사람만 읽고, 전체 지도·손님·다른 회사에는 안 나옴. 후기·사진도 '회사 안'·'나만 보기'만. 등록한 뒤에는 못 바꿈 */
+const isCopId=id=>typeof id==='string'&&id.startsWith('cop-'),newCopId=()=>'cop-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8).padEnd(6,'0');
+/* 회사 사람만 보는 곳(구내식당·'회사 안' 가게)인지 / 가게 문서가 들어 있는 곳 */
+const coOnly=pid=>isCafId(pid)||isCopId(pid),plColl=pid=>isCafId(pid)?'cafes':isCopId(pid)?'coPlaces':'places';
+const visFor=(pid,v)=>{v=visOf(v);return coOnly(pid)&&v==='all'?'co':v};
 const FOOD={
  '한식':'<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7.5c0-1.2 1-1.3 1-2.5M14 7.5c0-1.2 1-1.3 1-2.5"/>',
  '중식':'<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M13 3 9.5 10M18 3l-4.5 7"/>',
@@ -2671,7 +2677,7 @@ function migrateNames(){
  if(migDone||!cloud||!cloud.ok)return;
  const todo=places.filter(p=>p.kid&&!p.local&&p.sname);if(!todo.length)return;
  migDone=true;const {db,fs}=cloud;
- todo.forEach(p=>fs.updateDoc(fs.doc(db,'places',p.id),{name:fs.deleteField()}).catch(()=>{}));
+ todo.forEach(p=>fs.updateDoc(fs.doc(db,plColl(p.id),p.id),{name:fs.deleteField()}).catch(()=>{}));
 }
 /* 카카오 가게 문서 이름: 아우모비오는 예전처럼 k+ID, 다른 회사는 회사번호_k+ID (회사마다 같은 가게를 따로 등록) */
 const kDocId=kid=>(CO==='aumovio'?'':CO+'_')+'k'+kid;
@@ -2756,7 +2762,7 @@ let fsel=new Set();
 let mode='car',query='',selected=null,view='list',sheetState='mid',picking=null,is3D=false,sat=false,kpoiOn=false;
 /* pf: 가게 소개 사진, rf: 첫 리뷰 사진 (올리기 전 파일). 새 초안을 만들 때 예전 초안의 미리보기 주소를 풀어 줌 */
 function draftFilesFree(){try{if(draft)(draft.pf||[]).concat(draft.rf||[]).forEach(f=>URL.revokeObjectURL(f.url))}catch(e){}}
-const emptyDraft=()=>{draftFilesFree();return {name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',vis:'all',pf:[],rf:[],kid:null,kurl:null,editId:null,hp:null,hOld:'',open:'',aiv:{},aiTried:false,...extraOf({})}};
+const emptyDraft=()=>{draftFilesFree();return {name:'',cat:'한식',price:'',reserve:false,lng:null,lat:null,s:0,t:'',vis:'all',pvis:'all',pf:[],rf:[],kid:null,kurl:null,editId:null,hp:null,hOld:'',open:'',aiv:{},aiTried:false,...extraOf({})}};
 let draft=emptyDraft();
 let dupWarn=null,delArm=null,delT=0,rvEdit=null,bookOpen=false,mapsOpen=false;
 function arm(key,btn,label){ /* 삭제는 한 번 더 눌러야 실행 (실수 방지) */
@@ -3560,7 +3566,7 @@ const segHTML=()=>`<div class="seg"><button data-mode="car" class="${mode==='car
 function itemHTML(p){const t=getT(p,mode),a=avg(p),far=mode==='walk'&&t.min>40,ns=siteMulti()&&siteAll&&!p.caf?nearSite(p):null;
   if(p.caf)return cafItemHTML(p,a);
   return `<div class="item${p.hid?' phid':''}${wants.has(p.id)?' wnt':''}" data-id="${esc(p.id)}">${p.cover?`<div class="thumb ph"><img src="${esc(p.cover)}" alt="" loading="lazy"></div>`:`<div class="thumb" style="--c:${CATS[p.cat]}">${ico(p.cat,CATS[p.cat])}</div>`}
-  <div class="info"><div class="nm">${esc(p.name)}${p.hid?'<em class="phtag">비공개</em>':''}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${pubRevs(p).length})</span><span>· ${esc(p.cat)}</span>`:canRead()||p.local?`<span>리뷰 없음</span><span>· ${esc(p.cat)}</span>`:`<span>${esc(p.cat)}</span>${p.price?`<span>· ${esc(p.price)}</span>`:''}`}${p.reserve?'<span class="badge">예약 가능</span>':''}${ns?`<span class="vsn">${esc(ns.name)}</span>`:''}</div></div>
+  <div class="info"><div class="nm">${esc(p.name)}${p.hid?'<em class="phtag">비공개</em>':''}${isCopId(p.id)?`<em class="cotag" title="우리 회사 사람만 볼 수 있어요" aria-label="우리 회사만">${IC_LOCK}</em>`:''}</div><div class="sub">${a?`<span class="star">★ ${a.toFixed(1)}</span><span>(${pubRevs(p).length})</span><span>· ${esc(p.cat)}</span>`:canRead()||p.local?`<span>리뷰 없음</span><span>· ${esc(p.cat)}</span>`:`<span>${esc(p.cat)}</span>${p.price?`<span>· ${esc(p.price)}</span>`:''}`}${p.reserve?'<span class="badge">예약 가능</span>':''}${ns?`<span class="vsn">${esc(ns.name)}</span>`:''}</div></div>
   ${GM&&p.co?`<div class="gcb" style="--g:${coColor(p.co)}"><i></i>${esc(coShort(p.co))}</div></div>`:`<div class="time ${far?'far':''} ${t.real?'':'est'}"><b>${far?'도보 비추천':fmtMin(t.min)}</b><small>${mode==='car'?'차':'도보'} · ${fmtKm(t.km)}</small></div></div>`}`}
 /* 구내식당 줄: 목록 맨 위, 초록 테두리. 이동 시간 대신 근무지 이름 */
 function cafItemHTML(p,a){const st=siteOf(p.site,p.co);
@@ -3721,7 +3727,7 @@ function renderDetail(){
  const kinfo=p.kurl&&/^https?:\/\/place\.map\.kakao\.com\//.test(p.kurl)?p.kurl:null;
  const hsm=body.dataset.pid===p.id?hsSave(body):{};body.dataset.pid=p.id;
  body.innerHTML=`<div class="dtop"><button class="back" data-act="back" aria-label="목록으로">${IC.back}</button><span>목록</span><button class="xb" data-act="closepanel" aria-label="닫고 지도 보기">${IC_X}</button></div>
- ${p.caf?`<div class="catl"><i style="background:${CATS[CAF]}"></i>구내식당 · ${esc((siteOf(p.site,p.co)||{}).name||'')} · ${IC_LOCK}우리 회사만</div>`:`<div class="catl"><i style="background:${CATS[p.cat]}"></i>${esc(p.cat)}${p.price?` · ${esc(p.price)}${aiOf(p,'price')?AI_TAG:''}`:''}</div>`}
+ ${p.caf?`<div class="catl"><i style="background:${CATS[CAF]}"></i>구내식당 · ${esc((siteOf(p.site,p.co)||{}).name||'')} · ${IC_LOCK}우리 회사만</div>`:`<div class="catl"><i style="background:${CATS[p.cat]}"></i>${esc(p.cat)}${p.price?` · ${esc(p.price)}${aiOf(p,'price')?AI_TAG:''}`:''}${isCopId(p.id)?` · ${IC_LOCK}우리 회사만`:''}</div>`}
  ${GM&&p.co?`<div class="gcrow"><span class="gcb" style="--g:${coColor(p.co)}"><i></i>${esc((companies.get(p.co)||{}).name||p.co)}</span><small>${far?'다른 회사가 등록한 맛집 · 전체 공개 후기만 보여요':'우리 회사가 등록한 맛집 · 전체 공개 후기만 보여요'}</small></div>`:''}
  ${p.local||p.caf?`<h2>${esc(p.name)}</h2>`:`<div class="dhrow"><h2>${esc(p.name)}</h2>${wantBtn(p)}</div>`}
  ${p.hid&&!p.local?`<div class="hidbar">${IC_LOCK}<span><b>비공개 맛집이에요</b>회사 사람들의 지도·목록·피드에는 안 보이고 관리자에게만 보여요</span></div>`:''}
@@ -3797,14 +3803,14 @@ async function sharePlace(p){
  if(!p)return;
  if(p.local)return toast('이 기기에만 저장된 가게라 링크로 공유할 수 없어요');
  const a=avg(p),url=shareUrl(p);
- const text=`[부강면] ${p.name} · ${p.cat}${a?` · ★${a.toFixed(1)}`:''}`;
+ const text=`[부강면] ${p.name} · ${p.cat}${a?` · ★${a.toFixed(1)}`:''}${isCopId(p.id)?' (우리 회사 사람만 열 수 있어요)':''}`;
  /* 휴대폰: 카카오톡 등 공유 창을 띄움 / PC: 링크 복사 */
  if(navigator.share&&matchMedia('(pointer:coarse)').matches){
   try{await navigator.share({title:p.name,text,url});return}catch(e){if(e&&e.name==='AbortError')return}
  }
  toast(await copyText(text+'\n'+url)?'링크를 복사했어요. 메신저에 붙여 넣으세요':'복사하지 못했어요: '+url);
 }
-let sharedPid=null,placesIn=false;
+let sharedPid=null,placesIn=false,copIn=false;
 function readShareHash(){
  const m=location.hash.match(/^#p=([^&]+)/);if(!m)return;
  try{sharedPid=decodeURIComponent(m[1])}catch(e){sharedPid=null}
@@ -3814,6 +3820,11 @@ function readShareHash(){
 function openShared(){
  if(!sharedPid||!placesIn)return;
  if(!map.getSource('route'))return map.once('load',()=>setTimeout(openShared));
+ /* '회사 안' 가게 링크: 목록이 아직 안 왔으면 기다림. 로그인 전이면 안내만 하고 링크는 남겨 둬서 로그인하면 열림 */
+ if(isCopId(sharedPid)&&!places.some(p=>p.id===sharedPid)){
+  if(!copIn)return;
+  if(!canSeeCo(CO)){clearTimeout(openShared.t);openShared.t=setTimeout(()=>{if(sharedPid&&!canSeeCo(CO))toast('그 회사 사람만 볼 수 있는 가게예요. 로그인하면 열려요',4000)},2500);return}
+ }
  const id=sharedPid;sharedPid=null;
  if(!places.some(p=>p.id===id))return toast('공유받은 가게를 찾을 수 없어요 (삭제됐을 수 있어요)');
  if(picking)endPick();
@@ -3839,13 +3850,14 @@ function renderAdd(){
  </div>
  ${kmsg&&!ed&&!t?`<div class="khint">${esc(kmsg)}</div>`:''}
  <div class="field"><span>종류</span><div class="pick">${Object.keys(CATS).filter(c=>c!==CAF).map(c=>`<button data-cat="${c}" class="${draft.cat===c?'on':''}"><i style="background:${CATS[c]}"></i>${c}</button>`).join('')}</div></div>
+ ${ed||!cloud?'':`<div class="field"><span>이 가게를 볼 수 있는 사람</span><div class="vis"><button type="button" data-pvis="all" class="${draft.pvis==='co'?'':'on'}">${IC_GLOBE} 전체</button><button type="button" data-pvis="co" class="${draft.pvis==='co'?'on':''}">${IC_LOCK} 회사 안</button></div><div class="vishint">${draft.pvis==='co'?'우리 회사 사람만 볼 수 있어요. 후기도 회사 안에서만 보여요. 등록한 뒤에는 바꿀 수 없어요':VIS_HINT.all}</div></div>`}
  ${ed?'':`<div class="adsec frv"><div class="adh"><b>다녀오셨나요?</b><small>별점을 누르면 후기도 같이 올라가요 (선택)</small></div>
   <div class="stars stbig" id="fStars">${[1,2,3,4,5].map(i=>`<button data-fstar="${i}" class="${i<=draft.s?'on':''}" aria-label="${i}점">★</button>`).join('')}</div>
   <div class="aexp ${draft.s?'open':''}" id="rvMore"><div class="ain">
    ${nickHTML()}
    <textarea id="fText" maxlength="${cloud?3000:500}" style="margin-top:8px;height:96px" placeholder="추천 메뉴나 팁을 적어 주세요">${esc(draft.t)}</textarea>
    ${cloud?`<div class="fsub">후기 사진 <small>${draft.rf.length}/${PH_MAX}</small></div>${fphHTML('rv')}
-   <div class="fsub">공개 범위</div><div class="vis"><button data-fvis="all" class="${draft.vis==='all'?'on':''}">${IC_GLOBE} 전체</button><button data-fvis="co" class="${draft.vis==='co'?'on':''}">${IC_LOCK} 회사 안</button><button data-fvis="me" class="${draft.vis==='me'?'on':''}">${IC_ME} 나만 보기</button></div><div class="vishint">${VIS_HINT[draft.vis]||''}</div>`:''}
+   <div class="fsub">후기 공개 범위</div><div class="vis"><button data-fvis="all" class="${draft.vis==='all'?'on':''}" ${draft.pvis==='co'?'disabled':''}>${IC_GLOBE} 전체</button><button data-fvis="co" class="${draft.vis==='co'?'on':''}">${IC_LOCK} 회사 안</button><button data-fvis="me" class="${draft.vis==='me'?'on':''}">${IC_ME} 나만 보기</button></div><div class="vishint">${VIS_HINT[draft.vis]||''}</div>`:''}
   </div></div></div>`}
  <div class="adsec"><div class="adh"><b>가게 정보 더 알려주기</b><small>아는 것만 채워도 돼요 · <span id="adCnt">${done}/${rows.length}</span></small></div>
   ${aiBtnOk()?aiFillHTML():''}
@@ -4010,9 +4022,12 @@ function qkHTML(r){
   <input id="qkText" maxlength="200" placeholder="한 줄 후기 (안 써도 돼요)" value="${esc(qk.t)}" autocomplete="off">
   <div class="qkrow" id="qkPh">${qkPhHTML()}</div>
   <div class="qkvis"><button type="button" data-qvis="all" class="${qk.vis==='all'?'on':''}">${IC_GLOBE} 전체 공개</button><button type="button" data-qvis="co" class="${qk.vis==='co'?'on':''}">${IC_LOCK} 회사 안</button></div>
+  <div class="vishint" id="qkVis">${qkVisHint()}</div>
   <button class="btn pri qksend" data-act="qksend" ${qk.busy?'disabled':''}>${qk.busy?'올리는 중…':'다녀왔어요 · 올리기'}</button>
  </div></div></div>`;
 }
+/* 여기서는 고른 범위가 가게와 후기에 같이 적용됨 */
+function qkVisHint(){return qk&&qk.vis==='co'?'가게와 후기 모두 우리 회사 사람만 볼 수 있어요':'가게와 후기 모두 누구나 볼 수 있어요'}
 function qkPhHTML(){return `${qk.rf.length<3?`<button type="button" class="qkcam" data-qph="1">${IC_CAM}<span>사진 한 장${qk.rf.length?' 더':''}</span></button>`:''}${qk.rf.map((f,i)=>`<span class="qkimg"><img src="${f.url}" alt=""><button type="button" data-qphx="${i}" aria-label="빼기">×</button></span>`).join('')}`}
 function qkStar(n,b){
  if(cloud&&!member())return askLogin(null,'별점 남기기는');
@@ -4030,7 +4045,7 @@ function qkSend(b){
  if(hidKid(r.id))return toast('관리자가 비공개로 돌린 가게라 등록할 수 없어요');
  const line=($('#qkText')||{value:qk.t}).value.trim();
  const t=[line,qk.tags.join(' · ')].filter(Boolean).join('\n')||QK_LAB[qk.s];
- const p={id:kDocId(r.id),name:r.place_name.slice(0,30),cat:catFromKakao(r.category_name),lng:+r.x,lat:+r.y,price:'',reserve:false,kid:r.id,kurl:r.place_url,kinfo:r};
+ const p={id:qk.vis==='co'?newCopId():kDocId(r.id),name:r.place_name.slice(0,30),cat:catFromKakao(r.category_name),lng:+r.x,lat:+r.y,price:'',reserve:false,kid:r.id,kurl:r.place_url,kinfo:r};
  EXTRA.forEach(([k])=>{p[k]=''});
  const first={n:author(),s:qk.s,t:t.slice(0,3000),d:today(),vis:qk.vis};
  const rf=qk.rf.map(x=>x.f),vis=qk.vis;
@@ -4199,7 +4214,7 @@ function rvPhotos(r){
 }
 function rvPhotosHTML(r){const l=rvPhotos(r);return l.length?`<div class="hsw rvw atS"><div class="rvpics hsc">${l.map(x=>`<button data-ph="${esc(x.id)}" aria-label="사진 크게 보기"><img src="${esc(x.th)}" alt="" loading="lazy"></button>`).join('')}</div>${l.length>1?hnavs():''}</div>`:''}
 /* 대표 사진이 될 수 있는 사진: 가게는 전체 공개 사진만(가게 정보는 손님·다른 회사도 봄), 구내식당은 '나만 보기'만 빼고. 관리자가 숨긴 사진은 안 됨 */
-function coverOk(x,pid){return !!x&&!x.hid&&(isCafId(pid)?x.vis!=='me':x.vis==='all')}
+function coverOk(x,pid){return !!x&&!x.hid&&(coOnly(pid)?x.vis!=='me':x.vis==='all')}
 /* 회사 관리자가 고정한 대표 사진. 지워졌거나 숨겨졌거나 공개 범위가 바뀌었거나 신고로 가려지면 null (→ 좋아요 1등) */
 function pinPhoto(p){const c=p&&p.cpin;if(!c||pho.pid!==p.id)return null;const x=pho.list.find(y=>y.id===c);return coverOk(x,p.id)?x:null}
 /* 대표 사진: 관리자가 고른 사진, 없으면 좋아요 1등 */
@@ -4221,13 +4236,13 @@ function syncCover(pid){
   want.cpin='';
  }
  if(!('cpin' in want)&&want.coverId===(p.coverId||'')&&want.cover===(p.cover||''))return;
- const {db,fs}=cloud;fs.updateDoc(fs.doc(db,isCafId(pid)?'cafes':'places',pid),want).catch(e=>console.warn('cover',e));
+ const {db,fs}=cloud;fs.updateDoc(fs.doc(db,plColl(pid),pid),want).catch(e=>console.warn('cover',e));
 }
 /* 관리자: 대표 사진 고정(x) 또는 고정 풀기(x 없음 → 좋아요 1등으로) */
 async function setPin(p,x){
  const {db,fs}=cloud;await cloudUid();
  const best=x||pho.list.find(y=>coverOk(y,p.id)&&y.id!==p.cpin)||null;
- await fs.updateDoc(fs.doc(db,isCafId(p.id)?'cafes':'places',p.id),{cpin:x?x.id:'',coverId:best?best.id:'',cover:best?best.th:''});
+ await fs.updateDoc(fs.doc(db,plColl(p.id),p.id),{cpin:x?x.id:'',coverId:best?best.id:'',cover:best?best.th:''});
 }
 /* 사진 고르자마자 읽을 수 있는지 확인 (2026-12-20)
  HEIC 사진(아이폰, 갤럭시 '고효율 사진' 설정)은 PC 크롬·엣지, 안드로이드 크롬·삼성 인터넷이 열지 못함. 예전에는 고를 때는 그냥 넘어가고 올릴 때 '잠시 후 다시 시도해 주세요'만 떠서
@@ -4359,7 +4374,7 @@ async function coverClearIn(b,list){
  const {db,fs}=cloud,by=new Map();
  list.forEach(x=>{if(x&&x.id&&x.pid){if(!by.has(x.pid))by.set(x.pid,new Set());by.get(x.pid).add(x.id)}});
  await Promise.all([...by].map(async([pid,ids])=>{
-  const ref=fs.doc(db,isCafId(pid)?'cafes':'places',pid);
+  const ref=fs.doc(db,plColl(pid),pid);
   let d=null;try{const s=await fs.getDoc(ref);if(s.exists())d=s.data()}catch(e){console.warn('cover read',e&&e.code)}
   if(!d||!(ids.has(d.coverId||'')||ids.has(d.cpin||'')))return;
   /* 고정 사진이 이번에 빠지는 사진이면 고정도 풀고, 다른 사진이 고정돼 있으면 고정은 그대로 둠 */
@@ -4736,6 +4751,7 @@ body.addEventListener('click',e=>{
  if(b.dataset.arow){const k=b.dataset.arow,row=b.closest('.adrow'),open=!row.classList.contains('open');body.querySelectorAll('.adrow.open').forEach(x=>{if(x!==row){x.classList.remove('open');const h=x.querySelector('[data-arow]');if(h)h.setAttribute('aria-expanded','false')}});row.classList.toggle('open',open);b.setAttribute('aria-expanded',String(open));draft.open=open?k:'';if(open)setTimeout(()=>row.scrollIntoView({block:'nearest',behavior:'smooth'}),280);return}
  if(b.dataset.fph){fphTo=b.dataset.fph;$('#fFile').click();return}
  if(b.dataset.fphx){const [k,i]=b.dataset.fphx.split(':'),l=k==='pl'?draft.pf:draft.rf,f=l.splice(+i,1)[0];if(f)URL.revokeObjectURL(f.url);return renderAddKeep()}
+ if(b.dataset.pvis){draft.pvis=b.dataset.pvis==='co'?'co':'all';if(draft.pvis==='co'&&draft.vis==='all')draft.vis='co';return renderAddKeep()}
  if(b.dataset.fvis){draft.vis=visOf(b.dataset.fvis);return renderAddKeep()}
  if(b.dataset.cafedit){const c=cafMap.get(b.dataset.cafedit);if(c&&isCoAdmin(c.co))openCafAdmin(c);return}
  if(b.dataset.rpt){openRpt(b.dataset.rpt,b.dataset.rid2);return}
@@ -4746,7 +4762,7 @@ body.addEventListener('click',e=>{
  if(b.dataset.lt)return setLt(b.dataset.lt);
  if(b.dataset.qstar)return qkStar(+b.dataset.qstar,b);
  if(b.dataset.qtag&&qk){const t=b.dataset.qtag,j=qk.tags.indexOf(t);if(j>=0)qk.tags.splice(j,1);else qk.tags.push(t);b.classList.toggle('on',j<0);return}
- if(b.dataset.qvis&&qk){qk.vis=visOf(b.dataset.qvis);b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return}
+ if(b.dataset.qvis&&qk){qk.vis=visOf(b.dataset.qvis);b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const h=$('#qkVis');if(h)h.textContent=qkVisHint();return}
  if(b.dataset.qph&&qk){fphTo='qk';$('#fFile').click();return}
  if(b.dataset.qphx!=null&&qk){const f=qk.rf.splice(+b.dataset.qphx,1)[0];if(f)URL.revokeObjectURL(f.url);const el=$('#qkPh');if(el)el.innerHTML=qkPhHTML();return}
  if(b.dataset.ks){const r=ks.res.find(x=>String(x.id)===b.dataset.ks);if(r)openKpoi(r);return}
@@ -4781,7 +4797,7 @@ body.addEventListener('click',e=>{
  if(act==='phide'){
   const p=selected;if(!p||p.local||p.caf||!cloud||!isCoAdmin(p.co))return;
   const v=!p.hid;b.disabled=true;
-  cloud.fs.updateDoc(cloud.fs.doc(cloud.db,'places',p.id),{hid:v}).then(()=>{
+  cloud.fs.updateDoc(cloud.fs.doc(cloud.db,plColl(p.id),p.id),{hid:v}).then(()=>{
    /* 전체 지도는 실시간 구독이 아니라서 화면 값도 바로 바꿈 (내 회사 지도는 구독으로 다시 그려짐) */
    [selected,...gmPlaces.filter(x=>x.id===p.id),...cloudPlaces.filter(x=>x.id===p.id)].forEach(x=>{if(x)x.hid=v});
    if(v)hidPl.set(p.id,{co:p.co,kid:p.kid?String(p.kid):''});else hidPl.delete(p.id);
@@ -4865,7 +4881,7 @@ body.addEventListener('click',e=>{
    return}
   const dup=findDup(draft);
   if(dup&&(dup.sure||!dupWarn||dupWarn.p.id!==dup.p.id)){dupWarn=dup;renderAddKeep();body.scrollTop=0;return toast(dup.sure?'이미 등록된 가게예요':'비슷한 가게가 이미 있어요. 확인해 주세요')}
-  const p={id:cloud&&draft.kid?kDocId(draft.kid):(cloud?'c':'u')+Date.now()+Math.random().toString(36).slice(2,6),name:draft.name.trim(),cat:draft.cat,lng:draft.lng,lat:draft.lat,price:draft.price.trim(),reserve:draft.reserve};
+  const p={id:cloud&&draft.pvis==='co'?newCopId():cloud&&draft.kid?kDocId(draft.kid):(cloud?'c':'u')+Date.now()+Math.random().toString(36).slice(2,6),name:draft.name.trim(),cat:draft.cat,lng:draft.lng,lat:draft.lat,price:draft.price.trim(),reserve:draft.reserve};
   EXTRA.forEach(([k,,mx])=>{p[k]=draft[k].trim().slice(0,mx)});
   if(draft.kid){p.kid=draft.kid;p.kurl=draft.kurl;p.kinfo=draft.kinfo||null}
   const ft=draft.t.trim(),wantRv=draft.s||ft||draft.rf.length;
@@ -5183,9 +5199,9 @@ async function cloudAddPlace(p,first){
  EXTRA.forEach(([k])=>{if(p[k])data[k]=p[k]});
  if(p.ai)data.ai=p.ai;
  if(p.kid){data.kid=String(p.kid);data.kurl=p.kurl}
- await fs.setDoc(fs.doc(db,'places',p.id),data).catch(e=>{
+ await fs.setDoc(fs.doc(db,plColl(p.id),p.id),data).catch(e=>{
   /* 새 규칙이 아직 게시 전이면 이름이 꼭 필요해서 이름을 넣어 다시 저장 (게시 후 자동으로 지워짐) */
-  if(p.kid&&e&&e.code==='permission-denied')return fs.setDoc(fs.doc(db,'places',p.id),{...data,name:p.name});throw e});
+  if(p.kid&&e&&e.code==='permission-denied')return fs.setDoc(fs.doc(db,plColl(p.id),p.id),{...data,name:p.name});throw e});
  if(p.kid&&p.kinfo){kInfo.set(String(p.kid),p.kinfo)}
  if(!p.ai)aiFill(p);
  return first?await cloudAddReview(p.id,first):null;
@@ -5289,7 +5305,8 @@ async function aiMenu(file){
  toast(got.length?`${josa(got.map(k=>lab[k]).join('·'),'을','를')} 메뉴판에서 읽어 채웠어요. 틀린 곳은 고친 뒤 저장해 주세요`:'메뉴판 내용이 지금 적힌 것과 같아요',5000);
 }
 function aiFill(p,quiet){
- if(!cloud||!cloud.auth||!cloud.auth.currentUser||isTesterMe())return Promise.resolve([]);
+ /* '회사 안' 가게는 건너뜀: 서버 기능이 places만 고칠 수 있음. 등록 화면의 [AI로 빈칸 채우기]는 그대로 됨 */
+ if(!cloud||!cloud.auth||!cloud.auth.currentUser||isTesterMe()||isCopId(p.id))return Promise.resolve([]);
  if(['hours','menu','parking','price','rinfo'].every(k=>p[k]))return Promise.resolve([]);
  const r=p.kinfo||(p.kid&&kInfo.get(String(p.kid)))||null,addr=r?(r.road_address_name||r.address_name||''):'';
  return cloud.auth.currentUser.getIdToken().then(tk=>fetch('https://asia-northeast3-bugangmatjip.cloudfunctions.net/fillPlace',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({data:{id:p.id,name:p.name,addr}})}))
@@ -5301,7 +5318,7 @@ function aiFill(p,quiet){
 /* 운영자: 지금 회사의 빈칸 있는 가게를 한 번에 AI로 채우기 (같은 가게는 하루 한 번만, 차례로 하나씩) */
 let aiAllBusy=false;
 async function aiFillAll(){
- if(aiAllBusy)return;const l=places.filter(p=>!p.local&&!p.caf&&p.co===CO&&!['hours','menu','parking','price','rinfo'].every(k=>p[k]));
+ if(aiAllBusy)return;const l=places.filter(p=>!p.local&&!p.caf&&!isCopId(p.id)&&p.co===CO&&!['hours','menu','parking','price','rinfo'].every(k=>p[k]));
  if(!l.length)return toast('빈칸 있는 가게가 없어요');
  aiAllBusy=true;pageRefresh('admin');let n=0,i=0;
  for(const p of l){i++;toast(`AI가 찾는 중… ${i}/${l.length}`,2500);const f=await aiFill(p,true);if(f&&f.length)n++}
@@ -5329,14 +5346,14 @@ async function editPlace(p,ch,aiF){
  const nf=[...new Set(old.filter(k=>!(k in ch)).concat(add))];
  if(nf.length!==old.length||nf.some(k=>!old.includes(k)))ch={...ch,ai:{f:nf,ts:(p.ai&&typeof p.ai.ts==='number')?p.ai.ts:Date.now()}};
  /* 마지막으로 고친 사람(팀 이름)과 시각(서버 시계)을 함께 남김 */
- await fs.updateDoc(fs.doc(db,'places',p.id),{...ch,eby:author(),euid:uid,ets:fs.serverTimestamp()});
+ await fs.updateDoc(fs.doc(db,plColl(p.id),p.id),{...ch,eby:author(),euid:uid,ets:fs.serverTimestamp()});
 }
 /* 다른 사람이 쓴 후기가 있는 가게인지 (등록한 사람이 지우면 남의 후기가 갈 곳을 잃으므로 막음, 2026-12-20) */
 function othersRv(p){return !p.local&&(p.reviews||[]).some(r=>!r.local&&r.uid&&!mine(r))}
 async function removePlace(p){
  if(p.local){store.places=store.places.filter(q=>q.id!==p.id);delete store.reviews[p.id];save();localRefresh();return}
  const {db,fs}=cloud;await cloudUid();
- await fs.deleteDoc(fs.doc(db,'places',p.id));
+ await fs.deleteDoc(fs.doc(db,plColl(p.id),p.id));
  /* 그 가게에 내가 쓴 리뷰도 같이 정리 (남의 리뷰는 권한이 없어 그대로 남지만 화면에는 안 보임) */
  await Promise.all(p.reviews.filter(r=>!r.local&&mine(r)&&r.id).map(r=>fs.deleteDoc(fs.doc(db,'reviews',r.id)).catch(()=>{})));
 }
@@ -6432,6 +6449,13 @@ function startListen(force){
  /* 로그아웃 직후에는 '회사 사람용' 구독이 권한 오류로 끊길 수 있음 → 손님용으로 다시 구독 */
  const fail=e=>{if(key!==listenKey)return;if(e&&e.code==='permission-denied'&&key.endsWith('|m')&&!canSeeCo(CO))return setTimeout(()=>startListen(true));console.error(e);cloudState='error';if(view==='list')renderListSoft()};
  const live=()=>co===CO&&key===listenKey;
+ /* 모두 보는 가게(places) + '회사 안' 가게(coPlaces)를 한 목록으로 */
+ const pl={pub:[],co:[]};copIn=false;
+ const plBuild=()=>{
+  cloudPlaces=pl.pub.concat(pl.co).filter(p=>typeof p.lng==='number'&&typeof p.lat==='number');
+  /* 비공개 가게도 받아 두고(관리자 화면·관리자 권한이 늦게 확인돼도 다시 보이게), 일반 사용자에게는 buildPlaces에서 뺌 */
+  hidSync(co,cloudPlaces);cloudState='on';cloudRefresh();openShared();pageRefresh('places');
+ };
  cloud.unsub=[
   /* 신고 목록(누가 신고했는지 포함)은 그 회사 사람·관리자만 읽을 수 있음 → 손님은 구독 안 함 */
   (canSeeCo(co)?fs.onSnapshot:()=>{reports=new Map();reportDocs=[];return ()=>{}})(fs.query(col('reports'),W('co','==',co)),snap=>{if(!live())return;
@@ -6449,13 +6473,12 @@ function startListen(force){
    const m=new Map();snap.docs.forEach(d=>{const p=cafOfDoc(d);if(p)m.set(p.id,p)});
    cafMap=m;cloudRefresh();pageRefresh('cafes');
   },e=>{console.warn('cafes',e&&e.code);cafMap=new Map()}),
+  /* '회사 안' 가게: 그 회사 사람·관리자만 읽을 수 있음 (손님·다른 회사는 구독 안 함) */
+  (canSeeCo(co)?fs.onSnapshot:()=>{copIn=true;return ()=>{}})(fs.query(col('coPlaces'),W('co','==',co)),snap=>{if(!live())return;
+   pl.co=snap.docs.map(placeOfDoc);copIn=true;if(placesIn)plBuild();
+  },e=>{console.warn('coPlaces',e&&e.code);if(live()){copIn=true;openShared()}}),
   fs.onSnapshot(fs.query(col('places'),W('co','==',co)),snap=>{if(!live())return;
-   cloudPlaces=snap.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return{id:d.id,name:typeof x.name==='string'?x.name:'',sname:typeof x.name==='string'?x.name:'',cat:CATS[x.cat]?x.cat:'한식',lng:x.lng,lat:x.lat,price:x.price||'',reserve:!!x.reserve,
-    ...extraOf(x),cover:typeof x.cover==='string'&&x.cover.startsWith('data:image/jpeg;base64,')?x.cover:'',coverId:x.coverId||'',cpin:typeof x.cpin==='string'?x.cpin:'',kid:x.kid||null,kurl:x.kurl||null,by:x.by||'',uid:x.uid||null,eby:x.eby||'',euid:x.euid||null,ets:x.ets&&x.ets.toMillis?x.ets.toMillis():null,ai:x.ai&&Array.isArray(x.ai.f)?x.ai:null,co:x.co,hid:!!x.hid,ts:x.ts||0}})
-    .filter(p=>typeof p.lng==='number'&&typeof p.lat==='number');
-   /* 비공개 가게도 받아 두고(관리자 화면·관리자 권한이 늦게 확인돼도 다시 보이게), 일반 사용자에게는 buildPlaces에서 뺌 */
-   hidSync(co,cloudPlaces);
-   cloudState='on';placesIn=true;cloudRefresh();openShared();pageRefresh('places');
+   pl.pub=snap.docs.map(placeOfDoc);placesIn=true;plBuild();
   },fail),
   /* 손님(로그인 전): '전체 공개' 후기만 (vq가 vis==all로 물음, 규칙도 그것만 허락) */
   (()=>{
@@ -6693,9 +6716,9 @@ async function saveProfile(ch){
  fs.setDoc(fs.doc(db,'private',uid),{email:u.email,co:cloud.co,ts:prev.ts||Date.now()}).catch(console.warn);
  if(prev.team&&t!==prev.team){
   const {ps,rs}=myItems();
-  await Promise.all(ps.map(p=>fs.updateDoc(fs.doc(db,'places',p.id),{by:t}).catch(console.error))
+  await Promise.all(ps.map(p=>fs.updateDoc(fs.doc(db,plColl(p.id),p.id),{by:t}).catch(console.error))
    .concat((await myRevsAll(uid)).filter(r=>r.n!==t).map(r=>fs.updateDoc(fs.doc(db,'reviews',r.id),{n:t}).catch(console.error)))
-   .concat(places.filter(p=>!p.local&&p.euid===uid&&p.eby!==t).map(p=>fs.updateDoc(fs.doc(db,'places',p.id),{eby:t}).catch(console.error))));
+   .concat(places.filter(p=>!p.local&&p.euid===uid&&p.eby!==t).map(p=>fs.updateDoc(fs.doc(db,plColl(p.id),p.id),{eby:t}).catch(console.error))));
  }
 }
 /* 내 후기 전부 (최근 것만 받아 둔 경우 옛 후기도 서버에서 찾음) */
@@ -6735,6 +6758,7 @@ async function withdraw(){
  void fol2;/* 나를 팔로우한 기록은 그 사람 것이라 지울 수 없음 (프로필이 없어져 화면에서 빠짐) */
  /* 내가 등록한 가게는 회사 사람들이 함께 쓰는 정보라 지우지 않고 남김 (2026-12-20). 등록한 사람·마지막 수정자 이름만 비움 */
  {const [pa,pb]=await Promise.all([get(fs.query(col('places'),W('uid','==',uid))),get(fs.query(col('places'),W('euid','==',uid)))]);
+  if(cloud.co)for(const [k,to] of [['uid',pa],['euid',pb]])to.push(...await get(fs.query(col('coPlaces'),W('co','==',cloud.co),W(k,'==',uid))));
   await Promise.all(pa.filter(d=>d.data().by).map(d=>fs.updateDoc(d.ref,{by:''}).catch(console.warn)));
   await Promise.all(pb.filter(d=>d.data().eby).map(d=>fs.updateDoc(d.ref,{eby:''}).catch(console.warn)))}
  await fs.deleteDoc(fs.doc(db,'private',uid)).catch(console.warn);
@@ -7089,7 +7113,7 @@ function placeOf(r){
  const p=places.find(x=>x.id===r.pid);if(p&&r.co===CO)return p;
  const c=placeCache.get(r.pid);if(c)return c;
  if(cloud&&!placeTry.has(r.pid)){placeTry.add(r.pid);const {db,fs}=cloud;
-  fs.getDoc(fs.doc(db,isCafId(r.pid)?'cafes':'places',r.pid)).then(d=>{if(!d.exists()){placeGone.add(r.pid);return pageRefresh('places')}const x=d.data(),q=isCafId(d.id)?{...(cafOfDoc(d)||{id:d.id,name:CAF,cat:CAF,co:x.co})}:{id:d.id,name:x.name||'',cat:CATS[x.cat]?x.cat:'한식',lat:x.lat,lng:x.lng,kid:x.kid||null,co:x.co};
+  fs.getDoc(fs.doc(db,plColl(r.pid),r.pid)).then(d=>{if(!d.exists()){placeGone.add(r.pid);return pageRefresh('places')}const x=d.data(),q=isCafId(d.id)?{...(cafOfDoc(d)||{id:d.id,name:CAF,cat:CAF,co:x.co})}:{id:d.id,name:x.name||'',cat:CATS[x.cat]?x.cat:'한식',lat:x.lat,lng:x.lng,kid:x.kid||null,co:x.co};
    if(q.kid){const k=kInfo.get(String(q.kid));q.name=k?k.place_name:'카카오 장소';kResolve(q).then(k2=>{if(k2){q.name=k2.place_name;pageRefresh('places')}})}
    placeCache.set(d.id,q);pageRefresh('places')}).catch(()=>{})}
  return null;
@@ -7622,14 +7646,14 @@ PAGES.compose={title:()=>cmp&&cmp.edit?'후기 고치기':'새 후기',
  acts:()=>`<button class="pill sm" data-csub="1" ${cmp&&cmp.busy?'disabled':''}>${cmp&&cmp.busy?(cmp.step||'올리는 중…'):cmp&&cmp.edit?'저장':'공유'}</button>`,
  render(){
   if(!cmp)return '<div class="pempty"><span>후기를 쓰려면 아래 + 버튼을 눌러 주세요</span></div>';
-  const p=cmp.pid&&places.find(x=>x.id===cmp.pid),cafP=!!(p&&p.caf);
-  /* 구내식당 후기는 전체 공개가 안 됨: 고르면 '회사 안'으로 */
+  const p=cmp.pid&&places.find(x=>x.id===cmp.pid),cafP=!!(p&&coOnly(p.id));
+  /* 구내식당·'회사 안' 가게 후기는 전체 공개가 안 됨: 고르면 '회사 안'으로 */
   if(cafP)cmp.vis=visFor(p.id,cmp.vis);
   const q=cmp.q.trim().toLowerCase();
   const cand=q?places.filter(x=>!x.local&&(x.name||'').toLowerCase().includes(q)).slice(0,8):places.filter(x=>!x.local).sort((a,b)=>(b.caf?1:0)-(a.caf?1:0)||getT(a,'walk').min-getT(b,'walk').min).slice(0,6);
   const nPh=cmp.keep.length+cmp.files.length;
   return `<div class="cmp">
-  <div class="cmpme">${avHTML(cloud.uid,40)}<div><b>${esc(author())}</b>${badgeHTML(cloud.uid,cloud.co)}<div class="vis"><button data-vis="all" class="${cmp.vis==='all'?'on':''}" ${cafP?'disabled':''}>${IC_GLOBE} 전체</button><button data-vis="co" class="${cmp.vis==='co'?'on':''}">${IC_LOCK} 회사 안</button><button data-vis="me" class="${cmp.vis==='me'?'on':''}">${IC_ME} 나만 보기</button></div><div class="vishint">${cafP&&cmp.vis==='co'?'구내식당 후기는 우리 회사 사람만 볼 수 있어요':VIS_HINT[cmp.vis]||''}</div></div></div>
+  <div class="cmpme">${avHTML(cloud.uid,40)}<div><b>${esc(author())}</b>${badgeHTML(cloud.uid,cloud.co)}<div class="vis"><button data-vis="all" class="${cmp.vis==='all'?'on':''}" ${cafP?'disabled':''}>${IC_GLOBE} 전체</button><button data-vis="co" class="${cmp.vis==='co'?'on':''}">${IC_LOCK} 회사 안</button><button data-vis="me" class="${cmp.vis==='me'?'on':''}">${IC_ME} 나만 보기</button></div><div class="vishint">${cafP&&cmp.vis==='co'?(p.caf?'구내식당':'이 가게')+' 후기는 우리 회사 사람만 볼 수 있어요':VIS_HINT[cmp.vis]||''}</div></div></div>
   <div class="cmpsec"><label>어느 가게인가요?</label>
    ${p?`<div class="ppicked"><i style="background:${CATS[p.cat]}"></i><b>${esc(p.name)}</b><small>${esc(p.cat)}</small>${cmp.edit?'':'<button data-pclr="1">바꾸기</button>'}</div>`
    :`<input id="cmpQ" placeholder="등록된 가게 이름 검색" value="${esc(cmp.q)}" autocomplete="off"><div class="plist">${cand.map(x=>`<button data-ppick="${esc(x.id)}"><i style="background:${CATS[x.cat]}"></i><b>${esc(x.name)}</b><small>${x.caf?'우리 회사 구내식당':`${esc(x.cat)} · 도보 ${fmtMin(getT(x,'walk').min)}`}</small></button>`).join('')||'<div class="cnone">찾는 가게가 없어요</div>'}<button class="padd" data-pnew="1">+ 지도에 없는 가게라면 먼저 등록하기</button></div>`}</div>
@@ -7688,7 +7712,7 @@ async function submitCompose(){
     const pk=ps.filter(d=>!gone.has(d.id));
     pk.forEach(d=>b.update(d.ref,{vis:c.vis,uid:cloud.uid}));
     /* 대표 사진은 가게면 전체 공개만, 구내식당이면 나만 보기만 빼고 → 이제 쓸 수 없게 되는 사진이면 비움 */
-    if(isCafId(p.id)?c.vis==='me':c.vis!=='all')await coverClearIn(b,pk.map(d=>({id:d.id,pid:d.data().pid})));
+    if(coOnly(p.id)?c.vis==='me':c.vis!=='all')await coverClearIn(b,pk.map(d=>({id:d.id,pid:d.data().pid})));
    }else c.keep.filter(x=>isMe(x.uid)&&x.uid!==cloud.uid&&!gone.has(x.id)).forEach(x=>b.update(fs.doc(db,'photos',x.id),{uid:cloud.uid}));
    await b.commit();if(r)Object.assign(r,ch);
    /* 뺀 사진 지우기 (대표 사진이면 같이 비움) */
@@ -8965,10 +8989,10 @@ PAGES.admin={title:()=>admView()?esc(coInfo().name)+' 관리자':'관리자',
   /* 사진 숨기기·지우기는 대표 사진 비우기도 같은 묶음으로 (가게 문서는 누구나 읽음) */
   const phPid=async id=>{try{const x=await fs.getDoc(fs.doc(db,'photos',id));return x.exists()?x.data().pid||'':''}catch(e){return ''}};
   const h=t.closest('[data-ahide]');if(h){const [k,id]=h.dataset.ahide.split('|');h.disabled=true;
-   (k==='photo'?(async()=>{const b=fs.writeBatch(db);b.update(fs.doc(db,'photos',id),{hid:true});await coverClearIn(b,[{id,pid:await phPid(id)}]);return b.commit()})():fs.updateDoc(fs.doc(db,col[k],id),{hid:true})).then(()=>clearRpt(k,id)).then(()=>toast('숨겼어요')).catch(err=>{console.error(err);toast('숨기지 못했어요 (이미 삭제됐을 수 있어요)');h.disabled=false});return true}
-  const u=t.closest('[data-aunhide]');if(u){const [k,id]=u.dataset.aunhide.split('|');fs.updateDoc(fs.doc(db,col[k],id),{hid:false}).then(()=>toast('다시 보이게 했어요')).catch(()=>toast('바꾸지 못했어요'));return true}
+   (k==='photo'?(async()=>{const b=fs.writeBatch(db);b.update(fs.doc(db,'photos',id),{hid:true});await coverClearIn(b,[{id,pid:await phPid(id)}]);return b.commit()})():fs.updateDoc(fs.doc(db,k==='place'?plColl(id):col[k],id),{hid:true})).then(()=>clearRpt(k,id)).then(()=>toast('숨겼어요')).catch(err=>{console.error(err);toast('숨기지 못했어요 (이미 삭제됐을 수 있어요)');h.disabled=false});return true}
+  const u=t.closest('[data-aunhide]');if(u){const [k,id]=u.dataset.aunhide.split('|');fs.updateDoc(fs.doc(db,k==='place'?plColl(id):col[k],id),{hid:false}).then(()=>toast('다시 보이게 했어요')).catch(()=>toast('바꾸지 못했어요'));return true}
   const d=t.closest('[data-adel]');if(d){const [k,id]=d.dataset.adel.split('|');if(delArm!=='a'+id){delArm='a'+id;drawPage(false);return true}d.disabled=true;
-   const job=k==='review'?deleteReviewFull(allRev(id)||{id,co:CO}):k==='photo'?(async()=>{const b=fs.writeBatch(db);const pid=await phPid(id);photoDelIn(b,id);await coverClearIn(b,[{id,pid}]);return b.commit()})():fs.deleteDoc(fs.doc(db,col[k],id));
+   const job=k==='review'?deleteReviewFull(allRev(id)||{id,co:CO}):k==='photo'?(async()=>{const b=fs.writeBatch(db);const pid=await phPid(id);photoDelIn(b,id);await coverClearIn(b,[{id,pid}]);return b.commit()})():fs.deleteDoc(fs.doc(db,k==='place'?plColl(id):col[k],id));
    job.then(()=>clearRpt(k,id)).then(()=>{delArm=null;toast('삭제했어요')}).catch(err=>{console.error(err);toast('삭제하지 못했어요');d.disabled=false});return true}
   const ci=t.closest('[data-cardimg]');if(ci){closeLb();lb.hidden=false;lb.innerHTML=`<button class="xb lbx" data-lb="close" aria-label="닫기">${IC_X}</button><img src="${esc(ci.src)}" alt=""><div class="lbbtns"><button data-lb="close">닫기</button></div>`;lbId=null;return true}
   const ued=t.closest('[data-uedit]');if(ued){openPage('uedit',ued.dataset.uedit);return true}
@@ -9798,6 +9822,10 @@ function bugAdminClick(e){
    새 기능을 올릴 때마다 맨 위에 항목을 추가하세요 (d: 날짜, 쉬운 말로 화면 중심으로). 개발 용어는 쓰지 않아요.
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
+ {d:'2027-01-01',t:"맛집도 '회사 안'으로 등록할 수 있어요",i:[
+  "맛집을 등록할 때 '전체'와 '회사 안' 중에서 골라요. '회사 안'으로 등록하면 우리 회사 사람에게만 보여요.",
+  "'회사 안' 가게는 후기와 사진도 회사 안에서만 보여요. 자물쇠 표시로 알아볼 수 있어요.",
+  '이미 등록된 가게는 지금처럼 누구나 볼 수 있어요. 등록한 뒤에는 바꿀 수 없어요.']},
  {d:'2027-01-01',t:"'전체 공개' 후기를 로그인 없이도 볼 수 있어요",i:[
   "'전체'로 쓴 후기와 사진은 이제 로그인하지 않은 사람도 볼 수 있어요. 후기에 적힌 팀·이름도 같이 보여요.",
   "예전에 '전체'로 쓴 후기도 똑같이 보여요. 원하지 않으면 후기의 [고치기]에서 '회사 안'으로 바꿔 주세요.",
