@@ -150,7 +150,7 @@
 │     <i>지금: 가고 싶은 식당에 별표(본인만 봄)</i>
 │     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/247">#247</a> 가고 싶은 식당 별표, 프로필 탭 3개로 정리  <sub>12/20 13:48</sub>
 │
-├─ <b>🔐 로그인·가입</b>  <sub>41</sub>
+├─ <b>🔐 로그인·가입</b>  <sub>42</sub>
 │  ├─ <b>회사 메일 로그인</b>
 │  │  <i>지금: 비밀번호로 로그인, 자동 로그인</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/15">#15</a> 회사 메일로만 로그인  <sub>12/16 08:56</sub>
@@ -158,11 +158,12 @@
 │  │  ├─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/31">#31</a> Enter를 누르면 비밀번호가 지워지던 것  <sub>12/16 15:09</sub>
 │  │  └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/143">#143</a> 회사 메일 비밀번호를 넣지 말라는 안내  <sub>12/18 10:19</sub>
 │  ├─ <b>둘러보기</b>
-│  │  <i>지금: 로그인 안 하면 로그인·가입과 둘러보기(전체 지도, 맛집 정보만). 쓰기·피드는 로그인 안내</i>
+│  │  <i>지금: 로그인 안 하면 로그인·가입과 둘러보기(전체 지도, 맛집 정보와 '전체 공개' 후기·사진). 쓰기·댓글·프로필은 로그인 안내</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/34">#34</a> 로그인 없이 둘러보기, 쓸 때만 로그인  <sub>12/16 19:26</sub>
 │  │  │  └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/38">#38</a>·<a href="https://github.com/seohwa221-lgtm/lunch-map/pull/40">#40</a> 로그인 창 대신 안내 문구  <sub>12/16 23:48</sub>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/49">#49</a> 회사 고르기, 손님에게는 맛집 정보만  <sub>12/17 10:43</sub>
-│  │  │  └─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/50">#50</a> 예전 기기에서 회사 고르기가 안 뜨던 것  <sub>12/17 10:46</sub>
+│  │  │  ├─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/50">#50</a> 예전 기기에서 회사 고르기가 안 뜨던 것  <sub>12/17 10:46</sub>
+│  │  │  └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/294">#294</a> '전체 공개' 후기·사진·피드를 로그인 없이도 보기  <sub>01/01 21:41</sub>
 │  │  ├─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/102">#102</a> 첫 화면 문구, 개인정보 [내용 보기] 고침  <sub>12/17 22:33</sub>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/184">#184</a> 비로그인 첫 화면을 로그인·가입 + 둘러보기로  <sub>12/19 13:59</sub>
 │  │  ├─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/186">#186</a> 비로그인 피드 탭은 로그인 안내 팝업  <sub>12/19 14:22</sub>

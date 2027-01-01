@@ -2489,7 +2489,7 @@ let cloudPlaces=[],cloudReviews={},cloudState=FIREBASE_CONFIG?'connecting':'off'
 /* 구내식당: 보고 있는 회사 것 전부(관리자 화면용). 지도·목록에는 지금 근무지 것만 */
 let cafMap=new Map();
 /* 전체 지도(GM): 모든 회사의 맛집 + '전체 공개' 후기만. 내 회사 지도 데이터(cloudPlaces·coReviews)와는 따로 보관 */
-let GM=false,gmPlaces=[],gmReviews={},gmCo='',gmAt=0,gmState='',gmFull=false;
+let GM=false,gmPlaces=[],gmReviews={},gmCo='',gmAt=0,gmState='';
 
 /* ---------- 저장소 ---------- */
 let store={places:[],reviews:{},hq:null,hideSamples:false,routes:{},nick:''};
@@ -3578,7 +3578,7 @@ function renderList(){
  const fc=$('#foldCnt');if(fc)fc.textContent=arr.length+'곳';
  const allReal=arr.every(p=>getT(p,mode).real),near=!GM&&!query&&ltNear();
  if(near&&NB.key!==nbKey())nearLoad();
- if(GM)body.innerHTML=`<div class="lhead"><div class="from"><i></i>${canRead()?'<span class="fromt">전체 지도 · 모든 회사</span>':'<button class="fromt cosw" data-act="cosw" title="회사 지도 보기">전체 지도 · 회사 고르기<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>'}${gmState==='load'?'<span class="cloud"><i></i>불러오는 중</span>':gmState==='error'?'<span class="cloud off"><i></i>불러오기 실패</span>':''}</div><div><h2>${arr.length}곳 · ${gmCo?esc(coShort(gmCo))+' · ':''}등급 높은 순</h2></div></div>${canRead()?'<div class="gnote">다른 회사 맛집은 <b>전체 공개</b> 후기만 보여요. 등록·후기 쓰기는 ‘우리 회사’ 지도에서 할 수 있어요.</div>':'<div class="gnote">여러 회사 사람들이 등록한 맛집이에요. <b>후기·사진은 로그인하면</b> 볼 수 있어요.</div>'}`+pplHTML()+
+ if(GM)body.innerHTML=`<div class="lhead"><div class="from"><i></i>${canRead()?'<span class="fromt">전체 지도 · 모든 회사</span>':'<button class="fromt cosw" data-act="cosw" title="회사 지도 보기">전체 지도 · 회사 고르기<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>'}${gmState==='load'?'<span class="cloud"><i></i>불러오는 중</span>':gmState==='error'?'<span class="cloud off"><i></i>불러오기 실패</span>':''}</div><div><h2>${arr.length}곳 · ${gmCo?esc(coShort(gmCo))+' · ':''}등급 높은 순</h2></div></div>${canRead()?'<div class="gnote">다른 회사 맛집은 <b>전체 공개</b> 후기만 보여요. 등록·후기 쓰기는 ‘우리 회사’ 지도에서 할 수 있어요.</div>':'<div class="gnote">여러 회사 사람들이 등록한 맛집이에요. <b>전체 공개</b> 후기·사진만 보여요.</div>'}`+pplHTML()+
  (arr.length?arr.map(itemHTML).join(''):(gmState==='load'||!gmAt?SKEL(4,'place'):'<div class="empty">조건에 맞는 식당이 없어요.</div>'));
  else body.innerHTML=`<div class="lhead"><div class="from"><i></i>${coLocked()?`<span class="fromt">${esc(coInfo().name)}에서 출발</span>`:`<button class="fromt cosw" data-act="cosw" title="다른 회사 지도 보기">${esc(coInfo().name)}에서 출발<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`}${cloudState==='error'?'<span class="cloud off"><i></i>공유 연결 안 됨</span>':''}</div><div><h2>${near?`주변 ${nearList().length}곳`:arr.length+'곳'} · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div>${siteBarHTML()}${query?'':ltabsHTML(arr.filter(p=>!p.caf).length)}<div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button>${near?'<button class="add" data-act="addplace">이름으로 찾기</button>':'<button class="add" data-lt="near">주변 둘러보기</button>'}</div>${meetBarHTML()}`+(near?nearHTML():cafHintHTML()+pplHTML()+
  (query&&arr.length?`<div class="qbar"><span><b>‘${esc(query)}’</b> 검색 결과 ${arr.length}곳만 보는 중</span><button data-act="qclr">전체 보기</button></div>`:'')+
@@ -3725,7 +3725,7 @@ function renderDetail(){
  ${GM&&p.co?`<div class="gcrow"><span class="gcb" style="--g:${coColor(p.co)}"><i></i>${esc((companies.get(p.co)||{}).name||p.co)}</span><small>${far?'다른 회사가 등록한 맛집 · 전체 공개 후기만 보여요':'우리 회사가 등록한 맛집 · 전체 공개 후기만 보여요'}</small></div>`:''}
  ${p.local||p.caf?`<h2>${esc(p.name)}</h2>`:`<div class="dhrow"><h2>${esc(p.name)}</h2>${wantBtn(p)}</div>`}
  ${p.hid&&!p.local?`<div class="hidbar">${IC_LOCK}<span><b>비공개 맛집이에요</b>회사 사람들의 지도·목록·피드에는 안 보이고 관리자에게만 보여요</span></div>`:''}
- <div class="rate">${!canRead()&&!p.local?'<small>평점·후기는 로그인 후 볼 수 있어요</small>':a?`<span class="star">${starStr(a)}</span><b>${a.toFixed(1)}</b><small>리뷰 ${n}개</small>`:'<small>아직 리뷰가 없어요</small>'}</div>
+ <div class="rate">${a?`<span class="star">${starStr(a)}</span><b>${a.toFixed(1)}</b><small>리뷰 ${n}개</small>`:'<small>아직 리뷰가 없어요</small>'}</div>
  ${meetPlaceHTML(p)}
  ${p.local?'':`<div id="phBox" class="phbox">${photosHTML(p)}</div>`}
  ${far||p.caf?'':`<div class="trips mini">
@@ -3751,7 +3751,7 @@ function renderDetail(){
  ${!p.local&&!p.caf&&isCoAdmin(p.co)?`<div class="pact adm"><button data-act="phide" class="${p.hid?'pri':''}">${p.hid?'다시 공개하기':'관리자 · 비공개로 돌리기'}</button></div>`:''}
  ${p.local||p.caf?'':`<div class="edited">${canRead()&&!far?(p.by&&p.by===p.eby?[esc(p.by)+' 등록·수정'+(p.ets?' '+esc(fmtWhen(p.ets)):'')]:[p.by?esc(p.by)+' 등록':'',p.eby?esc(p.eby)+' 수정'+(p.ets?' '+esc(fmtWhen(p.ets)):''):'']).filter(Boolean).map(x=>x+' · ').join(''):''}${rptBtn('place',p.id,'정보 신고')}</div>`}
  ${!p.local&&rptCount('place',p.id)>=RPT_HIDE?`<div class="rptbar">신고가 ${rptCount('place',p.id)}건 들어온 가게예요. 정보가 맞지 않을 수 있으니 [정보 수정]으로 바로잡아 주세요</div>`:''}
- ${!p.local&&!canRead()?`<h3>후기·사진</h3>${lockHTML('후기·사진')}`:`<h3>리뷰 <small>${n}개</small></h3>
+ <h3>리뷰 <small>${n}개</small></h3>
  ${n?`<div class="sum"><div class="big"><b>${a.toFixed(1)}</b><div>${starStr(a)}</div></div><div class="bars">${dist.map(([s,k])=>`<div>${s}<p><i style="width:${k/n*100}%"></i></p></div>`).join('')}</div></div>`:''}
  ${p.local?`<div class="write">${nickHTML()}<div class="stars" id="rvStars">${[1,2,3,4,5].map(i=>`<button data-star="${i}" class="${i<=rvStar?'on':''}" aria-label="${i}점">★</button>`).join('')}</div>
  <textarea id="rvText" placeholder="메뉴, 대기 시간, 주차 팁 등을 남겨 주세요">${rvEdit?esc(rvEdit.t):''}</textarea>
@@ -3760,7 +3760,7 @@ function renderDetail(){
  ${p.reviews.map(r=>!r.local&&rptHidden('review',r.id)?`<div class="rv rvhid">신고가 쌓여 가려진 후기예요<button data-show="${esc(rptKey('review',r.id))}">보기</button></div>`:r.local?`<div class="rv"><header><span class="av" style="background:${CATS[p.cat]}">${esc(r.n[0])}</span><b>${esc(r.n)}</b><span class="s">${starStr(r.s)}</span><small>${esc(r.d)}</small></header><p>${esc(r.t)}</p>${mine(r)&&r.id?`<div class="rvown"><button data-rvedit="${esc(r.id)}">수정</button><button data-rvdel="${esc(r.id)}" class="${delArm==='r'+r.id?'danger':''}">${delArm==='r'+r.id?'한 번 더 누르면 삭제':'삭제'}</button></div>`:''}</div>`
   :`<div class="rv rvs ${r.hid?'ishid':''}" data-post="${esc(r.id)}"><header><button class="avbtn" data-user="${esc(r.uid||'')}">${avHTML(r.uid,34,r.n)}</button><div class="who"><b>${esc(nameOf(r.uid,r.n))}${badgeHTML(r.uid,r.co)}</b><small><span class="s">${starStr(r.s)}</span> · ${esc(r.ts?fmtWhen(r.ts):r.d)}${r.vis==='co'?' · '+IC_LOCK+'우리 회사만':r.vis==='me'?' · '+IC_ME+'나만 보기':''}${r.hid?' · 숨김':''}</small></div></header>
   <p class="clamp">${esc(r.t)}</p><div class="rvphs" data-rid="${esc(r.id)}">${rvPhotosHTML(r)}</div>
-  <div class="rvbar"><button class="lk ${r.likes.includes(cloud&&cloud.uid)?'on':''}" data-rlike="${esc(r.id)}" aria-label="좋아요">${IC_HEART}</button>${r.lc?`<button class="lkn" data-likers="${esc(r.id)}" aria-label="좋아요 누른 사람 보기">${r.lc}</button>`:''}<button data-post="${esc(r.id)}">${IC_CMT}<span>${r.cc||''}</span></button>${isMe(r.uid)?`<button class="redit" data-redit="${esc(r.id)}">고치기</button>`:isCoAdmin(r.co)?`<button class="redit" data-menu="${esc(r.id)}">관리</button>`:''}<button class="more" data-post="${esc(r.id)}">자세히</button></div></div>`).join('')}`}`;
+  <div class="rvbar"><button class="lk ${r.likes.includes(cloud&&cloud.uid)?'on':''}" data-rlike="${esc(r.id)}" aria-label="좋아요">${IC_HEART}</button>${r.lc?`<button class="lkn" data-likers="${esc(r.id)}" aria-label="좋아요 누른 사람 보기">${r.lc}</button>`:''}<button data-post="${esc(r.id)}">${IC_CMT}<span>${r.cc||''}</span></button>${isMe(r.uid)?`<button class="redit" data-redit="${esc(r.id)}">고치기</button>`:isCoAdmin(r.co)?`<button class="redit" data-menu="${esc(r.id)}">관리</button>`:''}<button class="more" data-post="${esc(r.id)}">자세히</button></div></div>`).join('')}`;
  hsLoad(body,hsm);const phb=$('#phBox');if(phb)setTimeout(()=>watchMd(phb));
 }
 
@@ -4152,7 +4152,6 @@ function photosOff(){if(pho.unsub)pho.unsub();pho={pid:null,list:[],ready:false,
 function photosOn(p){
  photosOff();if(!p||p.local||!cloud)return;
  const {db,fs}=cloud;pho.pid=p.id;
- if(!canRead()){pho.ready=true;return}
  if(!GM&&revOld.place)revOld.place(p.id);
  const col=fs.collection(db,'photos'),part={pub:[],me:[]};
  const build=()=>{
@@ -4171,7 +4170,6 @@ function photosOn(p){
 }
 function photosHTML(p){
  const me=cloud&&cloud.uid;
- if(!canRead())return '';
  /* 상세 화면 위쪽(제목·별점 바로 아래)에 가로로 넘기는 사진 줄. 사진이 없으면 '첫 사진 올리기' 한 칸 */
  if(pho.pid!==p.id||!pho.ready)return `<div class="phstrip">${p.cover?`<span class="ph1">${phBk(p.cover)}<img src="${esc(p.cover)}" alt=""></span>`:'<span class="sk"></span><span class="sk"></span>'}</div>`;
  const n=pho.list.length,far=gmFar(p);
@@ -5542,7 +5540,7 @@ function introHTML(){
  <p class="gi-lead">같은 회사 동료들이 직접 가 보고 남긴 후기로 채우는 회사 근처 점심 지도예요.</p>
  <div class="gi-feats">
   <div>${ic('#d9541e','<path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19"/><circle cx="10" cy="7.5" r="3.5"/><path d="M20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.2a3.5 3.5 0 0 1 0 6.6"/>')}<span><b>우리 회사끼리 보는 후기</b><small>'우리 회사만' 후기는 인증한 동료끼리만 봐요</small></span></div>
-  <div>${ic('#377b4e','<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>')}<span><b>다른 회사와 나누는 전체 지도</b><small>'전체 공개' 후기는 다른 회사 사람들과 함께 봐요</small></span></div>
+  <div>${ic('#377b4e','<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>')}<span><b>다른 회사와 나누는 전체 지도</b><small>'전체 공개' 후기는 로그인 없이 누구나 봐요</small></span></div>
   <div>${ic('#111111','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/>')}<span><b>회사에서 몇 분?</b><small>차·도보 이동 시간과 길찾기를 바로</small></span></div>
  </div>
  <div class="gi-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
@@ -6459,8 +6457,7 @@ function startListen(force){
    hidSync(co,cloudPlaces);
    cloudState='on';placesIn=true;cloudRefresh();openShared();pageRefresh('places');
   },fail),
-  /* 손님(로그인 전): 후기·프로필은 아예 불러오지 않음 (규칙에서도 막힘) */
-  ...(key.endsWith('|x')?(cloudReviews={},coReviews=[],coUsers=[],[]):[
+  /* 손님(로그인 전): '전체 공개' 후기만 (vq가 vis==all로 물음, 규칙도 그것만 허락) */
   (()=>{
    const got=(snap,lim)=>{if(!live())return;
     /* 새 후기가 들어와 최근 REV_LIM개 밖으로 밀려난 후기는 버리지 않고 rs.pg에 둠 (지운 후기는 보통 가운데서 빠지므로 남기지 않음) */
@@ -6477,11 +6474,10 @@ function startListen(force){
   ...(myUid?[fs.onSnapshot(fs.query(col('reviews'),W('co','==',co),...meW(fs)),snap=>{if(!live())return;
    rs.me=snap.docs.map(d=>({...d.data(),id:d.id}));revBuild();
   },e=>console.warn('my reviews',e&&e.code))]:[]),
-  /* 이 회사 사람들의 프로필 (이름·사진·소개): 피드·관리자 화면에서 씀 */
-  fs.onSnapshot(fs.query(col('users'),W('co','==',co)),snap=>{if(!live())return;
+  /* 이 회사 사람들의 프로필 (이름·사진·소개): 피드·관리자 화면에서 씀. 손님은 못 읽음 */
+  ...(key.endsWith('|x')?(coUsers=[],[]):[fs.onSnapshot(fs.query(col('users'),W('co','==',co)),snap=>{if(!live())return;
    coUsers=snap.docs.map(d=>{const u=userOf(d.id,d.data());users.set(d.id,u);return u});pageRefresh('users');
   },e=>console.warn('users',e&&e.code))])];
- if(key.endsWith('|x')){cloudRefresh();pageRefresh('reviews')}
 }
 /* ---------- 전체 지도 (Global Map) ----------
  로그인한 사람이 '우리 회사 / 전체 지도'를 바꿔 볼 수 있음. 전체 지도에서는
@@ -6531,21 +6527,19 @@ async function getAllPages(base,size=500,max=20000){
 }
 async function gmLoad(force){
  if(!cloud||!gmOk())return;
- const full=canRead();
- if(!force&&gmAt&&gmFull===full&&Date.now()-gmAt<180000){gmState='on';return}
+ if(!force&&gmAt&&Date.now()-gmAt<180000){gmState='on';return}
  const {db,fs}=cloud;gmState='load';
  try{
   /* 예전에는 가게 600개·후기 1000개에서 잘라서, 그보다 많아지면 가게가 빠지고 별점이 일부 후기로만 계산됐음 (2026-12-19).
      이제 문서 번호 순서로 끝까지 나눠 읽음 (한 번에 500개, 안전을 위해 최대 2만 개) */
   const [pq,rq]=await Promise.all([
    getAllPages(fs.collection(db,'places')),
-   /* 로그인 안 한 손님은 후기를 읽을 수 없어서(규칙) 맛집 정보만 */
-   full?getAllPages(fs.query(fs.collection(db,'reviews'),fs.where('vis','==','all'))):Promise.resolve({docs:[]})]);
+   getAllPages(fs.query(fs.collection(db,'reviews'),fs.where('vis','==','all')))]);
   const gpAll=pq.docs.map(placeOfDoc).filter(p=>typeof p.lng==='number'&&typeof p.lat==='number'&&p.co&&!coHid(p.co));
   gpAll.forEach(p=>{if(p.hid)hidPl.set(p.id,{co:p.co,kid:p.kid?String(p.kid):''})});
   gmPlaces=gpAll.filter(p=>!p.hid||isCoAdmin(p.co));
   const m={};rq.docs.map(d=>revOf({...d.data(),id:d.id})).filter(r=>r.vis==='all'&&!coHid(r.co)&&(!r.hid||isCoAdmin(r.co))).sort((a,b)=>b.ts-a.ts).forEach(r=>(m[r.pid]=m[r.pid]||[]).push(r));
-  gmReviews=m;gmAt=Date.now();gmFull=full;gmState='on';
+  gmReviews=m;gmAt=Date.now();gmState='on';
  }catch(e){console.error(e);gmState='error';if(GM)toast('전체 지도를 불러오지 못했어요. 잠시 후 다시 시도해 주세요')}
  if(GM){cloudRefresh();renderChips()}
 }
@@ -6573,7 +6567,6 @@ function gmPaint(){
  const show=!!(cloud&&canRead());
  if(GM&&!show&&!gmOk()){GM=false;document.body.classList.remove('gm');buildPlaces();rebuildMarkers();kpoiPaint()}
  sw.hidden=!show;document.body.classList.toggle('hasgm',show);
- if(GM&&show&&gmState==='on'&&!gmFull)gmLoad(true);
  sw.querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.gm==='1')===GM));
  segPill(sw,'gm');
 }
@@ -6588,7 +6581,7 @@ addEventListener('resize',()=>{segPill($('#gmSw'),'gm');segPill(document.querySe
  규칙(firestore.rules canSee)이 '쿼리 조건만 보고' 허락하므로, 목록을 불러올 때는 항상
  ① 공개 글: vis in [all, co] (+ 같은 회사면 co==회사) 또는 vis==all  ② 내 나만 보기 글: uid==나 && vis==me 로 나눠서 불러옴 */
 const VIS_PUB=['all','co'];
-const VIS_HINT={all:'모든 회사 사람이 볼 수 있어요',co:'우리 회사 사람만 볼 수 있어요',me:'나만 볼 수 있어요. 평점·후기 수에 들어가지 않고, 운영자도 볼 수 없어요'};
+const VIS_HINT={all:'로그인하지 않은 사람도 누구나 볼 수 있어요',co:'우리 회사 사람만 볼 수 있어요',me:'나만 볼 수 있어요. 평점·후기 수에 들어가지 않고, 운영자도 볼 수 없어요'};
 function visOf(v){return v==='co'||v==='me'?v:'all'}
 /* 공개 글 조건: 그 회사 글을 다 볼 수 있으면 회사+공개범위, 아니면 전체 공개만 */
 function pubW(fs,co){return canSeeCo(co)?[fs.where('co','==',co),fs.where('vis','in',VIS_PUB)]:[fs.where('vis','==','all')]}
@@ -6644,12 +6637,12 @@ meBtn.onclick=()=>{if(picking)return;if(!member())return askLogin(null,'');openP
   since:  광고를 켜는 날 '2027-02-01' 모양. 처리방침 시행일이 되고, 그 전에 동의한 사람은 한 번 더 동의를 받음
   on:     true면 켜짐
  안드로이드 앱 안(웹뷰)에서는 켜지 않음: 구글이 정한 방식(AdMob SDK 연결)이 따로 필요함. 자세한 순서는 docs/ADS.md */
-const ADS={client:'',feed:'',since:'',on:false};
+const ADS={client:'ca-pub-1618329342583715',feed:'',since:'',on:false};
 const ADS_ON=ADS.on===true&&/^ca-pub-\d{16}$/.test(ADS.client)&&/^\d{6,}$/.test(ADS.feed)&&/^\d{4}-\d{2}-\d{2}$/.test(ADS.since)
  &&Date.now()>=Date.parse(ADS.since+'T00:00:00+09:00');/* 켜는 날 전에는 꺼져 있음 (날짜를 미리 넣어 둬도 됨) */
 const PRIV_TS=ADS_ON?Date.parse(ADS.since+'T00:00:00+09:00'):Date.UTC(2026,11,17,15);/* 2026-12-18 00:00 한국 시각: 1:1 메시지·점심 모임·위치 사용 추가 */
-/* 광고를 보여 줄 사람: 처리방침에 동의한 회원만. 앱 안·시험 계정은 빼고 */
-function adsShow(){return ADS_ON&&!NATIVE&&member()&&!isTesterMe()}
+/* 광고를 보여 줄 사람: 처리방침에 동의한 회원과 로그인하지 않은 손님. 가입·재동의가 안 끝난 계정, 앱 안, 시험 계정은 빼고 */
+function adsShow(){return ADS_ON&&!NATIVE&&!isTesterMe()&&(member()||!!(cloud&&cloud.auth&&!cloud.auth.currentUser))}
 const AD_AT=4;/* 피드에서 후기 4개 뒤에 하나만 */
 function adHTML(){return `<aside class="adslot" aria-label="광고"><small>광고</small><ins class="adsbygoogle" style="display:block" data-ad-client="${ADS.client}" data-ad-slot="${ADS.feed}" data-ad-format="auto" data-full-width-responsive="false"></ins></aside>`}
 let adsLoaded=false;
@@ -6801,7 +6794,7 @@ function userOf(uid,d){d=d||{};return{uid,team:typeof d.team==='string'?d.team:'
 const userTry=new Set();
 /* 아직 모르는 사람의 프로필을 불러옴 (한 번만) */
 function ensureUsers(uids){
- if(!cloud)return Promise.resolve();
+ if(!cloud||!canRead())return Promise.resolve();/* 손님은 프로필을 못 읽음: 후기에 적힌 이름만 씀 */
  const need=[...new Set(uids.filter(u=>u&&!users.has(u)&&!userTry.has(u)))];if(!need.length)return Promise.resolve();
  need.forEach(u=>userTry.add(u));const {db,fs}=cloud;
  return Promise.all(need.map(u=>fs.getDoc(fs.doc(db,'users',u)).then(d=>{if(d.exists())users.set(u,userOf(u,d.data()))}).catch(()=>{}))).then(()=>pageRefresh('users'));
@@ -6828,9 +6821,9 @@ const admSup=()=>isSuperMe();
 const admDefTab=()=>cardReqs.some(r=>r.co===CO)?'req':siteReqList.some(r=>r.co===CO)?'site':'rpt';
 /* 그 회사 글을 전부(회사만 공개 글 포함) 볼 수 있나: 같은 회사 사람, 또는 앱 전체 운영자 */
 const canSeeCo=co=>!!(cloud&&cloud.ok&&cloud.uid&&(isSuperMe()||(cloud.co&&cloud.co===co)));
-/* 후기·사진·피드·프로필을 볼 수 있나: 회사 메일로 로그인(가입 마침)한 사람만. 손님은 맛집 정보만 */
+/* 댓글·프로필까지 볼 수 있나: 회사 메일로 로그인(가입 마침)한 사람만. 손님은 맛집 정보와 '전체 공개' 후기·사진만 (2027-01-01) */
 const canRead=()=>!!(member()||cloud&&cloud.ok&&isSuperMe());
-function lockHTML(what){return `<div class="lockbox"><span class="lkic">${IC_LOCK}</span><b>${esc(what||'후기·사진')}은 로그인하면 볼 수 있어요</b><span>동료들이 남긴 후기·사진·댓글은 회사 인증(회사 메일·명함·동료 초대)을 마친 사람끼리만 나눠요. 맛집 위치와 정보는 로그인 없이 볼 수 있어요.</span><button class="pill" data-login="1">로그인</button></div>`}
+function lockHTML(what){return `<div class="lockbox"><span class="lkic">${IC_LOCK}</span><b>${esc(what||'후기·사진')}은 로그인하면 볼 수 있어요</b><span>회사 인증(회사 메일·명함·동료 초대)을 마친 사람끼리만 나눠요. 맛집 정보와 '전체 공개' 후기는 로그인 없이 볼 수 있어요.</span><button class="pill" data-login="1">로그인</button></div>`}
 
 /* ---------- 팔로우·알림 (로그인한 동안 실시간) ---------- */
 let following=new Set(),notifs=[];
@@ -7171,7 +7164,7 @@ function routePage(ev){
  cmtOff();pageEl.hidden=false;document.body.classList.add('pg-on');
  {const g=document.getElementById('gate');pageEl.classList.toggle('over',(pg.name==='privacy'||pg.name==='delete')&&!!g&&!g.hidden)}
  pageEl.innerHTML='';drawPage(true);navPaint();
- if(PAGES[pg.name].on&&!(PAGES[pg.name].lock&&!canRead()))PAGES[pg.name].on();
+ if(PAGES[pg.name].on&&!pgLocked(PAGES[pg.name]))PAGES[pg.name].on();
  if(sv&&sv.y)restoreScroll(sv.y);
 }
 /* 뒤로 돌아온 화면의 스크롤 되살리기. 목록이 늦게 채워지면 잠깐 동안 다시 맞춤(그 사이 손대면 멈춤) */
@@ -7183,6 +7176,8 @@ function restoreScroll(y){
  go();
 }
 addEventListener('hashchange',routePage);
+/* 손님에게 잠긴 화면인지. open:true(피드·후기)는 손님도 '전체 공개' 글을 봄 */
+function pgLocked(P){return !!P.lock&&!P.open&&!canRead()}
 function drawPage(top){
  if(!pg)return;const P=PAGES[pg.name];
  const sc=pageEl.querySelector('.pgbody'),y=sc&&!top?sc.scrollTop:0;
@@ -7193,8 +7188,8 @@ function drawPage(top){
  /* 움직임: 다시 그리기 전 상태 (빈 틀이었는지, 어느 탭이었는지, 어느 화면이었는지) */
  const fx0={sk:!!pageEl.querySelector('.pgbody .skel'),name:pgDrawn,tab:ftabOn(pageEl),ph:new Set([...pageEl.querySelectorAll('.cmpph>span img')].map(i=>i.getAttribute('src')))};pgDrawn=pg.name;
  const title=typeof P.title==='function'?P.title():P.title;
- /* 손님은 피드·후기·프로필 대신 '로그인하면 볼 수 있어요' */
- if(P.lock&&!canRead()){pageEl.innerHTML=`<header class="pghead"><button class="pgback" data-pg="back" aria-label="뒤로">${IC.back}</button><h1>${typeof P.lock==='string'?P.lock:title}</h1><div class="pgacts"></div><button class="xb" data-pg="x" aria-label="닫기">${IC_X}</button></header><div class="pgbody">${lockHTML(P.lockWhat)}</div>`;return}
+ /* 손님은 프로필 대신 '로그인하면 볼 수 있어요' */
+ if(pgLocked(P)){pageEl.innerHTML=`<header class="pghead"><button class="pgback" data-pg="back" aria-label="뒤로">${IC.back}</button><h1>${typeof P.lock==='string'?P.lock:title}</h1><div class="pgacts"></div><button class="xb" data-pg="x" aria-label="닫기">${IC_X}</button></header><div class="pgbody">${lockHTML(P.lockWhat)}</div>`;return}
  pageSet(`<header class="pghead"><button class="pgback" data-pg="back" aria-label="뒤로">${IC.back}</button><h1>${title}</h1><div class="pgacts">${P.acts?P.acts():''}</div><button class="xb" data-pg="x" aria-label="닫기">${IC_X}</button></header><div class="pgbody">${P.render()}</div>${P.foot?`<footer class="pgfoot">${P.foot()}</footer>`:''}`);
  Object.entries(keep).forEach(([id,k])=>{const i=document.getElementById(id);if(i&&!i.dataset.fresh){i.value=k.v;if(k.f){i.focus();try{i.setSelectionRange(k.s,k.s)}catch(e){}}}});
  const nb=pageEl.querySelector('.pgbody');if(nb)nb.scrollTop=y;
@@ -7387,7 +7382,7 @@ navEl.addEventListener('click',e=>{
  const b=e.target.closest('[data-nav]');if(!b)return;const k=b.dataset.nav;
  if(picking)return toast('위치를 먼저 정하거나 취소해 주세요');
  if(k==='map')return pageCloseAll();
- if(k==='feed'){if(!canRead())return askLogin(()=>openPage('feed'),'피드는');return openPage('feed')}
+ if(k==='feed')return openPage('feed');
  if(k==='compose')return openCompose({});
  if(k==='notifs'){if(!member())return askLogin(()=>openPage('notifs'),'알림은');return openPage('notifs')}
  if(k==='meet'){if(pg&&pg.name==='meet')return;return openMeet()}
@@ -7521,13 +7516,14 @@ function feedList0(){
  return coReviews.filter(r=>!r.hid||isCoAdmin(CO));
 }
 const PAGES={};
-PAGES.feed={title:()=>'<span class="brand">피드</span>',lock:'피드',lockWhat:'후기 피드',
+PAGES.feed={title:()=>'<span class="brand">피드</span>',lock:'피드',lockWhat:'후기 피드',open:true,
  acts:()=>coLocked()?'':`<button class="pgic" data-page="companies" title="다른 회사 지도 둘러보기">${esc(coInfo().name)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>`,
  on(){const t=pg.tab||'co';if(t==='all'){if(isSuperMe())loadSuperFeed();else loadExplore()}const l=feedList();if(l){loadRvPhotos(l.slice(0,pg.n+6));ensureUsers(l.slice(0,pg.n+6).map(r=>r.uid));if(t==='co'&&l.length<=pg.n+6&&revOld.load)revOld.load()}},
  render(){
   /* 운영자 화면에서 [후기 보기]로 왔거나, 후기를 보고 돌아왔으면 보던 탭·회사 그대로 */
   if(feedPreset){pg.tab=feedPreset.tab;pg.cof=feedPreset.cof;feedPreset=null}
   else if(pg.tab==null&&feedLast){pg.tab=feedLast.tab;pg.cof=feedLast.cof}
+  if(pg.tab==null&&!canRead())pg.tab='all';/* 손님은 모든 회사의 전체 공개 후기부터 */
   if(pg.tab==='follow')pg.tab='co';/* 팔로잉 탭은 없앰(2026-12-20) */
   feedLast={tab:pg.tab||'co',cof:pg.cof||''};
   const t=pg.tab||'co',l=feedList();
@@ -7557,11 +7553,11 @@ async function postOn(){
  if(!r&&cloud){try{const d=await cloud.fs.getDoc(cloud.fs.doc(cloud.db,'reviews',id));if(d.exists()){r=revOf({...d.data(),id});revCache.set(id,r)}else pg.gone=true}catch(e){pg.gone=true;console.warn(e)}drawPage(false)}
  if(!r)return;
  loadRvPhotos([r]);ensureUsers([r.uid]);
- if(cmtFor!==id&&cloud){cmtOff();cmtFor=id;const {db,fs}=cloud;
+ if(cmtFor!==id&&cloud&&canRead()){cmtOff();cmtFor=id;const {db,fs}=cloud;
   const q=rvSubQ('comments',r);void db;
   if(q)cmtUnsub=fs.onSnapshot(q,s=>{cmts=s.docs.map(d=>({id:d.id,...d.data()})).filter(c=>!c.hid||isCoAdmin(r.co)).sort((a,b)=>a.ts-b.ts);ensureUsers(cmts.map(c=>c.uid));pageRefresh('cmts')},e=>console.warn('cmts',e&&e.code))}
 }
-PAGES.post={title:'후기',lock:true,lockWhat:'후기',
+PAGES.post={title:'후기',lock:true,lockWhat:'후기',open:true,
  on(){postOn()},
  still(why){const i=$('#cmtIn');return why==='reviews'&&i&&document.activeElement===i},
  render(){
@@ -7569,6 +7565,7 @@ PAGES.post={title:'후기',lock:true,lockWhat:'후기',
   if(r&&coBlocked(r.co)&&r.vis!=='all')return '<div class="pempty"><b>다른 회사 후기는 볼 수 없어요</b><span>회사 메일로 소속이 정해진 계정은 내 회사 지도와 후기만 볼 수 있어요</span></div>';
   if(!r)return pg.gone?'<div class="pempty"><b>후기를 찾을 수 없어요</b><span>삭제됐거나 볼 수 없는 후기예요</span></div>':SKEL();
   const me=cloud&&cloud.uid,far=coBlocked(r.co);
+  if(!canRead())return cardHTML(r,true)+`<div class="cmts">${lockHTML('댓글')}</div>`;
   return cardHTML(r,true)+`<div class="cmts"><h3>댓글 ${cmts.length}</h3>${cmts.length?cmts.map(c=>rptHidden('comment',c.id)?`<div class="cm hidc">신고가 쌓여 가려진 댓글이에요</div>`:`<div class="cm ${c.hid?'ishid':''}">${far?`<span class="avbtn">${avHTML(c.uid,32,c.n)}</span>`:`<button class="avbtn" data-user="${esc(c.uid)}">${avHTML(c.uid,32,c.n)}</button>`}<div><div class="cmh">${far?`<span class="nm">${esc(nameOf(c.uid,c.n))}</span>`:`<button class="nm" data-user="${esc(c.uid)}">${esc(nameOf(c.uid,c.n))}</button>`}${badgeHTML(c.uid)}<small>${esc(fmtWhen(c.ts))}</small></div><p>${esc(c.t)}</p>
    <div class="cma">${c.uid===me||r.uid===me||isCoAdmin(r.co)?`<button data-cdel="${esc(c.id)}">${delArm==='c'+c.id?'한 번 더 누르면 삭제':'삭제'}</button>`:''}${member()&&c.uid!==me?`<button data-crpt="${esc(c.id)}">${rptMine('comment',c.id)?'신고 취소':'신고'}</button>`:''}${isCoAdmin(r.co)?`<button data-chide="${esc(c.id)}">${c.hid?'보이기':'숨기기'}</button>`:''}</div></div></div>`).join(''):'<div class="cnone">첫 댓글을 남겨 보세요</div>'}</div>`;
  },
@@ -7791,7 +7788,7 @@ const IC_CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="current
 /* 프로필의 가게 줄 (등록한 맛집·가고 싶은 곳). 다른 회사 가게는 지금 지도에 없으면 회사 이름만 */
 function placeRowHTML(p,star,i){
  const a=avg(p),t=getT(p,mode),far=p.co&&p.co!==CO;
- const sub=[a&&canRead()?`<span class="st">★ ${a.toFixed(1)}</span>`:'',esc(p.cat||''),far?esc((companies.get(p.co)||{}).name||'다른 회사'):`${mode==='car'?'차':'걸어서'} ${fmtMin(t.min)}`].filter(Boolean).join(' · ');
+ const sub=[a?`<span class="st">★ ${a.toFixed(1)}</span>`:'',esc(p.cat||''),far?esc((companies.get(p.co)||{}).name||'다른 회사'):`${mode==='car'?'차':'걸어서'} ${fmtMin(t.min)}`].filter(Boolean).join(' · ');
  return `<div class="wrow" data-goplace="${esc(p.id)}" data-co="${esc(p.co||CO)}" role="button" tabindex="0"${i?` style="animation-delay:${Math.min(i,8)*40}ms"`:''}>${p.cover?`<div class="thumb ph"><img src="${esc(p.cover)}" alt="" loading="lazy"></div>`:`<div class="thumb" style="--c:${CATS[p.cat]||'#9b9385'}">${ico(p.cat,CATS[p.cat]||'#9b9385')}</div>`}
  <div class="info"><div class="nm">${esc(p.name||'가게')}</div><div class="sub">${sub}</div></div>
  ${star?`<button class="wstar on" data-wantx="${esc(p.id)}" aria-label="가고 싶은 곳에서 빼기">${IC_WSTAR}</button>`:''}</div>`;
@@ -9798,6 +9795,10 @@ function bugAdminClick(e){
    새 기능을 올릴 때마다 맨 위에 항목을 추가하세요 (d: 날짜, 쉬운 말로 화면 중심으로). 개발 용어는 쓰지 않아요.
    로그인한 사람이 새로고침했을 때, 마지막으로 본 날짜 이후 항목이 있으면 한 번만 창으로 보여 줘요. 설정 > 새로워진 점에서 언제든 다시 볼 수 있어요. */
 const NEWS=[
+ {d:'2027-01-01',t:"'전체 공개' 후기를 로그인 없이도 볼 수 있어요",i:[
+  "'전체'로 쓴 후기와 사진은 이제 로그인하지 않은 사람도 볼 수 있어요. 후기에 적힌 팀·이름도 같이 보여요.",
+  "예전에 '전체'로 쓴 후기도 똑같이 보여요. 원하지 않으면 후기의 [고치기]에서 '회사 안'으로 바꿔 주세요.",
+  "'회사 안'·'나만 보기' 후기와 댓글은 지금처럼 로그인해야 보여요."]},
  {d:'2026-12-21',t:'메뉴판 사진으로 메뉴를 채울 수 있어요',i:[
   '등록·정보 수정 화면에서 [메뉴판 사진으로 채우기]를 누르고 메뉴판을 찍거나 고르면 AI가 대표 메뉴 3개와 가격대를 채워요.',
   '이미 적힌 메뉴가 있으면 메뉴판 기준으로 바꿀지 한 번 물어봐요. 그 사진을 가게 사진으로도 올릴 수 있어요.',

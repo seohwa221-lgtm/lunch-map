@@ -2,7 +2,7 @@
 // 실행: npm i firebase-tools@14 @firebase/rules-unit-testing firebase@11 --legacy-peer-deps && npx firebase emulators:exec --only firestore --project demo-gm 'node scripts/rules-test-global-map.mjs'
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
 import {readFileSync} from 'fs';
-import {collection,query,where,limit,getDocs,getDoc,doc,updateDoc,deleteField} from 'firebase/firestore';
+import {collection,query,where,limit,getDocs,getDoc,doc,orderBy,updateDoc,deleteField} from 'firebase/firestore';
 const env=await initializeTestEnvironment({projectId:'demo-gm',firestore:{rules:readFileSync(new URL('../firestore.rules',import.meta.url),'utf8'),host:'127.0.0.1',port:8080}});
 const SUPER='eCz6kMRV6XWWYydBk6g5kGGOtR73';
 await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();const {setDoc}=await import('firebase/firestore');
@@ -49,8 +49,17 @@ await T('B comments of all review',getDocs(query(C(B,'comments'),where('rid','==
 await T('B photoData list ✗',getDocs(C(B,'photoData')),false);
 // 비로그인
 await T('guest places list',getDocs(query(C(G,'places'),limit(10))),true);
-await T('guest reviews vis==all ✗',getDocs(query(C(G,'reviews'),where('vis','==','all'))),false);
-await T('guest get review all ✗',getDoc(doc(G,'reviews/r_all')),false);
+// 로그인 안 한 손님: '전체 공개' 후기만 (2027-01-01)
+await T('guest reviews vis==all',getDocs(query(C(G,'reviews'),where('vis','==','all'))),true);
+await T('guest get review all',getDoc(doc(G,'reviews/r_all')),true);
+await T('guest reviews co+all, newest first (app query)',getDocs(query(C(G,'reviews'),where('co','==','aumovio'),where('vis','==','all'),orderBy('ts','desc'),limit(300))),true);
+await T('guest reviews no filter ✗',getDocs(query(C(G,'reviews'),limit(10))),false);
+await T('guest reviews vis in all,co ✗',getDocs(query(C(G,'reviews'),where('co','==','aumovio'),where('vis','in',['all','co']))),false);
+await T('guest photos vis==all',getDocs(query(C(G,'photos'),where('vis','==','all'))),true);
+await T('guest photos no filter ✗',getDocs(query(C(G,'photos'),limit(10))),false);
+await T('guest comments vis==all ✗',getDocs(query(C(G,'comments'),where('vis','==','all'))),false);
+await T('guest users list ✗',getDocs(query(C(G,'users'),where('co','==','aumovio'))),false);
+await T('guest like on all review ✗',updateDoc(doc(G,'reviews/r_all'),{likes:['x'],lc:1}),false);
 // 같은 회사는 기존대로
 await T('A own co reviews',getDocs(query(C(A,'reviews'),where('co','==','aumovio'),where('vis','in',['all','co']))),true);
 await T('A own me reviews',getDocs(query(C(A,'reviews'),where('uid','==','u_a'),where('vis','==','me'))),true);
