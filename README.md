@@ -294,6 +294,11 @@
 │        ├─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/218">#218</a> 뒤로 버튼, 끊기면 자동 재연결  <sub>12/19 19:41</sub>
 │        └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/220">#220</a> 빌드 도구·라이브러리 최신 안정판으로  <sub>12/19 19:57</sub>
 │
+├─ <b>💰 광고</b>  <sub>1</sub>
+│  └─ <b>구글 애드센스</b>
+│     <i>지금: 웹 피드에 광고 자리만 있고 꺼져 있음. 켜는 순서는 docs/ADS.md</i>
+│     └─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/294">#294</a> 피드에 구글 광고 자리 준비, ads.txt 자동 게시  <sub>01/01 21:30</sub>
+│
 ├─ <b>✨ 화면·문서</b>  <sub>69</sub>
 │  ├─ <b>화면 다듬기</b>
 │  │  <i>지금: 모든 창에 X, 왼쪽 위 뒤로는 바로 전 화면, 업데이트 뒤 '새로워진 점' 안내, 여백은 8·16px 규칙</i>
