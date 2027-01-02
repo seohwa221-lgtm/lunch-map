@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>부강면</title>
+<title>부강면 · 회사 사람들이 진짜 가는 맛집 지도</title>
+<meta name="description" content="여러 회사 사람들이 등록한 점심 맛집과 후기를 모은 지도입니다. 로그인 없이 맛집과 전체 공개 후기를 볼 수 있어요.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192">
@@ -3584,7 +3585,7 @@ function renderList(){
  const fc=$('#foldCnt');if(fc)fc.textContent=arr.length+'곳';
  const allReal=arr.every(p=>getT(p,mode).real),near=!GM&&!query&&ltNear();
  if(near&&NB.key!==nbKey())nearLoad();
- if(GM)body.innerHTML=`<div class="lhead"><div class="from"><i></i>${canRead()?'<span class="fromt">전체 지도 · 모든 회사</span>':'<button class="fromt cosw" data-act="cosw" title="회사 지도 보기">전체 지도 · 회사 고르기<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>'}${gmState==='load'?'<span class="cloud"><i></i>불러오는 중</span>':gmState==='error'?'<span class="cloud off"><i></i>불러오기 실패</span>':''}</div><div><h2>${arr.length}곳 · ${gmCo?esc(coShort(gmCo))+' · ':''}등급 높은 순</h2></div></div>${canRead()?'<div class="gnote">다른 회사 맛집은 <b>전체 공개</b> 후기만 보여요. 등록·후기 쓰기는 ‘우리 회사’ 지도에서 할 수 있어요.</div>':'<div class="gnote">여러 회사 사람들이 등록한 맛집이에요. <b>전체 공개</b> 후기·사진만 보여요.</div>'}`+pplHTML()+
+ if(GM)body.innerHTML=`<div class="lhead"><div class="from"><i></i>${canRead()?'<span class="fromt">전체 지도 · 모든 회사</span>':'<button class="fromt cosw" data-act="cosw" title="회사 지도 보기">전체 지도 · 회사 고르기<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>'}${gmState==='load'?'<span class="cloud"><i></i>불러오는 중</span>':gmState==='error'?'<span class="cloud off"><i></i>불러오기 실패</span>':''}</div><div><h2>${arr.length}곳 · ${gmCo?esc(coShort(gmCo))+' · ':''}등급 높은 순</h2></div></div>${canRead()?'<div class="gnote">다른 회사 맛집은 <b>전체 공개</b> 후기만 보여요. 등록·후기 쓰기는 ‘우리 회사’ 지도에서 할 수 있어요.</div>':'<div class="gnote">여러 회사 사람들이 등록한 맛집이에요. <b>전체 공개</b> 후기·사진만 보여요. 우리 회사 지도는 회사 메일로 가입하면 열려요.</div>'}`+pplHTML()+
  (arr.length?arr.map(itemHTML).join(''):(gmState==='load'||!gmAt?SKEL(4,'place'):'<div class="empty">조건에 맞는 식당이 없어요.</div>'));
  else body.innerHTML=`<div class="lhead"><div class="from"><i></i>${coLocked()?`<span class="fromt">${esc(coInfo().name)}에서 출발</span>`:`<button class="fromt cosw" data-act="cosw" title="다른 회사 지도 보기">${esc(coInfo().name)}에서 출발<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`}${cloudState==='error'?'<span class="cloud off"><i></i>공유 연결 안 됨</span>':''}</div><div><h2>${near?`주변 ${nearList().length}곳`:arr.length+'곳'} · ${mode==='car'?'차로':'걸어서'} 가까운 순</h2></div>${segHTML()}</div>${siteBarHTML()}${query?'':ltabsHTML(arr.filter(p=>!p.caf).length)}<div class="qa"><button class="dice" data-act="dice">오늘 뭐 먹지?</button>${near?'<button class="add" data-act="addplace">이름으로 찾기</button>':'<button class="add" data-lt="near">주변 둘러보기</button>'}</div>${meetBarHTML()}`+(near?nearHTML():cafHintHTML()+pplHTML()+
  (query&&arr.length?`<div class="qbar"><span><b>‘${esc(query)}’</b> 검색 결과 ${arr.length}곳만 보는 중</span><button data-act="qclr">전체 보기</button></div>`:'')+
@@ -5389,7 +5390,7 @@ function askLogin(then,why,force){
  if(store.tview&&!hasAccount()&&!LINK_PEND){gateView='login';gateIntro=false;testerFill()}
  checkAccess();
 }
-function closeGate(){setTimeout(()=>{if(typeof pwNagMaybe==='function')pwNagMaybe()},1200);if(LINK_PEND){linkQRStop();LINK_PEND=''}if(EV_PEND)evDone();gateWant=false;pendingAct=null;gate.hidden=true;siteMode='';if(coPickNeed()&&!member()&&!hasAccount())openCoPick()}
+function closeGate(){setTimeout(()=>{if(typeof pwNagMaybe==='function')pwNagMaybe()},1200);if(LINK_PEND){linkQRStop();LINK_PEND=''}if(EV_PEND)evDone();gateWant=false;pendingAct=null;gate.hidden=true;siteMode='';if(coPickNeed()&&!member()&&!hasAccount())guestHome()}
 /* 로그인한 메일 계정이 있는지 (인증 전 포함). 이런 사람에게는 손님용 회사 고르기 화면을 띄우지 않음 */
 function hasAccount(){const u=cloud&&cloud.auth&&cloud.auth.currentUser;return !!(u&&!u.isAnonymous&&u.email)}
 /* 회사 메일 계정: 인증 전이라도 그 메일 도메인 회사 지도를 바로 보여 줌 */
@@ -8667,6 +8668,9 @@ function openCoPick(back){
 }
 /* 둘러보기: 전체 지도(맛집 정보만). 아직 Firebase가 안 떴으면 잠깐 기다림 */
 function cpLook(n){if(gmOk())return setGM(true);if((n|0)<20)setTimeout(()=>cpLook((n|0)+1),500)}
+/* 로그인 안 한 사람의 첫 화면 (2027-01-02): 웹은 로그인 안내 화면을 거치지 않고 전체 지도(맛집·'전체 공개' 후기)를 바로 보여 줌.
+   안드로이드 앱은 예전처럼 로그인·가입 안내부터 */
+function guestHome(){if(NATIVE)return openCoPick();cpSkip=true;cpLook();if(!isDesk()&&sheetState==='mini')setSheet('mid')}
 function closeCoPick(){cpOpen=false;const el=$('#coPick');el.hidden=true;el.innerHTML=''}
 function loadCoCounts(){
  if(!cloud)return;const {db,fs}=cloud;
@@ -10074,7 +10078,7 @@ async function initCloud(){
    if(authFirst){authFirst=false;
    if(!hasAccount())linkProbe();
    /* 로그인 안 했거나, 예전 익명·인증 전 계정만 남아 있으면 손님 (메일 링크로 로그인하는 중이면 띄우지 않음) */
-   if(!hasAccount()&&!LINK_PEND&&!LK_PEND&&!EV_PEND&&coPickNeed())openCoPick();
+   if(!hasAccount()&&!LINK_PEND&&!LK_PEND&&!EV_PEND&&coPickNeed())guestHome();
    /* 가입만 하고 인증 전인 계정: 이 기기에 남은 정보가 '인증 전'일 수 있어 서버에서 다시 확인 */
    if(hasAccount()){finishAsk=true;showMailCo();if(!u.emailVerified&&cloud.lkOk!==u.uid)recheckVerify()}}checkAccess()});
  }catch(e){console.error(e);cloud=null;cloudState='error';render()}
