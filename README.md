@@ -159,7 +159,7 @@
 │  │  ├─ 🔧 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/31">#31</a> Enter를 누르면 비밀번호가 지워지던 것  <sub>12/16 15:09</sub>
 │  │  └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/143">#143</a> 회사 메일 비밀번호를 넣지 말라는 안내  <sub>12/18 10:19</sub>
 │  ├─ <b>둘러보기</b>
-│  │  <i>지금: 웹은 로그인 안 해도 전체 지도가 바로 열림( 맛집 정보와 '전체 공개' 후기·사진). 쓰기·댓글·프로필은 로그인 안내</i>
+│  │  <i>지금: 웹은 로그인 안 해도 전체 지도가 바로 열림(맛집 정보와 '전체 공개' 후기·사진). 쓰기·댓글·프로필은 로그인 안내</i>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/34">#34</a> 로그인 없이 둘러보기, 쓸 때만 로그인  <sub>12/16 19:26</sub>
 │  │  │  └─ 🎨 <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/38">#38</a>·<a href="https://github.com/seohwa221-lgtm/lunch-map/pull/40">#40</a> 로그인 창 대신 안내 문구  <sub>12/16 23:48</sub>
 │  │  ├─ ✨ <a href="https://github.com/seohwa221-lgtm/lunch-map/pull/49">#49</a> 회사 고르기, 손님에게는 맛집 정보만  <sub>12/17 10:43</sub>
